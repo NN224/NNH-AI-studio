@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -18,6 +18,12 @@ interface AssistantClientProps {
   locationName: string;
   averageRating: number;
   totalReviewCount: number;
+  pendingReplies: number;
+  ratingChange: number;
+  positiveUnreplied: number;
+  negativeUnreplied: number;
+  neutralUnreplied: number;
+  newReviewsThisWeek: number;
 }
 
 export function AssistantClient({
@@ -25,11 +31,18 @@ export function AssistantClient({
   locationName,
   averageRating,
   totalReviewCount,
+  pendingReplies,
+  ratingChange,
+  positiveUnreplied,
+  negativeUnreplied,
+  neutralUnreplied,
+  newReviewsThisWeek,
 }: AssistantClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const { features } = useUserPlan();
+  const [isPending, startTransition] = useTransition();
 
   const {
     currentChatId,
@@ -63,14 +76,23 @@ export function AssistantClient({
     () => ({
       rating: averageRating,
       totalReviews: totalReviewCount,
-      pendingReplies: 0,
-      ratingChange: 0,
-      positiveUnreplied: 0,
-      negativeUnreplied: 0,
-      neutralUnreplied: 0,
-      newReviewsThisWeek: 0,
+      pendingReplies,
+      ratingChange,
+      positiveUnreplied,
+      negativeUnreplied,
+      neutralUnreplied,
+      newReviewsThisWeek,
     }),
-    [averageRating, totalReviewCount],
+    [
+      averageRating,
+      totalReviewCount,
+      pendingReplies,
+      ratingChange,
+      positiveUnreplied,
+      negativeUnreplied,
+      neutralUnreplied,
+      newReviewsThisWeek,
+    ],
   );
 
   const getErrorMessage = useCallback(
@@ -83,18 +105,20 @@ export function AssistantClient({
 
   const handleApproveReply = useCallback(
     async (reviewId: string, replyText: string): Promise<void> => {
-      const result = await postReply({ reviewId, replyText });
-      if (result.success) {
-        toast.success(t("reply_posted"));
-        router.refresh();
-      } else {
-        const errorMessage = getErrorMessage(result.error);
-        throw new Error(
-          errorMessage !== "" ? errorMessage : t("failed_post_reply"),
-        );
-      }
+      startTransition(async () => {
+        const result = await postReply({ reviewId, replyText });
+        if (result.success) {
+          toast.success(t("reply_posted"));
+          router.refresh();
+        } else {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_post_reply"),
+          );
+        }
+      });
     },
-    [getErrorMessage, router, t],
+    [getErrorMessage, router, t, startTransition],
   );
 
   const handlePublishPost = useCallback(
@@ -103,34 +127,45 @@ export function AssistantClient({
       content: string,
       callToAction?: string,
     ): Promise<void> => {
-      const hasCallToAction = callToAction !== undefined && callToAction !== "";
-      const result = await createPostAction({
-        locationId: targetLocationId,
-        summary: content,
-        topicType: "STANDARD",
-        callToAction: hasCallToAction
-          ? {
-              actionType: callToAction as
-                | "BOOK"
-                | "ORDER"
-                | "LEARN_MORE"
-                | "SIGN_UP"
-                | "CALL",
-            }
-          : undefined,
-      });
+      // Validate callToAction against allowed values
+      const ALLOWED_ACTIONS = [
+        "BOOK",
+        "ORDER",
+        "LEARN_MORE",
+        "SIGN_UP",
+        "CALL",
+      ] as const;
+      type ValidActionType = (typeof ALLOWED_ACTIONS)[number];
 
-      if (result.success) {
-        toast.success(t("post_published"));
-        router.refresh();
-      } else {
-        const errorMessage = getErrorMessage(result.error);
-        throw new Error(
-          errorMessage !== "" ? errorMessage : t("failed_publish_post"),
-        );
-      }
+      const hasCallToAction = callToAction !== undefined && callToAction !== "";
+      const validatedAction: ValidActionType | undefined =
+        hasCallToAction &&
+        ALLOWED_ACTIONS.includes(callToAction as ValidActionType)
+          ? (callToAction as ValidActionType)
+          : undefined;
+
+      startTransition(async () => {
+        const result = await createPostAction({
+          locationId: targetLocationId,
+          summary: content,
+          topicType: "STANDARD",
+          callToAction: validatedAction
+            ? { actionType: validatedAction }
+            : undefined,
+        });
+
+        if (result.success) {
+          toast.success(t("post_published"));
+          router.refresh();
+        } else {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_publish_post"),
+          );
+        }
+      });
     },
-    [getErrorMessage, router, t],
+    [getErrorMessage, router, t, startTransition],
   );
 
   return (
