@@ -636,9 +636,6 @@ export default function LocationReviewsPage() {
               setViewPlanDialogOpen(true);
             } else if (action.id === "get-reviews") {
               setReviewLinkDialogOpen(true);
-            } else if (action.id === "enable-autonomous-agent") {
-              // Navigate to autonomous agent settings page
-              router.push(`/dashboard/locations/${locationId}/agent`);
             }
           }}
         />
