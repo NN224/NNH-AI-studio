@@ -129,6 +129,7 @@ export function ResetPasswordForm() {
     formState: { errors },
   } = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
+    mode: "onBlur",
   });
 
   const password = watch("password", "");

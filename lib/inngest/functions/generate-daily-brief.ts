@@ -402,11 +402,31 @@ export const generateDailyBrief = inngest.createFunction(
           const postSuggestion = await generatePostSuggestion(location);
 
           if (postSuggestion) {
-            // Pick a random photo from the location's media (exclude LOGO)
-            const [randomPhoto] = await db
+            // Pick a random photo from the location's media (exclude LOGO and recently used)
+            // Get recently used images from last 7 days to avoid repetition
+            const recentlyUsedImages = await db
+              .select({ imageUrl: suggestedPosts.imageUrl })
+              .from(suggestedPosts)
+              .where(
+                and(
+                  eq(suggestedPosts.locationId, location.id),
+                  gte(
+                    suggestedPosts.createdAt,
+                    new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+                  ),
+                ),
+              );
+
+            const usedUrls = recentlyUsedImages
+              .map((r) => r.imageUrl)
+              .filter((url) => url !== null);
+
+            // Get available photos excluding recently used ones
+            let availablePhotos = await db
               .select({
                 googleUrl: media.googleUrl,
                 supabaseUrl: media.supabaseUrl,
+                id: media.id,
               })
               .from(media)
               .where(
@@ -415,9 +435,37 @@ export const generateDailyBrief = inngest.createFunction(
                   eq(media.mediaFormat, "PHOTO"),
                   ne(media.category, "LOGO"),
                 ),
-              )
-              .orderBy(sql`RANDOM()`)
-              .limit(1);
+              );
+
+            // Filter out recently used images
+            availablePhotos = availablePhotos.filter((photo) => {
+              const photoUrl = photo.supabaseUrl ?? photo.googleUrl;
+              return !usedUrls.includes(photoUrl);
+            });
+
+            // If no unused photos, use all photos (reset the cycle)
+            if (availablePhotos.length === 0) {
+              availablePhotos = await db
+                .select({
+                  googleUrl: media.googleUrl,
+                  supabaseUrl: media.supabaseUrl,
+                  id: media.id,
+                })
+                .from(media)
+                .where(
+                  and(
+                    eq(media.locationId, location.id),
+                    eq(media.mediaFormat, "PHOTO"),
+                    ne(media.category, "LOGO"),
+                  ),
+                );
+            }
+
+            // Pick random photo with better randomization
+            const randomIndex = Math.floor(
+              Math.random() * availablePhotos.length,
+            );
+            const randomPhoto = availablePhotos[randomIndex];
 
             const imageUrl =
               randomPhoto?.supabaseUrl ?? randomPhoto?.googleUrl ?? null;

@@ -25,6 +25,7 @@ interface RankTrackingSectionProps {
   locationId: string;
   keywords: KeywordData[];
   mapsUri?: string | null;
+  locationCenter?: { lat: number; lng: number };
   onAddKeyword?: () => void;
   onRefreshAll?: () => Promise<void>;
   isLoading?: boolean;
@@ -116,6 +117,7 @@ export function RankTrackingSection({
   locationId,
   keywords,
   mapsUri,
+  locationCenter,
   onAddKeyword,
   onRefreshAll,
   isLoading = false,
@@ -183,6 +185,7 @@ export function RankTrackingSection({
           keywordId={selectedKeyword.id}
           keywordTerm={selectedKeyword.term}
           mapsUri={mapsUri}
+          locationCenter={locationCenter}
         />
       )}
 

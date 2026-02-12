@@ -19,7 +19,7 @@ import {
   getPerformanceComparison,
   getDateRange,
 } from "@/lib/google/performance-service";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Constants
@@ -111,6 +111,8 @@ export type LocationInsightsResult = {
     id: string;
     name: string;
     mapsUri: string | null;
+    latitude: string | null;
+    longitude: string | null;
   };
   stats: InsightsStats;
   keywords: KeywordData[];
@@ -181,6 +183,8 @@ export const getLocationInsights = cache(
           id: locations.id,
           locationName: locations.locationName,
           metadata: locations.metadata,
+          latitude: locations.latitude,
+          longitude: locations.longitude,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -504,6 +508,8 @@ export const getLocationInsights = cache(
           id: ownedLocation.id,
           name: ownedLocation.locationName,
           mapsUri,
+          latitude: ownedLocation.latitude ?? null,
+          longitude: ownedLocation.longitude ?? null,
         },
         stats,
         keywords: keywordsWithHistory,

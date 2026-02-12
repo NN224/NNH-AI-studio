@@ -566,7 +566,8 @@ export const getLocationPhotos = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      const photos = await db
+      // First try to get non-logo photos
+      let photos = await db
         .select({
           id: media.id,
           googleUrl: media.googleUrl,
@@ -582,6 +583,61 @@ export const getLocationPhotos = createSafeAction(
           ),
         )
         .orderBy(media.createdAt);
+
+      // If no non-logo photos found, include ALL photos (even logos)
+      if (photos.length === 0) {
+        logger.warn({
+          action: "getLocationPhotos",
+          requestId,
+          locationId: input.locationId,
+          message: "No non-logo photos found, including all photos",
+        });
+
+        photos = await db
+          .select({
+            id: media.id,
+            googleUrl: media.googleUrl,
+            supabaseUrl: media.supabaseUrl,
+            category: media.category,
+          })
+          .from(media)
+          .where(
+            and(
+              eq(media.locationId, input.locationId),
+              eq(media.mediaFormat, "PHOTO"),
+            ),
+          )
+          .orderBy(media.createdAt);
+      }
+
+      // If still no photos, provide a fallback with debug info
+      if (photos.length === 0) {
+        logger.error({
+          action: "getLocationPhotos",
+          requestId,
+          locationId: input.locationId,
+          message: "No photos at all found for location",
+        });
+
+        // Return at least something so the UI doesn't break
+        return {
+          success: true,
+          data: [
+            {
+              id: "placeholder",
+              url: "https://via.placeholder.com/300x300?text=No+Photos",
+              category: "PLACEHOLDER",
+            },
+          ],
+        };
+      }
+
+      logger.info({
+        action: "getLocationPhotos",
+        requestId,
+        locationId: input.locationId,
+        photoCount: photos.length,
+      });
 
       return {
         success: true,

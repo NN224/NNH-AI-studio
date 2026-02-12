@@ -332,10 +332,13 @@ function PhotoPickerDialog({
     setIsLoading(true);
     try {
       const result = await getLocationPhotos({ locationId });
-      if (result.success && "data" in result && Array.isArray(result.data)) {
-        setPhotos(result.data);
+
+      if (result.success && result.data && Array.isArray(result.data.data)) {
+        setPhotos(result.data.data);
+      } else {
+        toast.error(t("failed_to_load_photos") || "Failed to load photos");
       }
-    } catch {
+    } catch (error) {
       toast.error(t("failed_to_load_photos") || "Failed to load photos");
     } finally {
       setIsLoading(false);
@@ -365,7 +368,7 @@ function PhotoPickerDialog({
             : t("add_photo") || "Add Photo"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>{t("pick_photo") || "Pick a Photo"}</DialogTitle>
         </DialogHeader>
@@ -379,29 +382,32 @@ function PhotoPickerDialog({
               "No photos available for this location"}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto p-1">
+          <div className="grid grid-cols-2 gap-8 max-h-[700px] overflow-y-auto p-6">
             {photos.map((photo) => (
               <button
                 key={photo.id}
                 type="button"
                 onClick={() => handleSelect(photo.url)}
                 className={cn(
-                  "relative aspect-square rounded-lg overflow-hidden bg-zinc-800 border-2 transition-all hover:opacity-90",
+                  "relative h-48 w-full rounded-xl overflow-hidden bg-zinc-800 border-3 transition-all hover:opacity-95 hover:scale-[1.03] shadow-xl",
                   currentImageUrl === photo.url
-                    ? "border-brand ring-1 ring-brand/50"
-                    : "border-transparent hover:border-zinc-600",
+                    ? "border-brand ring-4 ring-brand/30"
+                    : "border-zinc-700 hover:border-brand/50",
                 )}
               >
                 <Image
                   src={photo.url}
                   alt={photo.category ?? "Business photo"}
                   fill
-                  className="object-cover"
+                  className="object-cover object-center"
+                  sizes="50vw"
                 />
                 {photo.category && (
-                  <span className="absolute bottom-0 inset-x-0 text-[10px] bg-black/60 text-zinc-300 px-1 py-0.5 text-center truncate">
-                    {photo.category}
-                  </span>
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-3">
+                    <span className="block text-white text-sm font-medium px-4">
+                      {photo.category.replace("_", " ")}
+                    </span>
+                  </div>
                 )}
               </button>
             ))}
