@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getQuickStats, type QuickStats } from "@/app/actions/insights";
 import { useThrottledAction } from "@/hooks/use-throttled-action";
 import type { Period, InsightsSection } from "../_components";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const REFRESH_THROTTLE_MS = 2000;
 const VALID_SECTIONS: InsightsSection[] = [
@@ -32,7 +32,6 @@ interface UseInsightsStateReturn {
   isAnyRefreshing: boolean;
   handlePeriodChange: (newPeriod: Period) => void;
   handleSectionChange: (section: InsightsSection) => void;
-  handleAddKeyword: () => void;
   refresh: () => void;
 }
 
@@ -159,7 +158,11 @@ export function useInsightsState({
         if (cancelled || controller.signal.aborted || !isMountedRef.current) {
           return;
         }
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           setQuickStats(result.data);
           setLastStatsUpdatedAt(new Date());
         }
@@ -187,10 +190,6 @@ export function useInsightsState({
     REFRESH_THROTTLE_MS,
   );
 
-  const handleAddKeyword = useCallback((): void => {
-    toast.info(t("add_keyword_coming_soon"));
-  }, [t]);
-
   const handlePeriodChange = useCallback(
     (newPeriod: Period): void => updateSearchParams({ period: newPeriod }),
     [updateSearchParams],
@@ -211,7 +210,6 @@ export function useInsightsState({
     isAnyRefreshing,
     handlePeriodChange,
     handleSectionChange,
-    handleAddKeyword,
     refresh: (): void => {
       void throttledRefresh();
     },

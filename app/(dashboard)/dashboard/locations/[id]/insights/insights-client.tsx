@@ -6,12 +6,12 @@
 
 import {
   InsightsHeader,
-  SectionTabs,
   StatsCards,
   PerformanceSection,
   RankTrackingSection,
   CompetitorsSection,
 } from "./_components";
+import { AddKeywordDialog } from "./_components/rank-tracking/add-keyword-dialog";
 import type { LocationInsightsResult } from "@/app/data/insights";
 import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
@@ -42,6 +42,7 @@ export function InsightsClient({
   const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
     useState<CachedPerformanceMetrics | null>(null);
+  const [addKeywordOpen, setAddKeywordOpen] = useState(false);
   const tCommon = useTranslations("common");
 
   const {
@@ -52,10 +53,13 @@ export function InsightsClient({
     lastStatsUpdatedAt,
     isAnyRefreshing,
     handlePeriodChange,
-    handleSectionChange,
-    handleAddKeyword,
+    handleSectionChange: _handleSectionChange,
     refresh,
   } = useInsightsState({ locationId });
+
+  const handleAddKeyword = useCallback((): void => {
+    setAddKeywordOpen(true);
+  }, []);
 
   const hasPrefetchedCompetitors = useRef(false);
   const [, startTransition] = useTransition();
@@ -64,7 +68,7 @@ export function InsightsClient({
     hasPrefetchedCompetitors.current = false;
   }, [locationId]);
 
-  const handleSectionHover = useCallback(
+  const _handleSectionHover = useCallback(
     (section: "performance" | "rankings" | "competitors") => {
       if (section === "competitors" && !hasPrefetchedCompetitors.current) {
         hasPrefetchedCompetitors.current = true;
@@ -99,14 +103,6 @@ export function InsightsClient({
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
           isRefreshing={isAnyRefreshing}
-          middleContent={
-            <SectionTabs
-              activeSection={activeSection}
-              onSectionChange={handleSectionChange}
-              keywordsCount={keywords.length}
-              onSectionHover={handleSectionHover}
-            />
-          }
         />
       </div>
 
@@ -139,6 +135,19 @@ export function InsightsClient({
             locationId={locationId}
             keywords={keywords}
             mapsUri={location?.mapsUri ?? null}
+            locationCenter={
+              location?.latitude !== null &&
+              location?.latitude !== undefined &&
+              location.latitude !== "" &&
+              location?.longitude !== null &&
+              location?.longitude !== undefined &&
+              location.longitude !== ""
+                ? {
+                    lat: parseFloat(location.latitude),
+                    lng: parseFloat(location.longitude),
+                  }
+                : undefined
+            }
             onAddKeyword={handleAddKeyword}
             onRefreshAll={async () => {
               await refresh();
@@ -157,6 +166,16 @@ export function InsightsClient({
           </CompetitorsSectionErrorBoundary>
         )}
       </div>
+
+      {/* Add Keyword Dialog */}
+      <AddKeywordDialog
+        locationId={locationId}
+        open={addKeywordOpen}
+        onOpenChange={setAddKeywordOpen}
+        onKeywordAdded={() => {
+          void refresh();
+        }}
+      />
     </div>
   );
 }

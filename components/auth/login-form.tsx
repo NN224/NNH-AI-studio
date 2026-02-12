@@ -183,6 +183,7 @@ function SignInForm({
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    mode: "onBlur",
   });
 
   const onSubmit = async (data: LoginFormData) => {
@@ -401,6 +402,7 @@ function SignUpForm({
     formState: { errors },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
+    mode: "onBlur",
   });
 
   const password = watch("password", "");
