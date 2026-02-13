@@ -233,6 +233,27 @@ const updateLocationSchema = z.object({
       })
       .nullable()
       .optional(),
+    serviceArea: z
+      .object({
+        businessType: z
+          .enum(["CUSTOMER_LOCATION_ONLY", "CUSTOMER_AND_BUSINESS_LOCATION"])
+          .optional(),
+        places: z
+          .object({
+            places: z
+              .array(
+                z.object({
+                  placeId: z.string().optional(),
+                  placeName: z.string().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+        regionCode: z.string().optional(),
+      })
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -272,6 +293,7 @@ export const updateLocation = createSafeAction(
         specialHours: input.data.specialHours,
         description: input.data.description,
         socialProfiles: input.data.socialProfiles,
+        serviceArea: input.data.serviceArea,
         updatedAt: new Date(),
       };
 
@@ -637,15 +659,33 @@ export const syncLocationToGoogle = createSafeAction(
         }
       }
 
-      // Primary Category
+      // Categories (Primary and Additional must be updated together)
       const primaryCategoryId = loc.primaryCategoryId as string | null;
-      if (hasValue(primaryCategoryId)) {
-        updatePayload.categories = {
-          primaryCategory: {
+      const additionalCategories = loc.additionalCategories as Array<{
+        displayName: string;
+        categoryId: string;
+      }> | null;
+
+      if (
+        hasValue(primaryCategoryId) ||
+        (additionalCategories && additionalCategories.length > 0)
+      ) {
+        const categories: Record<string, any> = {};
+
+        if (hasValue(primaryCategoryId)) {
+          categories.primaryCategory = {
             name: primaryCategoryId.trim(),
-          },
-        };
-        updateMaskFields.push("categories.primaryCategory");
+          };
+        }
+
+        if (additionalCategories && additionalCategories.length > 0) {
+          categories.additionalCategories = additionalCategories.map((cat) => ({
+            name: cat.categoryId.trim(),
+          }));
+        }
+
+        updatePayload.categories = categories;
+        updateMaskFields.push("categories");
       }
 
       // Service Area

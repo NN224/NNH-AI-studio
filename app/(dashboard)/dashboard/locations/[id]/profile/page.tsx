@@ -21,6 +21,7 @@ import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import { useState, useCallback, useEffect } from "react";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
 import { logError } from "@/lib/logger/newrelic";
+import { QuickFixDialog } from "./components/quick-fix-dialog";
 
 // ============================================================================
 // Loading Skeleton
@@ -85,9 +86,28 @@ export default function ProfilePage(): React.JSX.Element {
     [updateSection],
   );
 
-  // Handle improvement action - scroll to and highlight section
+  // Quick Fix State
+  const [activeImprovement, setActiveImprovement] =
+    useState<ProfileImprovement | null>(null);
+
+  // Handle improvement action - smart router
   const handleImprovementAction = useCallback(
     (improvement: ProfileImprovement): void => {
+      const QUICK_FIX_FIELDS = [
+        "phone",
+        "websiteUrl",
+        "description",
+        "primaryCategory",
+        "additionalCategories",
+        "socialProfiles",
+      ];
+
+      // If supported by Quick Fix, open dialog
+      if (QUICK_FIX_FIELDS.includes(improvement.field)) {
+        setActiveImprovement(improvement);
+        return;
+      }
+
       // Map improvement fields to section IDs
       const fieldToSection: Record<string, string> = {
         description: "description",
@@ -104,8 +124,29 @@ export default function ProfilePage(): React.JSX.Element {
 
       const sectionId = fieldToSection[improvement.field];
       const hasSectionId = sectionId !== undefined && sectionId !== "";
+
       if (hasSectionId) {
-        // TODO: Implement scroll-to functionality
+        const element = document.getElementById(sectionId);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "center" });
+          // Add temporary highlight
+          element.classList.add(
+            "ring-2",
+            "ring-primary",
+            "ring-offset-2",
+            "ring-offset-background",
+            "transition-all",
+            "duration-500",
+          );
+          setTimeout(() => {
+            element.classList.remove(
+              "ring-2",
+              "ring-primary",
+              "ring-offset-2",
+              "ring-offset-background",
+            );
+          }, 2000);
+        }
       }
     },
     [],
@@ -139,6 +180,18 @@ export default function ProfilePage(): React.JSX.Element {
         locationId={locationId}
       />
 
+      {/* Quick Fix Dialog */}
+      {data && (
+        <QuickFixDialog
+          improvement={activeImprovement}
+          isOpen={activeImprovement !== null}
+          onClose={() => setActiveImprovement(null)}
+          locationId={locationId}
+          data={data}
+          onUpdate={handleUpdate}
+        />
+      )}
+
       {/* Page Content */}
       <div className="p-6 max-w-5xl mx-auto space-y-6">
         {/* ═══════════════════════════════════════════════════════
@@ -162,46 +215,58 @@ export default function ProfilePage(): React.JSX.Element {
         ═══════════════════════════════════════════════════════ */}
         <div className="space-y-4">
           {/* Basic Information */}
-          <BasicInfoSection
-            data={data}
-            onUpdate={handleUpdate}
-            isUpdating={isUpdating}
-          />
+          <div id="basic-info" className="scroll-mt-24 rounded-xl">
+            <BasicInfoSection
+              data={data}
+              onUpdate={handleUpdate}
+              isUpdating={isUpdating}
+            />
+          </div>
 
           {/* Business Hours */}
-          <HoursSection
-            data={data}
-            onUpdate={handleUpdate}
-            isUpdating={isUpdating}
-          />
+          <div id="hours" className="scroll-mt-24 rounded-xl">
+            <HoursSection
+              data={data}
+              onUpdate={handleUpdate}
+              isUpdating={isUpdating}
+            />
+          </div>
 
           {/* Location & Service Area */}
-          <LocationSection
-            data={data}
-            onUpdate={handleUpdate}
-            isUpdating={isUpdating}
-          />
+          <div id="location" className="scroll-mt-24 rounded-xl">
+            <LocationSection
+              data={data}
+              onUpdate={handleUpdate}
+              isUpdating={isUpdating}
+            />
+          </div>
 
           {/* Business Description */}
-          <DescriptionSection
-            data={data}
-            locationId={locationId}
-            onUpdate={handleUpdate}
-            isUpdating={isUpdating}
-            canUseAI={canUseAI}
-            onUpgradeClick={() => router.push("/pricing")}
-          />
+          <div id="description" className="scroll-mt-24 rounded-xl">
+            <DescriptionSection
+              data={data}
+              locationId={locationId}
+              onUpdate={handleUpdate}
+              isUpdating={isUpdating}
+              canUseAI={canUseAI}
+              onUpgradeClick={() => router.push("/pricing")}
+            />
+          </div>
 
           {/* Branding & Photos */}
-          <BrandingSection data={data} locationId={locationId} />
+          <div id="branding" className="scroll-mt-24 rounded-xl">
+            <BrandingSection data={data} locationId={locationId} />
+          </div>
 
           {/* Social Profiles */}
-          <SocialSection
-            data={data}
-            locationId={locationId}
-            onUpdate={handleUpdate}
-            isUpdating={isUpdating}
-          />
+          <div id="social" className="scroll-mt-24 rounded-xl">
+            <SocialSection
+              data={data}
+              locationId={locationId}
+              onUpdate={handleUpdate}
+              isUpdating={isUpdating}
+            />
+          </div>
         </div>
       </div>
     </>

@@ -6,6 +6,7 @@ import { locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { MediaClient } from "./media-client";
 import { MediaUploader } from "@/components/locations/media-uploader";
+import { BulkMediaUploader } from "@/components/locations/bulk-media-uploader";
 import { Button } from "@/components/ui/button";
 import { ImageIcon, UploadCloud } from "lucide-react";
 
@@ -58,18 +59,21 @@ export default async function MediaPage({
           </div>
         </div>
 
-        <MediaUploader
-          locationId={location.id}
-          category="ADDITIONAL"
-          title={t("upload_photo")}
-          description={t("add_new_photo")}
-          trigger={
-            <Button className="gap-2 shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_30px_rgba(255,107,0,0.35)] transition-shadow">
-              <UploadCloud className="h-4 w-4" />
-              {t("upload_photo")}
-            </Button>
-          }
-        />
+        <div className="flex items-center gap-3">
+          <BulkMediaUploader locationId={location.id} category="ADDITIONAL" />
+          <MediaUploader
+            locationId={location.id}
+            category="ADDITIONAL"
+            title={t("upload_photo")}
+            description={t("add_new_photo")}
+            trigger={
+              <Button className="gap-2 shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_30px_rgba(255,107,0,0.35)] transition-shadow">
+                <UploadCloud className="h-4 w-4" />
+                {t("upload_photo")}
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       {/* Gallery */}

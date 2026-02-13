@@ -7,9 +7,10 @@ import { eq, and, inArray } from "drizzle-orm";
 import {
   getValidAccessToken,
   uploadLocationMedia,
+  uploadImageToGoogle,
 } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const uploadMediaSchema = z.object({
   file: z.instanceof(File),
@@ -229,48 +230,87 @@ export const uploadMediaToGoogleAction = createSafeAction(
       throw new Error("Google token expired. Please reconnect your account.");
     }
 
-    // 5. Upload to Google
-    const uploadResult = await uploadLocationMedia(
-      googleResourceName,
-      category as MediaCategory,
-      base64Data,
-      accessToken,
-    );
+    // 5. Upload to Supabase Storage first (to get a public URL for Google)
+    try {
+      const buffer = Buffer.from(base64Data, "base64");
+      const fileName = `${_user.id}/${locationId}/${crypto.randomUUID()}.jpg`;
 
-    if (!uploadResult.success) {
-      throw new Error(uploadResult.error || "Upload failed");
-    }
+      const { error: storageError } = await ctx.supabase.storage
+        .from("location-media")
+        .upload(fileName, buffer, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
 
-    // 6. Update local metadata if logo/cover
-    if (
-      uploadResult.url &&
-      (category === "LOGO" || category === "PROFILE" || category === "COVER")
-    ) {
-      const existingMetadata = (loc.metadata as Record<string, unknown>) || {};
-      const updatedMetadata = { ...existingMetadata };
-
-      if (category === "LOGO" || category === "PROFILE") {
-        updatedMetadata.logoUrl = uploadResult.url;
-      } else if (category === "COVER") {
-        updatedMetadata.coverUrl = uploadResult.url;
+      if (storageError) {
+        throw new Error(`Failed to upload to storage: ${storageError.message}`);
       }
 
-      await db
-        .update(locations)
-        .set({ metadata: updatedMetadata, updatedAt: new Date() })
-        .where(eq(locations.id, locationId));
+      const {
+        data: { publicUrl },
+      } = ctx.supabase.storage.from("location-media").getPublicUrl(fileName);
+
+      // 6. Upload to Google via URL
+      const uploadResult = await uploadImageToGoogle(
+        googleResourceName,
+        accessToken,
+        publicUrl,
+        category as "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL",
+      );
+
+      if (!uploadResult.success) {
+        throw new Error(uploadResult.error || "Google upload failed");
+      }
+
+      // 7. Update local metadata if logo/cover
+      if (
+        uploadResult.googleUrl &&
+        (category === "LOGO" || category === "PROFILE" || category === "COVER")
+      ) {
+        const existingMetadata =
+          (loc.metadata as Record<string, unknown>) || {};
+        const updatedMetadata = { ...existingMetadata };
+
+        if (category === "LOGO" || category === "PROFILE") {
+          updatedMetadata.logoUrl = uploadResult.googleUrl;
+          updatedMetadata.supabaseLogoUrl = publicUrl;
+        } else if (category === "COVER") {
+          updatedMetadata.coverUrl = uploadResult.googleUrl;
+          updatedMetadata.supabaseCoverUrl = publicUrl;
+        }
+
+        await db
+          .update(locations)
+          .set({
+            metadata: updatedMetadata,
+            supabaseLogoUrl:
+              category === "LOGO" || category === "PROFILE"
+                ? publicUrl
+                : loc.supabaseLogoUrl,
+            supabaseCoverUrl:
+              category === "COVER" ? publicUrl : loc.supabaseCoverUrl,
+            updatedAt: new Date(),
+          })
+          .where(eq(locations.id, locationId));
+      }
+
+      revalidatePath(`/dashboard/locations/${locationId}/media`);
+      revalidatePath(`/dashboard/locations/${locationId}/profile`);
+
+      return {
+        success: true,
+        url: uploadResult.googleUrl,
+        category,
+        message:
+          "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
+      };
+    } catch (error: any) {
+      logError("❌ [Upload Media to Google Action] Failed", {
+        locationId,
+        error: error.message,
+      });
+      throw error;
     }
-
-    revalidatePath(`/dashboard/locations/${locationId}/media`);
-    revalidatePath(`/dashboard/locations/${locationId}/profile`);
-
-    return {
-      success: true,
-      url: uploadResult.url,
-      category,
-      message:
-        "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
-    };
   },
 );
 

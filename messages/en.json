@@ -3831,7 +3831,15 @@
     "filter_by_category": "Filter by Category",
     "type": "Type",
     "photos": "Photos",
-    "videos": "Videos"
+    "videos": "Videos",
+    "bulk_upload": "Bulk Upload",
+    "upload_all": "Upload All",
+    "cancel_all": "Cancel All",
+    "files_selected": "{count} files selected",
+    "uploading_files": "Uploading {current} of {total}",
+    "upload_complete": "Upload complete!",
+    "some_uploads_failed": "Some uploads failed. Please check the list below.",
+    "clear_completed": "Clear Completed"
   },
   "not-found": {
     "tsx": {
@@ -5477,11 +5485,13 @@
     "action_suggest_attributes": "Suggest missing attributes",
     "add_more_characters": "Add {count} more characters for best results",
     "add_more_details_for_seo": "Add more details for better SEO",
+    "add_profile": "Add Profile",
     "add_special_date": "Add Special Date",
     "add_time_slot": "Add time slot",
     "address": "Address",
     "address_synced_from_google": "Address (synced from Google)",
     "additional_categories": "Additional Categories",
+    "add_cat_help": "Add more categories to help customers find you",
     "ai_suggestion": "AI Suggestion",
     "ai_suggestion_description": "Your description could be more detailed. Use AI to generate an optimized version.",
     "basic_information": "Basic Information",
@@ -5490,7 +5500,10 @@
     "business_hours": "Business Hours",
     "business_name": "Business Name",
     "business_name_readonly_hint": "Business name cannot be changed here. Update it in Google Business Profile.",
+    "cancel": "Cancel",
     "category": "Category",
+    "category_help_text": "Select the primary category that best describes your business",
+    "changes_saved": "Changes saved successfully",
     "characters": "characters",
     "characters_count": "{count} characters",
     "closed": "Closed",
@@ -5505,11 +5518,14 @@
     "description": "Description",
     "description_generated": "Generated {tone} description",
     "description_placeholder": "Tell customers what makes your business unique...",
+    "failed_to_generate": "Failed to generate content",
     "failed_to_generate_description": "Failed to generate description",
+    "failed_to_save": "Failed to save changes",
     "fields_complete": "{completed}/{total} fields complete",
     "generate_with_ai": "Generate with AI",
     "upgrade_for_ai": "Upgrade for AI",
     "generating": "Generating...",
+    "error_occurred": "An error occurred. Please try again.",
     "hours_copied_to_all": "Copied to all days",
     "images_uploaded": "{completed}/{total} images uploaded",
     "improve": "Improve",
@@ -5535,9 +5551,11 @@
     "placeholder_phone": "+971 4 xxx xxxx",
     "placeholder_website": "https://example.com",
     "phone_number": "Phone Number",
+    "phone_help_text": "Enter your primary business phone number",
     "primary_category": "Primary Category",
     "profiles_connected": "{connected}/{total} connected",
     "region": "Region",
+    "save_changes": "Save Changes",
     "search_area": "Search area...",
     "seo_tips": "SEO Tips",
     "seo_tips_description": "Include your services, location, and what makes you unique. AI uses your reviews to optimize for local search.",
@@ -5559,8 +5577,10 @@
     "upload_cover_description": "Upload a cover photo for your business",
     "upload_logo": "Upload Logo",
     "upload_logo_description": "Upload your business logo",
+    "use_section_editor": "Please use the section editor for this improvement",
     "website": "Website",
-    "why_add_social_profiles": "💡 Why add social profiles?"
+    "why_add_social_profiles": "💡 Why add social profiles?",
+    "no_profiles_empty": "No social profiles connected yet. Add one to get started."
   },
   "profileAudit": {
     "score": "Score",
@@ -5592,7 +5612,8 @@
     "search_categories": "Search categories...",
     "no_categories_found": "No categories found. Try a different starting word.",
     "type_to_search": "Type at least 2 characters to search...",
-    "search_hint": "(Searches match the beginning of category names)"
+    "search_hint": "(Searches match the beginning of category names)",
+    "suggested_categories": "Suggested Categories"
   },
   "recovery": {
     "all_caught_up": "All Caught Up!",
@@ -6646,7 +6667,11 @@
     "post_weekend_offer": "Post weekend offer"
   },
   "mediaUploader": {
-    "current_image": "Current image:"
+    "cancel": "Cancel",
+    "current_image": "Current image:",
+    "drag_drop_multiple": "Drag and drop or click to select multiple photos",
+    "max_files_hint": "Up to 50 files, JPG or PNG (max 5MB each)",
+    "sequential_upload_note": "Photos will be uploaded sequentially to ensure reliability."
   },
   "businessLinks": {
     "title": "Business Links"

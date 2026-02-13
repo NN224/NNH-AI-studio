@@ -34,6 +34,7 @@ interface CategorySearchProps {
   regionCode?: string;
   languageCode?: string;
   disabled?: boolean;
+  suggestedCategories?: Array<{ name: string; displayName: string }>;
 }
 
 export function CategorySearch({
@@ -42,6 +43,7 @@ export function CategorySearch({
   regionCode = "AE",
   languageCode = "en",
   disabled = false,
+  suggestedCategories = [],
 }: CategorySearchProps) {
   const t = useTranslations("categories");
   const [open, setOpen] = useState(false);
@@ -110,6 +112,30 @@ export function CategorySearch({
         className="w-[400px] p-0 bg-zinc-900 border-zinc-800"
         align="start"
       >
+        {suggestedCategories.length > 0 && search.length === 0 && (
+          <div className="p-3 border-b border-zinc-800">
+            <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2 tracking-wider">
+              {t("suggested_categories")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {suggestedCategories.map((cat) => (
+                <button
+                  key={cat.name}
+                  onClick={() => {
+                    onChange({
+                      displayName: cat.displayName,
+                      categoryId: cat.name,
+                    });
+                    setOpen(false);
+                  }}
+                  className="px-2 py-1 rounded-md bg-zinc-800 hover:bg-amber-500/10 hover:text-amber-500 border border-zinc-700 hover:border-amber-500/50 text-[11px] transition-all duration-200"
+                >
+                  {cat.displayName}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Command className="bg-transparent">
           <div className="flex items-center border-b border-zinc-800 px-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
