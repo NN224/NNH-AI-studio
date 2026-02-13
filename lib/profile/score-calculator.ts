@@ -46,7 +46,10 @@ export interface ProfileScoreResult {
 interface LocationData {
   locationName: string;
   primaryCategory: string | null;
-  additionalCategories: Array<{ displayName: string; categoryId: string }> | null;
+  additionalCategories: Array<{
+    displayName: string;
+    categoryId: string;
+  }> | null;
   phone: string | null;
   websiteUrl: string | null;
   description: string | null;
@@ -81,7 +84,9 @@ const SOCIAL_PLATFORMS = [
 const DESCRIPTION_MIN_LENGTH = 150;
 const DESCRIPTION_OPTIMAL_LENGTH = 400;
 
-export function calculateProfileScore(location: LocationData): ProfileScoreResult {
+export function calculateProfileScore(
+  location: LocationData,
+): ProfileScoreResult {
   const sections: ProfileSection[] = [];
   const improvements: ProfileImprovement[] = [];
 
@@ -111,7 +116,10 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
   }
 
   // Additional Categories (5 points)
-  if (location.additionalCategories && location.additionalCategories.length > 0) {
+  if (
+    location.additionalCategories &&
+    location.additionalCategories.length > 0
+  ) {
     basicInfoScore += 5;
   } else {
     basicInfoImprovements.push({
@@ -160,7 +168,12 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     name: "Basic Information",
     score: basicInfoScore,
     maxScore: basicInfoMax,
-    status: basicInfoScore === basicInfoMax ? "complete" : basicInfoScore >= basicInfoMax * 0.8 ? "needs_improvement" : "incomplete",
+    status:
+      basicInfoScore === basicInfoMax
+        ? "complete"
+        : basicInfoScore >= basicInfoMax * 0.8
+          ? "needs_improvement"
+          : "incomplete",
     improvements: basicInfoImprovements,
   });
   improvements.push(...basicInfoImprovements);
@@ -173,7 +186,8 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
   const locationMax = 15;
 
   // Address (5 points)
-  const hasAddress = location.address?.addressLines?.length || location.address?.locality;
+  const hasAddress =
+    location.address?.addressLines?.length || location.address?.locality;
   if (hasAddress) {
     locationScore += 5;
   } else {
@@ -213,7 +227,12 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     name: "Location & Service Area",
     score: locationScore,
     maxScore: locationMax,
-    status: locationScore === locationMax ? "complete" : locationScore >= locationMax * 0.8 ? "needs_improvement" : "incomplete",
+    status:
+      locationScore === locationMax
+        ? "complete"
+        : locationScore >= locationMax * 0.8
+          ? "needs_improvement"
+          : "incomplete",
     improvements: locationImprovements,
   });
   improvements.push(...locationImprovements);
@@ -232,7 +251,8 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
       descriptionScore = 20;
     } else if (descLength >= DESCRIPTION_MIN_LENGTH) {
       // Partial score based on length
-      descriptionScore = 10 + Math.floor((descLength / DESCRIPTION_OPTIMAL_LENGTH) * 10);
+      descriptionScore =
+        10 + Math.floor((descLength / DESCRIPTION_OPTIMAL_LENGTH) * 10);
       descriptionImprovements.push({
         id: "expand-description",
         title: "Expand Your Description",
@@ -262,7 +282,8 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     descriptionImprovements.push({
       id: "add-description",
       title: "Add Business Description",
-      description: "Tell customers what makes your business unique. This significantly improves your local SEO.",
+      description:
+        "Tell customers what makes your business unique. This significantly improves your local SEO.",
       points: 20,
       priority: "high",
       actionType: "add",
@@ -275,7 +296,12 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     name: "Business Description",
     score: descriptionScore,
     maxScore: descriptionMax,
-    status: descriptionScore === descriptionMax ? "complete" : descriptionScore >= descriptionMax * 0.8 ? "needs_improvement" : "incomplete",
+    status:
+      descriptionScore === descriptionMax
+        ? "complete"
+        : descriptionScore >= descriptionMax * 0.8
+          ? "needs_improvement"
+          : "incomplete",
     improvements: descriptionImprovements,
   });
   improvements.push(...descriptionImprovements);
@@ -322,7 +348,12 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     name: "Gallery & Branding",
     score: brandingScore,
     maxScore: brandingMax,
-    status: brandingScore === brandingMax ? "complete" : brandingScore >= brandingMax * 0.8 ? "needs_improvement" : "incomplete",
+    status:
+      brandingScore === brandingMax
+        ? "complete"
+        : brandingScore >= brandingMax * 0.8
+          ? "needs_improvement"
+          : "incomplete",
     improvements: brandingImprovements,
   });
   improvements.push(...brandingImprovements);
@@ -346,21 +377,22 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     }
   });
 
-  // Points per connected social (max 20 points = ~2.5 per platform, but cap at 20)
-  socialScore = Math.min(20, Math.floor((connectedSocials.length / SOCIAL_PLATFORMS.length) * 20));
+  // Points per connected social (max 20 points).
+  // We consider 4 profiles as "fully optimized" (5 points each).
+  socialScore = Math.min(20, connectedSocials.length * 5);
 
-  if (missingSocials.length > 0 && connectedSocials.length < 6) {
+  if (missingSocials.length > 0 && connectedSocials.length < 4) {
     const priorityMissing = missingSocials.slice(0, 2);
     socialImprovements.push({
       id: "connect-socials",
       title: "Connect More Social Profiles",
-      description: `You have ${connectedSocials.length} social profiles connected. Adding ${priorityMissing.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(" and ")} can increase your reach.`,
-      points: Math.min(10, (SOCIAL_PLATFORMS.length - connectedSocials.length) * 2),
+      description: `You have ${connectedSocials.length} social profiles connected. Adding ${priorityMissing.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(" and ")} can increase your reach.`,
+      points: Math.min(10, (4 - connectedSocials.length) * 5),
       priority: connectedSocials.length < 3 ? "high" : "low",
       actionType: "add",
       field: "socialProfiles",
       currentValue: connectedSocials.length,
-      targetValue: SOCIAL_PLATFORMS.length,
+      targetValue: 4,
     });
   }
 
@@ -369,7 +401,12 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
     name: "Social Profiles",
     score: socialScore,
     maxScore: socialMax,
-    status: socialScore === socialMax ? "complete" : socialScore >= socialMax * 0.75 ? "needs_improvement" : "incomplete",
+    status:
+      socialScore === socialMax
+        ? "complete"
+        : socialScore >= socialMax * 0.75
+          ? "needs_improvement"
+          : "incomplete",
     improvements: socialImprovements,
   });
   improvements.push(...socialImprovements);
@@ -403,7 +440,9 @@ export function calculateProfileScore(location: LocationData): ProfileScoreResul
   });
 
   // Calculate stats
-  const completedFields = sections.filter(s => s.status === "complete").length;
+  const completedFields = sections.filter(
+    (s) => s.status === "complete",
+  ).length;
   const totalFields = sections.length;
 
   return {
@@ -439,18 +478,26 @@ export function getScoreBgColor(percentage: number): string {
 
 export function getStatusLabel(status: ProfileScoreResult["status"]): string {
   switch (status) {
-    case "excellent": return "Excellent";
-    case "good": return "Good";
-    case "needs_work": return "Needs Work";
-    case "poor": return "Poor";
+    case "excellent":
+      return "Excellent";
+    case "good":
+      return "Good";
+    case "needs_work":
+      return "Needs Work";
+    case "poor":
+      return "Poor";
   }
 }
 
 export function getStatusColor(status: ProfileScoreResult["status"]): string {
   switch (status) {
-    case "excellent": return "text-success bg-success/20";
-    case "good": return "text-primary bg-primary/20";
-    case "needs_work": return "text-warning bg-warning/20";
-    case "poor": return "text-destructive bg-destructive/20";
+    case "excellent":
+      return "text-success bg-success/20";
+    case "good":
+      return "text-primary bg-primary/20";
+    case "needs_work":
+      return "text-warning bg-warning/20";
+    case "poor":
+      return "text-destructive bg-destructive/20";
   }
 }

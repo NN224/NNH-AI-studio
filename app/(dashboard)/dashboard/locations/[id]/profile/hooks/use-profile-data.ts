@@ -177,6 +177,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         transformedData.specialHours = updates.specialHours;
       if (updates.socialProfiles !== undefined)
         transformedData.socialProfiles = updates.socialProfiles;
+      if (updates.serviceArea !== undefined)
+        transformedData.serviceArea = updates.serviceArea;
       if (updates.additionalCategories !== undefined)
         transformedData.additionalCategories = updates.additionalCategories;
 
@@ -190,7 +192,9 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         const categoryId =
           updates.primaryCategoryId ?? data?.primaryCategoryId ?? null;
         const hasDisplayName =
-          displayName !== null && displayName !== undefined && displayName !== "";
+          displayName !== null &&
+          displayName !== undefined &&
+          displayName !== "";
         const hasCategoryId =
           categoryId !== null && categoryId !== undefined && categoryId !== "";
         transformedData.primaryCategory =

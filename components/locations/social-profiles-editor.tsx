@@ -1,7 +1,7 @@
 // components/locations/social-profiles-editor.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,6 +14,7 @@ import {
   Check,
   ExternalLink,
   Loader2,
+  Pencil,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -154,25 +155,29 @@ export function SocialProfilesEditor({
   const [attributeProfiles, setAttributeProfiles] = useState<SocialProfiles>(
     {},
   );
+  const hasInitialSynced = useRef(false);
 
-  // Load social URLs from Google attributes if locationId is provided
+  // Stable reference to onChange to avoid re-triggering effects
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  // Effect 1: Fetch social URLs from Google attributes (depends only on locationId)
   useEffect(() => {
     if (!locationId) return;
+    let cancelled = false;
 
     const loadFromAttributes = async () => {
       setIsLoading(true);
       try {
         const result = await getLocationAttributesAction({ locationId });
+        if (cancelled) return;
         if (result.success && result.data?.attributes) {
           const socialUrls: SocialProfiles = {};
 
           for (const attr of result.data.attributes) {
-            // Extract attribute ID from name
-            // Format can be: "locations/123/attributes/url_facebook" or "attributes/url_facebook"
             const nameParts = attr.name.split("/");
-            const attrId = nameParts[nameParts.length - 1]; // Get last part (e.g., "url_facebook")
+            const attrId = nameParts[nameParts.length - 1];
 
-            // Find matching platform
             for (const [platformId, googleAttrId] of Object.entries(
               PLATFORM_TO_ATTRIBUTE,
             )) {
@@ -184,23 +189,30 @@ export function SocialProfilesEditor({
           }
 
           setAttributeProfiles(socialUrls);
-
-          // If no value was provided, use the attribute profiles
-          if (!value || Object.keys(value).length === 0) {
-            onChange(socialUrls);
-          }
+          hasInitialSynced.current = false; // Allow sync for new data
         }
       } catch (err) {
         logError("Failed to load social profiles from attributes:", err);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     void loadFromAttributes();
-    // onChange and value are intentionally included to satisfy exhaustive-deps
-    // The effect should re-run if these change, but the logic prevents infinite loops
-  }, [locationId, onChange, value]);
+    return () => {
+      cancelled = true;
+    };
+  }, [locationId]);
+
+  // Effect 2: Initial sync — push attribute profiles to parent if no value was provided
+  useEffect(() => {
+    if (hasInitialSynced.current) return;
+    if (Object.keys(attributeProfiles).length === 0) return;
+    if (!value || Object.keys(value).length === 0) {
+      hasInitialSynced.current = true;
+      onChangeRef.current(attributeProfiles);
+    }
+  }, [attributeProfiles, value]);
 
   // Merge provided value with attribute profiles
   const profiles = { ...attributeProfiles, ...(value || {}) };
@@ -280,12 +292,12 @@ export function SocialProfilesEditor({
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-zinc-800/30 p-3"
+                    className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-zinc-800/30 p-3 min-w-0 overflow-hidden"
                   >
                     {/* Platform Icon */}
                     <div
                       className={cn(
-                        "flex h-9 w-9 items-center justify-center rounded-lg text-white",
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white",
                         platform.color,
                       )}
                     >
@@ -294,7 +306,7 @@ export function SocialProfilesEditor({
 
                     {isEditing ? (
                       /* Edit Mode */
-                      <div className="flex flex-1 items-center gap-2">
+                      <div className="flex flex-1 items-center gap-2 min-w-0">
                         <Input
                           value={inputValue}
                           onChange={(e) => {
@@ -302,7 +314,7 @@ export function SocialProfilesEditor({
                             setError(null);
                           }}
                           placeholder={platform.placeholder}
-                          className="h-9 flex-1 border-white/10 bg-zinc-900/50 text-sm"
+                          className="h-9 flex-1 min-w-0 border-white/10 bg-zinc-900/50 text-sm"
                           disabled={disabled}
                           autoFocus
                         />
@@ -358,13 +370,13 @@ export function SocialProfilesEditor({
                           )}
                           <Button
                             type="button"
-                            size="sm"
+                            size="icon"
                             variant="ghost"
                             onClick={() => handleStartEdit(platform.id)}
                             disabled={disabled}
-                            className="h-8 text-xs text-zinc-400 hover:text-white"
+                            className="h-8 w-8 text-zinc-400 hover:text-white"
                           >
-                            {t("edit")}
+                            <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             type="button"
@@ -405,7 +417,7 @@ export function SocialProfilesEditor({
                         key={platform.id}
                         initial={{ width: 40 }}
                         animate={{ width: "100%" }}
-                        className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-800/50 p-2"
+                        className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-800/50 p-2 min-w-0 overflow-hidden"
                       >
                         <div
                           className={cn(

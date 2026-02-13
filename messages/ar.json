@@ -3831,7 +3831,15 @@
     "filter_by_category": "تصفية حسب الفئة",
     "type": "النوع",
     "photos": "صور",
-    "videos": "فيديوهات"
+    "videos": "فيديوهات",
+    "bulk_upload": "رفع جماعي",
+    "upload_all": "رفع الكل",
+    "cancel_all": "إلغاء الكل",
+    "files_selected": "تم اختيار {count} ملفات",
+    "uploading_files": "جارٍ رفع {current} من {total}",
+    "upload_complete": "اكتمل الرفع!",
+    "some_uploads_failed": "فشلت بعض عمليات الرفع. يرجى التحقق من القائمة أدناه.",
+    "clear_completed": "مسح المكتمل"
   },
   "not-found": {
     "tsx": {
@@ -5590,7 +5598,8 @@
     "search_categories": "البحث في الفئات...",
     "no_categories_found": "لم يتم العثور على فئات. جرب كلمة بداية مختلفة.",
     "type_to_search": "اكتب حرفين على الأقل للبحث...",
-    "search_hint": "(يبحث في بداية أسماء الفئات)"
+    "search_hint": "(يبحث في بداية أسماء الفئات)",
+    "suggested_categories": "فئات مقترحة"
   },
   "recovery": {
     "all_caught_up": "كل شيء محدّث!",
@@ -6642,7 +6651,11 @@
     "post_weekend_offer": "نشر عرض نهاية الأسبوع"
   },
   "mediaUploader": {
-    "current_image": "الصورة الحالية:"
+    "cancel": "إلغاء",
+    "current_image": "الصورة الحالية:",
+    "drag_drop_multiple": "اسحب وأفلت أو انقر لاختيار عدة صور",
+    "max_files_hint": "حتى 50 ملفاً، JPG أو PNG (بحد أقصى 5 ميجابايت لكل منها)",
+    "sequential_upload_note": "سيتم رفع الصور بالتسلسل لضمان الموثوقية."
   },
   "businessLinks": {
     "title": "روابط النشاط التجاري"
