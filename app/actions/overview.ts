@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, inArray, ne } from "drizzle-orm";
+import { eq, and, inArray, ne, desc, gte } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
@@ -12,11 +12,14 @@ import {
   locations,
   googleAccounts,
   media,
+  businessDna,
+  keywords,
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { generatePostSuggestion } from "@/lib/services/daily-brief-service";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -39,6 +42,11 @@ const rejectSuggestedPostSchema = z.object({
 const updateReviewDraftSchema = z.object({
   draftId: z.uuid({ message: "Invalid draft ID" }),
   draftReply: z.string().min(1).max(4096),
+});
+
+const regenerateSuggestedPostSchema = z.object({
+  postId: z.uuid({ message: "Invalid post ID" }),
+  language: z.enum(["en", "ar"]).default("en"),
 });
 
 // ==================== HELPER FUNCTIONS ====================
@@ -165,11 +173,7 @@ export const approveReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -239,11 +243,7 @@ export const rejectReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -317,11 +317,7 @@ export const updateReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -435,11 +431,7 @@ export const approveSuggestedPost = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -519,11 +511,7 @@ export const rejectSuggestedPost = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -655,11 +643,7 @@ export const getLocationPhotos = createSafeAction(
         error: error instanceof Error ? error.message : String(error),
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -724,11 +708,170 @@ export const updateSuggestedPostImage = createSafeAction(
         error: error instanceof Error ? error.message : String(error),
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
+      throw error;
+    }
+  },
+);
+
+// ==================== REGENERATE SUGGESTED POST ====================
+
+export const regenerateSuggestedPost = createSafeAction(
+  regenerateSuggestedPostSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      // 1. Verify ownership
+      const { isOwner, locationId } = await verifyOwnership(
+        db,
+        user.id,
+        input.postId,
+        "posts",
+      );
+
+      if (!isOwner || !locationId) {
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      // 2. Ensure the post is still pending
+      const [existingPost] = await db
+        .select({ status: suggestedPosts.status })
+        .from(suggestedPosts)
+        .where(eq(suggestedPosts.id, input.postId))
+        .limit(1);
+
+      if (!existingPost || existingPost.status !== "pending") {
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
+      }
+
+      // 3. Gather context for generation
+      const [locationData] = await db
+        .select({
+          locationName: locations.locationName,
+          primaryCategory: locations.primaryCategory,
+          description: locations.description,
+          address: locations.address,
+          dna: businessDna,
+        })
+        .from(locations)
+        .leftJoin(businessDna, eq(businessDna.locationId, locations.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      if (!locationData) {
+        throw new Error(ERROR_CODES.LOCATION_NOT_FOUND);
+      }
+
+      const dna = locationData.dna || {
+        voiceTone: "Professional",
+        languageStyle: "Modern",
+        useEmojis: true,
+        keyServices: null,
+        businessType: null,
+        knowledgeBase: null,
+        neverMention: null,
       };
+
+      // 4. Fetch tracked keywords
+      const trackedKeywords = await db
+        .select({ term: keywords.term })
+        .from(keywords)
+        .where(
+          and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+        )
+        .limit(10);
+
+      // 5. Recent post topics to avoid repetition
+      const recentPosts = await db
+        .select({ content: suggestedPosts.content })
+        .from(suggestedPosts)
+        .where(
+          and(
+            eq(suggestedPosts.locationId, locationId),
+            gte(
+              suggestedPosts.createdAt,
+              new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+            ),
+          ),
+        )
+        .orderBy(desc(suggestedPosts.createdAt))
+        .limit(5);
+
+      // 6. Extract city from address
+      const addressObj = locationData.address as Record<string, string> | null;
+      const city =
+        addressObj?.locality ||
+        addressObj?.city ||
+        addressObj?.administrativeArea ||
+        null;
+
+      // 7. Generate new content
+      const newContent = await generatePostSuggestion({
+        locationName: locationData.locationName,
+        city,
+        primaryCategory: locationData.primaryCategory,
+        description: locationData.description,
+        seoKeywords: trackedKeywords.map((k) => k.term),
+        recentPostTopics: recentPosts
+          .map((p) => (p.content ? p.content.slice(0, 60) + "..." : ""))
+          .filter(Boolean),
+        language: input.language,
+        dna: {
+          voiceTone: dna.voiceTone,
+          languageStyle: dna.languageStyle,
+          useEmojis: dna.useEmojis,
+          keyServices: dna.keyServices,
+          businessType: dna.businessType,
+          knowledgeBase: dna.knowledgeBase,
+          neverMention: dna.neverMention,
+        },
+      });
+
+      if (!newContent) {
+        throw new Error("Failed to generate new post content");
+      }
+
+      // 8. Update the post with new content
+      const [updated] = await db
+        .update(suggestedPosts)
+        .set({
+          content: newContent,
+          updatedAt: new Date(),
+        })
+        .where(eq(suggestedPosts.id, input.postId))
+        .returning();
+
+      if (!updated) {
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      logger.info({
+        action: "regenerateSuggestedPost",
+        requestId,
+        postId: input.postId,
+        language: input.language,
+        userId: user.id,
+        locationId,
+      });
+
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+
+      return {
+        success: true,
+        data: {
+          postId: updated.id,
+          content: updated.content,
+        },
+      };
+    } catch (error) {
+      logger.error({
+        action: "regenerateSuggestedPost",
+        requestId,
+        postId: input.postId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      throw error;
     }
   },
 );

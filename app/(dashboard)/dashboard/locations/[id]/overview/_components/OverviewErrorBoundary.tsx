@@ -45,38 +45,6 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
     logError("[OverviewErrorBoundary] Caught error:", error, {
       componentStack: errorInfo.componentStack,
     });
-
-    // Report to error monitoring service
-    // In a real app, this would be Sentry.captureException or similar
-    try {
-      // Send error to monitoring API
-      // Example: reportErrorToMonitoring(error, errorInfo)
-
-      // For now, log structured error for production monitoring
-      if (typeof window !== "undefined") {
-        // Client-side error reporting
-        fetch("/api/log-error", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            error: error.message,
-            stack: error.stack,
-            componentStack: errorInfo.componentStack,
-            timestamp: new Date().toISOString(),
-            context: "OverviewErrorBoundary",
-          }),
-        }).catch((reportError) => {
-          // Fail silently if error reporting fails
-          logError(
-            "[OverviewErrorBoundary] Failed to report error:",
-            reportError,
-          );
-        });
-      }
-    } catch (reportError) {
-      // Ensure error reporting never crashes the app
-      logError("[OverviewErrorBoundary] Failed to report error:", reportError);
-    }
   }
 
   handleReset = (): void => {

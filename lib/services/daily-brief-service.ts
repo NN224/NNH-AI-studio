@@ -13,6 +13,7 @@ import {
   suggestedPosts,
   businessDna,
   media,
+  keywords,
 } from "@/lib/db/schema";
 import { eq, and, desc, gte, ne, sql } from "drizzle-orm";
 import { generateText } from "ai";
@@ -94,38 +95,116 @@ Reply:`;
 }
 
 /**
- * Helper: Generate Post Suggestion
+ * Helper: Generate SEO-Optimized Post Suggestion
+ *
+ * Pulls in location context, tracked keywords, and business DNA
+ * to produce a Google Business Post that drives local SEO signals.
  */
-async function generatePostSuggestion(
-  locationName: string,
+
+/** Topic types rotated day-by-day for content variety */
+const POST_TOPIC_ROTATION = [
+  "service_highlight", // Spotlight a key service with benefits
+  "social_proof", // Leverage reviews / customer stories
+  "local_authority", // Mention neighborhood, city, landmarks
+  "educational_tip", // Share expert tips related to the industry
+  "behind_the_scenes", // Team, process, workspace
+  "seasonal_cta", // Timely / seasonal call-to-action
+  "faq_answer", // Answer a common customer question
+] as const;
+
+export interface PostGenerationContext {
+  locationName: string;
+  city: string | null;
+  primaryCategory: string | null;
+  description: string | null;
+  seoKeywords: string[];
+  recentPostTopics: string[];
+  language?: "en" | "ar";
   dna: {
     voiceTone: string | null;
     languageStyle: string | null;
     useEmojis: boolean | null;
     keyServices: string[] | null;
-  },
+    businessType: string | null;
+    knowledgeBase: string | null;
+    neverMention: string[] | null;
+  };
+}
+
+export async function generatePostSuggestion(
+  ctx: PostGenerationContext,
 ): Promise<string | null> {
   try {
-    const prompt = `You are creating a Google Business Post for "${locationName}".
+    // Pick today's topic based on day-of-year for deterministic rotation
+    const dayOfYear = Math.floor(
+      (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) /
+        86400000,
+    );
+    const topicIndex = dayOfYear % POST_TOPIC_ROTATION.length;
+    const todaysTopic = POST_TOPIC_ROTATION[topicIndex];
 
-**Business DNA:**
-- Voice Tone: ${dna.voiceTone || "Professional"}
-- Language Style: ${dna.languageStyle || "Formal"}
-- Use Emojis: ${dna.useEmojis ? "Yes" : "No"}
-- Key Services: ${dna.keyServices?.join(", ") || "N/A"}
+    // Build keyword guidance
+    const keywordBlock =
+      ctx.seoKeywords.length > 0
+        ? `**Target SEO Keywords (weave 2-3 naturally into the post):**\n${ctx.seoKeywords.map((k) => `- "${k}"`).join("\n")}`
+        : `**SEO Guidance:** Use variations of "${ctx.locationName}" + "${ctx.primaryCategory || "services"}" + "${ctx.city || "your area"}" naturally.`;
 
-Create an engaging post (100-150 words) that:
-1. Highlights one of the key services or a general benefit
-2. Encourages customer engagement
-3. Matches the business voice and tone
-4. ${dna.useEmojis ? "Includes relevant emojis" : "No emojis"}
+    // Build avoidance rules
+    const avoidBlock =
+      ctx.dna.neverMention && ctx.dna.neverMention.length > 0
+        ? `\n**NEVER mention:** ${ctx.dna.neverMention.join(", ")}`
+        : "";
 
-Post:`;
+    // Build recent topics to avoid repetition
+    const recentBlock =
+      ctx.recentPostTopics.length > 0
+        ? `\n**Recent posts already covered:** ${ctx.recentPostTopics.join(", ")} — choose a DIFFERENT angle.`
+        : "";
+
+    // Language handling
+    const lang = ctx.language ?? "en";
+    const isArabic = lang === "ar";
+    const languageInstruction = isArabic
+      ? `\n**LANGUAGE: Write the ENTIRE post in Arabic (عربي). Use natural Arabic phrasing, not translations. Keep business name in English if it is originally English.**`
+      : ``;
+
+    const prompt = `You are an expert Local SEO content writer creating a Google Business Profile post for "${ctx.locationName}".${languageInstruction}
+
+**Today's Content Angle:** ${todaysTopic.replace(/_/g, " ")}
+
+**Business Context:**
+- Business type: ${ctx.dna.businessType || ctx.primaryCategory || "Local business"}
+- Category: ${ctx.primaryCategory || "N/A"}
+- City/Area: ${ctx.city || "N/A"}
+- Key services: ${ctx.dna.keyServices?.join(", ") || "N/A"}
+- Business description: ${ctx.description || "N/A"}
+${ctx.dna.knowledgeBase ? `- Extra knowledge: ${ctx.dna.knowledgeBase.slice(0, 500)}` : ""}
+
+**Voice & Style:**
+- Tone: ${ctx.dna.voiceTone || "Professional"}
+- Style: ${ctx.dna.languageStyle || "Modern"}
+- Emojis: ${ctx.dna.useEmojis ? "Yes, use 2-4 relevant emojis" : "No emojis"}
+
+${keywordBlock}
+${avoidBlock}
+${recentBlock}
+
+**SEO Post Requirements — MANDATORY:**
+1. First sentence must contain the business name AND city/area (local signal).
+2. Naturally embed 2-3 target keywords — no keyword stuffing, no hashtags.
+3. Include a strong call-to-action (book now, visit us, call today, learn more, etc.).
+4. Mention a specific service, benefit, or differentiator — be concrete, not generic.
+5. 120-180 words. Front-load the most important info.
+6. Write for HUMANS first — Google rewards natural, helpful content.
+7. Do NOT use hashtags, markdown formatting, or bullet points.
+8. The post should read like a confident business update, not an ad.
+
+Write the post now:`;
 
     const result = await generateText({
       model: AI_CONFIG.chatModel,
       prompt,
-      temperature: 0.8,
+      temperature: 0.75,
     });
 
     return result.text.trim();
@@ -168,6 +247,9 @@ export async function generateDailyBrief(
       .select({
         id: locations.id,
         locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        description: locations.description,
+        address: locations.address,
         dna: businessDna,
       })
       .from(locations)
@@ -187,6 +269,9 @@ export async function generateDailyBrief(
       languageStyle: "Formal",
       useEmojis: false,
       keyServices: null,
+      businessType: null,
+      knowledgeBase: null,
+      neverMention: null,
     };
 
     // 2. Find unreplied reviews from last 30 days
@@ -263,12 +348,65 @@ export async function generateDailyBrief(
       draftsCreated++;
     }
 
-    // 4. Generate one post suggestion with a random business photo
+    // 4. Generate one SEO-optimized post suggestion with a random business photo
+
+    // 4a. Fetch tracked SEO keywords for this location
+    const trackedKeywords = await db
+      .select({ term: keywords.term })
+      .from(keywords)
+      .where(
+        and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+      )
+      .limit(10);
+
+    const seoKeywords = trackedKeywords.map((k) => k.term);
+
+    // 4b. Get recent post content snippets to avoid topic repetition
+    const recentPosts = await db
+      .select({ content: suggestedPosts.content })
+      .from(suggestedPosts)
+      .where(
+        and(
+          eq(suggestedPosts.locationId, locationId),
+          gte(
+            suggestedPosts.createdAt,
+            new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+          ),
+        ),
+      )
+      .orderBy(desc(suggestedPosts.createdAt))
+      .limit(5);
+
+    const recentPostTopics = recentPosts
+      .map((p) => (p.content ? p.content.slice(0, 60) + "..." : ""))
+      .filter(Boolean);
+
+    // 4c. Extract city from address JSON
+    const addressObj = locationData.address as Record<string, string> | null;
+    const city =
+      addressObj?.locality ||
+      addressObj?.city ||
+      addressObj?.administrativeArea ||
+      null;
+
     let postsCreated = 0;
-    const postContent = await generatePostSuggestion(
-      locationData.locationName,
-      dna,
-    );
+    const postContent = await generatePostSuggestion({
+      locationName: locationData.locationName,
+      city,
+      primaryCategory: locationData.primaryCategory,
+      description: locationData.description,
+      seoKeywords,
+      recentPostTopics,
+      dna: {
+        voiceTone: dna.voiceTone,
+        languageStyle: dna.languageStyle,
+        useEmojis: dna.useEmojis,
+        keyServices: dna.keyServices,
+        businessType: dna.businessType,
+        knowledgeBase: dna.knowledgeBase,
+        neverMention: dna.neverMention,
+      },
+    });
 
     if (postContent) {
       // Calculate suggested schedule (tomorrow at 10 AM)

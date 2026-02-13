@@ -2,6 +2,7 @@
 
 import { MapPin, Phone, Globe, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
 import type { LocationDetail } from "@/app/data/locations";
 
 // ============================================================================
@@ -31,18 +32,26 @@ export function LocationInfoCard({
       {/* Cover image or gradient */}
       <div className="h-20 lg:h-24 relative">
         {coverUrl ? (
-          <img src={coverUrl} alt="" className="w-full h-full object-cover" />
+          <Image
+            src={coverUrl}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="(max-width: 1024px) 100vw, 33vw"
+          />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-brand/20 to-zinc-900" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
         <div className="absolute bottom-2 left-3 flex items-center gap-2">
           {logoUrl ? (
-            <div className="w-9 h-9 rounded-lg bg-zinc-900/80 border border-white/20 overflow-hidden">
-              <img
+            <div className="w-9 h-9 rounded-lg bg-zinc-900/80 border border-white/20 overflow-hidden relative">
+              <Image
                 src={logoUrl}
                 alt=""
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
+                sizes="36px"
               />
             </div>
           ) : null}

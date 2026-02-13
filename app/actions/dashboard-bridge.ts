@@ -11,7 +11,7 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 import { reviewDrafts, suggestedPosts } from "@/lib/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 // Services
 import { generateDailyBrief } from "@/lib/services/daily-brief-service";
@@ -20,7 +20,7 @@ import {
   getNotificationSettings,
   updateNotificationSettings,
 } from "@/lib/services/notification-service";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Schemas
@@ -136,13 +136,19 @@ export const approveAllDraftsAction = createSafeAction(
       }
 
       // 2. Update all drafts in a single query (more efficient than N queries)
+      // SECURITY: Filter by both draftIds AND locationId to prevent cross-tenant approval
       await ctx.db
         .update(reviewDrafts)
         .set({
           status: "approved",
           updatedAt: new Date(),
         })
-        .where(inArray(reviewDrafts.id, input.draftIds));
+        .where(
+          and(
+            inArray(reviewDrafts.id, input.draftIds),
+            eq(reviewDrafts.locationId, input.locationId),
+          ),
+        );
 
       // 3. TODO: Send batch to Inngest
       // await inngest.send({
@@ -310,10 +316,7 @@ export const getNotificationSettingsAction = createSafeAction(
 
       return result.data;
     } catch (error) {
-      logError(
-        "[Dashboard Bridge] Get notification settings error:",
-        error,
-      );
+      logError("[Dashboard Bridge] Get notification settings error:", error);
       throw error;
     }
   },
@@ -349,10 +352,7 @@ export const updateNotificationSettingsAction = createSafeAction(
 
       return result.data;
     } catch (error) {
-      logError(
-        "[Dashboard Bridge] Update notification settings error:",
-        error,
-      );
+      logError("[Dashboard Bridge] Update notification settings error:", error);
       throw error;
     }
   },

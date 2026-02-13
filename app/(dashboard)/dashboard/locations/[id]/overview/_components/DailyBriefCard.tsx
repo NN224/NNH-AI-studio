@@ -87,7 +87,7 @@ interface DailyBriefCardProps {
   drafts: ReviewDraft[];
   posts: SuggestedPost[];
   onRefresh?: () => void;
-  onBatchApprove?: (ids: string[]) => void;
+  onBatchApprove?: (ids: string[]) => void | Promise<void>;
 }
 
 // ============================================================================
@@ -109,7 +109,7 @@ export function DailyBriefCard({
 
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
-  const [_isApprovingPost, startApprovingPostTransition] = useTransition();
+  const [, startApprovingPostTransition] = useTransition();
 
   // Track optimistically approved IDs to avoid race conditions with prop updates
   const [approvedDraftIds, setApprovedDraftIds] = useState<Set<string>>(

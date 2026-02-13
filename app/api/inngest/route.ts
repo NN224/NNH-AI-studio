@@ -33,6 +33,7 @@ import {
   analyzeReviewJob,
   batchAnalyzeReviews,
   batchGenerateReplies,
+  handleNewReview,
   generateDailyBrief,
 } from "@/lib/inngest/functions";
 
@@ -108,6 +109,7 @@ export const { GET, POST, PUT } = serve({
     analyzeReviewJob, // Review: Analyze sentiment & patterns
     batchAnalyzeReviews, // Review: Batch analysis
     batchGenerateReplies, // Review: Batch generate AI replies
+    handleNewReview, // Review: Auto-reply handler for new reviews
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
   ],
   servePath: "/api/inngest",

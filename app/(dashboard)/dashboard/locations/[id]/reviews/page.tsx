@@ -884,6 +884,7 @@ export default function LocationReviewsPage() {
 
         {/* Insights Sidebar */}
         <ReviewInsightsSidebar
+          locationId={locationId}
           ratingDistribution={ratingDistribution}
           hurtingTopics={hurtingTopics}
           helpingTopics={helpingTopics}

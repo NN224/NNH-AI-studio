@@ -4535,6 +4535,32 @@
     "footer_privacy": "الخصوصية",
     "footer_contact": "اتصل بنا"
   },
+  "auto_reply_settings": {
+    "title": "الرد التلقائي",
+    "active": "مفعّل",
+    "subtitle_off": "الرد تلقائياً على التقييمات الجديدة باستخدام الذكاء الاصطناعي",
+    "loading": "جاري تحميل إعدادات الرد التلقائي...",
+    "toggle_label": "تفعيل/تعطيل الرد التلقائي",
+    "collapse": "إخفاء الإعدادات",
+    "expand": "عرض الإعدادات",
+    "scope_label": "ما هي التقييمات التي يجب الرد عليها تلقائياً؟",
+    "scope_all_title": "جميع التقييمات",
+    "scope_all_desc": "الرد على كل تقييم جديد تلقائياً",
+    "scope_positive_title": "الإيجابية فقط",
+    "scope_positive_desc": "الرد التلقائي على تقييمات 4-5 نجوم فقط",
+    "scope_negative_title": "التقييمات السلبية",
+    "scope_negative_desc": "إنشاء مسودات ردود للتقييمات 1-3 نجوم لمراجعتك",
+    "negative_approval_note": "التقييمات السلبية تتطلب دائماً موافقتك قبل النشر",
+    "always_requires_approval": "جميع الردود تتطلب موافقتك قبل النشر",
+    "how_it_works": "عند وصول تقييم جديد، يقوم الذكاء الاصطناعي بإنشاء رد مخصص باستخدام هوية نشاطك التجاري. التقييمات الإيجابية تُنشر تلقائياً. التقييمات السلبية تُحفظ كمسودات لمراجعتك وموافقتك.",
+    "desc_all": "الرد التلقائي على جميع التقييمات الجديدة",
+    "desc_positive": "الرد التلقائي على تقييمات 4-5 نجوم فقط",
+    "desc_negative": "إنشاء مسودات ردود للتقييمات السلبية",
+    "enabled_toast": "تم تفعيل الرد التلقائي!",
+    "disabled_toast": "تم تعطيل الرد التلقائي",
+    "save_failed": "فشل حفظ إعدادات الرد التلقائي",
+    "scope_saved": "تم تحديث نطاق الرد التلقائي"
+  },
   "reviews_page": {
     "reply_posted": "تم نشر الرد بنجاح!",
     "auto_reply_disabled": "تم تعطيل الرد التلقائي",
@@ -5962,7 +5988,10 @@
     "no_photos_available": "لا توجد صور متاحة لهذا الموقع",
     "remove_photo": "إزالة الصورة",
     "no_photo_selected": "لم يتم اختيار صورة",
-    "failed_to_load_photos": "فشل تحميل الصور"
+    "failed_to_load_photos": "فشل تحميل الصور",
+    "regenerate": "إعادة توليد",
+    "post_regenerated": "تم إعادة توليد المنشور!",
+    "failed_to_regenerate_post": "فشل إعادة توليد المنشور"
   },
   "ai_learning": {
     "learning_progress": "تقدم التعلم",
@@ -6199,7 +6228,10 @@
     "action_add_photos": "أضف صور جديدة",
     "action_last_upload": "آخر رفع: منذ {days} يوم",
     "action_boost_visibility": "عزّز ظهورك",
-    "view_on_maps": "عرض على خرائط Google"
+    "view_on_maps": "عرض على خرائط Google",
+    "mobile_action_items": "المهام المطلوبة",
+    "mobile_action_items_count": "{count} بالانتظار",
+    "all_caught_up": "كل شي تمام!"
   },
   "reviews": {
     "replied": "تم الرد",

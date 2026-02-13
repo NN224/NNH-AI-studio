@@ -3,6 +3,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
 
 export interface ReviewTopic {
   emoji: string;
@@ -12,6 +13,7 @@ export interface ReviewTopic {
 }
 
 interface ReviewInsightsSidebarProps {
+  locationId: string;
   ratingDistribution: {
     5: number;
     4: number;
@@ -25,6 +27,7 @@ interface ReviewInsightsSidebarProps {
 }
 
 export function ReviewInsightsSidebar({
+  locationId,
   ratingDistribution,
   hurtingTopics,
   helpingTopics,
@@ -42,7 +45,10 @@ export function ReviewInsightsSidebar({
   };
 
   return (
-    <div className="w-64 space-y-4 flex-shrink-0">
+    <div className="w-72 space-y-3 flex-shrink-0">
+      {/* Auto-Reply Settings */}
+      <AutoReplySettingsPanel locationId={locationId} />
+
       {/* Rating Distribution */}
       <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
         <h4 className="text-white text-sm font-semibold mb-3">
