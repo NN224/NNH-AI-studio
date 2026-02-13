@@ -4571,6 +4571,8 @@
     "settings_saved": "Settings saved successfully!",
     "failed_save_settings": "Failed to save settings",
     "select_at_least_one": "Please select at least one review",
+    "select_all_unreplied": "Select All Unreplied",
+    "click_reviews_to_select": "Click on reviews to select them, or use 'Select All Unreplied'",
     "no_comment": "No comment",
     "all_have_replies": "All selected reviews already have replies",
     "failed_batch_reply": "Failed to start batch reply generation",

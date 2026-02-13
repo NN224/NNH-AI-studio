@@ -409,6 +409,20 @@ export default function LocationReviewsPage() {
     refresh,
   } = useInfiniteReviews(locationId, filter, debouncedSearch);
 
+  // Select all unreplied reviews in one click
+  const selectAllUnreplied = useCallback(() => {
+    const unreplied: SelectedReview[] = reviews
+      .filter((r) => !r.reply)
+      .map((r) => ({
+        id: r.id,
+        reviewerName: r.reviewerName,
+        starRating: r.starRating,
+        isReplied: Boolean(r.reply),
+      }));
+    setSelectedReviews(unreplied);
+    if (!selectionMode) setSelectionMode(true);
+  }, [reviews, selectionMode]);
+
   const handleGenerateAI = (review: Review) => {
     setSelectedReview({
       id: review.id,
@@ -747,29 +761,45 @@ export default function LocationReviewsPage() {
             </div>
 
             {/* Selected Reviews Bar (when in selection mode) */}
-            {selectionMode && selectedReviews.length > 0 && (
+            {selectionMode && (
               <div className="px-5 py-3 border-b border-white/5 bg-primary/5">
-                <SelectedReviewsBar
-                  selectedReviews={selectedReviews}
-                  onRemove={deselectReview}
-                  onClearAll={clearSelectedReviews}
-                />
+                {selectedReviews.length > 0 ? (
+                  <SelectedReviewsBar
+                    selectedReviews={selectedReviews}
+                    onRemove={deselectReview}
+                    onClearAll={clearSelectedReviews}
+                  />
+                ) : (
+                  <p className="text-xs text-zinc-400">
+                    {t("click_reviews_to_select")}
+                  </p>
+                )}
                 <div className="flex gap-2 mt-2">
                   <Button
                     size="sm"
-                    className="text-xs bg-primary hover:bg-primary/80"
-                    onClick={() => void handleBatchGenerateReplies()}
-                    disabled={isBatchGenerating}
+                    variant="outline"
+                    className="text-xs border-white/10 text-zinc-300"
+                    onClick={selectAllUnreplied}
                   >
-                    {isBatchGenerating ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                        {t("generating")}
-                      </>
-                    ) : (
-                      t("generate_replies_all")
-                    )}
+                    {t("select_all_unreplied")}
                   </Button>
+                  {selectedReviews.length > 0 && (
+                    <Button
+                      size="sm"
+                      className="text-xs bg-primary hover:bg-primary/80"
+                      onClick={() => void handleBatchGenerateReplies()}
+                      disabled={isBatchGenerating}
+                    >
+                      {isBatchGenerating ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                          {t("generating")}
+                        </>
+                      ) : (
+                        t("generate_replies_all")
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
