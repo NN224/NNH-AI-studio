@@ -212,7 +212,12 @@ export const batchGenerateReplies = inngest.createFunction(
             }
 
             // Get fresh access token
-            const accessToken = await getValidAccessToken(locationData.account);
+            const accessToken = await getValidAccessToken({
+              ...locationData.account,
+              tokenExpiresAt: locationData.account.tokenExpiresAt
+                ? new Date(locationData.account.tokenExpiresAt)
+                : null,
+            });
             if (!accessToken) {
               await db
                 .update(reviews)

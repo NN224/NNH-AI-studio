@@ -417,6 +417,7 @@ export default function LocationReviewsPage() {
         id: r.id,
         reviewerName: r.reviewerName,
         starRating: r.starRating,
+        comment: r.comment ?? null,
         isReplied: Boolean(r.reply),
       }));
     setSelectedReviews(unreplied);
