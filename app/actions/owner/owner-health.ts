@@ -28,7 +28,7 @@ import {
 } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
 import { isOwnerEmail } from "@/lib/config/owner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const execAsync = promisify(exec);
 

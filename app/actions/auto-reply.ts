@@ -1,10 +1,10 @@
 // app/actions/auto-reply.ts
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { locations } from "@/lib/db/schema";
+import { locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -129,6 +129,71 @@ export const getAutoReplyPreferences = createSafeAction(
       autonomousEnabled: location.autonomousEnabled,
       autoReplyPositive: settings.autoReplyPositive,
       autoReplyNegative: settings.autoReplyNegative,
+    };
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET UNREPLIED REVIEWS FOR AUTO-REPLY
+// Returns unreplied reviews matching the auto-reply scope
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const getUnrepliedReviewsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  scope: z.enum(["all", "positive_only", "negative_only"]),
+});
+
+/**
+ * Get Unreplied Reviews for Auto-Reply
+ *
+ * Returns the count and IDs of unreplied reviews matching the scope.
+ * Used when enabling auto-reply to offer batch processing of existing reviews.
+ */
+export const getUnrepliedReviewsForAutoReply = createSafeAction(
+  getUnrepliedReviewsSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error(
+        "Location not found or you don't have permission to view it.",
+      );
+    }
+
+    // Build rating filter based on scope
+    const ratingFilter =
+      input.scope === "positive_only"
+        ? or(eq(reviews.starRating, 4), eq(reviews.starRating, 5))
+        : input.scope === "negative_only"
+          ? or(
+              eq(reviews.starRating, 1),
+              eq(reviews.starRating, 2),
+              eq(reviews.starRating, 3),
+            )
+          : undefined; // "all" - no rating filter
+
+    // Get unreplied reviews matching scope
+    const unrepliedReviews = await db
+      .select({
+        id: reviews.id,
+        starRating: reviews.starRating,
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, input.locationId),
+          eq(reviews.isReplied, false),
+          ratingFilter,
+        ),
+      );
+
+    return {
+      count: unrepliedReviews.length,
+      reviewIds: unrepliedReviews.map((r) => r.id),
+      positiveCount: unrepliedReviews.filter((r) => (r.starRating ?? 0) >= 4)
+        .length,
+      negativeCount: unrepliedReviews.filter((r) => (r.starRating ?? 0) <= 3)
+        .length,
     };
   },
 );

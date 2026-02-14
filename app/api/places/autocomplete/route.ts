@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 

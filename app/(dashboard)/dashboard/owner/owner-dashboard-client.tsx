@@ -37,7 +37,7 @@ import {
 import Link from "next/link";
 import { useState, useCallback, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export interface DashboardStats {
   systemHealth: SimpleSystemHealthResult | null;

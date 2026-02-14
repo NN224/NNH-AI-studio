@@ -20,7 +20,7 @@ import {
   getNotificationSettings,
   updateNotificationSettings,
 } from "@/lib/services/notification-service";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Schemas

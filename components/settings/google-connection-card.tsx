@@ -25,7 +25,7 @@ import {
 } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface ConnectionStatus {
   isConnected: boolean;

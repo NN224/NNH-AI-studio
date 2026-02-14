@@ -304,8 +304,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           prompt: "Reply with exactly: OK",
         });
 
-        const responseOk =
-          result.text?.toLowerCase().includes("ok") === true;
+        const responseOk = result.text?.toLowerCase().includes("ok") === true;
 
         tests.push({
           id: "gemini-text-generation",
@@ -355,7 +354,7 @@ export const runAIDiagnosticsAction = createSafeAction(
       const embeddingsStart = performance.now();
       try {
         const result = await embed({
-          model: google.embedding("text-embedding-004"),
+          model: google.embedding("gemini-embedding-001"),
           value: "Test embedding generation",
           providerOptions: { google: { outputDimensionality: 768 } },
         });
@@ -371,12 +370,12 @@ export const runAIDiagnosticsAction = createSafeAction(
             : "Failed to generate embedding",
           latency: Math.round(performance.now() - embeddingsStart),
           details: {
-            model: "text-embedding-004",
+            model: "gemini-embedding-001",
             dimensions: result.embedding?.length,
           },
           error: !hasEmbedding
             ? `[Gemini Embeddings Failed]\n` +
-              `  Model: text-embedding-004\n` +
+              `  Model: gemini-embedding-001\n` +
               `  Error: Empty embedding returned\n` +
               `  Fix: Check if embedding model is available`
             : undefined,
@@ -392,7 +391,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           latency: Math.round(performance.now() - embeddingsStart),
           error:
             `[Gemini Embeddings Failed]\n` +
-            `  Model: text-embedding-004\n` +
+            `  Model: gemini-embedding-001\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
             `    - Invalid API key\n` +
@@ -440,8 +439,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           prompt: "Reply with exactly: OK",
         });
 
-        const responseOk =
-          result.text?.toLowerCase().includes("ok") === true;
+        const responseOk = result.text?.toLowerCase().includes("ok") === true;
 
         tests.push({
           id: "claude-text-generation",
@@ -630,16 +628,16 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
 
     const missingRedisVars: string[] = [];
     if (!hasValue(redisUrl)) missingRedisVars.push("UPSTASH_REDIS_REST_URL");
-    if (!hasValue(redisToken)) missingRedisVars.push("UPSTASH_REDIS_REST_TOKEN");
+    if (!hasValue(redisToken))
+      missingRedisVars.push("UPSTASH_REDIS_REST_TOKEN");
 
     tests.push({
       id: "redis-config",
       name: "Redis Configuration",
       status: hasRedisConfig ? "pass" : "fail",
-      message:
-        hasRedisConfig
-          ? "Upstash Redis credentials configured"
-          : `Missing: ${missingRedisVars.join(", ")}`,
+      message: hasRedisConfig
+        ? "Upstash Redis credentials configured"
+        : `Missing: ${missingRedisVars.join(", ")}`,
       latency: Math.round(performance.now() - redisConfigStart),
       error:
         missingRedisVars.length > 0
@@ -853,10 +851,9 @@ export const runSyncDiagnosticsAction = createSafeAction(
       id: "inngest-config",
       name: "Inngest Configuration",
       status: hasInngestConfig ? "pass" : "fail",
-      message:
-        hasInngestConfig
-          ? "Inngest keys are configured"
-          : `Missing: ${missingInngestVars.join(", ")}`,
+      message: hasInngestConfig
+        ? "Inngest keys are configured"
+        : `Missing: ${missingInngestVars.join(", ")}`,
       latency: Math.round(performance.now() - inngestConfigStart),
       error:
         missingInngestVars.length > 0
@@ -920,10 +917,9 @@ export const runSyncDiagnosticsAction = createSafeAction(
       id: "inngest-client",
       name: "Inngest Client Ready",
       status: hasInngestConfig ? "pass" : "warning",
-      message:
-        hasInngestConfig
-          ? "Inngest client is configured and ready to send events"
-          : "Inngest client available but missing keys",
+      message: hasInngestConfig
+        ? "Inngest client is configured and ready to send events"
+        : "Inngest client available but missing keys",
       latency: Math.round(performance.now() - inngestClientStart),
       details: {
         clientId: "nnh-ai-studio",
@@ -1212,8 +1208,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const rateLimitStart = performance.now();
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-    const rateLimitConfigured =
-      hasValue(redisUrl) && hasValue(redisToken);
+    const rateLimitConfigured = hasValue(redisUrl) && hasValue(redisToken);
 
     tests.push({
       id: "rate-limiting",

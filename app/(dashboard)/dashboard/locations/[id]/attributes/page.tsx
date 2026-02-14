@@ -56,7 +56,7 @@ import {
 } from "@/app/actions/attributes";
 import { getLocationAction } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Icons for attribute groups

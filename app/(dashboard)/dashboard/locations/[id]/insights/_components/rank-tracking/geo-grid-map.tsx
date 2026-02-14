@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, memo, useCallback } from "react";
 import { MapIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

@@ -385,6 +385,8 @@ export interface ProcessedSearchKeyword {
   percentage: number;
   /** Rank in the list (1-based) */
   rank: number;
+  /** Relevance to business category: 'relevant' | 'location' | 'irrelevant' */
+  relevance?: "relevant" | "location" | "irrelevant";
 }
 
 /**

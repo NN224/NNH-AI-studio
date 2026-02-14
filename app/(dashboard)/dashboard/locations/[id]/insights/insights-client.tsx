@@ -19,7 +19,7 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { useState, useCallback, useRef, useEffect, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

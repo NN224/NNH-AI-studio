@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface LocationSyncButtonProps {
   locationId: string;

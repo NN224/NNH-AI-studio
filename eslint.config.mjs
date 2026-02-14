@@ -144,7 +144,6 @@ export default tseslint.config(
       "*.config.mjs",
       "*.config.ts",
       "next-env.d.ts",
-      "newrelic.js",
       "tests/**/jest.config.mjs",
       "tests/**/jest.config.js",
       "playwright.config.ts",
@@ -211,7 +210,7 @@ export default tseslint.config(
       "no-console": "warn", // Warn instead of error - will be replaced with logger gradually
     },
   },
-  // Server actions: console for debugging (will migrate to New Relic)
+  // Server actions: console for debugging
   {
     files: ["app/actions/**/*.ts", "app/data/**/*.ts", "lib/**/*.ts"],
     rules: {

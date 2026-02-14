@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createHash } from "crypto";
 import { generateEmbedding as generateEmbeddingViaAdapter } from "./adapter";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // Initialize Gemini AI for multimodal features only (image analysis)
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");

@@ -5,7 +5,7 @@
 // Constants - Google Business Profile Requirements
 // ============================================================================
 
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const MEDIA_REQUIREMENTS = {
   video: {

@@ -25,7 +25,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { logger } from "@/lib/logger";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

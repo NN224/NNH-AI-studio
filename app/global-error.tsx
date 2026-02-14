@@ -1,8 +1,7 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Global Error Boundary
@@ -20,17 +19,10 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log full error to Sentry (with all details for debugging)
-    Sentry.captureException(error, {
-      tags: {
-        errorBoundary: "global",
-      },
-      extra: {
-        digest: error.digest,
-      },
+    logError("Global error:", error, {
+      errorBoundary: "global",
+      digest: error.digest,
     });
-
-    logError("Global error:", error);
   }, [error]);
 
   // Get safe message (sanitized in production)

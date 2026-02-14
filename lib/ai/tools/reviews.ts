@@ -20,7 +20,7 @@ import {
   type PendingActionsResult,
   type PendingAction,
 } from "./types";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 function formatEmbeddingForPgvector(embedding: number[]): string {
   if (!Array.isArray(embedding) || embedding.length === 0) {
@@ -430,26 +430,75 @@ export const reviewTools = {
   }),
 
   toggle_auto_reply_setting: tool({
-    description: `Enable or disable the auto-reply feature for a location.`,
+    description: `Enable or disable the auto-reply feature for a location.
+    When enabling, you can specify which reviews to auto-reply to:
+    - scope "all": Auto-reply to all reviews (positive auto-posts, negative saves as draft)
+    - scope "positive_only": Only auto-reply to 4-5 star reviews (default)
+    - scope "negative_only": Only generate drafts for 1-3 star reviews`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
       enabled: z.boolean(),
+      scope: z.enum(["all", "positive_only", "negative_only"]).optional(),
     }),
     execute: async (input) => {
       try {
-        const { toggleAutoReply } =
-          await import("@/app/actions/location-settings");
-        const result = await toggleAutoReply({
+        const { updateAutoReplyPreferences, getAutoReplyPreferences } =
+          await import("@/app/actions/auto-reply");
+
+        // Get current preferences to preserve scope when just toggling
+        let autoReplyPositive = true;
+        let autoReplyNegative = false;
+
+        if (input.scope) {
+          // User specified a scope
+          switch (input.scope) {
+            case "all":
+              autoReplyPositive = true;
+              autoReplyNegative = true;
+              break;
+            case "positive_only":
+              autoReplyPositive = true;
+              autoReplyNegative = false;
+              break;
+            case "negative_only":
+              autoReplyPositive = false;
+              autoReplyNegative = true;
+              break;
+          }
+        } else {
+          // Preserve current scope
+          const currentResult = await getAutoReplyPreferences({
+            locationId: input.locationId,
+          });
+          if (currentResult.success && currentResult.data) {
+            autoReplyPositive = currentResult.data.autoReplyPositive;
+            autoReplyNegative = currentResult.data.autoReplyNegative;
+          }
+        }
+
+        const result = await updateAutoReplyPreferences({
           locationId: input.locationId,
           enabled: input.enabled,
+          autoReplyPositive,
+          autoReplyNegative,
         });
+
         if (!result.success)
           return { success: false, message: result.error || "Failed" };
+
+        const scopeDesc =
+          autoReplyPositive && autoReplyNegative
+            ? "all reviews"
+            : autoReplyPositive
+              ? "positive reviews (4-5 stars)"
+              : "negative reviews (1-3 stars)";
+
         return {
           success: true,
           enabled: input.enabled,
+          scope: input.scope,
           message: input.enabled
-            ? "Auto-reply enabled!"
+            ? `Auto-reply enabled for ${scopeDesc}!`
             : "Auto-reply disabled.",
         };
       } catch (error) {

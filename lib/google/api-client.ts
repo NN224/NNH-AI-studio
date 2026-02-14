@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
 import { getOAuth2Client } from "./auth";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const hasValue = (value: string | null | undefined): value is string =>
   typeof value === "string" && value.trim().length > 0;

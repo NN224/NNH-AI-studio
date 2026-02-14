@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createSafeAction, type ActionState } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 /**
  * Stripe Checkout Actions

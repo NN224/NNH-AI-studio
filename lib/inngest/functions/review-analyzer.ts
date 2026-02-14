@@ -11,17 +11,19 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { reviews, internalTickets, type NewInternalTicket } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
 import {
-  analyzeReview,
-} from "@/lib/ai/review-analysis";
+  reviews,
+  internalTickets,
+  type NewInternalTicket,
+} from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { analyzeReview } from "@/lib/ai/review-analysis";
 import {
   upsertPattern,
   detectPatternType,
   extractTopic,
 } from "@/lib/ai/review-analysis/pattern-detector";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Analyze a single review
@@ -74,8 +76,11 @@ export const analyzeReviewJob = inngest.createFunction(
       await db
         .update(reviews)
         .set({
-          sentimentAnalysis: analysis.sentiment as unknown as Record<string, unknown>,
-          issueCategories: analysis.issues.map(i => i.category),
+          sentimentAnalysis: analysis.sentiment as unknown as Record<
+            string,
+            unknown
+          >,
+          issueCategories: analysis.issues.map((i) => i.category),
           priority: analysis.priority,
           analyzedAt: new Date(),
         })
@@ -88,7 +93,7 @@ export const analyzeReviewJob = inngest.createFunction(
         const patternType = detectPatternType(
           review.starRating,
           analysis.sentiment,
-          analysis.issues
+          analysis.issues,
         );
 
         const topic = extractTopic(analysis.issues, analysis.sentiment);
@@ -97,9 +102,8 @@ export const analyzeReviewJob = inngest.createFunction(
         const quote = review.comment?.slice(0, 200) || null;
 
         // Get severity from first issue
-        const severity = analysis.issues.length > 0
-          ? analysis.issues[0].severity
-          : undefined;
+        const severity =
+          analysis.issues.length > 0 ? analysis.issues[0].severity : undefined;
 
         await upsertPattern(
           locationId,
@@ -107,25 +111,39 @@ export const analyzeReviewJob = inngest.createFunction(
           topic,
           patternType,
           quote,
-          severity
+          severity,
         );
       });
     }
 
     // Step 5: Auto-create ticket for critical issues
-    if (analysis.priority === "urgent" || analysis.issues.some(i => i.severity === "critical")) {
+    if (
+      analysis.priority === "urgent" ||
+      analysis.issues.some((i) => i.severity === "critical")
+    ) {
       await step.run("create-ticket", async () => {
-        const criticalIssue = analysis.issues.find(i => i.severity === "critical") || analysis.issues[0];
+        const criticalIssue =
+          analysis.issues.find((i) => i.severity === "critical") ||
+          analysis.issues[0];
 
         const ticket: NewInternalTicket = {
           locationId,
           reviewId,
           title: `Urgent: ${criticalIssue?.category || "Critical Review"} from ${review.reviewerName}`,
           description: `${review.starRating}-star review requires immediate attention.\n\nReview: "${review.comment?.slice(0, 300)}..."`,
-          category: (criticalIssue?.category as "service" | "product" | "staff" | "facility" | "pricing" | "other") || "other",
+          category:
+            (criticalIssue?.category as
+              | "service"
+              | "product"
+              | "staff"
+              | "facility"
+              | "pricing"
+              | "other") || "other",
           priority: "urgent",
           status: "open",
-          suggestedAction: analysis.keyInsights.join(". ") || "Review and respond to customer concerns",
+          suggestedAction:
+            analysis.keyInsights.join(". ") ||
+            "Review and respond to customer concerns",
         };
 
         await db.insert(internalTickets).values(ticket);
@@ -138,9 +156,11 @@ export const analyzeReviewJob = inngest.createFunction(
       sentiment: analysis.sentiment.label,
       priority: analysis.priority,
       issuesFound: analysis.issues.length,
-      ticketCreated: analysis.priority === "urgent" || analysis.issues.some(i => i.severity === "critical"),
+      ticketCreated:
+        analysis.priority === "urgent" ||
+        analysis.issues.some((i) => i.severity === "critical"),
     };
-  }
+  },
 );
 
 /**
@@ -194,8 +214,11 @@ export const batchAnalyzeReviews = inngest.createFunction(
             await db
               .update(reviews)
               .set({
-                sentimentAnalysis: analysis.sentiment as unknown as Record<string, unknown>,
-                issueCategories: analysis.issues.map(i => i.category),
+                sentimentAnalysis: analysis.sentiment as unknown as Record<
+                  string,
+                  unknown
+                >,
+                issueCategories: analysis.issues.map((i) => i.category),
                 priority: analysis.priority,
                 analyzedAt: new Date(),
               })
@@ -206,7 +229,7 @@ export const batchAnalyzeReviews = inngest.createFunction(
               const patternType = detectPatternType(
                 review.starRating,
                 analysis.sentiment,
-                analysis.issues
+                analysis.issues,
               );
               const topic = extractTopic(analysis.issues, analysis.sentiment);
               await upsertPattern(
@@ -215,13 +238,16 @@ export const batchAnalyzeReviews = inngest.createFunction(
                 topic,
                 patternType,
                 review.comment?.slice(0, 200) || null,
-                analysis.issues[0]?.severity
+                analysis.issues[0]?.severity,
               );
             }
 
             results.push({ reviewId, status: "success" });
           } catch (error) {
-            logError(`[BatchAnalyze] Error processing review ${reviewId}:`, error);
+            logError(
+              `[BatchAnalyze] Error processing review ${reviewId}:`,
+              error,
+            );
             results.push({ reviewId, status: "error" });
           }
         }
@@ -237,9 +263,9 @@ export const batchAnalyzeReviews = inngest.createFunction(
       status: "complete",
       locationId,
       totalReviews: reviewIds.length,
-      successful: results.filter(r => r.status === "success").length,
-      skipped: results.filter(r => r.status === "skipped").length,
-      failed: results.filter(r => r.status === "error").length,
+      successful: results.filter((r) => r.status === "success").length,
+      skipped: results.filter((r) => r.status === "skipped").length,
+      failed: results.filter((r) => r.status === "error").length,
     };
-  }
+  },
 );

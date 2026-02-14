@@ -21,7 +21,7 @@ import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { generateDescription } from "@/app/actions/ai-description";
 import { suggestRelatedCategoriesAction } from "@/app/actions/search";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 import {
   SocialProfilesEditor,
   type SocialProfiles,

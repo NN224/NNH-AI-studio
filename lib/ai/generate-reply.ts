@@ -12,7 +12,7 @@ import {
   KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
 import { AI_CONFIG } from "./config";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 interface ReviewInput {
   reviewerName: string;

@@ -6,7 +6,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 
 import { isOwnerEmail } from "@/lib/config/owner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const execAsync = promisify(exec);
 const PROJECT_ROOT = process.cwd();
@@ -21,7 +21,13 @@ export interface CodeIssue {
   line: number;
   column?: number;
   severity: "error" | "warning" | "info";
-  category: "eslint" | "typescript" | "security" | "todo" | "dependency" | "quality";
+  category:
+    | "eslint"
+    | "typescript"
+    | "security"
+    | "todo"
+    | "dependency"
+    | "quality";
   message: string;
   rule?: string;
 }
@@ -46,12 +52,12 @@ export interface CodeQualityResult {
 
 async function runESLint(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   try {
     const { stdout } = await execAsync(
-      `cd "${PROJECT_ROOT}" && npx eslint app components lib hooks --format json --max-warnings 9999 2>/dev/null || true`
+      `cd "${PROJECT_ROOT}" && npx eslint app components lib hooks --format json --max-warnings 9999 2>/dev/null || true`,
     );
-    
+
     if (stdout.trim()) {
       const results = JSON.parse(stdout);
       for (const file of results) {
@@ -72,7 +78,7 @@ async function runESLint(): Promise<CodeIssue[]> {
   } catch (error) {
     logError("ESLint check failed:", error);
   }
-  
+
   return issues;
 }
 
@@ -82,18 +88,20 @@ async function runESLint(): Promise<CodeIssue[]> {
 
 async function runTypeScript(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   try {
     const { stdout, stderr } = await execAsync(
-      `cd "${PROJECT_ROOT}" && npx tsc --noEmit --pretty false 2>&1 || true`
+      `cd "${PROJECT_ROOT}" && npx tsc --noEmit --pretty false 2>&1 || true`,
     );
-    
+
     const output = stdout || stderr;
     const lines = output.split("\n");
-    
+
     for (const line of lines) {
       // Match: file.ts(line,col): error TS1234: message
-      const match = line.match(/^(.+?)\((\d+),(\d+)\):\s*(error|warning)\s*(TS\d+):\s*(.+)$/);
+      const match = line.match(
+        /^(.+?)\((\d+),(\d+)\):\s*(error|warning)\s*(TS\d+):\s*(.+)$/,
+      );
       if (match) {
         issues.push({
           id: `ts-${match[1]}-${match[2]}-${match[3]}`,
@@ -110,7 +118,7 @@ async function runTypeScript(): Promise<CodeIssue[]> {
   } catch (error) {
     logError("TypeScript check failed:", error);
   }
-  
+
   return issues;
 }
 
@@ -120,20 +128,20 @@ async function runTypeScript(): Promise<CodeIssue[]> {
 
 async function scanTodos(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   try {
     const { stdout } = await execAsync(
-      `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "(TODO|FIXME|HACK|XXX):" app components lib hooks 2>/dev/null || true`
+      `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "(TODO|FIXME|HACK|XXX):" app components lib hooks 2>/dev/null || true`,
     );
-    
+
     const lines = stdout.split("\n").filter(Boolean);
-    
+
     for (const line of lines) {
       const match = line.match(/^(.+?):(\d+):(.+)$/);
       if (match) {
         const isFixme = /FIXME:/i.test(match[3]);
         const isHack = /HACK:/i.test(match[3]);
-        
+
         issues.push({
           id: `todo-${match[1]}-${match[2]}`,
           file: match[1].replace(PROJECT_ROOT + "/", ""),
@@ -148,7 +156,7 @@ async function scanTodos(): Promise<CodeIssue[]> {
   } catch (error) {
     logError("TODO scan failed:", error);
   }
-  
+
   return issues;
 }
 
@@ -158,25 +166,53 @@ async function scanTodos(): Promise<CodeIssue[]> {
 
 async function scanSecurity(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   const patterns = [
-    { pattern: "eval\\(", message: "Unsafe eval() usage", severity: "error" as const },
-    { pattern: "dangerouslySetInnerHTML", message: "dangerouslySetInnerHTML usage (potential XSS)", severity: "warning" as const },
-    { pattern: "innerHTML\\s*=", message: "Direct innerHTML assignment (potential XSS)", severity: "warning" as const },
-    { pattern: "document\\.write", message: "document.write usage", severity: "warning" as const },
-    { pattern: "new Function\\(", message: "Dynamic Function constructor", severity: "error" as const },
-    { pattern: "password.*=.*['\"][^'\"]+['\"]", message: "Hardcoded password detected", severity: "error" as const },
-    { pattern: "api[_-]?key.*=.*['\"][^'\"]{10,}['\"]", message: "Potential hardcoded API key", severity: "error" as const },
+    {
+      pattern: "eval\\(",
+      message: "Unsafe eval() usage",
+      severity: "error" as const,
+    },
+    {
+      pattern: "dangerouslySetInnerHTML",
+      message: "dangerouslySetInnerHTML usage (potential XSS)",
+      severity: "warning" as const,
+    },
+    {
+      pattern: "innerHTML\\s*=",
+      message: "Direct innerHTML assignment (potential XSS)",
+      severity: "warning" as const,
+    },
+    {
+      pattern: "document\\.write",
+      message: "document.write usage",
+      severity: "warning" as const,
+    },
+    {
+      pattern: "new Function\\(",
+      message: "Dynamic Function constructor",
+      severity: "error" as const,
+    },
+    {
+      pattern: "password.*=.*['\"][^'\"]+['\"]",
+      message: "Hardcoded password detected",
+      severity: "error" as const,
+    },
+    {
+      pattern: "api[_-]?key.*=.*['\"][^'\"]{10,}['\"]",
+      message: "Potential hardcoded API key",
+      severity: "error" as const,
+    },
   ];
-  
+
   for (const { pattern, message, severity } of patterns) {
     try {
       const { stdout } = await execAsync(
-        `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "${pattern}" app components lib hooks 2>/dev/null || true`
+        `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "${pattern}" app components lib hooks 2>/dev/null || true`,
       );
-      
+
       const lines = stdout.split("\n").filter(Boolean);
-      
+
       for (const line of lines) {
         const match = line.match(/^(.+?):(\d+):(.+)$/);
         if (match) {
@@ -194,7 +230,7 @@ async function scanSecurity(): Promise<CodeIssue[]> {
       // Pattern not found, continue
     }
   }
-  
+
   return issues;
 }
 
@@ -204,14 +240,14 @@ async function scanSecurity(): Promise<CodeIssue[]> {
 
 async function scanSilentCatches(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   try {
     const { stdout } = await execAsync(
-      `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}" app components lib hooks 2>/dev/null || true`
+      `cd "${PROJECT_ROOT}" && grep -rn --include="*.ts" --include="*.tsx" -E "catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}" app components lib hooks 2>/dev/null || true`,
     );
-    
+
     const lines = stdout.split("\n").filter(Boolean);
-    
+
     for (const line of lines) {
       const match = line.match(/^(.+?):(\d+):(.+)$/);
       if (match) {
@@ -228,7 +264,7 @@ async function scanSilentCatches(): Promise<CodeIssue[]> {
   } catch (error) {
     logError("Silent catch scan failed:", error);
   }
-  
+
   return issues;
 }
 
@@ -238,15 +274,15 @@ async function scanSilentCatches(): Promise<CodeIssue[]> {
 
 async function checkUnusedDeps(): Promise<CodeIssue[]> {
   const issues: CodeIssue[] = [];
-  
+
   try {
     const { stdout } = await execAsync(
-      `cd "${PROJECT_ROOT}" && npx depcheck --json 2>/dev/null || true`
+      `cd "${PROJECT_ROOT}" && npx depcheck --json 2>/dev/null || true`,
     );
-    
+
     if (stdout.trim()) {
       const result = JSON.parse(stdout);
-      
+
       // Unused dependencies
       for (const dep of result.dependencies || []) {
         issues.push({
@@ -259,7 +295,7 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
           rule: "unused-dep",
         });
       }
-      
+
       // Missing dependencies
       for (const [dep, files] of Object.entries(result.missing || {})) {
         issues.push({
@@ -276,7 +312,7 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
   } catch (error) {
     logError("Dependency check failed:", error);
   }
-  
+
   return issues;
 }
 
@@ -286,7 +322,7 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
 
 function calculateScore(issues: CodeIssue[]): number {
   let score = 100;
-  
+
   for (const issue of issues) {
     switch (issue.severity) {
       case "error":
@@ -300,7 +336,7 @@ function calculateScore(issues: CodeIssue[]): number {
         break;
     }
   }
-  
+
   return Math.max(0, Math.round(score));
 }
 
@@ -323,15 +359,21 @@ export const checkCodeQualityAction = createSafeAction(
     }
 
     // Run all checks in parallel
-    const [eslintIssues, tsIssues, todoIssues, securityIssues, catchIssues, depIssues] = 
-      await Promise.all([
-        runESLint(),
-        runTypeScript(),
-        scanTodos(),
-        scanSecurity(),
-        scanSilentCatches(),
-        input.fullScan ? checkUnusedDeps() : Promise.resolve([]),
-      ]);
+    const [
+      eslintIssues,
+      tsIssues,
+      todoIssues,
+      securityIssues,
+      catchIssues,
+      depIssues,
+    ] = await Promise.all([
+      runESLint(),
+      runTypeScript(),
+      scanTodos(),
+      scanSecurity(),
+      scanSilentCatches(),
+      input.fullScan ? checkUnusedDeps() : Promise.resolve([]),
+    ]);
 
     const allIssues = [
       ...eslintIssues,
@@ -344,18 +386,17 @@ export const checkCodeQualityAction = createSafeAction(
 
     // Calculate summary
     const summary = {
-      errors: allIssues.filter(i => i.severity === "error").length,
-      warnings: allIssues.filter(i => i.severity === "warning").length,
+      errors: allIssues.filter((i) => i.severity === "error").length,
+      warnings: allIssues.filter((i) => i.severity === "warning").length,
       todos: todoIssues.length,
       securityIssues: securityIssues.length,
-      unusedDeps: depIssues.filter(i => i.rule === "unused-dep").length,
+      unusedDeps: depIssues.filter((i) => i.rule === "unused-dep").length,
     };
 
     const score = calculateScore(allIssues);
-    
-    const status: CodeQualityResult["status"] = 
-      summary.errors > 0 ? "error" : 
-      summary.warnings > 10 ? "warning" : "ok";
+
+    const status: CodeQualityResult["status"] =
+      summary.errors > 0 ? "error" : summary.warnings > 10 ? "warning" : "ok";
 
     return {
       status,
@@ -364,5 +405,5 @@ export const checkCodeQualityAction = createSafeAction(
       issues: allIssues.slice(0, 100), // Limit to 100 issues for UI
       checkedAt: new Date().toISOString(),
     };
-  }
+  },
 );

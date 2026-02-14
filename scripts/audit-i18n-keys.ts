@@ -17,7 +17,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const argv = process.argv.slice(2);
 const strict = argv.includes("--strict");

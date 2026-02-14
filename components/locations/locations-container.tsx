@@ -31,7 +31,7 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface LocationsContainerProps {
   initialLocations: LocationData[];

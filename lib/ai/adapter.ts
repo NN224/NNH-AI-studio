@@ -1,7 +1,7 @@
 // lib/ai/adapter.ts
 import { embed, generateText } from "ai";
 import { AI_CONFIG } from "./config";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ==================== GRACEFUL FALLBACK RESPONSES ====================
 

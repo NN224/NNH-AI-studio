@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { createPostAction } from "@/app/actions/posts";
 import { useTranslations } from "next-intl";
-import { logWarn } from "@/lib/logger/newrelic";
+import { logWarn } from "@/lib/logger";
 import {
   Dialog,
   DialogContent,
@@ -94,7 +94,7 @@ import {
   Film,
   Check,
 } from "lucide-react";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const isDefined = <T,>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;

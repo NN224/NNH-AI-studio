@@ -10,7 +10,7 @@ import {
   uploadImageToGoogle,
 } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const uploadMediaSchema = z.object({
   file: z.instanceof(File),

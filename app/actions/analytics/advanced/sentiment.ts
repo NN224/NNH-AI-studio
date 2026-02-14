@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { sentimentSummarySchema, topIssuesSchema } from "../shared/schemas";
 import type { SentimentSummary, TopIssue } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 /**
  * Sentiment summary row shape from SQL

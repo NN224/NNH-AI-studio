@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -60,9 +60,7 @@ export default function LocationsError({ error, reset }: ErrorProps) {
         </div>
 
         {error.digest && (
-          <p className="mt-4 text-xs text-zinc-600">
-            Error ID: {error.digest}
-          </p>
+          <p className="mt-4 text-xs text-zinc-600">Error ID: {error.digest}</p>
         )}
       </motion.div>
     </div>

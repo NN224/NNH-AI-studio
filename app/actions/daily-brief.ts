@@ -16,7 +16,7 @@ import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Schemas

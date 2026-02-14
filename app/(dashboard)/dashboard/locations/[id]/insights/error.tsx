@@ -6,11 +6,10 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface InsightsErrorProps {
   error: Error & { digest?: string };
@@ -23,33 +22,14 @@ export default function InsightsError({
 }: InsightsErrorProps): React.JSX.Element {
   const t = useTranslations("insights");
   const router = useRouter();
-  const hasDigest = typeof error.digest === "string" && error.digest !== "";
 
   useEffect(() => {
-    const isDev = process.env.NODE_ENV !== "production";
-
-    if (isDev) {
-      logError("[Insights Page Error]", {
-        message: error.message,
-        digest: error.digest,
-        stack: error.stack,
-      });
-    } else if (hasDigest) {
-      // Log minimal info in production
-      logError("[Insights Page Error]", { digest: error.digest });
-    }
-
-    // Report to Sentry for production monitoring
-    Sentry.captureException(error, {
-      tags: {
-        page: "insights",
-        component: "InsightsError",
-      },
-      extra: {
-        digest: error.digest,
-      },
+    logError("[Insights Page Error]", error, {
+      page: "insights",
+      component: "InsightsError",
+      digest: error.digest,
     });
-  }, [error, hasDigest]);
+  }, [error]);
 
   return (
     <div className="flex flex-col h-full items-center justify-center p-8">
@@ -65,7 +45,7 @@ export default function InsightsError({
             {t("error.description")}
           </p>
 
-          {hasDigest && (
+          {error.digest !== undefined && error.digest !== "" && (
             <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
               {t("error.error_id", { id: error.digest ?? "unknown" })}
             </p>

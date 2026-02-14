@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { CompetitorsSectionErrorBoundary as _CompetitorsSectionErrorBoundary } from "./competitors-error-boundary";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface CompetitorsSectionProps {
   locationId: string;

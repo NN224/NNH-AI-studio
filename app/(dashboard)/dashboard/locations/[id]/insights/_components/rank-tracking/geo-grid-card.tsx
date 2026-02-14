@@ -28,7 +28,7 @@ import type {
 import { toast } from "sonner";
 import { GeoGridSetup } from "./geo-grid-setup";
 import { GeoGridMap } from "./geo-grid-map";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

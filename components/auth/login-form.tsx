@@ -32,7 +32,7 @@ import {
   type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 function createLoginSchema(t: TranslateFn) {
   return z.object({

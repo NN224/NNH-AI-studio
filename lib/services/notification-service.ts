@@ -8,7 +8,7 @@
 import { db } from "@/lib/db";
 import { notificationSettings } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

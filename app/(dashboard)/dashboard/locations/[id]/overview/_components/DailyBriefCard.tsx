@@ -22,7 +22,7 @@ import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
-import { logWarn } from "@/lib/logger/newrelic";
+import { logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Constants

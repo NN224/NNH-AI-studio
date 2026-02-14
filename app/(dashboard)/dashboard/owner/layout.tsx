@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import {
   Activity,
   Bot,
-  Bug,
   ChevronLeft,
   ChevronRight,
   Database,
@@ -99,12 +98,6 @@ const sidebarItems: SidebarSection[] = [
         href: "/dashboard/owner/integrations",
         icon: Package,
       },
-    ],
-  },
-  {
-    titleKey: "system",
-    items: [
-      { titleKey: "error_logs", href: "/dashboard/owner/errors", icon: Bug },
     ],
   },
 ];

@@ -35,7 +35,7 @@ import { EmptyLocationsState } from "@/components/locations/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface TerminalLog {
   text: string;

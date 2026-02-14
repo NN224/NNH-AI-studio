@@ -6,18 +6,31 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion } from "framer-motion";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
+  MapPin,
+  TrendingUp,
+  Eye,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { getBcp47Locale } from "@/lib/i18n/locale";
 import {
   getSearchKeywordsAction,
   type SearchKeywordsActionResult,
 } from "@/app/actions/insights";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -87,6 +100,41 @@ function getMonthOptions(locale: string): Array<{
 // Keyword Row Component
 // ============================================================================
 
+const RELEVANCE_CONFIG = {
+  relevant: {
+    bar: "from-emerald-500 to-teal-400",
+    bg: "bg-emerald-500/5",
+    border: "border-emerald-500/10",
+    icon: TrendingUp,
+    iconColor: "text-emerald-400",
+    rankBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20",
+  },
+  location: {
+    bar: "from-amber-500 to-yellow-400",
+    bg: "bg-amber-500/5",
+    border: "border-amber-500/10",
+    icon: MapPin,
+    iconColor: "text-amber-400",
+    rankBg: "bg-amber-500/15 text-amber-400 border-amber-500/20",
+  },
+  irrelevant: {
+    bar: "from-red-500/50 to-red-400/50",
+    bg: "bg-red-500/5",
+    border: "border-red-500/10",
+    icon: AlertTriangle,
+    iconColor: "text-red-400",
+    rankBg: "bg-red-500/15 text-red-400 border-red-500/20",
+  },
+  default: {
+    bar: "from-indigo-500 to-purple-400",
+    bg: "",
+    border: "border-transparent",
+    icon: null,
+    iconColor: "",
+    rankBg: "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
+  },
+} as const;
+
 function KeywordRow({
   keyword,
   impressions,
@@ -94,6 +142,8 @@ function KeywordRow({
   rank,
   index,
   maxImpressions,
+  relevance,
+  t,
 }: {
   keyword: string;
   impressions: number;
@@ -101,61 +151,98 @@ function KeywordRow({
   rank: number;
   index: number;
   maxImpressions: number;
+  relevance?: "relevant" | "location" | "irrelevant";
+  t: ReturnType<typeof useTranslations>;
 }): React.JSX.Element {
   const barWidth =
     maxImpressions > 0 ? (impressions / maxImpressions) * 100 : 0;
   const delay = Math.min(index * 0.03, 0.3);
 
-  // Rank badge color
-  const rankColor =
-    rank <= 3
-      ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
-      : rank <= 10
-        ? "bg-blue-500/20 text-blue-400 border-blue-500/30"
-        : "bg-zinc-700/50 text-zinc-400 border-zinc-600/30";
+  const config =
+    relevance !== undefined
+      ? RELEVANCE_CONFIG[relevance]
+      : RELEVANCE_CONFIG.default;
+  const Icon = config.icon;
+
+  const tooltipText =
+    relevance === "relevant"
+      ? t("keyword_relevant")
+      : relevance === "location"
+        ? t("keyword_location")
+        : relevance === "irrelevant"
+          ? t("keyword_irrelevant")
+          : undefined;
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.2, delay }}
-      className="flex items-center gap-4 py-3 border-b border-zinc-800/50 last:border-0"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, delay }}
+      className={cn(
+        "group relative flex items-center gap-3 p-3 rounded-xl transition-colors",
+        config.bg,
+        relevance === "irrelevant" && "opacity-50 hover:opacity-80",
+        relevance !== "irrelevant" && "hover:bg-zinc-800/40",
+      )}
     >
-      {/* Rank Badge */}
-      <Badge
-        variant="outline"
+      {/* Rank Number */}
+      <div
         className={cn(
-          "w-8 h-8 rounded-full flex items-center justify-center p-0",
-          rankColor,
+          "w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border",
+          config.rankBg,
         )}
       >
         {rank}
-      </Badge>
+      </div>
 
-      {/* Keyword and Bar */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-sm font-medium truncate pr-2" title={keyword}>
-            {keyword}
-          </span>
-          <span className="text-sm text-zinc-400 shrink-0">
-            {impressions.toLocaleString()}
-          </span>
+      {/* Keyword Info */}
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={cn(
+                "text-sm font-medium truncate",
+                relevance === "irrelevant" ? "text-zinc-500" : "text-zinc-100",
+              )}
+              title={keyword}
+            >
+              {keyword}
+            </span>
+            {Icon !== null && tooltipText !== undefined && (
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Icon
+                      className={cn("w-3.5 h-3.5 shrink-0", config.iconColor)}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    {tooltipText}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-sm font-semibold text-zinc-300 tabular-nums">
+              {impressions.toLocaleString()}
+            </span>
+            <span className="text-[10px] text-zinc-600 font-medium w-8 text-right tabular-nums">
+              {percentage}%
+            </span>
+          </div>
         </div>
-        <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+
+        {/* Progress Bar */}
+        <div className="h-1 bg-zinc-800/80 rounded-full overflow-hidden">
           <motion.div
-            className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
+            className={cn("h-full bg-gradient-to-r rounded-full", config.bar)}
             initial={{ width: 0 }}
             animate={{ width: `${barWidth}%` }}
-            transition={{ duration: 0.5, delay, ease: "easeOut" }}
+            transition={{ duration: 0.6, delay: delay + 0.1, ease: "easeOut" }}
           />
         </div>
       </div>
-
-      {/* Percentage */}
-      <span className="text-xs text-zinc-500 w-12 text-right">
-        {percentage}%
-      </span>
     </motion.div>
   );
 }
@@ -318,6 +405,22 @@ export function SearchKeywordsCard({
       0,
     ) ?? 0;
 
+  // Relevance counts
+  const relevanceCounts = useMemo(() => {
+    if (!hasData)
+      return { relevant: 0, location: 0, irrelevant: 0, unclassified: 0 };
+    return data.keywords.reduce(
+      (acc, kw) => {
+        if (kw.relevance === "relevant") acc.relevant++;
+        else if (kw.relevance === "location") acc.location++;
+        else if (kw.relevance === "irrelevant") acc.irrelevant++;
+        else acc.unclassified++;
+        return acc;
+      },
+      { relevant: 0, location: 0, irrelevant: 0, unclassified: 0 },
+    );
+  }, [hasData, data]);
+
   if (isLoading) {
     return <SearchKeywordsSkeleton />;
   }
@@ -403,34 +506,82 @@ export function SearchKeywordsCard({
       {hasData && data.keywordCount > 0 && (
         <div
           className={cn(
-            "py-4 bg-zinc-900/50 border-b border-zinc-800 grid grid-cols-2 gap-4",
+            "py-5 border-b border-zinc-800/60",
             isEmbedded ? "px-0" : "px-6",
           )}
         >
-          <div>
-            <div className="text-2xl font-bold text-white">
-              {data.totalImpressions.toLocaleString()}
+          {/* Stat Cards */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-zinc-700/30">
+              <div className="flex items-center gap-2 mb-1">
+                <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
+                  {t("total_impressions")}
+                </span>
+              </div>
+              <div className="text-2xl font-bold text-white tabular-nums">
+                {data.totalImpressions.toLocaleString()}
+              </div>
             </div>
-            <div className="text-xs text-zinc-500">
-              {t("total_impressions")}
+            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-zinc-700/30">
+              <div className="flex items-center gap-2 mb-1">
+                <Search className="w-3.5 h-3.5 text-purple-400" />
+                <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
+                  {t("unique_keywords")}
+                </span>
+              </div>
+              <div className="text-2xl font-bold text-white tabular-nums">
+                {data.keywordCount}
+              </div>
             </div>
           </div>
-          <div>
-            <div className="text-2xl font-bold text-white">
-              {data.keywordCount}
-            </div>
-            <div className="text-xs text-zinc-500">{t("unique_keywords")}</div>
+
+          {/* Relevance Legend with counts */}
+          <div className="flex items-center gap-3 mt-4 flex-wrap">
+            {relevanceCounts.relevant > 0 && (
+              <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/15 rounded-lg px-2.5 py-1">
+                <TrendingUp className="w-3 h-3 text-emerald-400" />
+                <span className="text-[11px] text-emerald-300 font-medium">
+                  {t("keyword_relevant")}
+                </span>
+                <span className="text-[10px] text-emerald-400/60 font-mono">
+                  {relevanceCounts.relevant}
+                </span>
+              </div>
+            )}
+            {relevanceCounts.location > 0 && (
+              <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/15 rounded-lg px-2.5 py-1">
+                <MapPin className="w-3 h-3 text-amber-400" />
+                <span className="text-[11px] text-amber-300 font-medium">
+                  {t("keyword_location")}
+                </span>
+                <span className="text-[10px] text-amber-400/60 font-mono">
+                  {relevanceCounts.location}
+                </span>
+              </div>
+            )}
+            {relevanceCounts.irrelevant > 0 && (
+              <div className="flex items-center gap-1.5 bg-red-500/10 border border-red-500/15 rounded-lg px-2.5 py-1">
+                <AlertTriangle className="w-3 h-3 text-red-400" />
+                <span className="text-[11px] text-red-300 font-medium">
+                  {t("keyword_irrelevant")}
+                </span>
+                <span className="text-[10px] text-red-400/60 font-mono">
+                  {relevanceCounts.irrelevant}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {/* Keywords List */}
-      <Content className={cn("p-6 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
+      <Content className={cn("p-4 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
         {!hasData || data.keywords.length === 0 ? (
           <EmptyState />
         ) : (
           <>
-            <div className="space-y-0">
+            <div className="space-y-1">
               {paginatedKeywords.map((kw, index) => (
                 <KeywordRow
                   key={kw.id}
@@ -440,14 +591,16 @@ export function SearchKeywordsCard({
                   rank={kw.rank}
                   index={index}
                   maxImpressions={maxImpressions}
+                  relevance={kw.relevance}
+                  t={t}
                 />
               ))}
             </div>
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-zinc-800">
-                <span className="text-xs text-zinc-500">
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-zinc-800/50">
+                <span className="text-[11px] text-zinc-600 font-medium">
                   {t("showing_keywords", {
                     start: currentPage * ITEMS_PER_PAGE + 1,
                     end: Math.min(
@@ -457,21 +610,23 @@ export function SearchKeywordsCard({
                     total: data.keywordCount,
                   })}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
+                    className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
                     onClick={() => setCurrentPage((p) => p - 1)}
                     disabled={currentPage === 0}
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </Button>
-                  <span className="text-sm text-zinc-400">
+                  <span className="text-xs text-zinc-500 px-2 tabular-nums">
                     {currentPage + 1} / {totalPages}
                   </span>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
+                    className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
                     onClick={() => setCurrentPage((p) => p + 1)}
                     disabled={currentPage >= totalPages - 1}
                   >

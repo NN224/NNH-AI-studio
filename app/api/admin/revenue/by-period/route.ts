@@ -2,7 +2,7 @@ import { isOwnerEmail } from "@/lib/config/owner";
 import { createClient } from "@/lib/supabase/server";
 import { getRevenueByPeriod } from "@/app/actions/admin/revenue";
 import { NextResponse } from "next/server";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export async function POST(request: Request) {
   const supabase = await createClient();

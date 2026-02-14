@@ -10,7 +10,7 @@ import {
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { checkAIAccess } from "@/lib/billing-gate";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 interface LocationContext {
   locationName: string;

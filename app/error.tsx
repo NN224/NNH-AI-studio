@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // Note: Error boundaries render outside the provider context,
 // so we use hardcoded strings instead of useTranslations

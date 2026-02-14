@@ -15,7 +15,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { GeoGridCard } from "./geo-grid-card";
 import { KeywordsTable } from "./keywords-table";
 import { SearchKeywordsCard } from "./search-keywords-card";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

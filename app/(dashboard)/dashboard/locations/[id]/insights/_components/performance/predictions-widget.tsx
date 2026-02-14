@@ -30,7 +30,7 @@ import {
   Area,
 } from "recharts";
 import type { InsightPrediction } from "@/lib/db/schema";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface PredictionsWidgetProps {
   locationId: string;

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { isValidUUID } from "@/lib/utils/validation";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export async function GET(
   request: NextRequest,

@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { createPostAction } from "@/app/actions/posts";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const postTools = {
   create_post: tool({

@@ -3,7 +3,7 @@
 import { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 interface MarkdownRendererProps {
   content: string;

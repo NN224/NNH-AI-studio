@@ -12,7 +12,7 @@ import {
   getMemoriesByType,
   type MemoryType,
 } from "@/lib/ai/memory";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Levenshtein Distance Algorithm

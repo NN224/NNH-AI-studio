@@ -20,7 +20,7 @@ import {
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 function createResetPasswordSchema(t: TranslateFn) {
   return z

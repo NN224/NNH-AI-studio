@@ -15,7 +15,7 @@ import {
   type UrgentAlertsResult,
   type UrgentAlert,
 } from "./types";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Default number of days to look back for insights

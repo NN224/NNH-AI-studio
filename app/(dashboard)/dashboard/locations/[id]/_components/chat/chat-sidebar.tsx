@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { Chat } from "../../_hooks/use-chat-management";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const hasValue = (value: string | null | undefined): value is string =>
   value !== null && value !== undefined && value.trim() !== "";

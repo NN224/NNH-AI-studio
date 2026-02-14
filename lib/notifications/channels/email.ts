@@ -6,7 +6,7 @@
 
 import { Resend } from "resend";
 import { getTranslations } from "next-intl/server";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // Lazy-loaded Resend client to avoid build-time initialization
 let resend: Resend | null = null;

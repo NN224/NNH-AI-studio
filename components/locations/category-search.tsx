@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { useDebounce } from "@/hooks/use-debounce";
 import { searchCategoriesAction } from "@/app/actions/search";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface Category {
   name: string; // e.g., "gcid:restaurant"

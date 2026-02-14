@@ -2,7 +2,7 @@
 // Custom hook for throttling async actions to prevent rapid repeated calls
 
 import { useCallback, useRef, useEffect } from "react";
-import { logWarn } from "@/lib/logger/newrelic";
+import { logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Types

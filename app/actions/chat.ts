@@ -8,7 +8,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { ERROR_CODES } from "@/lib/errors";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Helper Functions

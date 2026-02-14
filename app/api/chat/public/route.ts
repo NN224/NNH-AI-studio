@@ -19,7 +19,7 @@ import {
   getUserModePrompt,
 } from "@/lib/ai/prompts/widget-mode";
 import { createHash } from "crypto";
-import { logError, logWarn } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;

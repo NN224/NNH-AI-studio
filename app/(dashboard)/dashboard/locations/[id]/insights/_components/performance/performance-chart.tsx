@@ -22,7 +22,7 @@ import type {
   ActionMetrics,
 } from "@/lib/google/types/performance";
 import { getBcp47Locale } from "@/lib/i18n/locale";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

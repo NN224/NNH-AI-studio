@@ -42,7 +42,7 @@ import {
   type PlanId,
 } from "@/lib/config/subscription-plans";
 import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // Types
 interface UserProfile {

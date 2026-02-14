@@ -19,7 +19,7 @@ import {
   convertToGooglePostRequest,
   buildParentResourceName,
 } from "@/lib/google/posts";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Post Publish Function

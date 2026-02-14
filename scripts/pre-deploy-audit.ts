@@ -11,7 +11,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const args = process.argv.slice(2);
 const ALLOWED_FLAGS = ["--fix", "--level-moderate", "--level-high"];
@@ -19,9 +19,7 @@ const unknownFlags = args.filter(
   (arg) => arg.startsWith("--") && !ALLOWED_FLAGS.includes(arg),
 );
 if (unknownFlags.length > 0) {
-  logError(
-    `[pre-deploy-audit] Unknown flag(s): ${unknownFlags.join(", ")}`,
-  );
+  logError(`[pre-deploy-audit] Unknown flag(s): ${unknownFlags.join(", ")}`);
   logError(`Allowed flags: ${ALLOWED_FLAGS.join(", ")}`);
   process.exit(1);
 }

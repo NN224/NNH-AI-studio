@@ -13,7 +13,7 @@
  */
 
 import { generateEmbedding, cosineSimilarity } from "./embeddings";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // =============================================================================
 // TYPES
@@ -428,10 +428,7 @@ async function loadPrecomputedEmbeddings(): Promise<boolean> {
     );
     return true;
   } catch (error) {
-    logError(
-      "[SemanticRouter] Failed to load pre-computed embeddings:",
-      error,
-    );
+    logError("[SemanticRouter] Failed to load pre-computed embeddings:", error);
     return false;
   }
 }
@@ -470,10 +467,7 @@ export async function initializeIntentEmbeddings(): Promise<void> {
         example.embedding = embedding;
         embeddings.push(embedding);
       } catch (error) {
-        logError(
-          `[SemanticRouter] Failed to embed: "${example.text}"`,
-          error,
-        );
+        logError(`[SemanticRouter] Failed to embed: "${example.text}"`, error);
       }
 
       // Small delay to avoid rate limiting

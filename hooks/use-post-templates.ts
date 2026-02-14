@@ -10,7 +10,7 @@ import {
   deleteTemplateAction,
   incrementTemplateUsageAction,
 } from "@/app/actions/post-templates";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 export interface PostTemplate {
   id: string;

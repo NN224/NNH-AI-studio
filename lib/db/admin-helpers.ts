@@ -5,7 +5,7 @@ import {
   adminActivityLogs,
 } from "@/lib/db/schema";
 import { desc, isNull } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Log system health check

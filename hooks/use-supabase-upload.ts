@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { type FileWithPreview } from "@/components/ui/dropzone";
-import { logError, logWarn } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 const supabase = createClient();
 

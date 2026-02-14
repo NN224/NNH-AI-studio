@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getQuickStats, type QuickStats } from "@/app/actions/insights";
 import { useThrottledAction } from "@/hooks/use-throttled-action";
 import type { Period, InsightsSection } from "../_components";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const REFRESH_THROTTLE_MS = 2000;
 const VALID_SECTIONS: InsightsSection[] = [

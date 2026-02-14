@@ -31,7 +31,7 @@ import {
   parseMetricValue,
   googleDateToDate,
 } from "./types/performance";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // CONSTANTS
@@ -576,25 +576,28 @@ export async function clearExpiredCache(): Promise<number> {
  * Helper: Compute target year and month for search keywords
  * Defaults to previous month since current month usually has incomplete data
  */
-function getPreviousMonthYear(year?: number, month?: number): {
+function getPreviousMonthYear(
+  year?: number,
+  month?: number,
+): {
   year: number;
   month: number;
 } {
   const now = new Date();
-  
+
   if (year !== undefined && month !== undefined) {
     // Both provided - use them directly
     return { year, month };
   }
-  
+
   if (month !== undefined) {
     // Only month provided - use current year
     return { year: now.getFullYear(), month };
   }
-  
+
   // Default to previous month
   const currentMonth = now.getMonth(); // 0-11
-  
+
   if (currentMonth === 0) {
     // January -> use December of previous year
     return { year: now.getFullYear() - 1, month: 12 };
@@ -677,9 +680,16 @@ export async function getSearchKeywords(
       targetMonth,
     );
 
+    // Score keyword relevance against business category and name
+    const scoredKeywords = scoreKeywordRelevance(
+      keywords,
+      location.primaryCategory ?? "",
+      location.locationName,
+    );
+
     return {
       success: true,
-      data: keywords,
+      data: scoredKeywords,
       cached: false,
     };
   } catch (error) {
@@ -829,6 +839,177 @@ async function fetchSearchKeywordsFromGoogle(
     totalImpressions,
     keywords: processedKeywords,
     keywordCount: processedKeywords.length,
+  };
+}
+
+// ============================================================================
+// KEYWORD RELEVANCE SCORING
+// ============================================================================
+
+/**
+ * Common location/geographic terms that indicate a keyword is location-based
+ * (not necessarily irrelevant, but not a service/product keyword)
+ */
+const LOCATION_INDICATORS = [
+  "area",
+  "street",
+  "road",
+  "mall",
+  "tower",
+  "gate",
+  "building",
+  "industrial",
+  "zone",
+  "city",
+  "uae",
+  "dubai",
+  "sharjah",
+  "ajman",
+  "abu dhabi",
+  "ras al khaimah",
+  "fujairah",
+  "umm al quwain",
+  "al ain",
+  "united arab emirates",
+  "emirates",
+  // Arabic location terms
+  "شارع",
+  "منطقة",
+  "مول",
+  "برج",
+  "مدينة",
+  "صناعية",
+  "تجارية",
+  "الإمارات",
+  "دبي",
+  "الشارقة",
+  "عجمان",
+  "أبوظبي",
+  "العين",
+];
+
+/**
+ * Generic irrelevant terms that are clearly unrelated to any business category
+ */
+const GENERIC_IRRELEVANT = [
+  "restaurants",
+  "restaurant",
+  "مطاعم",
+  "مطعم",
+  "hotel",
+  "hotels",
+  "فنادق",
+  "فندق",
+  "pharmacy",
+  "pharmacies",
+  "صيدلية",
+  "صيدليات",
+  "supermarket",
+  "grocery",
+  "بقالة",
+  "سوبرماركت",
+  "salon",
+  "salons",
+  "صالون",
+  "cafe",
+  "coffee",
+  "كافيه",
+  "قهوة",
+  "gym",
+  "fitness",
+  "نادي رياضي",
+  "school",
+  "مدرسة",
+  "university",
+  "جامعة",
+  "hospital",
+  "مستشفى",
+  "clinic",
+  "عيادة",
+  "bank",
+  "بنك",
+  "atm",
+];
+
+/**
+ * Score keywords by relevance to the business category and name.
+ *
+ * Categories:
+ * - "relevant": Keyword matches business category/services
+ * - "location": Keyword is a geographic/location term (user searching for area)
+ * - "irrelevant": Keyword is clearly unrelated to the business
+ */
+function scoreKeywordRelevance(
+  result: SearchKeywordsResult,
+  primaryCategory: string,
+  businessName: string,
+): SearchKeywordsResult {
+  const categoryLower = primaryCategory.toLowerCase();
+  const businessLower = businessName.toLowerCase();
+
+  // Extract meaningful words from category (e.g., "Mechanical Equipment Supplier" → ["mechanical", "equipment", "supplier"])
+  const categoryWords = categoryLower
+    .split(/[\s,\-/&]+/)
+    .filter((w) => w.length > 2)
+    .filter((w) => !["and", "the", "for", "llc", "co", "inc"].includes(w));
+
+  // Extract words from business name
+  const businessWords = businessLower
+    .split(/[\s,\-/&]+/)
+    .filter((w) => w.length > 2)
+    .filter(
+      (w) =>
+        !["and", "the", "for", "llc", "co", "inc", "trading", "est"].includes(
+          w,
+        ),
+    );
+
+  const scoredKeywords = result.keywords.map((kw) => {
+    const kwLower = kw.keyword.toLowerCase();
+
+    // 1. Check if keyword IS the business name or contains it (relevant — branded search)
+    if (
+      kwLower.includes(businessLower) ||
+      businessLower.includes(kwLower) ||
+      businessWords.some((w) => kwLower.includes(w) && w.length > 3)
+    ) {
+      return { ...kw, relevance: "relevant" as const };
+    }
+
+    // 2. Check if keyword matches category terms
+    const matchesCategory = categoryWords.some((catWord) =>
+      kwLower.includes(catWord),
+    );
+    if (matchesCategory) {
+      return { ...kw, relevance: "relevant" as const };
+    }
+
+    // 3. Check if it's a pure location keyword
+    const isLocation = LOCATION_INDICATORS.some((loc) =>
+      kwLower.includes(loc.toLowerCase()),
+    );
+
+    // 4. Check if it's a known irrelevant generic term
+    const isGenericIrrelevant = GENERIC_IRRELEVANT.some(
+      (term) =>
+        kwLower === term.toLowerCase() || kwLower.includes(term.toLowerCase()),
+    );
+
+    if (isGenericIrrelevant && !matchesCategory) {
+      return { ...kw, relevance: "irrelevant" as const };
+    }
+
+    if (isLocation) {
+      return { ...kw, relevance: "location" as const };
+    }
+
+    // 5. Default — not enough signal to classify, leave as undefined (show normally)
+    return kw;
+  });
+
+  return {
+    ...result,
+    keywords: scoredKeywords,
   };
 }
 

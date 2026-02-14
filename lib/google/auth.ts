@@ -1,6 +1,6 @@
 // lib/google/auth.ts
 import { google } from "googleapis";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ✅ Scopes فقط لـ Google My Business (بدون YouTube)
 const SCOPES = [

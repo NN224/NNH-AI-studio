@@ -11,7 +11,7 @@ import {
   clearSyncProgress,
 } from "@/app/actions/sync-enhanced";
 import type { SyncProgress } from "@/lib/cache";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface SyncProgressBarProps {
   isSyncing: boolean;

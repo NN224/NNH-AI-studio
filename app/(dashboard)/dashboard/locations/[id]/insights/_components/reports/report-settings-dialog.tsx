@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveReportSettings } from "@/app/actions/reports";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface ReportSettingsDialogProps {
   locationId: string;

@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY || "re_dev_placeholder");
 

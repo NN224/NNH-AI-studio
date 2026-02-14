@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DashboardLayoutClient } from "./layout-client";
-import { logError, logWarn } from "@/lib/logger/newrelic";
+import { logError, logWarn } from "@/lib/logger";
 
 export default async function DashboardLayout({
   children,
@@ -48,8 +48,16 @@ export default async function DashboardLayout({
   // Get current path to avoid redirect loops
   const headersList = await headers();
   const pathname =
-    headersList.get("x-pathname") || headersList.get("x-invoke-path") || "";
-  const isSettingsPage = pathname.includes("/dashboard/settings");
+    headersList.get("x-pathname") ||
+    headersList.get("x-invoke-path") ||
+    headersList.get("x-url") ||
+    "";
+  const referer = headersList.get("referer") || "";
+
+  // Check if we're on settings page using multiple methods to be safe
+  const isSettingsPage =
+    pathname.includes("/dashboard/settings") ||
+    referer.includes("/dashboard/settings?error=");
 
   // Fetch Google account including status to verify it's actually connected
   let googleAccount;

@@ -20,7 +20,7 @@ import {
 import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import { useState, useCallback, useEffect } from "react";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 import { QuickFixDialog } from "./components/quick-fix-dialog";
 
 // ============================================================================

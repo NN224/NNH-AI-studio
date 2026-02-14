@@ -3,9 +3,12 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { getPatternSummary, getTopUnaddressedComplaints } from "@/lib/ai/review-analysis/pattern-detector";
+import {
+  getPatternSummary,
+  getTopUnaddressedComplaints,
+} from "@/lib/ai/review-analysis/pattern-detector";
 import { db } from "@/lib/db";
-import { reviewPatterns } from "@/lib/db/schema";
+import { reviewPatterns, reviews } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 
 // =============================================================================
@@ -34,7 +37,7 @@ const TOPIC_EMOJI_MAP: Record<string, string> = {
   billing_issues: "💳",
   reservation_problems: "📅",
   staff_attitude: "😤",
-  
+
   // Praise Topics
   friendly_staff: "😊",
   fast_service: "⚡",
@@ -49,7 +52,7 @@ const TOPIC_EMOJI_MAP: Record<string, string> = {
   helpful_management: "👑",
   vip_experience: "👑",
   music_dj: "🎵",
-  
+
   // Question Topics
   hours_inquiry: "🕐",
   menu_options: "📋",
@@ -58,7 +61,7 @@ const TOPIC_EMOJI_MAP: Record<string, string> = {
   parking_availability: "🅿️",
   delivery_options: "📦",
   group_accommodations: "👥",
-  
+
   // Fallback
   general: "📌",
 };
@@ -78,7 +81,7 @@ function getTopicEmoji(topic: string): string {
 function formatTopicName(topic: string): string {
   return topic
     .split("_")
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
 }
 
@@ -138,30 +141,26 @@ export const getReviewTopicsAction = createSafeAction(
       .orderBy(desc(reviewPatterns.occurrenceCount));
 
     // Separate complaints and praises
-    const complaints = patterns.filter(p => p.patternType === "complaint");
-    const praises = patterns.filter(p => p.patternType === "praise");
+    const complaints = patterns.filter((p) => p.patternType === "complaint");
+    const praises = patterns.filter((p) => p.patternType === "praise");
 
     // Map to ReviewTopic format - Top 5 for each
-    const hurtingTopics: ReviewTopic[] = complaints
-      .slice(0, 5)
-      .map(p => ({
-        emoji: getTopicEmoji(p.topic),
-        name: formatTopicName(p.topic),
-        count: p.occurrenceCount,
-        sentiment: "negative" as const,
-      }));
+    const hurtingTopics: ReviewTopic[] = complaints.slice(0, 5).map((p) => ({
+      emoji: getTopicEmoji(p.topic),
+      name: formatTopicName(p.topic),
+      count: p.occurrenceCount,
+      sentiment: "negative" as const,
+    }));
 
-    const helpingTopics: ReviewTopic[] = praises
-      .slice(0, 5)
-      .map(p => ({
-        emoji: getTopicEmoji(p.topic),
-        name: formatTopicName(p.topic),
-        count: p.occurrenceCount,
-        sentiment: "positive" as const,
-      }));
+    const helpingTopics: ReviewTopic[] = praises.slice(0, 5).map((p) => ({
+      emoji: getTopicEmoji(p.topic),
+      name: formatTopicName(p.topic),
+      count: p.occurrenceCount,
+      sentiment: "positive" as const,
+    }));
 
     return { hurtingTopics, helpingTopics };
-  }
+  },
 );
 
 /**
@@ -181,7 +180,7 @@ export const getPatternSummaryAction = createSafeAction(
     }
 
     return getPatternSummary(input.locationId);
-  }
+  },
 );
 
 /**
@@ -201,13 +200,73 @@ export const getUnaddressedComplaintsAction = createSafeAction(
       throw new Error("You don't have access to this location");
     }
 
-    const complaints = await getTopUnaddressedComplaints(input.locationId, input.limit);
-    
+    const complaints = await getTopUnaddressedComplaints(
+      input.locationId,
+      input.limit,
+    );
+
     // Add emoji mapping to results
-    return complaints.map(c => ({
+    return complaints.map((c) => ({
       ...c,
       emoji: getTopicEmoji(c.topic),
       displayName: formatTopicName(c.topic),
     }));
-  }
+  },
+);
+
+// =============================================================================
+// GET SENTIMENT FROM STAR RATINGS (Simple fallback without SQL functions)
+// =============================================================================
+
+const getSentimentFromRatingsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Get sentiment distribution from star ratings
+ * Simple calculation that doesn't require SQL functions:
+ * - 4-5 stars = Positive
+ * - 3 stars = Neutral
+ * - 1-2 stars = Negative
+ */
+export const getSentimentFromRatingsAction = createSafeAction(
+  getSentimentFromRatingsSchema,
+  async (input, ctx) => {
+    // Verify location ownership
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("You don't have access to this location");
+    }
+
+    // Get ALL reviews for this location (no date filter)
+    const reviewsData = await db
+      .select({
+        starRating: reviews.starRating,
+      })
+      .from(reviews)
+      .where(eq(reviews.locationId, input.locationId));
+
+    // Count by sentiment based on star rating
+    let positiveCount = 0;
+    let neutralCount = 0;
+    let negativeCount = 0;
+
+    reviewsData.forEach((r) => {
+      const rating = r.starRating ?? 0;
+      if (rating >= 4) {
+        positiveCount++;
+      } else if (rating === 3) {
+        neutralCount++;
+      } else {
+        negativeCount++;
+      }
+    });
+
+    return {
+      totalReviews: reviewsData.length,
+      positiveCount,
+      neutralCount,
+      negativeCount,
+    };
+  },
 );

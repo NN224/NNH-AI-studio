@@ -5,9 +5,14 @@ import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createSafeAction } from "@/lib/safe-action";
-import { knowledgeBase, businessDna, locations, googleAccounts } from "@/lib/db/schema";
+import {
+  knowledgeBase,
+  businessDna,
+  locations,
+  googleAccounts,
+} from "@/lib/db/schema";
 import { inngest } from "@/lib/inngest/client";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ==================== SCHEMAS ====================
 
@@ -17,14 +22,20 @@ const getKnowledgeBaseSchema = z.object({
 
 const addKnowledgeEntrySchema = z.object({
   dnaId: z.string().uuid("Invalid DNA ID"),
-  question: z.string().min(1, "Question is required").max(500, "Question too long"),
+  question: z
+    .string()
+    .min(1, "Question is required")
+    .max(500, "Question too long"),
   answer: z.string().min(1, "Answer is required").max(2000, "Answer too long"),
   category: z.string().optional(),
 });
 
 const updateKnowledgeEntrySchema = z.object({
   entryId: z.string().uuid("Invalid entry ID"),
-  question: z.string().min(1, "Question is required").max(500, "Question too long"),
+  question: z
+    .string()
+    .min(1, "Question is required")
+    .max(500, "Question too long"),
   answer: z.string().min(1, "Answer is required").max(2000, "Answer too long"),
   category: z.string().optional(),
 });
@@ -49,9 +60,7 @@ async function verifyAccountOwnership(
     .from(businessDna)
     .innerJoin(locations, eq(businessDna.locationId, locations.id))
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(businessDna.id, dnaId), eq(googleAccounts.profileId, userId)),
-    )
+    .where(and(eq(businessDna.id, dnaId), eq(googleAccounts.profileId, userId)))
     .limit(1);
 
   return result.length === 0
@@ -156,7 +165,7 @@ export const getKnowledgeBase = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 /**
@@ -203,7 +212,9 @@ export const addKnowledgeEntry = createSafeAction(
 
       if (dnaData.length > 0) {
         revalidatePath(`/dashboard/locations/${dnaData[0].locationId}`);
-        revalidatePath(`/dashboard/locations/${dnaData[0].locationId}/brand-dna`);
+        revalidatePath(
+          `/dashboard/locations/${dnaData[0].locationId}/brand-dna`,
+        );
       }
 
       return {
@@ -220,7 +231,7 @@ export const addKnowledgeEntry = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 /**
@@ -271,7 +282,9 @@ export const updateKnowledgeEntry = createSafeAction(
 
       if (entryData.length > 0) {
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-        revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
+        revalidatePath(
+          `/dashboard/locations/${entryData[0].locationId}/brand-dna`,
+        );
       }
 
       return {
@@ -288,7 +301,7 @@ export const updateKnowledgeEntry = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 /**
@@ -321,13 +334,13 @@ export const deleteKnowledgeEntry = createSafeAction(
         .limit(1);
 
       // Delete entry
-      await db
-        .delete(knowledgeBase)
-        .where(eq(knowledgeBase.id, entryId));
+      await db.delete(knowledgeBase).where(eq(knowledgeBase.id, entryId));
 
       if (entryData.length > 0) {
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-        revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
+        revalidatePath(
+          `/dashboard/locations/${entryData[0].locationId}/brand-dna`,
+        );
       }
 
       return {
@@ -343,7 +356,7 @@ export const deleteKnowledgeEntry = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 // ==================== AUTO-GENERATE FAQ ====================
@@ -351,200 +364,785 @@ export const deleteKnowledgeEntry = createSafeAction(
 /**
  * FAQ Templates by Business Category
  */
-const FAQ_TEMPLATES: Record<string, Array<{ question: string; answer: string; category: string }>> = {
+const FAQ_TEMPLATES: Record<
+  string,
+  Array<{ question: string; answer: string; category: string }>
+> = {
   restaurant: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Services
-    { question: "Do you offer delivery?", answer: "Yes, we offer delivery. You can order through our website or delivery apps.", category: "services" },
-    { question: "Do you offer takeaway?", answer: "Yes, takeaway orders are available.", category: "services" },
-    { question: "Can I make a reservation?", answer: "Yes, you can make a reservation by calling us or visiting our website.", category: "booking" },
-    { question: "Do you cater for events?", answer: "Yes, we offer catering services for events. Please contact us for details.", category: "services" },
-    { question: "Do you have private dining?", answer: "Please contact us to inquire about private dining options.", category: "services" },
+    {
+      question: "Do you offer delivery?",
+      answer:
+        "Yes, we offer delivery. You can order through our website or delivery apps.",
+      category: "services",
+    },
+    {
+      question: "Do you offer takeaway?",
+      answer: "Yes, takeaway orders are available.",
+      category: "services",
+    },
+    {
+      question: "Can I make a reservation?",
+      answer:
+        "Yes, you can make a reservation by calling us or visiting our website.",
+      category: "booking",
+    },
+    {
+      question: "Do you cater for events?",
+      answer:
+        "Yes, we offer catering services for events. Please contact us for details.",
+      category: "services",
+    },
+    {
+      question: "Do you have private dining?",
+      answer: "Please contact us to inquire about private dining options.",
+      category: "services",
+    },
     // Menu
-    { question: "Do you have vegetarian options?", answer: "Yes, we offer vegetarian dishes. Please check our menu or ask our staff.", category: "menu" },
-    { question: "Do you have vegan options?", answer: "Yes, we have vegan-friendly options available.", category: "menu" },
-    { question: "Do you have halal food?", answer: "Please contact us to confirm halal options.", category: "menu" },
-    { question: "Do you have kids menu?", answer: "Yes, we have a special menu for children.", category: "menu" },
-    { question: "Do you have gluten-free options?", answer: "Yes, we offer gluten-free options. Please inform our staff about any allergies.", category: "menu" },
+    {
+      question: "Do you have vegetarian options?",
+      answer:
+        "Yes, we offer vegetarian dishes. Please check our menu or ask our staff.",
+      category: "menu",
+    },
+    {
+      question: "Do you have vegan options?",
+      answer: "Yes, we have vegan-friendly options available.",
+      category: "menu",
+    },
+    {
+      question: "Do you have halal food?",
+      answer: "Please contact us to confirm halal options.",
+      category: "menu",
+    },
+    {
+      question: "Do you have kids menu?",
+      answer: "Yes, we have a special menu for children.",
+      category: "menu",
+    },
+    {
+      question: "Do you have gluten-free options?",
+      answer:
+        "Yes, we offer gluten-free options. Please inform our staff about any allergies.",
+      category: "menu",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
-    { question: "Do you have WiFi?", answer: "Yes, we offer free WiFi for our guests.", category: "facilities" },
-    { question: "Do you have outdoor seating?", answer: "Please contact us to check outdoor seating availability.", category: "facilities" },
-    { question: "Is the restaurant wheelchair accessible?", answer: "Yes, our restaurant is wheelchair accessible.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Please contact us for parking information.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have WiFi?",
+      answer: "Yes, we offer free WiFi for our guests.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have outdoor seating?",
+      answer: "Please contact us to check outdoor seating availability.",
+      category: "facilities",
+    },
+    {
+      question: "Is the restaurant wheelchair accessible?",
+      answer: "Yes, our restaurant is wheelchair accessible.",
+      category: "facilities",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and digital payments.", category: "payment" },
-    { question: "Do you accept credit cards?", answer: "Yes, we accept all major credit cards.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash, credit cards, and digital payments.",
+      category: "payment",
+    },
+    {
+      question: "Do you accept credit cards?",
+      answer: "Yes, we accept all major credit cards.",
+      category: "payment",
+    },
   ],
   hotel: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Booking
-    { question: "What are your check-in and check-out times?", answer: "Check-in is at 3:00 PM and check-out is at 12:00 PM.", category: "booking" },
-    { question: "Can I do early check-in?", answer: "Early check-in is subject to availability. Please contact us in advance.", category: "booking" },
-    { question: "Can I do late check-out?", answer: "Late check-out is subject to availability and may incur additional charges.", category: "booking" },
-    { question: "What is your cancellation policy?", answer: "Please refer to your booking confirmation for cancellation terms.", category: "policies" },
-    { question: "How do I make a reservation?", answer: "You can book through our website, booking platforms, or by calling us.", category: "booking" },
+    {
+      question: "What are your check-in and check-out times?",
+      answer: "Check-in is at 3:00 PM and check-out is at 12:00 PM.",
+      category: "booking",
+    },
+    {
+      question: "Can I do early check-in?",
+      answer:
+        "Early check-in is subject to availability. Please contact us in advance.",
+      category: "booking",
+    },
+    {
+      question: "Can I do late check-out?",
+      answer:
+        "Late check-out is subject to availability and may incur additional charges.",
+      category: "booking",
+    },
+    {
+      question: "What is your cancellation policy?",
+      answer:
+        "Please refer to your booking confirmation for cancellation terms.",
+      category: "policies",
+    },
+    {
+      question: "How do I make a reservation?",
+      answer:
+        "You can book through our website, booking platforms, or by calling us.",
+      category: "booking",
+    },
     // Amenities
-    { question: "Do you have free WiFi?", answer: "Yes, we offer complimentary WiFi for all guests.", category: "amenities" },
-    { question: "Is breakfast included?", answer: "Breakfast options vary by room type. Please check your booking details.", category: "amenities" },
-    { question: "Do you have a swimming pool?", answer: "Please contact us for information about our pool facilities.", category: "amenities" },
-    { question: "Do you have a gym?", answer: "Yes, we have a fitness center available for guests.", category: "amenities" },
-    { question: "Do you have a spa?", answer: "Please contact us for information about spa services.", category: "amenities" },
-    { question: "Do you have room service?", answer: "Yes, room service is available.", category: "amenities" },
+    {
+      question: "Do you have free WiFi?",
+      answer: "Yes, we offer complimentary WiFi for all guests.",
+      category: "amenities",
+    },
+    {
+      question: "Is breakfast included?",
+      answer:
+        "Breakfast options vary by room type. Please check your booking details.",
+      category: "amenities",
+    },
+    {
+      question: "Do you have a swimming pool?",
+      answer: "Please contact us for information about our pool facilities.",
+      category: "amenities",
+    },
+    {
+      question: "Do you have a gym?",
+      answer: "Yes, we have a fitness center available for guests.",
+      category: "amenities",
+    },
+    {
+      question: "Do you have a spa?",
+      answer: "Please contact us for information about spa services.",
+      category: "amenities",
+    },
+    {
+      question: "Do you have room service?",
+      answer: "Yes, room service is available.",
+      category: "amenities",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Yes, we offer parking facilities. Please contact us for rates.", category: "facilities" },
-    { question: "Do you have airport shuttle?", answer: "Please contact us to arrange airport transfers.", category: "facilities" },
-    { question: "Is the hotel wheelchair accessible?", answer: "Yes, our hotel is wheelchair accessible.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Yes, we offer parking facilities. Please contact us for rates.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have airport shuttle?",
+      answer: "Please contact us to arrange airport transfers.",
+      category: "facilities",
+    },
+    {
+      question: "Is the hotel wheelchair accessible?",
+      answer: "Yes, our hotel is wheelchair accessible.",
+      category: "facilities",
+    },
     // Policies
-    { question: "Do you allow pets?", answer: "Please contact us to confirm our pet policy.", category: "policies" },
-    { question: "Do you have smoking rooms?", answer: "Our hotel is smoke-free. Designated smoking areas are available.", category: "policies" },
+    {
+      question: "Do you allow pets?",
+      answer: "Please contact us to confirm our pet policy.",
+      category: "policies",
+    },
+    {
+      question: "Do you have smoking rooms?",
+      answer:
+        "Our hotel is smoke-free. Designated smoking areas are available.",
+      category: "policies",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and bank transfers.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash, credit cards, and bank transfers.",
+      category: "payment",
+    },
   ],
   salon: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Booking
-    { question: "Do I need an appointment?", answer: "We recommend booking an appointment to ensure availability.", category: "booking" },
-    { question: "How do I book an appointment?", answer: "You can book by calling us, through our website, or via WhatsApp.", category: "booking" },
-    { question: "Do you accept walk-ins?", answer: "Walk-ins are welcome based on availability.", category: "booking" },
-    { question: "Can I cancel my appointment?", answer: "Yes, please inform us at least 24 hours in advance.", category: "booking" },
+    {
+      question: "Do I need an appointment?",
+      answer: "We recommend booking an appointment to ensure availability.",
+      category: "booking",
+    },
+    {
+      question: "How do I book an appointment?",
+      answer:
+        "You can book by calling us, through our website, or via WhatsApp.",
+      category: "booking",
+    },
+    {
+      question: "Do you accept walk-ins?",
+      answer: "Walk-ins are welcome based on availability.",
+      category: "booking",
+    },
+    {
+      question: "Can I cancel my appointment?",
+      answer: "Yes, please inform us at least 24 hours in advance.",
+      category: "booking",
+    },
     // Services
-    { question: "What services do you offer?", answer: "[AUTO-FILL FROM KEY SERVICES]", category: "services" },
-    { question: "Do you do hair coloring?", answer: "Yes, we offer a full range of hair coloring services.", category: "services" },
-    { question: "Do you do bridal makeup?", answer: "Yes, we offer bridal packages. Please book in advance.", category: "services" },
-    { question: "Do you do men's haircuts?", answer: "Yes, we offer services for both men and women.", category: "services" },
-    { question: "Do you do kids haircuts?", answer: "Yes, we welcome children.", category: "services" },
-    { question: "Do you do nails?", answer: "Yes, we offer manicure and pedicure services.", category: "services" },
+    {
+      question: "What services do you offer?",
+      answer: "[AUTO-FILL FROM KEY SERVICES]",
+      category: "services",
+    },
+    {
+      question: "Do you do hair coloring?",
+      answer: "Yes, we offer a full range of hair coloring services.",
+      category: "services",
+    },
+    {
+      question: "Do you do bridal makeup?",
+      answer: "Yes, we offer bridal packages. Please book in advance.",
+      category: "services",
+    },
+    {
+      question: "Do you do men's haircuts?",
+      answer: "Yes, we offer services for both men and women.",
+      category: "services",
+    },
+    {
+      question: "Do you do kids haircuts?",
+      answer: "Yes, we welcome children.",
+      category: "services",
+    },
+    {
+      question: "Do you do nails?",
+      answer: "Yes, we offer manicure and pedicure services.",
+      category: "services",
+    },
     // Pricing
-    { question: "What are your prices?", answer: "Please contact us or visit our website for our price list.", category: "pricing" },
+    {
+      question: "What are your prices?",
+      answer: "Please contact us or visit our website for our price list.",
+      category: "pricing",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Please contact us for parking information.",
+      category: "facilities",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and digital payments.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash, credit cards, and digital payments.",
+      category: "payment",
+    },
   ],
   gym: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Membership
-    { question: "What membership plans do you offer?", answer: "We offer daily, monthly, and annual memberships. Contact us for details.", category: "membership" },
-    { question: "How much is the membership?", answer: "Please contact us for current membership rates.", category: "membership" },
-    { question: "Can I get a free trial?", answer: "Yes, we offer trial sessions. Please contact us to book.", category: "membership" },
-    { question: "Can I freeze my membership?", answer: "Yes, membership freeze options are available. Please contact us.", category: "membership" },
-    { question: "How do I cancel my membership?", answer: "Please contact our reception for cancellation procedures.", category: "membership" },
+    {
+      question: "What membership plans do you offer?",
+      answer:
+        "We offer daily, monthly, and annual memberships. Contact us for details.",
+      category: "membership",
+    },
+    {
+      question: "How much is the membership?",
+      answer: "Please contact us for current membership rates.",
+      category: "membership",
+    },
+    {
+      question: "Can I get a free trial?",
+      answer: "Yes, we offer trial sessions. Please contact us to book.",
+      category: "membership",
+    },
+    {
+      question: "Can I freeze my membership?",
+      answer:
+        "Yes, membership freeze options are available. Please contact us.",
+      category: "membership",
+    },
+    {
+      question: "How do I cancel my membership?",
+      answer: "Please contact our reception for cancellation procedures.",
+      category: "membership",
+    },
     // Services
-    { question: "Do you offer personal training?", answer: "Yes, we have certified personal trainers available.", category: "services" },
-    { question: "Do you have group classes?", answer: "Yes, we offer various group fitness classes.", category: "services" },
-    { question: "What facilities do you have?", answer: "[AUTO-FILL FROM KEY SERVICES]", category: "facilities" },
-    { question: "Do you have a swimming pool?", answer: "Please contact us for information about our facilities.", category: "facilities" },
-    { question: "Do you have locker rooms?", answer: "Yes, we have locker rooms with showers.", category: "facilities" },
-    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    {
+      question: "Do you offer personal training?",
+      answer: "Yes, we have certified personal trainers available.",
+      category: "services",
+    },
+    {
+      question: "Do you have group classes?",
+      answer: "Yes, we offer various group fitness classes.",
+      category: "services",
+    },
+    {
+      question: "What facilities do you have?",
+      answer: "[AUTO-FILL FROM KEY SERVICES]",
+      category: "facilities",
+    },
+    {
+      question: "Do you have a swimming pool?",
+      answer: "Please contact us for information about our facilities.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have locker rooms?",
+      answer: "Yes, we have locker rooms with showers.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have parking?",
+      answer: "Please contact us for parking information.",
+      category: "facilities",
+    },
     // Policies
-    { question: "Is there an age limit?", answer: "Members must be 16+ or accompanied by an adult.", category: "policies" },
+    {
+      question: "Is there an age limit?",
+      answer: "Members must be 16+ or accompanied by an adult.",
+      category: "policies",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and bank transfers.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash, credit cards, and bank transfers.",
+      category: "payment",
+    },
   ],
   clinic: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Booking
-    { question: "How do I book an appointment?", answer: "You can book by calling us or through our website.", category: "booking" },
-    { question: "Can I walk in without appointment?", answer: "We recommend booking an appointment. Walk-ins are accepted based on availability.", category: "booking" },
-    { question: "How do I cancel my appointment?", answer: "Please contact us at least 24 hours in advance to cancel.", category: "booking" },
+    {
+      question: "How do I book an appointment?",
+      answer: "You can book by calling us or through our website.",
+      category: "booking",
+    },
+    {
+      question: "Can I walk in without appointment?",
+      answer:
+        "We recommend booking an appointment. Walk-ins are accepted based on availability.",
+      category: "booking",
+    },
+    {
+      question: "How do I cancel my appointment?",
+      answer: "Please contact us at least 24 hours in advance to cancel.",
+      category: "booking",
+    },
     // Services
-    { question: "What services do you offer?", answer: "[AUTO-FILL FROM KEY SERVICES]", category: "services" },
-    { question: "Do you offer emergency services?", answer: "Please contact us directly for emergency inquiries.", category: "emergency" },
-    { question: "Do you do home visits?", answer: "Please contact us to inquire about home visit services.", category: "services" },
+    {
+      question: "What services do you offer?",
+      answer: "[AUTO-FILL FROM KEY SERVICES]",
+      category: "services",
+    },
+    {
+      question: "Do you offer emergency services?",
+      answer: "Please contact us directly for emergency inquiries.",
+      category: "emergency",
+    },
+    {
+      question: "Do you do home visits?",
+      answer: "Please contact us to inquire about home visit services.",
+      category: "services",
+    },
     // Insurance
-    { question: "Do you accept insurance?", answer: "We accept various insurance providers. Please contact us to verify.", category: "insurance" },
-    { question: "Which insurance companies do you accept?", answer: "Please contact us with your insurance details for verification.", category: "insurance" },
+    {
+      question: "Do you accept insurance?",
+      answer:
+        "We accept various insurance providers. Please contact us to verify.",
+      category: "insurance",
+    },
+    {
+      question: "Which insurance companies do you accept?",
+      answer: "Please contact us with your insurance details for verification.",
+      category: "insurance",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
-    { question: "Is the clinic wheelchair accessible?", answer: "Yes, our clinic is wheelchair accessible.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Please contact us for parking information.",
+      category: "facilities",
+    },
+    {
+      question: "Is the clinic wheelchair accessible?",
+      answer: "Yes, our clinic is wheelchair accessible.",
+      category: "facilities",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and insurance.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash, credit cards, and insurance.",
+      category: "payment",
+    },
   ],
   nightclub: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Policies
-    { question: "What is the dress code?", answer: "Smart casual attire is required. No sportswear or sandals.", category: "policies" },
-    { question: "What is the age requirement?", answer: "Guests must be 21+ with valid ID.", category: "policies" },
-    { question: "Do you have a guest list?", answer: "Yes, contact us or check our social media for guest list registration.", category: "policies" },
+    {
+      question: "What is the dress code?",
+      answer: "Smart casual attire is required. No sportswear or sandals.",
+      category: "policies",
+    },
+    {
+      question: "What is the age requirement?",
+      answer: "Guests must be 21+ with valid ID.",
+      category: "policies",
+    },
+    {
+      question: "Do you have a guest list?",
+      answer:
+        "Yes, contact us or check our social media for guest list registration.",
+      category: "policies",
+    },
     // Booking
-    { question: "Can I book a VIP table?", answer: "Yes, VIP table reservations are available. Please contact us.", category: "booking" },
-    { question: "How do I make a reservation?", answer: "You can book via phone, WhatsApp, or through our website.", category: "booking" },
-    { question: "Is there an entry fee?", answer: "Entry fees vary by night and events. Please check our social media.", category: "pricing" },
+    {
+      question: "Can I book a VIP table?",
+      answer: "Yes, VIP table reservations are available. Please contact us.",
+      category: "booking",
+    },
+    {
+      question: "How do I make a reservation?",
+      answer: "You can book via phone, WhatsApp, or through our website.",
+      category: "booking",
+    },
+    {
+      question: "Is there an entry fee?",
+      answer:
+        "Entry fees vary by night and events. Please check our social media.",
+      category: "pricing",
+    },
     // Services
-    { question: "Do you have bottle service?", answer: "Yes, we offer premium bottle service for VIP tables.", category: "services" },
-    { question: "What drinks do you serve?", answer: "We offer a full bar with premium spirits, cocktails, and beverages.", category: "services" },
-    { question: "Do you serve food?", answer: "Please contact us for information about food options.", category: "services" },
+    {
+      question: "Do you have bottle service?",
+      answer: "Yes, we offer premium bottle service for VIP tables.",
+      category: "services",
+    },
+    {
+      question: "What drinks do you serve?",
+      answer:
+        "We offer a full bar with premium spirits, cocktails, and beverages.",
+      category: "services",
+    },
+    {
+      question: "Do you serve food?",
+      answer: "Please contact us for information about food options.",
+      category: "services",
+    },
     // Entertainment
-    { question: "What music do you play?", answer: "We feature various genres including house, hip-hop, and Arabic music.", category: "entertainment" },
-    { question: "Do you have live DJs?", answer: "Yes, we feature resident and guest DJs.", category: "entertainment" },
-    { question: "Do you host events?", answer: "Yes, we host regular events and special parties. Check our social media.", category: "entertainment" },
-    { question: "Can I book for a private event?", answer: "Yes, we offer venue hire for private events. Contact us for details.", category: "booking" },
+    {
+      question: "What music do you play?",
+      answer:
+        "We feature various genres including house, hip-hop, and Arabic music.",
+      category: "entertainment",
+    },
+    {
+      question: "Do you have live DJs?",
+      answer: "Yes, we feature resident and guest DJs.",
+      category: "entertainment",
+    },
+    {
+      question: "Do you host events?",
+      answer:
+        "Yes, we host regular events and special parties. Check our social media.",
+      category: "entertainment",
+    },
+    {
+      question: "Can I book for a private event?",
+      answer:
+        "Yes, we offer venue hire for private events. Contact us for details.",
+      category: "booking",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Valet parking is available.", category: "facilities" },
-    { question: "Do you have a smoking area?", answer: "Yes, we have designated smoking areas.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Valet parking is available.",
+      category: "facilities",
+    },
+    {
+      question: "Do you have a smoking area?",
+      answer: "Yes, we have designated smoking areas.",
+      category: "facilities",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash and credit cards.",
+      category: "payment",
+    },
   ],
   default: [
     // Basic Info
-    { question: "What are your opening hours?", answer: "[AUTO-FILL FROM GOOGLE]", category: "hours" },
-    { question: "Where are you located?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your address?", answer: "[AUTO-FILL FROM GOOGLE]", category: "location" },
-    { question: "What is your phone number?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "How can I contact you?", answer: "[AUTO-FILL FROM GOOGLE]", category: "contact" },
-    { question: "Do you have a website?", answer: "[AUTO-FILL FROM WEBSITE]", category: "contact" },
-    { question: "What type of business are you?", answer: "[AUTO-FILL FROM CATEGORY]", category: "services" },
+    {
+      question: "What are your opening hours?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "hours",
+    },
+    {
+      question: "Where are you located?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your address?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "location",
+    },
+    {
+      question: "What is your phone number?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "How can I contact you?",
+      answer: "[AUTO-FILL FROM GOOGLE]",
+      category: "contact",
+    },
+    {
+      question: "Do you have a website?",
+      answer: "[AUTO-FILL FROM WEBSITE]",
+      category: "contact",
+    },
+    {
+      question: "What type of business are you?",
+      answer: "[AUTO-FILL FROM CATEGORY]",
+      category: "services",
+    },
     // Services
-    { question: "What services do you offer?", answer: "[AUTO-FILL FROM KEY SERVICES]", category: "services" },
+    {
+      question: "What services do you offer?",
+      answer: "[AUTO-FILL FROM KEY SERVICES]",
+      category: "services",
+    },
     // Facilities
-    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
-    { question: "Is your location wheelchair accessible?", answer: "Please contact us for accessibility information.", category: "facilities" },
+    {
+      question: "Do you have parking?",
+      answer: "Please contact us for parking information.",
+      category: "facilities",
+    },
+    {
+      question: "Is your location wheelchair accessible?",
+      answer: "Please contact us for accessibility information.",
+      category: "facilities",
+    },
     // Payment
-    { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
+    {
+      question: "What payment methods do you accept?",
+      answer: "We accept cash and credit cards.",
+      category: "payment",
+    },
     // Booking
-    { question: "How do I make a booking?", answer: "You can contact us by phone or through our website.", category: "booking" },
+    {
+      question: "How do I make a booking?",
+      answer: "You can contact us by phone or through our website.",
+      category: "booking",
+    },
   ],
 };
 
@@ -561,7 +1159,15 @@ function formatHours(regularHours: unknown): string {
     return "Please contact us for our opening hours.";
   }
 
-  const dayNames = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const dayNames = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
 
   // Helper to format time from various formats
   const formatTime = (time: unknown): string => {
@@ -581,14 +1187,19 @@ function formatHours(regularHours: unknown): string {
   };
 
   try {
-    const formatted = hours.periods.map((period) => {
-      const p = period as Record<string, unknown>;
-      const dayIndex = dayNames.indexOf(String(p.openDay || "").toUpperCase());
-      const day = dayIndex >= 0 ? dayNames[dayIndex] : String(p.openDay || "");
-      const open = formatTime(p.openTime);
-      const close = formatTime(p.closeTime);
-      return `${day}: ${open} - ${close}`;
-    }).join(", ");
+    const formatted = hours.periods
+      .map((period) => {
+        const p = period as Record<string, unknown>;
+        const dayIndex = dayNames.indexOf(
+          String(p.openDay || "").toUpperCase(),
+        );
+        const day =
+          dayIndex >= 0 ? dayNames[dayIndex] : String(p.openDay || "");
+        const open = formatTime(p.openTime);
+        const close = formatTime(p.closeTime);
+        return `${day}: ${open} - ${close}`;
+      })
+      .join(", ");
 
     return formatted || "Please contact us for our opening hours.";
   } catch {
@@ -639,7 +1250,11 @@ export const autoGenerateFAQ = createSafeAction(
 
     // Get or create Business DNA
     let dna = await db
-      .select({ id: businessDna.id, businessType: businessDna.businessType, keyServices: businessDna.keyServices })
+      .select({
+        id: businessDna.id,
+        businessType: businessDna.businessType,
+        keyServices: businessDna.keyServices,
+      })
       .from(businessDna)
       .where(eq(businessDna.locationId, locationId))
       .limit(1);
@@ -655,12 +1270,20 @@ export const autoGenerateFAQ = createSafeAction(
           languageStyle: "modern",
           useEmojis: true,
         })
-        .returning({ id: businessDna.id, businessType: businessDna.businessType, keyServices: businessDna.keyServices });
+        .returning({
+          id: businessDna.id,
+          businessType: businessDna.businessType,
+          keyServices: businessDna.keyServices,
+        });
       dna = [newDna];
     }
 
     const dnaRecord = dna[0];
-    const businessType = (dnaRecord.businessType || location.category || "default").toLowerCase();
+    const businessType = (
+      dnaRecord.businessType ||
+      location.category ||
+      "default"
+    ).toLowerCase();
 
     // Find matching template
     let templateKey = "default";
@@ -690,22 +1313,26 @@ export const autoGenerateFAQ = createSafeAction(
         if (a.administrativeArea) parts.push(String(a.administrativeArea));
         if (a.postalCode) parts.push(String(a.postalCode));
         if (a.regionCode) parts.push(String(a.regionCode));
-        return parts.length > 0 ? parts.join(", ") : "Please contact us for our address.";
+        return parts.length > 0
+          ? parts.join(", ")
+          : "Please contact us for our address.";
       }
       return "Please contact us for our address.";
     };
 
     const addressAnswer = formatAddress(location.address);
-    const phoneAnswer = location.phone || "Please visit our website for contact information.";
+    const phoneAnswer =
+      location.phone || "Please visit our website for contact information.";
     const websiteAnswer = location.website
       ? `Yes, visit us at ${location.website}`
       : "Please contact us for our website information.";
     const categoryAnswer = location.category
       ? `We are a ${location.category}.`
       : `We are a ${dnaRecord.businessType || "business"}.`;
-    const servicesAnswer = (dnaRecord.keyServices as string[])?.length > 0
-      ? `We offer: ${(dnaRecord.keyServices as string[]).join(", ")}.`
-      : "Please contact us for information about our services.";
+    const servicesAnswer =
+      (dnaRecord.keyServices as string[])?.length > 0
+        ? `We offer: ${(dnaRecord.keyServices as string[]).join(", ")}.`
+        : "Please contact us for information about our services.";
 
     // Check existing entries to avoid duplicates
     const existingEntries = await db
@@ -713,10 +1340,17 @@ export const autoGenerateFAQ = createSafeAction(
       .from(knowledgeBase)
       .where(eq(knowledgeBase.dnaId, dnaRecord.id));
 
-    const existingQuestions = new Set(existingEntries.map(e => e.question.toLowerCase()));
+    const existingQuestions = new Set(
+      existingEntries.map((e) => e.question.toLowerCase()),
+    );
 
     // Generate entries
-    const entriesToAdd: Array<{ dnaId: string; question: string; answer: string; category: string }> = [];
+    const entriesToAdd: Array<{
+      dnaId: string;
+      question: string;
+      answer: string;
+      category: string;
+    }> = [];
 
     for (const template of templates) {
       // Skip if already exists
@@ -730,9 +1364,15 @@ export const autoGenerateFAQ = createSafeAction(
       if (answer === "[AUTO-FILL FROM GOOGLE]") {
         if (template.question.toLowerCase().includes("hour")) {
           answer = hoursAnswer;
-        } else if (template.question.toLowerCase().includes("locat") || template.question.toLowerCase().includes("address")) {
+        } else if (
+          template.question.toLowerCase().includes("locat") ||
+          template.question.toLowerCase().includes("address")
+        ) {
           answer = addressAnswer;
-        } else if (template.question.toLowerCase().includes("phone") || template.question.toLowerCase().includes("contact")) {
+        } else if (
+          template.question.toLowerCase().includes("phone") ||
+          template.question.toLowerCase().includes("contact")
+        ) {
           answer = phoneAnswer;
         } else {
           answer = "Please contact us for more information.";
@@ -756,11 +1396,11 @@ export const autoGenerateFAQ = createSafeAction(
     // Insert all new entries
     if (entriesToAdd.length > 0) {
       await db.insert(knowledgeBase).values(
-        entriesToAdd.map(entry => ({
+        entriesToAdd.map((entry) => ({
           ...entry,
           usageCount: 0,
           confidenceScore: 0.9,
-        }))
+        })),
       );
     }
 
@@ -773,7 +1413,7 @@ export const autoGenerateFAQ = createSafeAction(
       skipped: templates.length - entriesToAdd.length,
       businessType: templateKey,
     };
-  }
+  },
 );
 
 // ==================== REGENERATE KNOWLEDGE BASE ====================
@@ -812,7 +1452,10 @@ export const regenerateKnowledgeBase = createSafeAction(
         .from(businessDna)
         .innerJoin(locations, eq(businessDna.locationId, locations.id))
         .where(
-          and(eq(businessDna.id, dnaId), eq(businessDna.locationId, locationId)),
+          and(
+            eq(businessDna.id, dnaId),
+            eq(businessDna.locationId, locationId),
+          ),
         )
         .limit(1);
 
@@ -823,7 +1466,9 @@ export const regenerateKnowledgeBase = createSafeAction(
       const { googleLocationId, accountId } = ownership[0];
 
       if (!googleLocationId || !accountId) {
-        throw new Error("Location data incomplete: missing googleLocationId or accountId");
+        throw new Error(
+          "Location data incomplete: missing googleLocationId or accountId",
+        );
       }
 
       // Send Inngest event to trigger KB regeneration
@@ -837,7 +1482,6 @@ export const regenerateKnowledgeBase = createSafeAction(
           forceRegenerate: true,
         },
       });
-
 
       return {
         success: true,
@@ -853,5 +1497,5 @@ export const regenerateKnowledgeBase = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );

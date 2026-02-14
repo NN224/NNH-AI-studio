@@ -20,7 +20,7 @@ import {
 import { performanceToCSV, downloadCSV } from "@/lib/export/csv-exporter";
 import { exportElementToPDF } from "@/lib/export/pdf-exporter";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface ExportMenuProps {
   locationName: string;

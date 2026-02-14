@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 /**
  * Enhanced Action State
@@ -373,7 +373,6 @@ function handleServerError<TOutput>(
 
   return { success: false, error: "Unexpected error", requestId, timestamp };
 }
-
 
 /**
  * Create Action with Custom RLS Policy (Service Role)

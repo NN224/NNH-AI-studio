@@ -3,7 +3,7 @@
  * Structured Logger
  *
  * A lightweight structured logging utility for server-side operations.
- * Outputs JSON in production for log aggregation tools (e.g., Vercel, Datadog).
+ * Outputs JSON in production for log aggregation tools (e.g., Vercel, SigNoz).
  * Outputs formatted logs in development for readability.
  *
  * @example
@@ -14,8 +14,6 @@
  * logger.error({ action: "approveReviewDraft", error: "Not found", requestId });
  * ```
  */
-
-import { logError } from '@/lib/logger/newrelic';
 
 type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -102,7 +100,7 @@ function log(level: LogLevel, context: LogContext): void {
       console.warn(formatted);
       break;
     case "error":
-      logError(formatted);
+      console.error(formatted);
       break;
   }
 }
@@ -112,4 +110,55 @@ export const logger = {
   info: (context: LogContext) => log("info", context),
   warn: (context: LogContext) => log("warn", context),
   error: (context: LogContext) => log("error", context),
+};
+
+// Convenience exports for common operations (used across 150+ files)
+type SimpleLogContext = Record<string, unknown>;
+
+export const logWarn = (message: string, context?: SimpleLogContext): void => {
+  if (process.env.NODE_ENV === "production") {
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        message,
+        ...context,
+        timestamp: Date.now(),
+      }),
+    );
+  } else {
+    console.warn(`[WARN] ${message}`, context);
+  }
+};
+
+export const logError = (
+  message: string,
+  error?: Error | unknown,
+  context?: SimpleLogContext,
+): void => {
+  if (process.env.NODE_ENV === "production") {
+    if (error instanceof Error) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          message,
+          error: error.message,
+          stack: error.stack,
+          ...context,
+          timestamp: Date.now(),
+        }),
+      );
+    } else {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          message,
+          error: error !== undefined ? String(error) : undefined,
+          ...context,
+          timestamp: Date.now(),
+        }),
+      );
+    }
+  } else {
+    console.error(`[ERROR] ${message}`, error, context);
+  }
 };

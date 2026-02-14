@@ -5,6 +5,20 @@ export async function updateSession(
   request: NextRequest,
   response?: NextResponse,
 ) {
+  const pathname = request.nextUrl.pathname;
+  const searchParams = request.nextUrl.searchParams;
+
+  // Check if already on settings page with error - don't process further to avoid loops
+  const isSettingsPage = pathname.includes("/dashboard/settings");
+  const hasErrorParam =
+    searchParams.get("error") === "token_expired" ||
+    searchParams.get("error") === "google_disconnected";
+
+  // If already on settings with error, just pass through
+  if (isSettingsPage && hasErrorParam) {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse =
     response ||
     NextResponse.next({
@@ -33,8 +47,6 @@ export async function updateSession(
       },
     },
   );
-
-  const pathname = request.nextUrl.pathname;
 
   // API routes that should bypass auth (webhooks, inngest, public APIs, etc.)
   const bypassAuthRoutes = [

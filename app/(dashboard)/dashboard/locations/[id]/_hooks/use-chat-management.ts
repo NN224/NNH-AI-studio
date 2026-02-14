@@ -23,7 +23,7 @@ import {
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
