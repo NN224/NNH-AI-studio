@@ -44,9 +44,9 @@ export async function trackAIUsage({
   tokensInput: number;
   tokensOutput: number;
   metadata?: Record<string, unknown>;
-}) {
+}): Promise<{ totalTokens: number; totalCost: number }> {
   const pricing =
-    GEMINI_PRICING[modelName as keyof typeof GEMINI_PRICING] ||
+    GEMINI_PRICING[modelName as keyof typeof GEMINI_PRICING] ??
     GEMINI_PRICING["gemini-2.0-flash-exp"];
 
   const costInput = tokensInput * pricing.input;
@@ -56,7 +56,7 @@ export async function trackAIUsage({
 
   await db.insert(aiUsageLog).values({
     userId,
-    locationId: locationId || null,
+    locationId: locationId ?? null,
     actionType,
     modelName,
     tokensInput,
@@ -143,7 +143,14 @@ export async function getLocationUsageThisMonth(
 }
 
 // Get daily usage for the last 30 days
-export async function getDailyUsageLast30Days(userId: string) {
+export async function getDailyUsageLast30Days(userId: string): Promise<
+  Array<{
+    date: string;
+    tokens: number;
+    cost: number;
+    requests: number;
+  }>
+> {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
   thirtyDaysAgo.setHours(0, 0, 0, 0);
@@ -174,7 +181,17 @@ export async function getDailyUsageLast30Days(userId: string) {
 }
 
 // Get usage by action type for analytics
-export async function getUsageByActionType(userId: string, days: number = 30) {
+export async function getUsageByActionType(
+  userId: string,
+  days: number = 30,
+): Promise<
+  Array<{
+    actionType: string;
+    tokens: number;
+    cost: number;
+    requests: number;
+  }>
+> {
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);
   startDate.setHours(0, 0, 0, 0);

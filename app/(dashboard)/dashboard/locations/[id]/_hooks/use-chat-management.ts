@@ -199,7 +199,7 @@ export function useChatManagement({
         prepareSendMessagesRequest: ({
           body,
           messages: transportMessages,
-        }) => ({
+        }): { body: Record<string, unknown> } => ({
           body: {
             ...(body ?? {}),
             chatId: currentChatIdRef.current ?? undefined,

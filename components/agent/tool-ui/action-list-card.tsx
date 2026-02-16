@@ -31,9 +31,9 @@ export function ActionListCard({
   actions,
   totalPending,
   onActionClick,
-}: ActionListCardProps) {
+}: ActionListCardProps): React.ReactElement {
   const t = useTranslations("agent");
-  const getPriorityColor = (priority: string) => {
+  const getPriorityColor = (priority: string): string => {
     switch (priority) {
       case "high":
         return "text-red-400 border-red-400/40";
@@ -44,7 +44,7 @@ export function ActionListCard({
     }
   };
 
-  const getPriorityIcon = (priority: string) => {
+  const getPriorityIcon = (priority: string): typeof AlertCircle => {
     if (priority === "high") return AlertCircle;
     return MessageSquare;
   };

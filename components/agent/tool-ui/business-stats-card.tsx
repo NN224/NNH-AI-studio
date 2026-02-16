@@ -58,7 +58,7 @@ export function BusinessStatsCard({
   summary,
   insights,
   greeting,
-}: BusinessStatsCardProps) {
+}: BusinessStatsCardProps): React.ReactElement {
   const t = useTranslations("agent");
 
   const stats = [

@@ -50,7 +50,7 @@ export const postTools = {
         if (!result.success)
           return {
             success: false,
-            message: `Failed: ${result.error || "Unknown error"}`,
+            message: `Failed: ${result.error !== undefined && result.error !== "" ? result.error : "Unknown error"}`,
           };
         return {
           success: true,

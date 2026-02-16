@@ -148,12 +148,12 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
   }
 
   // 5. Memory Context (AI memory about this business)
-  if (memoryContext) {
+  if (memoryContext !== undefined && memoryContext !== "") {
     sections.push(memoryContext);
   }
 
   // 6. Learned Patterns (self-learning injection - legacy, being replaced by memory)
-  if (learnedPatternsContext) {
+  if (learnedPatternsContext !== undefined && learnedPatternsContext !== "") {
     sections.push(learnedPatternsContext);
   }
 

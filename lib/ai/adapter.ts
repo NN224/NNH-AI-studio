@@ -110,17 +110,21 @@ export async function generateAIResponse(
     });
 
     // Track AI usage if options are provided
-    if (options?.userId && usage) {
+    if (
+      options?.userId !== undefined &&
+      options.userId !== "" &&
+      usage !== undefined
+    ) {
       const { trackAIUsage } = await import("./track-usage");
       await trackAIUsage({
         userId: options.userId,
         locationId: options.locationId,
-        actionType: options.actionType || "analyze",
+        actionType: options.actionType ?? "analyze",
         modelName:
           modelPreference === "smart"
             ? "gemini-2.0-flash-exp"
             : "claude-3-haiku",
-        tokensInput: usage.totalTokens || 0,
+        tokensInput: usage.totalTokens ?? 0,
         tokensOutput: 0, // Not available in this format
         metadata: {
           modelPreference,

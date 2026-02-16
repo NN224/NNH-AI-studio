@@ -1,10 +1,10 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createHash } from "crypto";
 import { generateEmbedding as generateEmbeddingViaAdapter } from "./adapter";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // Initialize Gemini AI for multimodal features only (image analysis)
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? "");
 
 /**
  * Generate text embeddings using the unified AI adapter
@@ -14,10 +14,8 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
   const cleaned = prepareTextForEmbedding(text);
-  if (!cleaned) {
-    console.warn(
-      "[Embeddings] Empty text after cleaning, returning empty array",
-    );
+  if (cleaned === "") {
+    logWarn("[Embeddings] Empty text after cleaning, returning empty array");
     return [];
   }
 
@@ -26,12 +24,12 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 
     // Validate dimensions if we got a result
     if (embedding.length === 0) {
-      console.warn("[Embeddings] Adapter returned empty embedding");
+      logWarn("[Embeddings] Adapter returned empty embedding");
       return [];
     }
 
     if (embedding.length !== 768) {
-      console.warn(
+      logWarn(
         `[Embeddings] Unexpected dimensions: expected 768, got ${embedding.length}`,
       );
     }
@@ -57,7 +55,9 @@ async function generateEmbeddingWithRetry(
     try {
       return await generateEmbedding(text);
     } catch (error) {
-      console.warn(`Embedding attempt ${attempt}/${maxRetries} failed:`, error);
+      logWarn(`Embedding attempt ${attempt}/${maxRetries} failed:`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
       if (attempt < maxRetries) {
         // Exponential backoff: 1s, 2s, 4s
         const delay = Math.pow(2, attempt - 1) * 1000;
@@ -220,7 +220,7 @@ export async function analyzeImageForSearch(imageUrl: string): Promise<{
     const imageResponse = await fetch(imageUrl);
     const imageBuffer = await imageResponse.arrayBuffer();
     const base64Image = Buffer.from(imageBuffer).toString("base64");
-    const mimeType = imageResponse.headers.get("content-type") || "image/jpeg";
+    const mimeType = imageResponse.headers.get("content-type") ?? "image/jpeg";
 
     const result = await model.generateContent([
       {
@@ -290,9 +290,9 @@ export async function generateMultimodalEmbedding(
     imageAnalysis.description,
     imageAnalysis.objects.join(", "),
     imageAnalysis.text.join(" "),
-    contextText || "",
+    contextText ?? "",
   ]
-    .filter(Boolean)
+    .filter((text) => text !== "")
     .join(". ");
 
   // Generate embedding from combined text
@@ -353,7 +353,7 @@ export async function compareImages(
       analysis2.embedding,
     );
   } else {
-    console.warn(
+    logWarn(
       `[Embeddings] Cannot compare images: dimension mismatch (${analysis1.embedding.length} vs ${analysis2.embedding.length})`,
     );
   }

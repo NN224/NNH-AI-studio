@@ -64,7 +64,7 @@ export function LocationHealthCard({
   health,
   urgentIssues,
   message,
-}: LocationHealthCardProps) {
+}: LocationHealthCardProps): React.ReactElement {
   const t = useTranslations("agent");
 
   const trendIcons = {

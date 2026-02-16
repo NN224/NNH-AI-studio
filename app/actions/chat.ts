@@ -151,7 +151,7 @@ export const getChatMessagesAction = createSafeAction(
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
         .limit(1);
 
-      if (!chat) {
+      if (chat === undefined) {
         return [];
       }
 
@@ -242,7 +242,7 @@ export const saveChatMessagesAction = createSafeAction(
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
         .limit(1);
 
-      if (!chat) {
+      if (chat === undefined) {
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
@@ -295,23 +295,11 @@ export const deleteChatAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      console.warn("[deleteChatAction] Starting delete", {
-        requestId,
-        chatId: input.chatId,
-        userId: user.id,
-      });
-
       // Verify chat ownership and delete
       const result = await database
         .delete(chats)
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
         .returning({ id: chats.id });
-
-      console.warn("[deleteChatAction] Delete result", {
-        requestId,
-        deletedCount: result.length,
-        deletedIds: result.map((r) => r.id),
-      });
 
       return { deleted: result.length > 0 };
     } catch (error) {
@@ -420,7 +408,7 @@ export const updateChatTitleAction = createSafeAction(
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
         .returning({ id: chats.id, title: chats.title });
 
-      return result[0] || null;
+      return result[0] ?? null;
     } catch (error) {
       logError("[updateChatTitleAction] Failed", {
         requestId,
@@ -465,12 +453,16 @@ export const deleteAllChatsAction = createSafeAction(
           ),
         );
 
-      const targetChats = input.tabName
-        ? chatList.filter((chat) => {
-            const metadata = chat.metadata as { tabName?: string } | null;
-            return !metadata?.tabName || metadata.tabName === input.tabName;
-          })
-        : chatList;
+      const targetChats =
+        input.tabName !== undefined && input.tabName !== ""
+          ? chatList.filter((chat) => {
+              const metadata = chat.metadata as { tabName?: string } | null;
+              const metadataTabName = metadata?.tabName ?? "";
+              return (
+                metadataTabName === "" || metadataTabName === input.tabName
+              );
+            })
+          : chatList;
 
       const chatIds = targetChats.map((chat) => chat.id);
       if (chatIds.length === 0) {
