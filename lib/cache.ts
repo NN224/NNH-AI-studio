@@ -3,15 +3,13 @@
 // Uses Upstash Redis for serverless-compatible caching
 
 import { Redis } from "@upstash/redis";
+import { logWarn } from "@/lib/logger";
+
+const url = process.env.UPSTASH_REDIS_REST_URL ?? "";
+const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
 
 // Initialize Redis client
-const redis =
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-    ? new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN,
-      })
-    : null;
+const redis = url !== "" && token !== "" ? new Redis({ url, token }) : null;
 
 // Check if caching is enabled
 export const isCacheEnabled = Boolean(redis);
@@ -42,13 +40,13 @@ export const CacheTTL = {
  * @returns Cached data or null if not found
  */
 export async function getCache<T>(key: string): Promise<T | null> {
-  if (!redis) return null;
+  if (redis === null) return null;
 
   try {
     const data = await redis.get<T>(key);
     return data;
   } catch (error) {
-    console.warn("[Cache] Get error:", error);
+    logWarn("[Cache] Get error", { action: "cache.get", error });
     return null;
   }
 }
@@ -64,12 +62,12 @@ export async function setCache<T>(
   data: T,
   ttl: number = CacheTTL.MEDIUM,
 ): Promise<void> {
-  if (!redis) return;
+  if (redis === null) return;
 
   try {
     await redis.set(key, data, { ex: ttl });
   } catch (error) {
-    console.warn("[Cache] Set error:", error);
+    logWarn("[Cache] Set error", { action: "cache.set", error });
   }
 }
 
@@ -78,12 +76,12 @@ export async function setCache<T>(
  * @param key - Cache key or pattern
  */
 export async function deleteCache(key: string): Promise<void> {
-  if (!redis) return;
+  if (redis === null) return;
 
   try {
     await redis.del(key);
   } catch (error) {
-    console.warn("[Cache] Delete error:", error);
+    logWarn("[Cache] Delete error", { action: "cache.del", error });
   }
 }
 
@@ -92,7 +90,7 @@ export async function deleteCache(key: string): Promise<void> {
  * @param pattern - Key pattern (e.g., "perf:location:*")
  */
 export async function deleteCachePattern(pattern: string): Promise<void> {
-  if (!redis) return;
+  if (redis === null) return;
 
   try {
     // Note: SCAN with pattern matching
@@ -102,7 +100,10 @@ export async function deleteCachePattern(pattern: string): Promise<void> {
       await Promise.all(keys.map((key) => redis.del(key)));
     }
   } catch (error) {
-    console.warn("[Cache] Delete pattern error:", error);
+    logWarn("[Cache] Delete pattern error", {
+      action: "cache.delPattern",
+      error,
+    });
   }
 }
 
@@ -166,18 +167,21 @@ export const syncProgressCache = {
   /**
    * Get cache key for user sync progress
    */
-  key: (userId: string) => createCacheKey("SYNC_STATUS", userId),
+  key: (userId: string): string => createCacheKey("SYNC_STATUS", userId),
 
   /**
    * Get current sync progress
    */
-  get: (userId: string) =>
+  get: (userId: string): Promise<SyncProgress | null> =>
     getCache<SyncProgress>(syncProgressCache.key(userId)),
 
   /**
    * Initialize sync progress
    */
-  start: async (userId: string, totalLocations: number) => {
+  start: async (
+    userId: string,
+    totalLocations: number,
+  ): Promise<SyncProgress> => {
     const progress: SyncProgress = {
       userId,
       status: "syncing",
@@ -196,7 +200,7 @@ export const syncProgressCache = {
   update: async (
     userId: string,
     update: Partial<Omit<SyncProgress, "userId" | "startedAt">>,
-  ) => {
+  ): Promise<SyncProgress | null> => {
     const current = await syncProgressCache.get(userId);
     if (!current) return null;
 
@@ -211,7 +215,7 @@ export const syncProgressCache = {
   /**
    * Mark sync as completed
    */
-  complete: async (userId: string) => {
+  complete: async (userId: string): Promise<SyncProgress | null> => {
     return syncProgressCache.update(userId, {
       status: "completed",
       completedAt: new Date().toISOString(),
@@ -221,7 +225,7 @@ export const syncProgressCache = {
   /**
    * Mark sync as failed
    */
-  fail: async (userId: string, error: string) => {
+  fail: async (userId: string, error: string): Promise<SyncProgress | null> => {
     const current = await syncProgressCache.get(userId);
     return syncProgressCache.update(userId, {
       status: "failed",
@@ -233,7 +237,11 @@ export const syncProgressCache = {
   /**
    * Add error to sync progress
    */
-  addError: async (userId: string, locationId: string, error: string) => {
+  addError: async (
+    userId: string,
+    locationId: string,
+    error: string,
+  ): Promise<SyncProgress | null> => {
     const current = await syncProgressCache.get(userId);
     return syncProgressCache.update(userId, {
       errors: [...(current?.errors || []), { locationId, error }],
@@ -243,7 +251,8 @@ export const syncProgressCache = {
   /**
    * Clear sync progress
    */
-  clear: (userId: string) => deleteCache(syncProgressCache.key(userId)),
+  clear: (userId: string): Promise<void> =>
+    deleteCache(syncProgressCache.key(userId)),
 };
 
 /**
@@ -254,24 +263,24 @@ export const performanceCache = {
   /**
    * Get cache key for location performance
    */
-  key: (locationId: string, daysBack: number) =>
+  key: (locationId: string, daysBack: number): string =>
     createCacheKey("PERFORMANCE", locationId, daysBack.toString()),
 
   /**
    * Get cached performance metrics
    */
-  get: <T>(locationId: string, daysBack: number) =>
+  get: <T>(locationId: string, daysBack: number): Promise<T | null> =>
     getCache<T>(performanceCache.key(locationId, daysBack)),
 
   /**
    * Set cached performance metrics
    */
-  set: <T>(locationId: string, daysBack: number, data: T) =>
+  set: <T>(locationId: string, daysBack: number, data: T): Promise<void> =>
     setCache(performanceCache.key(locationId, daysBack), data, CacheTTL.MEDIUM),
 
   /**
    * Invalidate all performance cache for a location
    */
-  invalidate: (locationId: string) =>
+  invalidate: (locationId: string): Promise<void> =>
     deleteCachePattern(`${CachePrefix.PERFORMANCE}:${locationId}:*`),
 };

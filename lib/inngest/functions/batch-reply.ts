@@ -68,7 +68,7 @@ export const batchGenerateReplies = inngest.createFunction(
         .where(eq(locations.id, locationId))
         .limit(1);
 
-      if (!loc) {
+      if (loc === undefined || loc === null) {
         throw new Error("Location not found");
       }
 
@@ -132,7 +132,7 @@ export const batchGenerateReplies = inngest.createFunction(
 
     for (const review of reviewsToProcess) {
       // Skip reviews that already have replies posted to Google
-      if (review.isReplied) {
+      if (review.isReplied === true) {
         results.push({
           reviewId: review.id,
           success: false,
@@ -158,16 +158,19 @@ export const batchGenerateReplies = inngest.createFunction(
               locationId,
             );
 
-            if (!aiResult.success || !aiResult.reply) {
+            const reply = aiResult.reply;
+            const hasReply =
+              reply !== undefined && reply !== null && reply !== "";
+            if (aiResult.success !== true || !hasReply) {
               return {
                 reviewId: review.id,
                 success: false,
                 posted: false,
-                error: aiResult.error || "Failed to generate reply",
+                error: aiResult.error ?? "Failed to generate reply",
               };
             }
 
-            const generatedReply = aiResult.reply;
+            const generatedReply = reply as string;
             const isNegative = review.starRating <= 3;
 
             // Negative reviews: save as draft only (requires manual approval)
@@ -194,7 +197,10 @@ export const batchGenerateReplies = inngest.createFunction(
             }
 
             // Positive reviews (4-5 stars): post directly to Google
-            if (!canPost || !locationData.account) {
+            const hasAccount =
+              locationData.account !== undefined &&
+              locationData.account !== null;
+            if (canPost !== true || !hasAccount) {
               // Can't post — save as draft
               await db
                 .update(reviews)
@@ -218,7 +224,7 @@ export const batchGenerateReplies = inngest.createFunction(
                 ? new Date(locationData.account.tokenExpiresAt)
                 : null,
             });
-            if (!accessToken) {
+            if (accessToken === undefined || accessToken === null) {
               await db
                 .update(reviews)
                 .set({ reply: generatedReply })
@@ -235,7 +241,11 @@ export const batchGenerateReplies = inngest.createFunction(
 
             // Build review name for Google API
             let reviewName = review.googleReviewName;
-            if (!reviewName || reviewName === "") {
+            if (
+              reviewName === undefined ||
+              reviewName === null ||
+              reviewName === ""
+            ) {
               const parentName = buildResourceName(
                 locationData.account.googleAccountId,
                 locationData.location.googleLocationId,
@@ -293,8 +303,10 @@ export const batchGenerateReplies = inngest.createFunction(
     // Summary
     const successCount = results.filter((r) => r.success).length;
     const postedCount = results.filter((r) => r.posted).length;
-    const draftCount = results.filter((r) => r.success && !r.posted).length;
-    const failureCount = results.filter((r) => !r.success).length;
+    const draftCount = results.filter(
+      (r) => r.success === true && r.posted !== true,
+    ).length;
+    const failureCount = results.filter((r) => r.success !== true).length;
 
     logger.info({
       action: "batch-reply",

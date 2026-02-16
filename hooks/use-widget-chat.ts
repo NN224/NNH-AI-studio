@@ -70,7 +70,7 @@ function getStoredSessionId(): string {
   if (typeof window === "undefined") return "";
 
   const stored = localStorage.getItem(SESSION_STORAGE_KEY);
-  if (stored) return stored;
+  if (stored !== null && stored !== "") return stored;
 
   const newId = generateUUID();
   localStorage.setItem(SESSION_STORAGE_KEY, newId);
@@ -83,7 +83,8 @@ function getStoredSessionId(): string {
  */
 function getMessageText(message: UIMessage): string {
   if (
-    message.parts &&
+    message.parts !== undefined &&
+    message.parts !== null &&
     Array.isArray(message.parts) &&
     message.parts.length > 0
   ) {
@@ -96,7 +97,7 @@ function getMessageText(message: UIMessage): string {
       .filter(Boolean)
       .join("");
 
-    if (textParts) {
+    if (textParts !== undefined && textParts !== null && textParts !== "") {
       return textParts;
     }
   }
@@ -231,8 +232,11 @@ export function useWidgetChat(
 
   // WhatsApp function - opens WhatsApp with conversation context
   const openWhatsApp = useCallback(() => {
+    const envPhone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
     const phoneNumber =
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "971501234567";
+      envPhone !== undefined && envPhone !== null && envPhone !== ""
+        ? envPhone
+        : "971501234567";
 
     // Build context message from recent conversation
     const recentMessages = messages.slice(-5);
@@ -284,7 +288,12 @@ export function useWidgetChat(
 
         return {
           success: false,
-          error: result.error || "Failed to submit request",
+          error:
+            result.error !== undefined &&
+            result.error !== null &&
+            result.error !== ""
+              ? result.error
+              : "Failed to submit request",
         };
       } catch (err) {
         return {

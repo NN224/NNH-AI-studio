@@ -53,12 +53,12 @@ export const analyzeReviewJob = inngest.createFunction(
       return r;
     });
 
-    if (!review) {
+    if (review === undefined || review === null) {
       return { status: "error", message: "Review not found" };
     }
 
     // Skip if already analyzed
-    if (review.analyzedAt) {
+    if (review.analyzedAt !== undefined && review.analyzedAt !== null) {
       return { status: "skipped", message: "Review already analyzed" };
     }
 
@@ -99,7 +99,7 @@ export const analyzeReviewJob = inngest.createFunction(
         const topic = extractTopic(analysis.issues, analysis.sentiment);
 
         // Get a sample quote
-        const quote = review.comment?.slice(0, 200) || null;
+        const quote = review.comment?.slice(0, 200) ?? null;
 
         // Get severity from first issue
         const severity =
@@ -198,7 +198,10 @@ export const batchAnalyzeReviews = inngest.createFunction(
               .where(eq(reviews.id, reviewId))
               .limit(1);
 
-            if (!review || review.analyzedAt) {
+            const hasReview = review !== undefined && review !== null;
+            const alreadyAnalyzed =
+              review?.analyzedAt !== undefined && review?.analyzedAt !== null;
+            if (!hasReview || alreadyAnalyzed) {
               results.push({ reviewId, status: "skipped" });
               continue;
             }
@@ -237,7 +240,7 @@ export const batchAnalyzeReviews = inngest.createFunction(
                 reviewId,
                 topic,
                 patternType,
-                review.comment?.slice(0, 200) || null,
+                review.comment?.slice(0, 200) ?? null,
                 analysis.issues[0]?.severity,
               );
             }

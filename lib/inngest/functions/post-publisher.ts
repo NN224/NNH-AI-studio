@@ -19,7 +19,7 @@ import {
   convertToGooglePostRequest,
   buildParentResourceName,
 } from "@/lib/google/posts";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Post Publish Function
@@ -86,12 +86,12 @@ export const publishPost = inngest.createFunction(
 
       const token = await getValidAccessToken({
         id: account.id,
-        accessToken: account.accessToken || "",
+        accessToken: account.accessToken ?? "",
         refreshToken: account.refreshToken,
         tokenExpiresAt,
       });
 
-      if (!token) {
+      if (token === undefined || token === null) {
         throw new NonRetriableError("Failed to get valid access token");
       }
 
@@ -137,15 +137,15 @@ export const publishPost = inngest.createFunction(
       });
 
       // Log the request for debugging
-      console.warn("[PostPublisher] Creating Google post:", {
+      logWarn("[PostPublisher] Creating Google post", {
         parentResourceName,
         request: JSON.stringify(googlePostRequest, null, 2),
       });
 
       // Check if we have video media (Google API may not support video via API)
-      const hasVideoMedia = googlePostRequest.media?.some(
-        (m) => m.mediaFormat === "VIDEO",
-      );
+      const hasVideoMedia =
+        Array.isArray(googlePostRequest.media) &&
+        googlePostRequest.media.some((m) => (m.mediaFormat ?? "") === "VIDEO");
 
       try {
         // Call Google API - throws GoogleApiError on failure
@@ -168,8 +168,8 @@ export const publishPost = inngest.createFunction(
           });
 
           // If it's a BAD_REQUEST and we have video, try without video
-          if (apiError.code === "BAD_REQUEST" && hasVideoMedia) {
-            console.warn(
+          if (apiError.code === "BAD_REQUEST" && hasVideoMedia === true) {
+            logWarn(
               "[PostPublisher] Video upload failed, retrying without video...",
             );
 
@@ -182,7 +182,8 @@ export const publishPost = inngest.createFunction(
             };
 
             // If no media left, remove the media field entirely
-            if (!requestWithoutVideo.media?.length) {
+            const mediaLen = requestWithoutVideo.media?.length ?? 0;
+            if (mediaLen === 0) {
               delete requestWithoutVideo.media;
             }
 
@@ -203,7 +204,7 @@ export const publishPost = inngest.createFunction(
                 })
                 .where(eq(posts.id, postId));
 
-              console.warn("[PostPublisher] Post published without video");
+              logWarn("[PostPublisher] Post published without video");
               return result;
             } catch (retryError) {
               // If retry also fails, fall through to normal error handling
@@ -268,7 +269,7 @@ export const publishPost = inngest.createFunction(
         .set({
           googlePostId: googlePost.name,
           state: "LIVE",
-          searchUrl: googlePost.searchUrl || null,
+          searchUrl: googlePost.searchUrl ?? null,
           publishedAt: new Date(),
           updatedAt: new Date(),
           errorMessage: null,
@@ -382,12 +383,12 @@ export const deletePost = inngest.createFunction(
 
       const token = await getValidAccessToken({
         id: account.id,
-        accessToken: account.accessToken || "",
+        accessToken: account.accessToken ?? "",
         refreshToken: account.refreshToken,
         tokenExpiresAt: account.tokenExpiresAt,
       });
 
-      if (!token) {
+      if (token === undefined || token === null) {
         throw new NonRetriableError("Failed to get valid access token");
       }
 

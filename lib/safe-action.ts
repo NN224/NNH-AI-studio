@@ -37,7 +37,10 @@ export type ActionContext = {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
     verifyLocationOwnership: (locationId: string) => Promise<boolean>;
     verifyReviewOwnership: (reviewId: string) => Promise<boolean>;
-    getUserGoogleAccount: () => Promise<{ id: string; email: string } | null>;
+    getUserGoogleAccount: () => Promise<{
+      id: string;
+      email: string | null;
+    } | null>;
     getFullGoogleAccount: () => Promise<{
       id: string;
       accessToken: string;
@@ -99,7 +102,10 @@ function createHelpers(user: User): ActionContext["helpers"] {
       return verifyLocationOwnership(review[0].locationId);
     },
 
-    async getUserGoogleAccount() {
+    async getUserGoogleAccount(): Promise<{
+      id: string;
+      email: string | null;
+    } | null> {
       const account = await db
         .select({ id: googleAccounts.id, email: googleAccounts.googleEmail })
         .from(googleAccounts)
@@ -108,7 +114,12 @@ function createHelpers(user: User): ActionContext["helpers"] {
       return account[0] || null;
     },
 
-    async getFullGoogleAccount() {
+    async getFullGoogleAccount(): Promise<{
+      id: string;
+      accessToken: string;
+      refreshToken: string;
+      tokenExpiresAt: Date | null;
+    } | null> {
       const account = await db
         .select({
           id: googleAccounts.id,

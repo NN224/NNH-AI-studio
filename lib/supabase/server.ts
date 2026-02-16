@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { ConfigurationError } from "@/lib/errors";
 
-export async function createClient() {
+export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -44,10 +45,16 @@ export async function createClient() {
  * const { data } = await supabase.from('users').select('*');
  * ```
  */
-export function createServiceRoleClient() {
+export function createServiceRoleClient(): ReturnType<
+  typeof createSupabaseClient
+> {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!serviceRoleKey) {
+  if (
+    serviceRoleKey === undefined ||
+    serviceRoleKey === null ||
+    serviceRoleKey === ""
+  ) {
     throw new ConfigurationError(
       "SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables. " +
         "Please add it to your .env.local file.",
@@ -55,7 +62,7 @@ export function createServiceRoleClient() {
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) {
+  if (supabaseUrl === undefined || supabaseUrl === null || supabaseUrl === "") {
     throw new ConfigurationError(
       "NEXT_PUBLIC_SUPABASE_URL is not defined in environment variables.",
     );

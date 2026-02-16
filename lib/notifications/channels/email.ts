@@ -6,25 +6,33 @@
 
 import { Resend } from "resend";
 import { getTranslations } from "next-intl/server";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // Lazy-loaded Resend client to avoid build-time initialization
 let resend: Resend | null = null;
 
 function getResendClient(): Resend | null {
-  if (!process.env.RESEND_API_KEY) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (apiKey === undefined || apiKey === null || apiKey === "") {
     return null;
   }
-  if (!resend) {
-    resend = new Resend(process.env.RESEND_API_KEY);
+  if (resend === null) {
+    resend = new Resend(apiKey);
   }
   return resend;
 }
 
+const _fromEnv = process.env.NOTIFICATION_FROM_EMAIL;
 const FROM_EMAIL =
-  process.env.NOTIFICATION_FROM_EMAIL || "notifications@nnh.ai";
+  _fromEnv !== undefined && _fromEnv !== null && _fromEnv !== ""
+    ? _fromEnv
+    : "notifications@nnh.ai";
 const APP_NAME = "NNH AI Studio";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nnh.ae";
+const _appUrlEnv = process.env.NEXT_PUBLIC_APP_URL;
+const APP_URL =
+  _appUrlEnv !== undefined && _appUrlEnv !== null && _appUrlEnv !== ""
+    ? _appUrlEnv
+    : "https://nnh.ae";
 const LOGO_URL = `${APP_URL}/nnh-logo.png`;
 
 // Brand colors
@@ -114,7 +122,10 @@ function getPriorityBadge(priority: string, t: TranslationFunction): string {
     },
   };
 
-  const style = badges[priority] || badges.info;
+  const style =
+    badges[priority] !== undefined && badges[priority] !== null
+      ? badges[priority]
+      : badges.info;
   const label = t(style.labelKey);
 
   return `<span style="display: inline-block; background-color: ${style.bg}; border: 1px solid ${style.border}; color: ${style.text}; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;">${style.icon} ${label}</span>`;
@@ -158,16 +169,18 @@ export async function sendNotificationEmail(
   const { to, locale = "en", notification } = input;
 
   const client = getResendClient();
-  if (!client) {
-    console.warn("[Email] Resend API key not configured, skipping email");
+  if (client === null) {
+    logWarn("[Email] Resend API key not configured, skipping email");
     return false;
   }
 
   const t = await getTranslations({ locale, namespace: "email" });
 
-  const actionButton = notification.actionUrl
-    ? `<a href="${APP_URL}${notification.actionUrl}" style="display: inline-block; background: linear-gradient(135deg, ${COLORS.primary}, ${COLORS.primaryLight}); color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">${t("button_view_details")} →</a>`
-    : "";
+  const actionUrl = notification.actionUrl;
+  const actionButton =
+    actionUrl !== undefined && actionUrl !== null && actionUrl !== ""
+      ? `<a href="${APP_URL}${actionUrl}" style="display: inline-block; background: linear-gradient(135deg, ${COLORS.primary}, ${COLORS.primaryLight}); color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">${t("button_view_details")} →</a>`
+      : "";
 
   const isRtl = locale === "ar";
   const dir = isRtl ? "rtl" : "ltr";
@@ -250,8 +263,8 @@ export async function sendDigestEmail(
   const { to, locale = "en", locationName, summary } = input;
 
   const client = getResendClient();
-  if (!client) {
-    console.warn("[Email] Resend API key not configured, skipping email");
+  if (client === null) {
+    logWarn("[Email] Resend API key not configured, skipping email");
     return false;
   }
 
@@ -272,7 +285,7 @@ export async function sendDigestEmail(
       <div style="padding: 16px; background-color: ${COLORS.background}; border: 1px solid ${COLORS.cardBorder}; border-radius: 10px; margin-bottom: 12px;">
         <h3 style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: ${COLORS.text};">${h.title}</h3>
         <p style="margin: 0 0 8px 0; font-size: 13px; color: ${COLORS.textMuted}; line-height: 1.5;">${h.body}</p>
-        ${h.actionUrl ? `<a href="${APP_URL}${h.actionUrl}" style="color: ${COLORS.primary}; font-size: 13px; text-decoration: none; font-weight: 500;">${t("button_view_details")} →</a>` : ""}
+        ${(h.actionUrl ?? "") !== "" ? `<a href="${APP_URL}${h.actionUrl}" style="color: ${COLORS.primary}; font-size: 13px; text-decoration: none; font-weight: 500;">${t("button_view_details")} →</a>` : ""}
       </div>
     `,
     )

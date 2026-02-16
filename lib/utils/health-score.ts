@@ -70,19 +70,21 @@ export function calculateHealthScore(
     {
       key: "logo",
       label: "logo",
-      completed: Boolean(location.logoUrl || location.metadata?.logoUrl),
+      completed:
+        (location.logoUrl ?? "") !== "" ||
+        (location.metadata?.logoUrl ?? "") !== "",
       priority: "medium",
     },
     {
       key: "cover",
       label: "cover_photo",
-      completed: Boolean(location.coverUrl),
+      completed: (location.coverUrl ?? "") !== "",
       priority: "medium",
     },
     {
       key: "category",
       label: "primary_category",
-      completed: Boolean(location.primaryCategory),
+      completed: (location.primaryCategory ?? "") !== "",
       priority: "medium",
     },
 

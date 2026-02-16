@@ -68,10 +68,11 @@ function formatLog(level: LogLevel, context: LogContext): string {
   const reset = "\x1b[0m";
   const color = levelColors[level];
 
-  const action = context.action ? `[${context.action}]` : "";
-  const requestId = context.requestId
-    ? `(${context.requestId.slice(0, 8)})`
-    : "";
+  const action = (context.action ?? "") !== "" ? `[${context.action}]` : "";
+  const requestId =
+    (context.requestId ?? "") !== ""
+      ? `(${(context.requestId ?? "").slice(0, 8)})`
+      : "";
 
   // Extract main fields for the prefix
   const { action: _, requestId: __, error, stack, ...rest } = context;
@@ -79,9 +80,9 @@ function formatLog(level: LogLevel, context: LogContext): string {
 
   let output =
     `${color}${level.toUpperCase()}${reset} ${action} ${requestId}`.trim();
-  if (error) output += ` - ${error}`;
-  if (details) output += ` ${details}`;
-  if (stack && level === "error") output += `\n${stack}`;
+  if ((error ?? "") !== "") output += ` - ${error}`;
+  if ((details ?? "") !== "") output += ` ${details}`;
+  if ((stack ?? "") !== "" && level === "error") output += `\n${stack}`;
 
   return output;
 }
@@ -97,37 +98,35 @@ function log(level: LogLevel, context: LogContext): void {
       process.stdout.write(`${formatted}\n`);
       break;
     case "warn":
-      console.warn(formatted);
+      process.stderr.write(`${formatted}\n`);
       break;
     case "error":
-      console.error(formatted);
+      process.stderr.write(`${formatted}\n`);
       break;
   }
 }
 
 export const logger = {
-  debug: (context: LogContext) => log("debug", context),
-  info: (context: LogContext) => log("info", context),
-  warn: (context: LogContext) => log("warn", context),
-  error: (context: LogContext) => log("error", context),
+  debug: (context: LogContext): void => log("debug", context),
+  info: (context: LogContext): void => log("info", context),
+  warn: (context: LogContext): void => log("warn", context),
+  error: (context: LogContext): void => log("error", context),
 };
 
 // Convenience exports for common operations (used across 150+ files)
 type SimpleLogContext = Record<string, unknown>;
 
 export const logWarn = (message: string, context?: SimpleLogContext): void => {
-  if (process.env.NODE_ENV === "production") {
-    console.warn(
-      JSON.stringify({
-        level: "warn",
-        message,
-        ...context,
-        timestamp: Date.now(),
-      }),
-    );
-  } else {
-    console.warn(`[WARN] ${message}`, context);
-  }
+  const output =
+    process.env.NODE_ENV === "production"
+      ? JSON.stringify({
+          level: "warn",
+          message,
+          ...context,
+          timestamp: Date.now(),
+        })
+      : `[WARN] ${message} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
+  process.stderr.write(`${output}\n`);
 };
 
 export const logError = (
@@ -135,30 +134,28 @@ export const logError = (
   error?: Error | unknown,
   context?: SimpleLogContext,
 ): void => {
+  let output: string;
   if (process.env.NODE_ENV === "production") {
-    if (error instanceof Error) {
-      console.error(
-        JSON.stringify({
-          level: "error",
-          message,
-          error: error.message,
-          stack: error.stack,
-          ...context,
-          timestamp: Date.now(),
-        }),
-      );
-    } else {
-      console.error(
-        JSON.stringify({
-          level: "error",
-          message,
-          error: error !== undefined ? String(error) : undefined,
-          ...context,
-          timestamp: Date.now(),
-        }),
-      );
-    }
+    output =
+      error instanceof Error
+        ? JSON.stringify({
+            level: "error",
+            message,
+            error: error.message,
+            stack: error.stack,
+            ...context,
+            timestamp: Date.now(),
+          })
+        : JSON.stringify({
+            level: "error",
+            message,
+            error: error !== undefined ? String(error) : undefined,
+            ...context,
+            timestamp: Date.now(),
+          });
   } else {
-    console.error(`[ERROR] ${message}`, error, context);
+    output =
+      `[ERROR] ${message} ${error !== undefined ? String(error) : ""} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
   }
+  process.stderr.write(`${output}\n`);
 };

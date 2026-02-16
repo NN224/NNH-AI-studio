@@ -71,7 +71,7 @@ export async function getOrCreatePreferences(
   // Try to find existing preferences
   const conditions = [eq(notificationPreferences.profileId, profileId)];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notificationPreferences.locationId, locationId));
   } else {
     conditions.push(isNull(notificationPreferences.locationId));
@@ -83,7 +83,7 @@ export async function getOrCreatePreferences(
     .where(and(...conditions))
     .limit(1);
 
-  if (existing) {
+  if (existing !== undefined && existing !== null) {
     return existing;
   }
 
@@ -224,7 +224,7 @@ export async function sendNotification(
   // Get profile ID for the location
   const profileId = await getProfileIdForLocation(locationId);
 
-  if (!profileId) {
+  if (profileId === undefined || profileId === null || profileId === "") {
     return {
       success: false,
       sentVia: { inApp: false, email: false },
@@ -343,7 +343,7 @@ export async function getNotifications(
     conditions.push(eq(notifications.isRead, false));
   }
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 
@@ -399,7 +399,7 @@ export async function markAllAsRead(
     eq(notifications.isRead, false),
   ];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 
@@ -442,7 +442,7 @@ export async function getUnreadCount(
     eq(notifications.isRead, false),
   ];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 

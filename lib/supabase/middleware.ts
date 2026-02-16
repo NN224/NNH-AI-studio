@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function updateSession(
   request: NextRequest,
   response?: NextResponse,
-) {
+): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const searchParams = request.nextUrl.searchParams;
 

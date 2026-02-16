@@ -8,6 +8,7 @@
 import { db } from "@/lib/db";
 import { reviewPatterns, type NewReviewPattern } from "@/lib/db/schema";
 import { eq, and, desc, gte } from "drizzle-orm";
+import { logWarn } from "@/lib/logger";
 import { generateEmbedding, cosineSimilarity } from "../embeddings";
 import type { IssueCategory, SentimentAnalysis } from "./index";
 
@@ -116,7 +117,7 @@ export async function findMatchingPatterns(
       patternEmbedding.length === 0 ||
       reviewEmbedding.length !== patternEmbedding.length
     ) {
-      console.warn(
+      logWarn(
         `[PatternDetector] Dimension mismatch for pattern ${pattern.id}: review=${reviewEmbedding.length}, pattern=${patternEmbedding.length}`,
       );
       continue;
@@ -198,7 +199,10 @@ export function extractTopic(
   // Use first issue category if available
   if (issues.length > 0) {
     const issue = issues[0];
-    return issue.subcategory || issue.category;
+    const sub = issue.subcategory;
+    return sub !== undefined && sub !== null && sub !== ""
+      ? sub
+      : issue.category;
   }
 
   // Extract from aspects
@@ -247,16 +251,21 @@ export async function upsertPattern(
     )
     .limit(1);
 
-  if (existingPattern) {
+  if (existingPattern !== undefined && existingPattern !== null) {
     // Update existing pattern
-    const existingReviewIds = (existingPattern.reviewIds as string[]) || [];
-    const existingQuotes = (existingPattern.sampleQuotes as string[]) || [];
+    const existingReviewIds = Array.isArray(existingPattern.reviewIds)
+      ? (existingPattern.reviewIds as string[])
+      : [];
+    const existingQuotes = Array.isArray(existingPattern.sampleQuotes)
+      ? (existingPattern.sampleQuotes as string[])
+      : [];
 
     // Avoid duplicates
     if (!existingReviewIds.includes(reviewId)) {
       const updatedReviewIds = [...existingReviewIds, reviewId];
+      const quoteValid = quote !== undefined && quote !== null && quote !== "";
       const updatedQuotes =
-        quote && existingQuotes.length < 5
+        quoteValid && existingQuotes.length < 5
           ? [...existingQuotes, quote]
           : existingQuotes;
 
@@ -269,8 +278,10 @@ export async function upsertPattern(
           lastSeenAt: new Date(),
           updatedAt: new Date(),
           // Update severity if more critical
-          ...(severity &&
-          (!existingPattern.severity ||
+          ...(severity !== undefined &&
+          severity !== null &&
+          (existingPattern.severity === undefined ||
+            existingPattern.severity === null ||
             getSeverityWeight(severity) >
               getSeverityWeight(existingPattern.severity as string))
             ? { severity }
@@ -288,7 +299,8 @@ export async function upsertPattern(
       topic,
       occurrenceCount: 1,
       reviewIds: [reviewId],
-      sampleQuotes: quote ? [quote] : [],
+      sampleQuotes:
+        quote !== undefined && quote !== null && quote !== "" ? [quote] : [],
       severity,
       embedding,
       isAddressed: false,
@@ -371,7 +383,9 @@ export async function getTopUnaddressedComplaints(
 
   return patterns.map((p) => ({
     ...p,
-    sampleQuotes: (p.sampleQuotes as string[]) || [],
+    sampleQuotes: Array.isArray(p.sampleQuotes)
+      ? (p.sampleQuotes as string[])
+      : [],
   }));
 }
 
@@ -405,7 +419,9 @@ export async function getTrendingPatterns(
     .orderBy(desc(reviewPatterns.lastSeenAt));
 
   return patterns.map((p) => {
-    const reviewIds = (p.reviewIds as string[]) || [];
+    const reviewIds = Array.isArray(p.reviewIds)
+      ? (p.reviewIds as string[])
+      : [];
     // Estimate recent count (would need timestamps per review for accuracy)
     const recentCount = Math.ceil(reviewIds.length * 0.3); // Rough estimate
 

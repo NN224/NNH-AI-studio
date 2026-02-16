@@ -98,10 +98,19 @@ export function calculateProfileScore(
   const basicInfoMax = 25;
 
   // Business Name (5 points) - Always has it
-  if (location.locationName) basicInfoScore += 5;
+  if (
+    location.locationName !== undefined &&
+    location.locationName !== null &&
+    location.locationName !== ""
+  )
+    basicInfoScore += 5;
 
   // Primary Category (5 points)
-  if (location.primaryCategory) {
+  if (
+    location.primaryCategory !== undefined &&
+    location.primaryCategory !== null &&
+    location.primaryCategory !== ""
+  ) {
     basicInfoScore += 5;
   } else {
     basicInfoImprovements.push({
@@ -117,7 +126,7 @@ export function calculateProfileScore(
 
   // Additional Categories (5 points)
   if (
-    location.additionalCategories &&
+    Array.isArray(location.additionalCategories) &&
     location.additionalCategories.length > 0
   ) {
     basicInfoScore += 5;
@@ -134,7 +143,11 @@ export function calculateProfileScore(
   }
 
   // Phone (5 points)
-  if (location.phone) {
+  if (
+    location.phone !== undefined &&
+    location.phone !== null &&
+    location.phone !== ""
+  ) {
     basicInfoScore += 5;
   } else {
     basicInfoImprovements.push({
@@ -149,7 +162,11 @@ export function calculateProfileScore(
   }
 
   // Website (5 points)
-  if (location.websiteUrl) {
+  if (
+    location.websiteUrl !== undefined &&
+    location.websiteUrl !== null &&
+    location.websiteUrl !== ""
+  ) {
     basicInfoScore += 5;
   } else {
     basicInfoImprovements.push({
@@ -186,8 +203,11 @@ export function calculateProfileScore(
   const locationMax = 15;
 
   // Address (5 points)
+  const addrLines = location.address?.addressLines;
+  const locality = location.address?.locality;
   const hasAddress =
-    location.address?.addressLines?.length || location.address?.locality;
+    (Array.isArray(addrLines) && addrLines.length > 0) ||
+    (locality !== undefined && locality !== null && locality !== "");
   if (hasAddress) {
     locationScore += 5;
   } else {
@@ -203,12 +223,16 @@ export function calculateProfileScore(
   }
 
   // Coordinates (5 points)
-  if (location.latitude && location.longitude) {
+  const lat = location.latitude;
+  const lng = location.longitude;
+  const hasLat = lat !== undefined && lat !== null && String(lat).trim() !== "";
+  const hasLng = lng !== undefined && lng !== null && String(lng).trim() !== "";
+  if (hasLat && hasLng) {
     locationScore += 5;
   }
 
   // Service Area (5 points)
-  if (location.serviceArea) {
+  if (location.serviceArea !== undefined && location.serviceArea !== null) {
     locationScore += 5;
   } else {
     locationImprovements.push({
@@ -244,7 +268,11 @@ export function calculateProfileScore(
   let descriptionScore = 0;
   const descriptionMax = 20;
 
-  if (location.description) {
+  if (
+    location.description !== undefined &&
+    location.description !== null &&
+    location.description !== ""
+  ) {
     const descLength = location.description.length;
 
     if (descLength >= DESCRIPTION_OPTIMAL_LENGTH) {
@@ -314,7 +342,8 @@ export function calculateProfileScore(
   const brandingMax = 20;
 
   // Logo (10 points)
-  if (location.metadata?.logoUrl) {
+  const logoUrl = location.metadata?.logoUrl;
+  if (logoUrl !== undefined && logoUrl !== null && logoUrl !== "") {
     brandingScore += 10;
   } else {
     brandingImprovements.push({
@@ -329,7 +358,8 @@ export function calculateProfileScore(
   }
 
   // Cover Photo (10 points)
-  if (location.metadata?.coverUrl) {
+  const coverUrl = location.metadata?.coverUrl;
+  if (coverUrl !== undefined && coverUrl !== null && coverUrl !== "") {
     brandingScore += 10;
   } else {
     brandingImprovements.push({
@@ -370,7 +400,7 @@ export function calculateProfileScore(
 
   SOCIAL_PLATFORMS.forEach((platform) => {
     const url = location.socialProfiles?.[platform as keyof SocialProfiles];
-    if (url) {
+    if (url !== undefined && url !== null && url !== "") {
       connectedSocials.push(platform);
     } else {
       missingSocials.push(platform);
@@ -381,7 +411,9 @@ export function calculateProfileScore(
   // We consider 4 profiles as "fully optimized" (5 points each).
   socialScore = Math.min(20, connectedSocials.length * 5);
 
-  if (missingSocials.length > 0 && connectedSocials.length < 4) {
+  const hasMissing = missingSocials.length > 0;
+  const needsMore = connectedSocials.length < 4;
+  if (hasMissing && needsMore) {
     const priorityMissing = missingSocials.slice(0, 2);
     socialImprovements.push({
       id: "connect-socials",

@@ -339,7 +339,7 @@ export async function analyzeReview(review: {
   starRating: number;
   isReplied: boolean;
 }): Promise<ReviewAnalysisResult> {
-  const text = review.comment || "";
+  const text = review.comment ?? "";
 
   // Run sentiment analysis
   const sentiment = await analyzeSentiment(text, review.starRating);
@@ -391,7 +391,7 @@ export async function analyzeAndSaveReview(
     .where(eq(reviews.id, reviewId))
     .limit(1);
 
-  if (!review) {
+  if (review === undefined || review === null) {
     logError(`[AnalyzeReview] Review not found: ${reviewId}`);
     return null;
   }

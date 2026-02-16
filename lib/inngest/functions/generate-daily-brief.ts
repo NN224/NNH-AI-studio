@@ -22,10 +22,10 @@ import {
   googleAccounts,
   media,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, ne, sql } from "drizzle-orm";
+import { eq, and, desc, gte, ne } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -78,23 +78,36 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     locationName: r.locationName,
     googleLocationId: r.googleLocationId,
     accountId: r.accountId,
-    dna: r.dnaId
-      ? {
-          id: r.dnaId,
-          voiceTone: r.voiceTone || "friendly",
-          languageStyle: r.languageStyle || "modern",
-          useEmojis: r.useEmojis ?? true,
-          businessType: r.businessType || "business",
-          keyServices: (r.keyServices as string[]) || [],
-        }
-      : null,
+    dna:
+      r.dnaId !== undefined && r.dnaId !== null && r.dnaId !== ""
+        ? {
+            id: r.dnaId,
+            voiceTone: r.voiceTone ?? "friendly",
+            languageStyle: r.languageStyle ?? "modern",
+            useEmojis: r.useEmojis ?? true,
+            businessType: r.businessType ?? "business",
+            keyServices: Array.isArray(r.keyServices)
+              ? (r.keyServices as string[])
+              : [],
+          }
+        : null,
   }));
 }
 
 /**
  * Get unreplied reviews from the last 48 hours
  */
-async function getUnrepliedReviews(locationId: string) {
+async function getUnrepliedReviews(locationId: string): Promise<
+  Array<{
+    id: string;
+    reviewerName: string;
+    starRating: number | null;
+    comment: string | null;
+    locationId: string;
+    createdAt: Date;
+    [key: string]: unknown;
+  }>
+> {
   const twoDaysAgo = new Date();
   twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 
@@ -149,22 +162,28 @@ async function generateReplyDraft(
     empathetic: "understanding and compassionate",
   };
 
-  const tone = location.dna?.voiceTone
-    ? toneMap[location.dna.voiceTone as keyof typeof toneMap]
-    : "professional";
+  const vt = location.dna?.voiceTone;
+  const tone =
+    vt !== undefined && vt !== null && vt !== ""
+      ? toneMap[vt as keyof typeof toneMap]
+      : "professional";
 
-  const prompt = `You are crafting a reply to a customer review for "${location.locationName}", a ${location.dna?.businessType || "business"}.
+  const bt = location.dna?.businessType;
+  const businessType =
+    bt !== undefined && bt !== null && bt !== "" ? bt : "business";
+
+  const prompt = `You are crafting a reply to a customer review for "${location.locationName}", a ${businessType}.
 
 **Voice Guidelines:**
 - Tone: ${tone}
-- Style: ${location.dna?.languageStyle || "modern"}
-- Emojis: ${location.dna?.useEmojis ? "Use sparingly (1-2 max)" : "Do not use"}
-${location.dna?.keyServices && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
+- Style: ${location.dna?.languageStyle ?? "modern"}
+- Emojis: ${(location.dna?.useEmojis ?? false) ? "Use sparingly (1-2 max)" : "Do not use"}
+${Array.isArray(location.dna?.keyServices) && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
 
 **Review Details:**
 - Rating: ${rating}/5 stars
 - Reviewer: ${review.reviewerName}
-- Comment: "${review.comment || "No comment provided"}"
+- Comment: "${review.comment ?? "No comment provided"}"
 
 **Your Task:**
 Generate a ${isPositive ? "grateful and appreciative" : isNegative ? "empathetic and solution-focused" : "balanced and professional"} reply.
@@ -199,7 +218,11 @@ Reply:`;
     }
 
     // Adjust based on comment presence
-    if (!review.comment) {
+    if (
+      review.comment === undefined ||
+      review.comment === null ||
+      review.comment === ""
+    ) {
       confidence -= 0.05; // Lower if no comment to work with
     }
 
@@ -228,7 +251,7 @@ async function generatePostSuggestion(location: LocationWithDna): Promise<{
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-  const recentPosts = await db
+  const recentPosts: Array<{ id: string }> = await db
     .select({ id: suggestedPosts.id })
     .from(suggestedPosts)
     .where(
@@ -262,12 +285,18 @@ async function generatePostSuggestion(location: LocationWithDna): Promise<{
         recentReviews.length
       : 4.5;
 
-  const prompt = `You are creating a Google Business Post for "${location.locationName}", a ${location.dna?.businessType || "business"}.
+  const postBusinessType =
+    location.dna?.businessType !== undefined &&
+    location.dna?.businessType !== null &&
+    location.dna?.businessType !== ""
+      ? location.dna.businessType
+      : "business";
+  const prompt = `You are creating a Google Business Post for "${location.locationName}", a ${postBusinessType}.
 
 **Business Context:**
-${location.dna?.keyServices && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
+${Array.isArray(location.dna?.keyServices) && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
 - Recent Average Rating: ${avgRating.toFixed(1)}/5 stars
-- Voice: ${location.dna?.voiceTone || "friendly"}
+- Voice: ${location.dna?.voiceTone ?? "friendly"}
 
 **Your Task:**
 Create an engaging post that:
@@ -287,7 +316,7 @@ Create an engaging post that:
 - Engaging opening
 - Clear benefit to customer
 - Call-to-action at end
-- ${location.dna?.useEmojis ? "Use 2-3 relevant emojis" : "No emojis"}
+- ${(location.dna?.useEmojis ?? false) ? "Use 2-3 relevant emojis" : "No emojis"}
 - Professional yet approachable
 
 **Output Format:**
@@ -309,15 +338,21 @@ IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo
     const contentMatch = text.match(/CONTENT:\s*([\s\S]+?)(?=IMAGE_PROMPT:|$)/);
     const imageMatch = text.match(/IMAGE_PROMPT:\s*([\s\S]+?)$/);
 
-    const topicType = (typeMatch?.[1]?.toUpperCase() || "STANDARD") as
+    const topicType = (typeMatch?.[1]?.toUpperCase() ?? "STANDARD") as
       | "STANDARD"
       | "EVENT"
       | "OFFER"
       | "ALERT";
-    const content = contentMatch?.[1]?.trim() || text;
+    const content = contentMatch?.[1]?.trim() ?? text;
+    const imgBusinessType = location.dna?.businessType;
+    const fallbackBusiness =
+      imgBusinessType !== undefined &&
+      imgBusinessType !== null &&
+      imgBusinessType !== ""
+        ? imgBusinessType
+        : "business";
     const imagePrompt =
-      imageMatch?.[1]?.trim() ||
-      `Professional photo of ${location.dna?.businessType || "business"}`;
+      imageMatch?.[1]?.trim() ?? `Professional photo of ${fallbackBusiness}`;
 
     return {
       content,
@@ -344,15 +379,16 @@ export const generateDailyBrief = inngest.createFunction(
   },
   { cron: "0 3 * * *" }, // Daily at 7 AM Dubai time (UTC+4)
   async ({ step }) => {
-    console.warn("🌅 [Daily Brief] Starting generation...");
+    logWarn("🌅 [Daily Brief] Starting generation...");
 
     // Step 1: Get all active locations
     const activeLocations = await step.run("get-active-locations", async () => {
       return getActiveLocations();
     });
 
-    console.warn(
+    logWarn(
       `📍 [Daily Brief] Found ${activeLocations.length} active locations`,
+      { count: activeLocations.length },
     );
 
     // Step 2: Process each location
@@ -498,7 +534,7 @@ export const generateDailyBrief = inngest.createFunction(
       return stats;
     });
 
-    console.warn("✅ [Daily Brief] Generation complete:", results);
+    logWarn("✅ [Daily Brief] Generation complete", { results });
 
     return {
       success: true,

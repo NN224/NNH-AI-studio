@@ -692,7 +692,7 @@ test.describe("🛡️ Error Recovery Mechanisms", () => {
           path: "tests/screenshots/status-page.png",
           fullPage: true,
         });
-      } catch (_error) {
+      } catch {
         console.log("ℹ️ No public status page (might be internal monitoring)");
       }
 
@@ -705,7 +705,7 @@ test.describe("🛡️ Error Recovery Mechanisms", () => {
         } else {
           console.log("ℹ️ Health check endpoint status:", response.status());
         }
-      } catch (_error) {
+      } catch {
         console.log("ℹ️ No /api/health endpoint");
       }
     });

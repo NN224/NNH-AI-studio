@@ -28,7 +28,7 @@ export async function extractVideoFrames(
     const objectUrl = URL.createObjectURL(videoFile);
     const frames: VideoFrame[] = [];
 
-    video.onloadedmetadata = async () => {
+    video.onloadedmetadata = async (): Promise<void> => {
       const duration = video.duration;
 
       // Calculate timestamps to extract frames from
@@ -56,7 +56,7 @@ export async function extractVideoFrames(
       }
     };
 
-    video.onerror = () => {
+    video.onerror = (): void => {
       URL.revokeObjectURL(objectUrl);
       reject(new Error("Failed to load video"));
     };
@@ -67,7 +67,7 @@ export async function extractVideoFrames(
       reject(new Error("Video frame extraction timeout"));
     }, 30000);
 
-    video.onloadedmetadata = async () => {
+    video.onloadedmetadata = async (): Promise<void> => {
       clearTimeout(timeout);
       const duration = video.duration;
 
@@ -115,7 +115,7 @@ function extractFrameAtTime(
   return new Promise((resolve, reject) => {
     video.currentTime = timestamp;
 
-    video.onseeked = () => {
+    video.onseeked = (): void => {
       try {
         // Create canvas and draw the frame
         const canvas = document.createElement("canvas");
@@ -154,7 +154,7 @@ function extractFrameAtTime(
       }
     };
 
-    video.onerror = () => {
+    video.onerror = (): void => {
       reject(new Error(`Failed to seek to timestamp ${timestamp}`));
     };
   });

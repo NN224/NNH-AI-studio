@@ -63,7 +63,7 @@ export async function getNotificationSettings(
       .where(eq(notificationSettings.userId, userId))
       .limit(1);
 
-    if (existing) {
+    if (existing !== undefined && existing !== null) {
       return {
         success: true,
         data: {
@@ -134,16 +134,16 @@ export async function updateNotificationSettings(
       .where(eq(notificationSettings.userId, userId))
       .limit(1);
 
-    if (!existing) {
+    if (existing === undefined || existing === null) {
       // Create new settings with provided values
       const [newSettings] = await db
         .insert(notificationSettings)
         .values({
           userId: userId,
-          urgentReviews: updates.urgentReviews || ["push", "email"],
-          newReviews: updates.newReviews || ["in-app"],
+          urgentReviews: updates.urgentReviews ?? ["push", "email"],
+          newReviews: updates.newReviews ?? ["in-app"],
           dailyDigest: updates.dailyDigest ?? true,
-          digestTime: updates.digestTime || "08:00",
+          digestTime: updates.digestTime ?? "08:00",
           weeklyReport: updates.weeklyReport ?? true,
         })
         .returning();

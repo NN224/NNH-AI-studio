@@ -246,7 +246,12 @@ export async function batchUploadMediaToStorage(
         item.mediaId,
         item.googleUrl,
       );
-      if (result.success && result.url) {
+      if (
+        result.success &&
+        result.url !== undefined &&
+        result.url !== null &&
+        result.url !== ""
+      ) {
         return { mediaId: item.mediaId, url: result.url };
       }
       return null;

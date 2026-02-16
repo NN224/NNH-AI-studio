@@ -15,7 +15,7 @@ import {
   media,
   keywords,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, ne, sql } from "drizzle-orm";
+import { eq, and, desc, gte, ne } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError } from "@/lib/logger";

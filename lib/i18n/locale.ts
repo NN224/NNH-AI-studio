@@ -52,7 +52,12 @@ export function setLocaleCookie(locale: Locale): void {
 
 export function getBestLocale(): Locale {
   const cookieLocale = readCookie(LOCALE_COOKIE_NAME);
-  if (cookieLocale && isValidLocale(cookieLocale)) {
+  if (
+    cookieLocale !== undefined &&
+    cookieLocale !== null &&
+    cookieLocale !== "" &&
+    isValidLocale(cookieLocale)
+  ) {
     return cookieLocale;
   }
 
