@@ -29,6 +29,7 @@ import {
   PasswordStrength,
   SuccessOverlay,
   LoadingButton,
+  FieldErrors,
   type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
@@ -385,6 +386,7 @@ function SignUpForm({
     execute,
     isPending,
     error: actionError,
+    fieldErrors,
   } = useServerAction(signupAction, {
     onSuccess: () => {
       setSignupSuccess(true);
@@ -565,10 +567,9 @@ function SignUpForm({
               )}
             </button>
           </div>
-          {errors.password && (
-            <p className="text-xs text-red-400">{errors.password.message}</p>
-          )}
-          {/* Password Strength Indicator */}
+          {/* Server-side validation errors */}
+          <FieldErrors serverErrors={fieldErrors?.password} />
+          {/* Password Strength Indicator with real-time requirements */}
           <PasswordStrength password={password} t={t} />
         </div>
 

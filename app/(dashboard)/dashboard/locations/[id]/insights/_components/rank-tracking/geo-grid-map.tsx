@@ -265,7 +265,14 @@ function gmWindow(): GmWindow {
 
 function isMapsReady(): boolean {
   const w = gmWindow();
-  return w.google !== undefined && w.google !== null;
+  // Check not just google object, but that maps.Map constructor is available
+  return (
+    w.google !== undefined &&
+    w.google !== null &&
+    w.google.maps !== undefined &&
+    w.google.maps !== null &&
+    typeof w.google.maps.Map === "function"
+  );
 }
 
 function getMapsApi(): NonNullable<GmWindow["google"]>["maps"] | null {
@@ -273,6 +280,9 @@ function getMapsApi(): NonNullable<GmWindow["google"]>["maps"] | null {
   if (g === undefined || g === null) return null;
   return g.maps;
 }
+
+/** Unique callback name for Google Maps API initialization */
+const MAPS_CALLBACK_NAME = "__geoGridMapsCallback";
 
 function loadMapsScript(apiKey: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -285,12 +295,13 @@ function loadMapsScript(apiKey: string): Promise<void> {
       'script[src*="maps.googleapis.com"]',
     );
     if (existing !== null) {
+      // Script exists, poll until Maps is fully ready
       const pollId = setInterval((): void => {
         if (isMapsReady()) {
           clearInterval(pollId);
           resolve();
         }
-      }, 100);
+      }, 50);
       const timeoutId = setTimeout((): void => {
         clearInterval(pollId);
         reject(new Error("Google Maps load timeout"));
@@ -303,18 +314,46 @@ function loadMapsScript(apiKey: string): Promise<void> {
       return;
     }
 
+    // Define global callback for Google Maps to call when ready
+    const w = window as unknown as Window & {
+      [MAPS_CALLBACK_NAME]?: () => void;
+    };
+    w[MAPS_CALLBACK_NAME] = (): void => {
+      // Clean up callback
+      delete w[MAPS_CALLBACK_NAME];
+      // Final verification that Map constructor is available
+      if (isMapsReady()) {
+        resolve();
+      } else {
+        reject(new Error("Google Maps loaded but Map constructor unavailable"));
+      }
+    };
+
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
+    // Use callback parameter instead of loading=async for reliable initialization
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=${MAPS_CALLBACK_NAME}`;
     script.async = true;
     script.defer = true;
-    script.onload = (): void => {
-      setTimeout((): void => {
-        resolve();
-      }, 100);
-    };
     script.onerror = (): void => {
+      delete w[MAPS_CALLBACK_NAME];
       reject(new Error("Failed to load Google Maps"));
     };
+
+    // Timeout fallback
+    const timeoutId = setTimeout((): void => {
+      if (!isMapsReady()) {
+        delete w[MAPS_CALLBACK_NAME];
+        reject(new Error("Google Maps load timeout"));
+      }
+    }, 15000);
+
+    // Clear timeout if callback fires successfully
+    const originalCallback = w[MAPS_CALLBACK_NAME];
+    w[MAPS_CALLBACK_NAME] = (): void => {
+      clearTimeout(timeoutId);
+      originalCallback?.();
+    };
+
     document.head.appendChild(script);
   });
 }
@@ -386,87 +425,106 @@ export const GeoGridMap = memo(function GeoGridMap({
         return;
       }
 
+      // Verify Map constructor is available (defensive check)
+      if (typeof maps.Map !== "function") {
+        logError("[GeoGridMap] maps.Map is not a constructor");
+        setError("Google Maps not initialized correctly");
+        setLoading(false);
+        onError?.();
+        return;
+      }
+
       // Clean up previous render
       clearOverlays();
 
       // Create or reuse map instance
-      if (mapRef.current === null) {
-        mapRef.current = new maps.Map(containerRef.current, {
-          center,
-          zoom: 13,
-          styles: DARK_STYLES,
-          disableDefaultUI: true,
-          zoomControl: true,
-          zoomControlOptions: { position: 6 }, // LEFT_BOTTOM
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          backgroundColor: "#18181b",
-          gestureHandling: "cooperative",
-          keyboardShortcuts: false,
+      try {
+        if (mapRef.current === null) {
+          mapRef.current = new maps.Map(containerRef.current, {
+            center,
+            zoom: 13,
+            styles: DARK_STYLES,
+            disableDefaultUI: true,
+            zoomControl: true,
+            zoomControlOptions: { position: 6 }, // LEFT_BOTTOM
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: false,
+            backgroundColor: "#18181b",
+            gestureHandling: "cooperative",
+            keyboardShortcuts: false,
+          });
+        } else {
+          mapRef.current.setCenter(center);
+        }
+
+        const map = mapRef.current;
+        const bounds = new maps.LatLngBounds();
+        const mSize = getMarkerSize(gridSize);
+        const spacing = calcSpacingMeters(points);
+
+        // ── Layer 1: Heatmap circles (background glow) ──
+        points.forEach((pt) => {
+          if (pt.rank === null) return;
+
+          const circle = new maps.Circle({
+            map,
+            center: { lat: pt.lat, lng: pt.lng },
+            radius: spacing * 0.6,
+            fillColor: rankHex(pt.rank),
+            fillOpacity: pt.rank <= 3 ? 0.3 : pt.rank <= 10 ? 0.22 : 0.15,
+            strokeColor: rankHex(pt.rank),
+            strokeOpacity: 0.1,
+            strokeWeight: 1,
+            clickable: false,
+            zIndex: 1,
+          });
+          overlaysRef.current.push(circle);
         });
-      } else {
-        mapRef.current.setCenter(center);
-      }
 
-      const map = mapRef.current;
-      const bounds = new maps.LatLngBounds();
-      const mSize = getMarkerSize(gridSize);
-      const spacing = calcSpacingMeters(points);
+        // ── Layer 2: Rank markers (stars) ──
+        points.forEach((pt) => {
+          const marker = new maps.Marker({
+            map,
+            position: { lat: pt.lat, lng: pt.lng },
+            icon: toGmIcon(createRankIcon(pt.rank, mSize), maps),
+            zIndex: 10,
+            title:
+              pt.rank !== null
+                ? `Rank #${pt.rank}`
+                : "Not ranking at this point",
+            optimized: true,
+          });
+          overlaysRef.current.push(marker);
+          bounds.extend({ lat: pt.lat, lng: pt.lng });
+        });
 
-      // ── Layer 1: Heatmap circles (background glow) ──
-      points.forEach((pt) => {
-        if (pt.rank === null) return;
-
-        const circle = new maps.Circle({
+        // ── Layer 3: Business center pin (offset slightly above center) ──
+        // Offset the pin up a tiny bit so it doesn't fully cover the center
+        // rank marker — keeps both visible.
+        const pinOffset = spacing * 0.00015;
+        const centerPin = new maps.Marker({
           map,
-          center: { lat: pt.lat, lng: pt.lng },
-          radius: spacing * 0.6,
-          fillColor: rankHex(pt.rank),
-          fillOpacity: pt.rank <= 3 ? 0.3 : pt.rank <= 10 ? 0.22 : 0.15,
-          strokeColor: rankHex(pt.rank),
-          strokeOpacity: 0.1,
-          strokeWeight: 1,
-          clickable: false,
-          zIndex: 1,
+          position: { lat: center.lat + pinOffset, lng: center.lng },
+          icon: toGmIcon(createCenterPinIcon(), maps),
+          zIndex: 20,
+          title: "Your business location",
         });
-        overlaysRef.current.push(circle);
-      });
+        overlaysRef.current.push(centerPin);
 
-      // ── Layer 2: Rank markers (stars) ──
-      points.forEach((pt) => {
-        const marker = new maps.Marker({
-          map,
-          position: { lat: pt.lat, lng: pt.lng },
-          icon: toGmIcon(createRankIcon(pt.rank, mSize), maps),
-          zIndex: 10,
-          title:
-            pt.rank !== null ? `Rank #${pt.rank}` : "Not ranking at this point",
-          optimized: true,
-        });
-        overlaysRef.current.push(marker);
-        bounds.extend({ lat: pt.lat, lng: pt.lng });
-      });
+        // Auto-fit to show all points with padding
+        if (points.length > 0) {
+          map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+        }
 
-      // ── Layer 3: Business center pin (offset slightly above center) ──
-      // Offset the pin up a tiny bit so it doesn't fully cover the center
-      // rank marker — keeps both visible.
-      const pinOffset = spacing * 0.00015;
-      const centerPin = new maps.Marker({
-        map,
-        position: { lat: center.lat + pinOffset, lng: center.lng },
-        icon: toGmIcon(createCenterPinIcon(), maps),
-        zIndex: 20,
-        title: "Your business location",
-      });
-      overlaysRef.current.push(centerPin);
-
-      // Auto-fit to show all points with padding
-      if (points.length > 0) {
-        map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+        if (!cancelled) setLoading(false);
+      } catch (mapErr) {
+        if (cancelled) return;
+        logError("[GeoGridMap] Map initialization error:", mapErr);
+        setError("Failed to initialize map");
+        setLoading(false);
+        onError?.();
       }
-
-      if (!cancelled) setLoading(false);
     }
 
     void init();

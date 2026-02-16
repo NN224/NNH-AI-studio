@@ -75,7 +75,10 @@
     "prepare": "husky",
     "verify:supabase": "npx tsx scripts/verify-supabase-keys.ts",
     "setup:storage": "npx tsx scripts/setup-storage-bucket.ts",
-    "knip": "knip"
+    "knip": "knip",
+    "i18n:translate": "node scripts/translate-i18n.mjs --clean",
+    "i18n:translate:dry": "node scripts/translate-i18n.mjs --dry-run",
+    "i18n:translate:diff": "node scripts/translate-i18n.mjs --audit"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.1",

@@ -231,8 +231,16 @@ export function RankTrackingSection({
               keywords={keywords}
               selectedKeywordId={selectedKeywordId}
               onSelectKeyword={setSelectedKeywordId}
+              locationCenter={locationCenter}
               onKeywordDeleted={(id) => {
                 if (selectedKeywordId === id) setSelectedKeywordId(null);
+                if (onRefreshAll !== undefined) {
+                  void onRefreshAll();
+                }
+              }}
+              onKeywordConfigured={(id) => {
+                // Select the newly configured keyword to show its geo-grid
+                setSelectedKeywordId(id);
                 if (onRefreshAll !== undefined) {
                   void onRefreshAll();
                 }

@@ -53,17 +53,36 @@ interface PasswordStrengthProps {
   t: TranslateFn;
 }
 
+/**
+ * Password requirements with real-time validation feedback
+ * Shows each requirement with check/x icons as user types
+ */
 export function PasswordStrength({ password, t }: PasswordStrengthProps) {
-  const calculateStrength = (pass: string) => {
-    let strength = 0;
-    if (pass.length > 7) strength++;
-    if (pass.match(/[A-Z]/)) strength++;
-    if (pass.match(/[0-9]/)) strength++;
-    if (pass.match(/[^A-Za-z0-9]/)) strength++;
-    return strength;
-  };
+  const requirements = [
+    {
+      key: "length",
+      label: t("password_req_length"),
+      met: password.length >= 8,
+    },
+    {
+      key: "uppercase",
+      label: t("password_req_uppercase"),
+      met: /[A-Z]/.test(password),
+    },
+    {
+      key: "number",
+      label: t("password_req_number"),
+      met: /[0-9]/.test(password),
+    },
+  ];
 
-  const strength = calculateStrength(password);
+  const metCount = requirements.filter((r) => r.met).length;
+  const allMet = metCount === requirements.length;
+
+  // Calculate strength for the bar (include special chars as bonus)
+  const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
+  const strength = metCount + (hasSpecialChar && allMet ? 1 : 0);
+
   const colors = ["bg-red-500", "bg-yellow-500", "bg-yellow-500", "bg-primary"];
   const labels = [
     t("password_weak"),
@@ -73,18 +92,59 @@ export function PasswordStrength({ password, t }: PasswordStrengthProps) {
   ];
 
   return (
-    <div className="pt-2 space-y-1">
+    <div className="pt-2 space-y-2">
+      {/* Requirements checklist */}
+      <div className="space-y-1">
+        {requirements.map((req) => (
+          <div
+            key={req.key}
+            className={cn(
+              "flex items-center gap-2 text-[11px] transition-colors duration-200",
+              password.length === 0
+                ? "text-zinc-500"
+                : req.met
+                  ? "text-green-500"
+                  : "text-red-400",
+            )}
+          >
+            <div
+              className={cn(
+                "w-3.5 h-3.5 rounded-full flex items-center justify-center transition-all duration-200",
+                password.length === 0
+                  ? "bg-zinc-800"
+                  : req.met
+                    ? "bg-green-500/20"
+                    : "bg-red-500/20",
+              )}
+            >
+              {password.length > 0 &&
+                (req.met ? (
+                  <Check className="w-2.5 h-2.5" />
+                ) : (
+                  <span className="text-[8px] font-bold">!</span>
+                ))}
+            </div>
+            <span>{req.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Strength bar */}
       <div className="flex gap-1 h-1">
         {[0, 1, 2, 3].map((index) => (
           <div
             key={index}
             className={cn(
               "flex-1 rounded-full transition-all duration-300",
-              index < strength ? colors[strength - 1] : "bg-zinc-800",
+              index < strength
+                ? colors[Math.max(0, strength - 1)]
+                : "bg-zinc-800",
             )}
           />
         ))}
       </div>
+
+      {/* Strength label */}
       {password && (
         <p
           className={cn(
@@ -92,7 +152,7 @@ export function PasswordStrength({ password, t }: PasswordStrengthProps) {
             strength === 4
               ? "text-primary"
               : strength === 3
-                ? "text-yellow-500"
+                ? "text-green-500"
                 : strength === 2
                   ? "text-yellow-500"
                   : strength === 1
@@ -100,12 +160,7 @@ export function PasswordStrength({ password, t }: PasswordStrengthProps) {
                     : "text-zinc-500",
           )}
         >
-          {strength > 0 ? labels[strength - 1] : t("password_requirement")}
-        </p>
-      )}
-      {!password && (
-        <p className="text-[10px] text-zinc-500 text-right">
-          {t("password_requirement")}
+          {strength > 0 ? labels[strength - 1] : ""}
         </p>
       )}
     </div>
@@ -158,6 +213,52 @@ export function SuccessOverlay({
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/**
+ * Display multiple field errors (for server-side validation)
+ * Shows all errors in a stacked list with animation
+ */
+interface FieldErrorsProps {
+  /** Single error message from react-hook-form */
+  clientError?: string;
+  /** Array of errors from server action fieldErrors */
+  serverErrors?: string[];
+}
+
+export function FieldErrors({
+  clientError,
+  serverErrors,
+}: FieldErrorsProps): React.JSX.Element | null {
+  // Combine client and server errors, prioritize client error
+  const errors: string[] = [];
+  if (clientError !== undefined && clientError !== null && clientError !== "") {
+    errors.push(clientError);
+  }
+  if (serverErrors !== undefined && serverErrors !== null) {
+    serverErrors.forEach((err) => {
+      if (!errors.includes(err)) errors.push(err);
+    });
+  }
+
+  if (errors.length === 0) return null;
+
+  return (
+    <div className="space-y-0.5">
+      {errors.map((error, index) => (
+        <motion.p
+          key={`${error}-${index}`}
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: index * 0.05 }}
+          className="text-xs text-red-400 flex items-start gap-1.5"
+        >
+          <span className="shrink-0 mt-0.5 w-1 h-1 rounded-full bg-red-400" />
+          <span>{error}</span>
+        </motion.p>
+      ))}
+    </div>
   );
 }
 

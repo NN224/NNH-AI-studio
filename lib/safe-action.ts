@@ -333,6 +333,27 @@ function handleServerError<TOutput>(
       return result;
     }
 
+    // Check for ZodError (validation errors that were thrown instead of handled)
+    if (error instanceof z.ZodError) {
+      // Convert ZodError issues to fieldErrors format
+      const fieldErrors: Record<string, string[]> = {};
+      for (const issue of error.issues) {
+        const path = issue.path.join(".") || "value";
+        if (!fieldErrors[path]) {
+          fieldErrors[path] = [];
+        }
+        fieldErrors[path].push(issue.message);
+      }
+
+      return {
+        success: false,
+        error: "Validation failed",
+        fieldErrors,
+        requestId,
+        timestamp,
+      };
+    }
+
     // Generic Error - return message as-is
     return { success: false, error: error.message, requestId, timestamp };
   }
