@@ -147,12 +147,12 @@ export const approveReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate the location-specific page cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -217,12 +217,12 @@ export const rejectReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -290,12 +290,12 @@ export const updateReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -377,18 +377,19 @@ export const approveSuggestedPost = createSafeAction(
         .values({
           locationId: locationId,
           summary: suggestedPost.content,
-          topicType: suggestedPost.topicType || "STANDARD",
+          topicType: suggestedPost.topicType ?? "STANDARD",
           callToAction: null,
           event: null,
           offer: null,
-          mediaItems: suggestedPost.imageUrl
-            ? [
-                {
-                  googleUrl: suggestedPost.imageUrl,
-                  mediaFormat: "PHOTO",
-                },
-              ]
-            : [],
+          mediaItems:
+            suggestedPost.imageUrl !== null && suggestedPost.imageUrl !== ""
+              ? [
+                  {
+                    googleUrl: suggestedPost.imageUrl,
+                    mediaFormat: "PHOTO",
+                  },
+                ]
+              : [],
           state: "PROCESSING",
           scheduledAt: null,
         })
@@ -685,11 +686,11 @@ export const updateSuggestedPostImage = createSafeAction(
         )
         .returning();
 
-      if (!updated) {
+      if (updated === undefined) {
         throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
       }
 
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}/overview`);
       }
 
@@ -729,7 +730,7 @@ export const regenerateSuggestedPost = createSafeAction(
         "posts",
       );
 
-      if (!isOwner || !locationId) {
+      if (!isOwner || locationId === undefined) {
         throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 
@@ -740,7 +741,7 @@ export const regenerateSuggestedPost = createSafeAction(
         .where(eq(suggestedPosts.id, input.postId))
         .limit(1);
 
-      if (!existingPost || existingPost.status !== "pending") {
+      if (existingPost === undefined || existingPost.status !== "pending") {
         throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
       }
 
@@ -758,11 +759,11 @@ export const regenerateSuggestedPost = createSafeAction(
         .where(eq(locations.id, locationId))
         .limit(1);
 
-      if (!locationData) {
+      if (locationData === undefined) {
         throw new Error(ERROR_CODES.LOCATION_NOT_FOUND);
       }
 
-      const dna = locationData.dna || {
+      const dna = locationData.dna ?? {
         voiceTone: "Professional",
         languageStyle: "Modern",
         useEmojis: true,
@@ -799,11 +800,17 @@ export const regenerateSuggestedPost = createSafeAction(
 
       // 6. Extract city from address
       const addressObj = locationData.address as Record<string, string> | null;
+      const locality = addressObj?.locality ?? "";
+      const cityField = addressObj?.city ?? "";
+      const adminArea = addressObj?.administrativeArea ?? "";
       const city =
-        addressObj?.locality ||
-        addressObj?.city ||
-        addressObj?.administrativeArea ||
-        null;
+        locality !== ""
+          ? locality
+          : cityField !== ""
+            ? cityField
+            : adminArea !== ""
+              ? adminArea
+              : null;
 
       // 7. Generate new content
       const newContent = await generatePostSuggestion({
@@ -813,8 +820,12 @@ export const regenerateSuggestedPost = createSafeAction(
         description: locationData.description,
         seoKeywords: trackedKeywords.map((k) => k.term),
         recentPostTopics: recentPosts
-          .map((p) => (p.content ? p.content.slice(0, 60) + "..." : ""))
-          .filter(Boolean),
+          .map((p) =>
+            p.content !== null && p.content !== ""
+              ? p.content.slice(0, 60) + "..."
+              : "",
+          )
+          .filter((t) => t !== ""),
         language: input.language,
         dna: {
           voiceTone: dna.voiceTone,
@@ -827,7 +838,11 @@ export const regenerateSuggestedPost = createSafeAction(
         },
       });
 
-      if (!newContent) {
+      if (
+        newContent === null ||
+        newContent === undefined ||
+        newContent === ""
+      ) {
         throw new Error("Failed to generate new post content");
       }
 
@@ -841,7 +856,7 @@ export const regenerateSuggestedPost = createSafeAction(
         .where(eq(suggestedPosts.id, input.postId))
         .returning();
 
-      if (!updated) {
+      if (updated === undefined) {
         throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 

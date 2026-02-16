@@ -1,6 +1,6 @@
 # Overview Tab Files
 
-## Main Components
+## Main Components (15 files)
 
 ### Page & Client
 
@@ -37,6 +37,24 @@
 - `tests/unit/overview-logic.test.ts`
 - `tests/integration/overview-ownership.test.ts`
 - `tests/e2e/overview-tab.spec.ts`
+
+---
+
+## Files Using Overview Components
+
+- `app/(dashboard)/dashboard/settings/settings-client.tsx` - Imports `NotificationSettings`
+
+---
+
+## Key Dependencies (used by overview)
+
+- `app/data/locations.ts` - `getLocation`, `LocationDetail` type
+- `app/actions/ai-learning.ts` - `learnFromEdit`
+- `app/actions/notification-settings.ts` - `updateNotificationSettings`
+- `lib/utils/health-score.ts` - `calculateHealthScore`
+- `lib/google/types/performance.ts` - `PeriodComparison` type
+- `lib/config/subscription-plans.ts` - `PlanId` type
+- `components/agent/pending-approvals-banner.tsx` - `PendingAction` type
 
 ---
 
