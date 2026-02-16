@@ -27,6 +27,11 @@ const approveReviewDraftSchema = z.object({
   draftId: z.uuid({ message: "Invalid draft ID" }),
 });
 
+const approveReviewDraftsBatchSchema = z.object({
+  locationId: z.uuid({ message: "Invalid location ID" }),
+  draftIds: z.array(z.uuid({ message: "Invalid draft ID" })).min(1),
+});
+
 const rejectReviewDraftSchema = z.object({
   draftId: z.uuid({ message: "Invalid draft ID" }),
 });
@@ -173,6 +178,57 @@ export const approveReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
+      throw error;
+    }
+  },
+);
+
+/**
+ * Approve multiple review drafts in batch (for "Approve All" flow)
+ *
+ * Updates status from 'pending' to 'approved' for high-confidence drafts.
+ * SECURITY: Filters by both draftIds AND locationId to prevent cross-tenant approval.
+ */
+export const approveReviewDraftsBatch = createSafeAction(
+  approveReviewDraftsBatchSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        input.locationId,
+      );
+      if (!isOwner) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      await db
+        .update(reviewDrafts)
+        .set({
+          status: "approved",
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            inArray(reviewDrafts.id, input.draftIds),
+            eq(reviewDrafts.locationId, input.locationId),
+          ),
+        );
+
+      revalidatePath(`/dashboard/locations/${input.locationId}`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
+
+      return {
+        success: true,
+        data: { approvedCount: input.draftIds.length },
+      };
+    } catch (error) {
+      logger.error({
+        action: "approveReviewDraftsBatch",
+        requestId,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+      });
       throw error;
     }
   },
@@ -599,26 +655,14 @@ export const getLocationPhotos = createSafeAction(
           .orderBy(media.createdAt);
       }
 
-      // If still no photos, provide a fallback with debug info
       if (photos.length === 0) {
-        logger.error({
+        logger.debug({
           action: "getLocationPhotos",
           requestId,
           locationId: input.locationId,
-          message: "No photos at all found for location",
+          message: "No photos found for location",
         });
-
-        // Return at least something so the UI doesn't break
-        return {
-          success: true,
-          data: [
-            {
-              id: "placeholder",
-              url: "https://via.placeholder.com/300x300?text=No+Photos",
-              category: "PLACEHOLDER",
-            },
-          ],
-        };
+        return { success: true, data: [] };
       }
 
       logger.info({

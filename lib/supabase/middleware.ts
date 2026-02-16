@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function updateSession(
   request: NextRequest,
@@ -7,6 +7,14 @@ export async function updateSession(
 ) {
   const pathname = request.nextUrl.pathname;
   const searchParams = request.nextUrl.searchParams;
+
+  // Request with x-pathname so layout can detect current route and avoid redirect loops
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-url", request.nextUrl.href);
+
+  // Next.js expects { request: { headers } } — not a full NextRequest
+  const requestWithPathname = { headers: requestHeaders };
 
   // Check if already on settings page with error - don't process further to avoid loops
   const isSettingsPage = pathname.includes("/dashboard/settings");
@@ -16,13 +24,13 @@ export async function updateSession(
 
   // If already on settings with error, just pass through
   if (isSettingsPage && hasErrorParam) {
-    return NextResponse.next({ request });
+    return NextResponse.next({ request: requestWithPathname });
   }
 
   let supabaseResponse =
     response ||
     NextResponse.next({
-      request,
+      request: requestWithPathname,
     });
 
   const supabase = createServerClient(
@@ -38,7 +46,7 @@ export async function updateSession(
             request.cookies.set(name, value),
           );
           supabaseResponse = NextResponse.next({
-            request,
+            request: requestWithPathname,
           });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),

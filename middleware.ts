@@ -2,16 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
-  // Get the response from session update with pathname in request headers
-  const response = await updateSession(request);
-
-  // Set pathname header on response - Next.js will forward this to Server Components
-  if (response !== null && response !== undefined) {
-    response.headers.set("x-pathname", request.nextUrl.pathname);
-    response.headers.set("x-url", request.nextUrl.href);
-  }
-
-  return response;
+  return updateSession(request);
 }
 
 export const config = {

@@ -286,12 +286,12 @@ export default async function OverviewPage({ params }: Props) {
 
 ```typescript
 // app/(dashboard)/dashboard/locations/[id]/overview-client.tsx
+// Overview uses RSC: data fetched in Server Component, passed to client. Refresh via router.refresh().
 "use client";
 
-import { useState, useCallback, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { getDailyBriefAction } from "@/app/actions/overview";
 
 interface OverviewClientProps {
   initialData: DailyBriefData;
@@ -299,27 +299,19 @@ interface OverviewClientProps {
 }
 
 export function OverviewClient({ initialData, locationId }: OverviewClientProps) {
+  const router = useRouter();
   const t = useTranslations("daily_brief");
-  const [data, setData] = useState(initialData);
-  const [isPending, startTransition] = useTransition();
 
   const handleRefresh = useCallback(() => {
-    startTransition(async () => {
-      const result = await getDailyBriefAction({ locationId });
-      if (result.success && result.data) {
-        setData(result.data);
-        toast.success(t("refreshed"));
-      } else {
-        toast.error(result.error ?? t("refresh_failed"));
-      }
-    });
-  }, [locationId, t]);
+    router.refresh(); // Re-fetches RSC data
+    toast.success(t("refreshed"));
+  }, [router, t]);
 
   return (
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <Button onClick={handleRefresh} disabled={isPending}>
+        <Button onClick={handleRefresh}>
           {isPending ? <Spinner /> : t("refresh")}
         </Button>
       </header>

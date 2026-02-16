@@ -108,6 +108,18 @@ export type SuggestedPostData = {
   createdAt: Date;
 };
 
+/** Minimal draft shape for DailyBriefCard (memoized from parent) */
+export type BriefDraftDisplay = Pick<
+  ReviewDraftData,
+  "id" | "reviewId" | "draftReply" | "status" | "createdAt"
+> & { confidence: string };
+
+/** Minimal post shape for DailyBriefCard (memoized from parent) */
+export type BriefPostDisplay = Pick<
+  SuggestedPostData,
+  "id" | "content" | "status" | "scheduledFor" | "topicType" | "createdAt"
+>;
+
 /**
  * Quick Stats for last 24 hours
  */

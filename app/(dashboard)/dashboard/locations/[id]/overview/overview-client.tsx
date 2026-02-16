@@ -385,6 +385,7 @@ export function LocationOverviewClient({
             briefData={optimisticBriefData}
             isFreeTier={isFreeTier}
             locationId={locationId}
+            onRefresh={handleRefresh}
             handleApproveDraft={handleApproveDraft}
             handleRejectDraft={handleRejectDraft}
             handleEditDraft={handleEditDraft}

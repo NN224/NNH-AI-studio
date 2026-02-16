@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
+import { useState, useMemo, useTransition, useEffect } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { CardTitle, CardDescription } from "@/components/ui/card";
@@ -32,6 +32,12 @@ import {
   getLocationPhotos,
   updateSuggestedPostImage,
 } from "@/app/actions/overview";
+import type {
+  DraftStatus,
+  PostStatus,
+  ReviewDraftData,
+  SuggestedPostData,
+} from "@/app/data/overview";
 import {
   Dialog,
   DialogContent,
@@ -42,9 +48,6 @@ import {
 
 // ==================== TYPES ====================
 
-type DraftStatus = "pending" | "approved" | "rejected" | "edited";
-type PostStatus = "pending" | "approved" | "rejected";
-
 type DraftActionHandler = (draftId: string) => void | Promise<void>;
 type DraftEditHandler = (
   draftId: string,
@@ -53,37 +56,15 @@ type DraftEditHandler = (
 type PostActionHandler = (postId: string) => void | Promise<void>;
 type PostRegenerateHandler = (postId: string, language: "en" | "ar") => void;
 
-interface ReviewDraft {
-  id: string;
-  reviewId: string;
-  draftReply: string;
-  confidence: string | null;
-  status: DraftStatus;
-  createdAt: Date;
-  review: {
-    reviewerName: string;
-    starRating: number | null;
-    comment: string | null;
-    reviewDate: Date | null;
-  } | null;
-}
-
-interface SuggestedPost {
-  id: string;
-  content: string;
-  imageUrl: string | null;
-  imagePrompt: string | null;
+/** Suggested post with optional display fields (imageAlt, title) for UI */
+type SuggestedPostDisplay = SuggestedPostData & {
   imageAlt?: string | null;
   title?: string | null;
-  status: PostStatus;
-  scheduledFor: string | null;
-  topicType: string | null;
-  createdAt: Date;
-}
+};
 
 interface ActionItemsProps {
-  reviewDrafts: ReviewDraft[];
-  suggestedPosts: SuggestedPost[];
+  reviewDrafts: ReviewDraftData[];
+  suggestedPosts: SuggestedPostDisplay[];
   locationId?: string;
   onApproveDraft?: DraftActionHandler;
   onRejectDraft?: DraftActionHandler;
@@ -104,7 +85,7 @@ function ReviewDraftCard({
   onReject,
   onEdit,
 }: {
-  draft: ReviewDraft;
+  draft: ReviewDraftData;
   onApprove?: DraftActionHandler;
   onReject?: DraftActionHandler;
   onEdit?: DraftEditHandler;
@@ -444,7 +425,7 @@ function SuggestedPostCard({
   onReject,
   onRegenerate,
 }: {
-  post: SuggestedPost;
+  post: SuggestedPostDisplay;
   locationId?: string;
   onApprove?: PostActionHandler;
   onReject?: PostActionHandler;
@@ -530,9 +511,11 @@ function SuggestedPostCard({
   };
 
   // Keep content in sync with prop updates (after regeneration)
-  if (post.content !== currentContent && !isRegenerating) {
-    setCurrentContent(post.content);
-  }
+  useEffect(() => {
+    if (!isRegenerating) {
+      setCurrentContent(post.content);
+    }
+  }, [post.content, isRegenerating]);
 
   return (
     <motion.div

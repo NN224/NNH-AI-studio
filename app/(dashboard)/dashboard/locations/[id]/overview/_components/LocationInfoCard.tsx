@@ -24,8 +24,7 @@ export function LocationInfoCard({
   const addressLine = [locality, area].filter(Boolean).join(", ");
   const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? null;
   const coverUrl = location.coverUrl ?? null;
-  const mapsUri = (location.metadata as Record<string, unknown> | null)
-    ?.mapsUri as string | null;
+  const mapsUri = location.metadata?.mapsUri ?? null;
 
   return (
     <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden">

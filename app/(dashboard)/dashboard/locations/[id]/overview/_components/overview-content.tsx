@@ -12,9 +12,9 @@ import { SmartSuggestions } from "./SmartSuggestions";
 import { LocationInfoCard } from "./LocationInfoCard";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
+  BriefDraftDisplay,
+  BriefPostDisplay,
   DailyBriefData,
-  DraftStatus,
-  PostStatus,
   OverviewPerformanceData,
 } from "@/app/data/overview";
 
@@ -22,22 +22,8 @@ interface OverviewContentProps {
   headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
-  memoizedDrafts: Array<{
-    id: string;
-    reviewId: string;
-    draftReply: string;
-    confidence: string;
-    status: DraftStatus;
-    createdAt: Date;
-  }>;
-  memoizedPosts: Array<{
-    id: string;
-    content: string;
-    status: PostStatus;
-    scheduledFor: string | null;
-    topicType: string | null;
-    createdAt: Date;
-  }>;
+  memoizedDrafts: BriefDraftDisplay[];
+  memoizedPosts: BriefPostDisplay[];
   performanceData: OverviewPerformanceData;
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;

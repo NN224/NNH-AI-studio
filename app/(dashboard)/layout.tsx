@@ -45,19 +45,27 @@ export default async function DashboardLayout({
     redirect("/login?error=profile_not_found");
   }
 
-  // Get current path to avoid redirect loops
+  // Get current path to avoid redirect loops (x-pathname set by middleware)
+  // Use multiple sources: some RSC/prefetch requests may not propagate custom headers
   const headersList = await headers();
-  const pathname =
+  const pathnameRaw =
     headersList.get("x-pathname") ||
     headersList.get("x-invoke-path") ||
+    headersList.get("next-url") ||
     headersList.get("x-url") ||
     "";
-  const referer = headersList.get("referer") || "";
+  const pathname = pathnameRaw.startsWith("http")
+    ? new URL(pathnameRaw).pathname
+    : pathnameRaw;
+  const referer = headersList.get("referer") ?? "";
 
-  // Check if we're on settings page using multiple methods to be safe
+  // Check if we're on settings page — MUST prevent redirect when already there
+  // If we cannot determine path (empty headers), assume settings to avoid redirect storm
+  const canDeterminePath = pathname.length > 0 || referer.length > 0;
   const isSettingsPage =
+    !canDeterminePath ||
     pathname.includes("/dashboard/settings") ||
-    referer.includes("/dashboard/settings?error=");
+    referer.includes("/dashboard/settings");
 
   // Fetch Google account including status to verify it's actually connected
   let googleAccount;

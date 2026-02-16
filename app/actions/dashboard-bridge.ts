@@ -4,226 +4,20 @@
  * Dashboard Bridge - Server Actions
  *
  * This file bridges the Service Layer with the UI Components.
- * All actions here are thin wrappers around services with authentication.
+ * Overview approve actions moved to app/actions/overview.ts.
  */
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
-import { reviewDrafts, suggestedPosts } from "@/lib/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
 
 // Services
-import { generateDailyBrief } from "@/lib/services/daily-brief-service";
 import { getLocationPreferences } from "@/lib/services/ai-learning-service";
 import {
   getNotificationSettings,
   updateNotificationSettings,
 } from "@/lib/services/notification-service";
-import { logError } from "@/lib/logger";
-
-// ============================================================================
-// Schemas
-// ============================================================================
-
-const getDailyBriefSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
-const approveAllDraftsSchema = z.object({
-  locationId: z.string().uuid(),
-  draftIds: z.array(z.string().uuid()),
-});
-
-const approvePostSchema = z.object({
-  postId: z.string().uuid(),
-});
-
-// ============================================================================
-// Daily Brief Actions
-// ============================================================================
-
-/**
- * Get Daily Brief for a location
- *
- * Triggers on-demand generation if no data exists,
- * otherwise returns cached data.
- */
-export const getDailyBriefAction = createSafeAction(
-  getDailyBriefSchema,
-  async (input, ctx) => {
-    const { user } = ctx;
-
-    try {
-      // 1. Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(
-        input.locationId,
-      );
-      if (!isOwner) {
-        throw new Error("Location not found or access denied");
-      }
-
-      // 2. Check if data already exists
-      const [existingDrafts] = await ctx.db
-        .select({ count: ctx.db.$count(reviewDrafts) })
-        .from(reviewDrafts)
-        .where(eq(reviewDrafts.locationId, input.locationId));
-
-      const [existingPosts] = await ctx.db
-        .select({ count: ctx.db.$count(suggestedPosts) })
-        .from(suggestedPosts)
-        .where(eq(suggestedPosts.locationId, input.locationId));
-
-      // If no data, trigger generation (use Number() to handle BigInt from some DBs)
-      if (
-        Number(existingDrafts.count) === 0 &&
-        Number(existingPosts.count) === 0
-      ) {
-        console.warn("[Dashboard Bridge] No data found, triggering generation");
-        const result = await generateDailyBrief({
-          locationId: input.locationId,
-          userId: user.id,
-        });
-
-        if (!result.success) {
-          throw new Error(result.error || "Failed to generate daily brief");
-        }
-      }
-
-      // 3. Fetch all pending data
-      const drafts = await ctx.db
-        .select()
-        .from(reviewDrafts)
-        .where(eq(reviewDrafts.locationId, input.locationId));
-
-      const posts = await ctx.db
-        .select()
-        .from(suggestedPosts)
-        .where(eq(suggestedPosts.locationId, input.locationId));
-
-      return {
-        drafts,
-        posts,
-        stats: {
-          totalDrafts: drafts.length,
-          pendingDrafts: drafts.filter((d) => d.status === "pending").length,
-          totalPosts: posts.length,
-          pendingPosts: posts.filter((p) => p.status === "pending").length,
-        },
-      };
-    } catch (error) {
-      logError("[Dashboard Bridge] Error:", error);
-      throw error;
-    }
-  },
-);
-
-/**
- * Approve all drafts at once (Batch Approval)
- *
- * High-confidence drafts for quick approval.
- */
-export const approveAllDraftsAction = createSafeAction(
-  approveAllDraftsSchema,
-  async (input, ctx) => {
-    try {
-      // 1. Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(
-        input.locationId,
-      );
-      if (!isOwner) {
-        throw new Error("Access denied");
-      }
-
-      // 2. Update all drafts in a single query (more efficient than N queries)
-      // SECURITY: Filter by both draftIds AND locationId to prevent cross-tenant approval
-      await ctx.db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            inArray(reviewDrafts.id, input.draftIds),
-            eq(reviewDrafts.locationId, input.locationId),
-          ),
-        );
-
-      // 3. TODO: Send batch to Inngest
-      // await inngest.send({
-      //   name: "review/reply.post_batch",
-      //   data: { draftIds: input.draftIds }
-      // });
-
-      // 4. Revalidate
-      revalidatePath(`/dashboard/locations/${input.locationId}`);
-
-      return {
-        success: true,
-        approvedCount: input.draftIds.length,
-      };
-    } catch (error) {
-      logError("[Dashboard Bridge] Approve all drafts error:", error);
-      throw error;
-    }
-  },
-);
-
-/**
- * Approve a post suggestion
- */
-export const approvePostAction = createSafeAction(
-  approvePostSchema,
-  async (input, ctx) => {
-    try {
-      // 1. Get post
-      const [post] = await ctx.db
-        .select()
-        .from(suggestedPosts)
-        .where(eq(suggestedPosts.id, input.postId))
-        .limit(1);
-
-      if (!post) {
-        throw new Error("Post not found");
-      }
-
-      // 2. Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(
-        post.locationId,
-      );
-      if (!isOwner) {
-        throw new Error("Access denied");
-      }
-
-      // 3. Update status
-      await ctx.db
-        .update(suggestedPosts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(eq(suggestedPosts.id, input.postId));
-
-      // 4. TODO: Send to Inngest for posting
-      // await inngest.send({
-      //   name: "post/create",
-      //   data: { postId: input.postId }
-      // });
-
-      // 5. Revalidate
-      revalidatePath(`/dashboard/locations/${post.locationId}`);
-
-      return {
-        success: true,
-        postId: input.postId,
-      };
-    } catch (error) {
-      logError("[Dashboard Bridge] Approve post error:", error);
-      throw error;
-    }
-  },
-);
+import { logError, logger } from "@/lib/logger";
 
 // ============================================================================
 // AI Learning Actions
@@ -247,7 +41,9 @@ export const getAILearningStatsAction = createSafeAction(
           input.locationId,
         );
         if (!isOwner) {
-          console.warn("dashboard-bridge: denied location access", {
+          logger.warn({
+            action: "getAILearningStatsAction",
+            message: "Denied location access",
             locationId: input.locationId,
             userId: ctx.user?.id,
           });

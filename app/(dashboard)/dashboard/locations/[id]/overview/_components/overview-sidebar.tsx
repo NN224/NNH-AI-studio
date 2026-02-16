@@ -22,10 +22,13 @@ import type { DailyBriefData } from "@/app/data/overview";
 // Mock Data for Free Tier Preview
 // ============================================================================
 
+const MOCK_LOCATION_ID = "00000000-0000-0000-0000-000000000000";
+
 const MOCK_REVIEW_DRAFTS = [
   {
     id: "mock-1",
     reviewId: "mock-r1",
+    locationId: MOCK_LOCATION_ID,
     draftReply:
       "Thank you so much for your wonderful review! We're thrilled to hear you had a great experience with us. Your feedback means the world to our team. We look forward to serving you again soon!",
     confidence: "0.92",
@@ -41,6 +44,7 @@ const MOCK_REVIEW_DRAFTS = [
   {
     id: "mock-2",
     reviewId: "mock-r2",
+    locationId: MOCK_LOCATION_ID,
     draftReply:
       "We sincerely apologize for the inconvenience you experienced. We take your feedback seriously and have already taken steps to address this issue. Please reach out to us directly so we can make things right.",
     confidence: "0.87",
@@ -58,6 +62,7 @@ const MOCK_REVIEW_DRAFTS = [
 const MOCK_SUGGESTED_POSTS = [
   {
     id: "mock-p1",
+    locationId: MOCK_LOCATION_ID,
     content:
       "🎉 Thank you for making us your trusted choice! We're proud to serve our amazing community with dedication and excellence every single day.",
     imageUrl: null,
@@ -117,6 +122,7 @@ interface OverviewSidebarProps {
   briefData: DailyBriefData | null;
   isFreeTier: boolean;
   locationId: string;
+  onRefresh?: () => void;
   handleApproveDraft: (id: string) => void;
   handleRejectDraft: (id: string) => void;
   handleEditDraft: (id: string, reply: string) => void;
@@ -129,6 +135,7 @@ export function OverviewSidebar({
   briefData,
   isFreeTier,
   locationId,
+  onRefresh,
   handleApproveDraft,
   handleRejectDraft,
   handleEditDraft,
@@ -170,7 +177,7 @@ export function OverviewSidebar({
 
       {/* Paid tier: real action items or empty state */}
       {!isFreeTier && briefData !== null && (
-        <OverviewErrorBoundary>
+        <OverviewErrorBoundary onReset={onRefresh}>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter(
               (d) => d.status === "pending",
