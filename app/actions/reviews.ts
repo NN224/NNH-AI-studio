@@ -13,7 +13,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -49,7 +49,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   const { user, db, requestId } = ctx;
   const startTime = Date.now();
 
-  console.warn("✏️ [Post Reply] Starting", {
+  logWarn("✏️ [Post Reply] Starting", {
     requestId,
     userId: user.id,
     reviewId: input.reviewId,
@@ -199,7 +199,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
-    console.warn("✅ [Post Reply] Success", {
+    logWarn("✅ [Post Reply] Success", {
       userId: user.id,
       reviewId: input.reviewId,
       duration: `${Date.now() - startTime}ms`,
@@ -230,7 +230,7 @@ export const fetchAndSyncReviews = createSafeAction(
     const { user, db, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Reviews] Starting", {
+    logWarn("✏️ [Sync Reviews] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -274,7 +274,7 @@ export const fetchAndSyncReviews = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      console.warn("✅ [Sync Reviews] Triggered", {
+      logWarn("✅ [Sync Reviews] Triggered", {
         userId: user.id,
         locationId: input.locationId,
         duration: `${Date.now() - startTime}ms`,

@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -251,7 +251,7 @@ export const learnFromEdit = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient, requestId } = ctx;
 
-    console.warn("🧠 [AI Learning] Starting analysis", {
+    logWarn("🧠 [AI Learning] Starting analysis", {
       requestId,
       userId: user.id,
       draftId: input.draftId,
@@ -275,9 +275,7 @@ export const learnFromEdit = createSafeAction(
         input.editedText,
       );
 
-      console.warn(
-        `📊 [AI Learning] Similarity: ${(similarity * 100).toFixed(1)}%`,
-      );
+      logWarn(`📊 [AI Learning] Similarity: ${(similarity * 100).toFixed(1)}%`);
 
       // Step 2: Analyze edits using AI (only if there are meaningful changes)
       let analysis: LearningAnalysis | null = null;
@@ -286,7 +284,7 @@ export const learnFromEdit = createSafeAction(
         // Only analyze if less than 95% similar
         analysis = await analyzeEdit(input.originalText, input.editedText);
 
-        console.warn("🔍 [AI Learning] Patterns found:", {
+        logWarn("🔍 [AI Learning] Patterns found", {
           patterns: analysis.patterns.length,
           severity: analysis.editSeverity,
           feedback: analysis.overallFeedback,
@@ -364,7 +362,7 @@ export const learnFromEdit = createSafeAction(
         })
         .where(eq(reviewDrafts.id, input.draftId));
 
-      console.warn("✅ [AI Learning] Learning complete", {
+      logWarn("✅ [AI Learning] Learning complete", {
         requestId,
         locationId,
         similarity: `${(similarity * 100).toFixed(1)}%`,

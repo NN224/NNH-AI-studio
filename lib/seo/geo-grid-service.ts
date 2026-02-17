@@ -202,7 +202,7 @@ async function checkRankingAtPoint(
   point: GridPoint,
   targetBusinessName: string,
 ): Promise<GridPointResult> {
-  if (!DATAFORSEO_LOGIN || !DATAFORSEO_PASSWORD) {
+  if ((DATAFORSEO_LOGIN ?? "") === "" || (DATAFORSEO_PASSWORD ?? "") === "") {
     return {
       ...point,
       rank: null,
@@ -351,7 +351,7 @@ async function checkRankingAtPoint(
  * Check if a business name matches our target (fuzzy matching)
  */
 function isBusinessMatch(name: string, target: string): boolean {
-  const normalize = (s: string) =>
+  const normalize = (s: string): string =>
     s
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "")
@@ -558,8 +558,18 @@ export async function runGeoGridCheck(
         notRankingCount: stats.notRankingCount,
         coverageScore: stats.coverageScore,
         prevResultId: prevResult?.id,
-        rankImprovedCount: comparison?.rankImprovedCount || 0,
-        rankDeclinedCount: comparison?.rankDeclinedCount || 0,
+        rankImprovedCount:
+          comparison?.rankImprovedCount !== null &&
+          comparison?.rankImprovedCount !== undefined &&
+          !Number.isNaN(comparison.rankImprovedCount)
+            ? comparison.rankImprovedCount
+            : 0,
+        rankDeclinedCount:
+          comparison?.rankDeclinedCount !== null &&
+          comparison?.rankDeclinedCount !== undefined &&
+          !Number.isNaN(comparison.rankDeclinedCount)
+            ? comparison.rankDeclinedCount
+            : 0,
         coverageChange: comparison?.coverageChange?.toString(),
         checkedAt: new Date(),
         checkDurationMs: Date.now() - startTime,
@@ -752,30 +762,35 @@ function calculateNextCheckTime(frequency: string | null): Date {
 /**
  * Get latest geo-grid result for a keyword
  */
-export async function getLatestGeoGridResult(keywordId: string) {
+export async function getLatestGeoGridResult(
+  keywordId: string,
+): Promise<typeof geoGridResults.$inferSelect | null> {
   const config = await db.query.geoGridConfigs.findFirst({
     where: eq(geoGridConfigs.keywordId, keywordId),
   });
 
-  if (!config) return null;
+  if (config === null || config === undefined) return null;
 
   const result = await db.query.geoGridResults.findFirst({
     where: eq(geoGridResults.configId, config.id),
     orderBy: desc(geoGridResults.checkedAt),
   });
 
-  return result;
+  return result ?? null;
 }
 
 /**
  * Get geo-grid history for a keyword
  */
-export async function getGeoGridHistory(keywordId: string, limit: number = 10) {
+export async function getGeoGridHistory(
+  keywordId: string,
+  limit: number = 10,
+): Promise<Array<typeof geoGridResults.$inferSelect>> {
   const config = await db.query.geoGridConfigs.findFirst({
     where: eq(geoGridConfigs.keywordId, keywordId),
   });
 
-  if (!config) return [];
+  if (config === null || config === undefined) return [];
 
   const results = await db.query.geoGridResults.findMany({
     where: eq(geoGridResults.configId, config.id),
@@ -798,7 +813,7 @@ export async function setupGeoGrid(
     centerLng: number;
     checkFrequency?: "daily" | "twice_weekly" | "weekly";
   },
-) {
+): Promise<typeof geoGridConfigs.$inferSelect> {
   const {
     gridSize = 5,
     radiusKm = 5,

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createSafeAction, type ActionState } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Checkout Actions
@@ -51,7 +51,7 @@ export const createCheckoutSession = createSafeAction(
 
     const startTime = Date.now();
 
-    console.warn("💳 [Stripe Checkout] Starting", {
+    logWarn("💳 [Stripe Checkout] Starting", {
       requestId,
       userId: user.id,
       priceId,
@@ -102,7 +102,7 @@ export const createCheckoutSession = createSafeAction(
         throw new Error("Failed to create checkout session");
       }
 
-      console.warn("✅ [Stripe Checkout] Session created", {
+      logWarn("✅ [Stripe Checkout] Session created", {
         requestId,
         userId: user.id,
         sessionId: session.id,
@@ -163,7 +163,7 @@ export const createPortalSession = createSafeAction(
 
     const startTime = Date.now();
 
-    console.warn("💳 [Stripe Portal] Starting", {
+    logWarn("💳 [Stripe Portal] Starting", {
       requestId,
       userId: user.id,
       timestamp: new Date().toISOString(),
@@ -198,7 +198,7 @@ export const createPortalSession = createSafeAction(
         return_url: returnUrl,
       });
 
-      console.warn("✅ [Stripe Portal] Session created", {
+      logWarn("✅ [Stripe Portal] Session created", {
         requestId,
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,

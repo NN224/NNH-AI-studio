@@ -19,7 +19,7 @@ import {
   getPerformanceComparison,
   getDateRange,
 } from "@/lib/google/performance-service";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Constants
@@ -269,7 +269,7 @@ export const getLocationInsights = cache(
 
       // Warn if we hit the limit
       if (historyData.length === MAX_HISTORY_RECORDS) {
-        console.warn(
+        logWarn(
           `[Insights DAL] Hit history limit of ${MAX_HISTORY_RECORDS} records for location ${locationId}`,
         );
       }
@@ -360,9 +360,7 @@ export const getLocationInsights = cache(
         };
       } else {
         // Fallback to empty data if API fails
-        console.warn(
-          "[Insights] Performance API unavailable, using empty data",
-        );
+        logWarn("[Insights] Performance API unavailable, using empty data");
         analytics = {
           views: [],
           searches: [],
@@ -480,7 +478,7 @@ export const getLocationInsights = cache(
           totalActionsChange = comparison.data.changes.actions.total;
         }
       } catch (error) {
-        console.warn("[Insights] Period comparison unavailable:", error);
+        logWarn("[Insights] Period comparison unavailable", { error });
         // Keep defaults of 0
       }
 

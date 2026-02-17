@@ -1,12 +1,13 @@
 "use client";
 
+import type React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export function SiteFooter() {
+export function SiteFooter(): React.ReactElement {
   const t = useTranslations("landing");
   const currentYear = new Date().getFullYear();
 

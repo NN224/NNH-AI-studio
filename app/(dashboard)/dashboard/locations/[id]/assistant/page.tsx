@@ -15,7 +15,14 @@ interface PageProps {
  * Compute agent stats for the assistant page
  * Fetches real data for unreplied reviews and recent review counts
  */
-async function computeAgentStats(locationId: string) {
+async function computeAgentStats(locationId: string): Promise<{
+  pendingReplies: number;
+  ratingChange: number;
+  positiveUnreplied: number;
+  negativeUnreplied: number;
+  neutralUnreplied: number;
+  newReviewsThisWeek: number;
+}> {
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);

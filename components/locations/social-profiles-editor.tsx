@@ -1,6 +1,7 @@
 // components/locations/social-profiles-editor.tsx
 "use client";
 
+import type React from "react";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
@@ -146,7 +147,7 @@ export function SocialProfilesEditor({
   onChange,
   disabled,
   locationId,
-}: SocialProfilesEditorProps) {
+}: SocialProfilesEditorProps): React.ReactElement {
   const t = useTranslations("socialProfiles");
   const [editingPlatform, setEditingPlatform] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState("");
@@ -163,7 +164,8 @@ export function SocialProfilesEditor({
 
   // Effect 1: Fetch social URLs from Google attributes (depends only on locationId)
   useEffect(() => {
-    if (!locationId) return;
+    if (locationId === null || locationId === undefined || locationId === "")
+      return;
     let cancelled = false;
 
     const loadFromAttributes = async () => {
@@ -181,9 +183,14 @@ export function SocialProfilesEditor({
             for (const [platformId, googleAttrId] of Object.entries(
               PLATFORM_TO_ATTRIBUTE,
             )) {
-              if (attrId === googleAttrId && attr.uriValues?.[0]?.uri) {
-                socialUrls[platformId as keyof SocialProfiles] =
-                  attr.uriValues[0].uri;
+              const uri = attr.uriValues?.[0]?.uri;
+              if (
+                attrId === googleAttrId &&
+                uri !== null &&
+                uri !== undefined &&
+                uri !== ""
+              ) {
+                socialUrls[platformId as keyof SocialProfiles] = uri;
               }
             }
           }
@@ -208,7 +215,11 @@ export function SocialProfilesEditor({
   useEffect(() => {
     if (hasInitialSynced.current) return;
     if (Object.keys(attributeProfiles).length === 0) return;
-    if (!value || Object.keys(value).length === 0) {
+    if (
+      value === null ||
+      value === undefined ||
+      Object.keys(value).length === 0
+    ) {
       hasInitialSynced.current = true;
       onChangeRef.current(attributeProfiles);
     }
@@ -218,48 +229,60 @@ export function SocialProfilesEditor({
   const profiles = { ...attributeProfiles, ...(value || {}) };
 
   // Get platforms that have values
-  const activePlatforms = SOCIAL_PLATFORMS.filter(
-    (p) => profiles[p.id as keyof SocialProfiles],
-  );
+  const activePlatforms = SOCIAL_PLATFORMS.filter((p) => {
+    const v = profiles[p.id as keyof SocialProfiles];
+    return v !== null && v !== undefined && v !== "";
+  });
 
   // Get platforms that don't have values yet
-  const availablePlatforms = SOCIAL_PLATFORMS.filter(
-    (p) => !profiles[p.id as keyof SocialProfiles],
-  );
+  const availablePlatforms = SOCIAL_PLATFORMS.filter((p) => {
+    const v = profiles[p.id as keyof SocialProfiles];
+    return v === null || v === undefined || v === "";
+  });
 
-  const handleStartEdit = (platformId: string) => {
-    const currentValue = profiles[platformId as keyof SocialProfiles] || "";
+  const handleStartEdit = (platformId: string): void => {
+    const raw = profiles[platformId as keyof SocialProfiles];
+    const currentValue =
+      raw !== null && raw !== undefined && raw !== "" ? raw : "";
     setInputValue(currentValue);
     setEditingPlatform(platformId);
     setError(null);
   };
 
-  const handleSave = (platformId: string) => {
+  const handleSave = (platformId: string): void => {
     const platform = SOCIAL_PLATFORMS.find((p) => p.id === platformId);
-    if (!platform) return;
+    if (platform === undefined) return;
 
     // Validate URL
-    if (inputValue && !platform.pattern.test(inputValue)) {
+    if (
+      inputValue !== "" &&
+      inputValue !== null &&
+      inputValue !== undefined &&
+      !platform.pattern.test(inputValue)
+    ) {
       setError(`Please enter a valid ${platform.name} URL`);
       return;
     }
 
     onChange({
       ...profiles,
-      [platformId]: inputValue || null,
+      [platformId]:
+        inputValue !== null && inputValue !== undefined && inputValue !== ""
+          ? inputValue
+          : null,
     });
     setEditingPlatform(null);
     setInputValue("");
     setError(null);
   };
 
-  const handleRemove = (platformId: string) => {
+  const handleRemove = (platformId: string): void => {
     const newProfiles = { ...profiles };
     delete newProfiles[platformId as keyof SocialProfiles];
     onChange(newProfiles);
   };
 
-  const handleCancel = () => {
+  const handleCancel = (): void => {
     setEditingPlatform(null);
     setInputValue("");
     setError(null);
@@ -268,14 +291,14 @@ export function SocialProfilesEditor({
   return (
     <div className="space-y-4">
       {/* Loading State */}
-      {isLoading && (
+      {isLoading === true ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
           <span className="ml-2 text-sm text-zinc-400">{t("loading")}</span>
         </div>
-      )}
+      ) : null}
 
-      {!isLoading && (
+      {isLoading !== true ? (
         <>
           {/* Active Social Profiles */}
           <div className="space-y-2">
@@ -351,7 +374,7 @@ export function SocialProfilesEditor({
                           </p>
                         </div>
                         <div className="flex items-center gap-1">
-                          {url && (
+                          {url !== null && url !== undefined && url !== "" ? (
                             <Button
                               type="button"
                               size="icon"
@@ -367,13 +390,13 @@ export function SocialProfilesEditor({
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                             </Button>
-                          )}
+                          ) : null}
                           <Button
                             type="button"
                             size="icon"
                             variant="ghost"
                             onClick={() => handleStartEdit(platform.id)}
-                            disabled={disabled}
+                            disabled={disabled === true}
                             className="h-8 w-8 text-zinc-400 hover:text-white"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -485,13 +508,15 @@ export function SocialProfilesEditor({
           )}
 
           {/* Empty State */}
-          {!isLoading && activePlatforms.length === 0 && !editingPlatform && (
+          {isLoading === false &&
+          activePlatforms.length === 0 &&
+          (editingPlatform === null || editingPlatform === undefined) ? (
             <div className="rounded-lg border border-dashed border-white/[0.08] bg-zinc-800/20 p-6 text-center">
               <p className="text-sm text-zinc-500">{t("no_profiles_empty")}</p>
             </div>
-          )}
+          ) : null}
         </>
-      )}
+      ) : null}
     </div>
   );
 }

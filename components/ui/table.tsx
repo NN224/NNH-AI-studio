@@ -4,7 +4,10 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  ...props
+}: React.ComponentProps<"table">): React.ReactElement {
   return (
     <div
       data-slot="table-container"
@@ -19,7 +22,10 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+function TableHeader({
+  className,
+  ...props
+}: React.ComponentProps<"thead">): React.ReactElement {
   return (
     <thead
       data-slot="table-header"
@@ -38,7 +44,6 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
     />
   );
 }
-
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
@@ -79,12 +84,4 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   );
 }
 
-
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-};
+export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell };

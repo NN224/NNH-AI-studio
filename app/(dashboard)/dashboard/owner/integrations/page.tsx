@@ -92,16 +92,20 @@ const categoryConfig = {
   },
 };
 
-export default function IntegrationsPage() {
+export default function IntegrationsPage(): React.ReactElement {
   const [result, setResult] = useState<IntegrationsResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
 
-  const runCheck = async () => {
+  const runCheck = async (): Promise<void> => {
     setLoading(true);
     try {
       const response = await checkIntegrationsAction({});
-      if (response.success && response.data) {
+      if (
+        response.success === true &&
+        response.data !== null &&
+        response.data !== undefined
+      ) {
         setResult(response.data);
         setLastChecked(new Date());
       }
@@ -122,16 +126,19 @@ export default function IntegrationsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const getHealthColor = (score: number) => {
+  const getHealthColor = (score: number): string => {
     if (score >= 90) return "text-green-500";
     if (score >= 70) return "text-yellow-500";
     return "text-red-500";
   };
 
-  const groupByCategory = (integrations: IntegrationStatus[]) => {
+  const groupByCategory = (
+    integrations: IntegrationStatus[],
+  ): Record<string, IntegrationStatus[]> => {
     return integrations.reduce(
       (acc, item) => {
-        if (!acc[item.category]) acc[item.category] = [];
+        if (acc[item.category] === null || acc[item.category] === undefined)
+          acc[item.category] = [];
         acc[item.category].push(item);
         return acc;
       },
@@ -139,7 +146,7 @@ export default function IntegrationsPage() {
     );
   };
 
-  if (loading && !result) {
+  if (loading === true && (result === null || result === undefined)) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">
@@ -150,7 +157,10 @@ export default function IntegrationsPage() {
     );
   }
 
-  const grouped = result ? groupByCategory(result.integrations) : {};
+  const grouped =
+    result !== null && result !== undefined
+      ? groupByCategory(result.integrations)
+      : {};
 
   return (
     <div className="space-y-6">
@@ -163,7 +173,7 @@ export default function IntegrationsPage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          {lastChecked && (
+          {lastChecked !== null && lastChecked !== undefined && (
             <span className="text-sm text-muted-foreground flex items-center gap-1">
               <Clock className="h-3 w-3" />
               Last: {lastChecked.toLocaleTimeString()}
@@ -194,16 +204,16 @@ export default function IntegrationsPage() {
             </div>
             <Badge
               variant={
-                (result?.score || 0) >= 90
+                (result?.score ?? 0) >= 90
                   ? "default"
-                  : (result?.score || 0) >= 70
+                  : (result?.score ?? 0) >= 70
                     ? "secondary"
                     : "destructive"
               }
             >
-              {(result?.score || 0) >= 90
+              {(result?.score ?? 0) >= 90
                 ? "All Systems Go"
-                : (result?.score || 0) >= 70
+                : (result?.score ?? 0) >= 70
                   ? "Some Issues"
                   : "Critical Issues"}
             </Badge>
@@ -212,7 +222,7 @@ export default function IntegrationsPage() {
         <CardContent>
           <div className="flex items-center gap-6">
             <div
-              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+              className={`text-6xl font-bold ${getHealthColor(result?.score ?? 0)}`}
             >
               {result?.score || 0}%
             </div>
@@ -223,13 +233,17 @@ export default function IntegrationsPage() {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className={result?.summary.online ? "border-green-500/30" : ""}>
+        <Card
+          className={
+            (result?.summary.online ?? 0) > 0 ? "border-green-500/30" : ""
+          }
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <CheckCircle className="h-8 w-8 text-green-500" />
               <div>
                 <div className="text-2xl font-bold text-green-500">
-                  {result?.summary.online || 0}
+                  {result?.summary.online ?? 0}
                 </div>
                 <div className="text-xs text-muted-foreground">Online</div>
               </div>
@@ -239,7 +253,7 @@ export default function IntegrationsPage() {
 
         <Card
           className={
-            (result?.summary.degraded || 0) > 0 ? "border-yellow-500/30" : ""
+            (result?.summary.degraded ?? 0) > 0 ? "border-yellow-500/30" : ""
           }
         >
           <CardContent className="pt-6">
@@ -247,7 +261,7 @@ export default function IntegrationsPage() {
               <AlertTriangle className="h-8 w-8 text-yellow-500" />
               <div>
                 <div className="text-2xl font-bold text-yellow-500">
-                  {result?.summary.degraded || 0}
+                  {result?.summary.degraded ?? 0}
                 </div>
                 <div className="text-xs text-muted-foreground">Degraded</div>
               </div>
@@ -257,7 +271,7 @@ export default function IntegrationsPage() {
 
         <Card
           className={
-            (result?.summary.offline || 0) > 0 ? "border-red-500/30" : ""
+            (result?.summary.offline ?? 0) > 0 ? "border-red-500/30" : ""
           }
         >
           <CardContent className="pt-6">
@@ -265,7 +279,7 @@ export default function IntegrationsPage() {
               <XCircle className="h-8 w-8 text-red-500" />
               <div>
                 <div className="text-2xl font-bold text-red-500">
-                  {result?.summary.offline || 0}
+                  {result?.summary.offline ?? 0}
                 </div>
                 <div className="text-xs text-muted-foreground">Offline</div>
               </div>
@@ -279,7 +293,7 @@ export default function IntegrationsPage() {
               <Server className="h-8 w-8 text-muted-foreground" />
               <div>
                 <div className="text-2xl font-bold">
-                  {result?.summary.total || 0}
+                  {result?.summary.total ?? 0}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Total Services
@@ -432,8 +446,12 @@ export default function IntegrationsPage() {
   );
 }
 
-function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
-  const getStatusColor = (status: string) => {
+function IntegrationCard({
+  integration,
+}: {
+  integration: IntegrationStatus;
+}): React.ReactElement {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case "online":
         return "border-green-500/30 bg-green-500/5";
@@ -479,7 +497,7 @@ function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
             >
               {integration.status}
             </Badge>
-            {integration.latency > 0 && (
+            {(integration.latency ?? 0) > 0 && (
               <span className="text-muted-foreground">
                 {integration.latency}ms
               </span>
@@ -500,8 +518,8 @@ function IntegrationCardLarge({
   integration,
 }: {
   integration: IntegrationStatus;
-}) {
-  const getStatusColor = (status: string) => {
+}): React.ReactElement {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case "online":
         return "border-green-500/30";
@@ -556,7 +574,7 @@ function IntegrationCardLarge({
         </Badge>
       </div>
 
-      {integration.errorMessage && (
+      {(integration.errorMessage ?? "") !== "" && (
         <div className="p-3 rounded bg-red-500/10 border border-red-500/20 mb-4">
           <p className="text-sm text-red-600">{integration.errorMessage}</p>
         </div>
@@ -569,7 +587,8 @@ function IntegrationCardLarge({
             {integration.latency > 0 ? `${integration.latency}ms` : "N/A"}
           </div>
         </div>
-        {integration.details &&
+        {integration.details !== null &&
+          integration.details !== undefined &&
           Object.entries(integration.details).map(([key, value]) => (
             <div key={key}>
               <div className="text-xs text-muted-foreground mb-1 capitalize">

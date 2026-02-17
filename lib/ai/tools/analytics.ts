@@ -444,12 +444,20 @@ export const analyticsTools = {
         const result = await getTopIssuesAction({
           locationId: input.locationId,
           daysBack: DEFAULT_INSIGHTS_DAYS_BACK,
-          maxIssues: input.limit || 5,
+          maxIssues:
+            input.limit !== undefined &&
+            input.limit !== null &&
+            !Number.isNaN(input.limit)
+              ? input.limit
+              : 5,
         });
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Failed to get issues",
+            message:
+              (result.error ?? "") !== ""
+                ? (result.error ?? "")
+                : "Failed to get issues",
           };
         return {
           success: true,

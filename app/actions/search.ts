@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
-import { ilike, and, eq, or, ne, sql } from "drizzle-orm";
+import { ilike, and, eq, or, sql } from "drizzle-orm";
 import { createPublicAction } from "@/lib/safe-action";
 
 // =============================================================================

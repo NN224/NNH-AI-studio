@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Refresh access token if expired
@@ -20,7 +20,11 @@ export async function refreshAccessToken(
 
     const { credentials } = await oauth2Client.refreshAccessToken();
 
-    if (!credentials.access_token) {
+    if (
+      (credentials.access_token ?? "") === "" ||
+      credentials.access_token === null ||
+      credentials.access_token === undefined
+    ) {
       logError(
         `[Auth] Token refresh returned no access token for account ${accountId}`,
       );
@@ -36,16 +40,17 @@ export async function refreshAccessToken(
       .update(googleAccounts)
       .set({
         accessToken: credentials.access_token,
-        tokenExpiresAt: credentials.expiry_date
-          ? new Date(credentials.expiry_date)
-          : null,
+        tokenExpiresAt:
+          credentials.expiry_date !== null &&
+          credentials.expiry_date !== undefined &&
+          !Number.isNaN(Number(credentials.expiry_date))
+            ? new Date(credentials.expiry_date)
+            : null,
         updatedAt: new Date(),
       })
       .where(eq(googleAccounts.id, accountId));
 
-    console.warn(
-      `[Auth] Successfully refreshed token for account ${accountId}`,
-    );
+    logWarn(`[Auth] Successfully refreshed token for account ${accountId}`);
     return credentials.access_token;
   } catch (error) {
     // Extract error details for better debugging
@@ -84,9 +89,7 @@ async function markAccountAsExpired(
       })
       .where(eq(googleAccounts.id, accountId));
 
-    console.warn(
-      `[Auth] Marked account ${accountId} as expired. Reason: ${reason}`,
-    );
+    logWarn(`[Auth] Marked account ${accountId} as expired. Reason: ${reason}`);
   } catch (dbError) {
     logError(`[Auth] Failed to mark account as expired:`, dbError);
   }
@@ -107,7 +110,11 @@ export async function getValidAccessToken(account: {
 
   // Convert tokenExpiresAt to Date if it's a string (from DB)
   let expiresAt: Date | null = null;
-  if (account.tokenExpiresAt) {
+  if (
+    account.tokenExpiresAt !== null &&
+    account.tokenExpiresAt !== undefined &&
+    account.tokenExpiresAt !== ""
+  ) {
     expiresAt =
       account.tokenExpiresAt instanceof Date
         ? account.tokenExpiresAt
@@ -115,7 +122,11 @@ export async function getValidAccessToken(account: {
   }
 
   // Check if token is expired or about to expire
-  if (expiresAt && expiresAt.getTime() - bufferMs < now.getTime()) {
+  if (
+    expiresAt !== null &&
+    expiresAt !== undefined &&
+    expiresAt.getTime() - bufferMs < now.getTime()
+  ) {
     return refreshAccessToken(account.id, account.refreshToken);
   }
 

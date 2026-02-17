@@ -28,7 +28,21 @@ function useNarrativeSegments(
   pendingReviews: number,
   locale: string,
   t: (key: string, values?: Record<string, string | number>) => string,
-) {
+):
+  | {
+      hasData: false;
+    }
+  | {
+      hasData: true;
+      views: string;
+      actions: string;
+      changeContext: string;
+      viewsCompare: string;
+      ratingText: string;
+      reviewsText: string;
+      viewsChange: number;
+      absChange: number;
+    } {
   return useMemo(() => {
     if (!comparison) {
       return { hasData: false as const };
@@ -101,9 +115,10 @@ export function NarrativeHero({
   const t = useTranslations("narrative");
   const locale = useLocale();
 
-  const rating = location.averageRating
-    ? parseFloat(location.averageRating)
-    : 0;
+  const rating =
+    (location.averageRating ?? "") !== ""
+      ? parseFloat(location.averageRating ?? "0")
+      : 0;
 
   const { score, status } = useMemo(
     () => calculateHealthScore(location),

@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -68,7 +68,7 @@ export const triggerInitialSync = createSafeAction(
     const { user, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Trigger Initial Sync] Starting", {
+    logWarn("✏️ [Trigger Initial Sync] Starting", {
       requestId,
       userId: user.id,
     });
@@ -93,7 +93,7 @@ export const triggerInitialSync = createSafeAction(
       // Revalidate locations page to show sync state
       revalidatePath("/dashboard/locations");
 
-      console.warn("✅ [Trigger Initial Sync] Success", {
+      logWarn("✅ [Trigger Initial Sync] Success", {
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,
         requestId,
@@ -527,7 +527,7 @@ export const syncLocationAction = createSafeAction(
     const { db, requestId, user } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Location Action] Starting", {
+    logWarn("✏️ [Sync Location Action] Starting", {
       requestId,
       userId: user.id,
       locationId,
@@ -548,7 +548,7 @@ export const syncLocationAction = createSafeAction(
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, locationId));
 
-      console.warn("✅ [Sync Location Action] Success", {
+      logWarn("✅ [Sync Location Action] Success", {
         requestId,
         userId: user.id,
         locationId,

@@ -23,7 +23,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
 
-export default function SystemHealthPage() {
+export default function SystemHealthPage(): React.ReactElement {
   const [result, setResult] = useState<SystemHealthResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingType, setLoadingType] = useState<"quick" | "full" | null>(null);

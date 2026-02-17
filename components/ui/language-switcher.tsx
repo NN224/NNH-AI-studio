@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, Check } from "lucide-react";
@@ -35,14 +36,14 @@ function LanguageSwitcher({
   size = "default",
   showLabel = false,
   className,
-}: LanguageSwitcherProps) {
+}: LanguageSwitcherProps): React.ReactElement {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
     getBestLocale(),
   );
 
-  const handleLocaleChange = (newLocale: Locale) => {
+  const handleLocaleChange = (newLocale: Locale): void => {
     if (newLocale === currentLocale) return;
 
     // Update cookie

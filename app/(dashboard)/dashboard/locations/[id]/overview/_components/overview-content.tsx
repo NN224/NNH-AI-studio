@@ -48,9 +48,10 @@ export function OverviewContent({
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
   const comparison = performanceData?.comparison ?? null;
-  const averageRating = location.averageRating
-    ? parseFloat(location.averageRating)
-    : 0;
+  const averageRating =
+    (location.averageRating ?? "") !== ""
+      ? parseFloat(location.averageRating ?? "0")
+      : 0;
 
   const handleBatchApproveDraftsSafe = useCallback(
     async (ids: string[]): Promise<void> => {

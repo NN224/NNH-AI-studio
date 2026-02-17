@@ -27,10 +27,10 @@ export function LocationSelectorWrapper({
   children,
   triggerWidth = "350px",
   label,
-}: LocationSelectorWrapperProps) {
+}: LocationSelectorWrapperProps): React.ReactElement {
   const t = useTranslations("common");
   const [selectedLocationId, setSelectedLocationId] = useState<string>(
-    locations[0]?.id || "",
+    (locations[0]?.id ?? "") !== "" ? (locations[0]?.id ?? "") : "",
   );
   const displayLabel = label ?? t("select_location");
 

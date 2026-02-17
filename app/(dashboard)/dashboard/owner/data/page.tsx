@@ -96,12 +96,12 @@ const categoryConfig = {
   },
 };
 
-export default function DataIntegrityPage() {
+export default function DataIntegrityPage(): React.ReactElement {
   const [result, setResult] = useState<DataIntegrityResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [fixing, setFixing] = useState<string | null>(null);
 
-  const runCheck = async () => {
+  const runCheck = async (): Promise<void> => {
     setLoading(true);
     try {
       const response = await checkDataIntegrityAction({});

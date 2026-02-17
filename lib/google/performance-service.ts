@@ -5,7 +5,7 @@
 import { db } from "@/lib/db";
 import { locationPerformanceCache, locations } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
-import { logger } from "@/lib/logger";
+import { logger, logWarn } from "@/lib/logger";
 import {
   getValidAccessToken,
   GoogleApiError,
@@ -59,9 +59,9 @@ export async function getLocationPerformance(
 ): Promise<PerformanceServiceResult> {
   try {
     // 1. Check cache first (unless force refresh)
-    if (!options?.forceRefresh) {
+    if ((options?.forceRefresh ?? false) === false) {
       const cached = await getCachedPerformance(locationId, startDate, endDate);
-      if (cached) {
+      if (cached !== null && cached !== undefined) {
         // Detect missing expiresAt and treat as cache miss
         if (!cached.expiresAt) {
           logger.warn({
@@ -99,7 +99,7 @@ export async function getLocationPerformance(
       };
     }
 
-    if (!location.account) {
+    if (location.account === null || location.account === undefined) {
       return {
         success: false,
         cached: false,
@@ -116,7 +116,7 @@ export async function getLocationPerformance(
       tokenExpiresAt: location.account.tokenExpiresAt,
     });
 
-    if (!accessToken) {
+    if ((accessToken ?? "") === "") {
       return {
         success: false,
         cached: false,
@@ -128,7 +128,7 @@ export async function getLocationPerformance(
 
     // 4. Fetch from Google API
     const googleLocationName = location.googleLocationId;
-    if (!googleLocationName) {
+    if ((googleLocationName ?? "") === "") {
       return {
         success: false,
         cached: false,
@@ -138,8 +138,8 @@ export async function getLocationPerformance(
     }
 
     const metrics = await fetchPerformanceFromGoogle(
-      googleLocationName,
-      accessToken,
+      googleLocationName!,
+      accessToken!,
       startDate,
       endDate,
       options?.metrics || DEFAULT_METRICS,
@@ -195,14 +195,20 @@ export async function getPerformanceComparison(
     if (!currentResult.success || !currentResult.data) {
       return {
         success: false,
-        error: currentResult.error || "Failed to fetch current period",
+        error:
+          (currentResult.error ?? "") !== ""
+            ? (currentResult.error ?? "")
+            : "Failed to fetch current period",
       };
     }
 
     if (!previousResult.success || !previousResult.data) {
       return {
         success: false,
-        error: previousResult.error || "Failed to fetch previous period",
+        error:
+          (previousResult.error ?? "") !== ""
+            ? (previousResult.error ?? "")
+            : "Failed to fetch previous period",
       };
     }
 
@@ -324,11 +330,14 @@ function processGoogleResponse(
   const dailyMap = new Map<string, ProcessedDailyMetric>();
 
   // Process the response
-  if (response.multiDailyMetricTimeSeries) {
+  if (
+    response.multiDailyMetricTimeSeries !== undefined &&
+    response.multiDailyMetricTimeSeries !== null
+  ) {
     for (const series of response.multiDailyMetricTimeSeries) {
       for (const metricSeries of series.dailyMetricTimeSeries) {
         const metricType = metricSeries.dailyMetric;
-        const datedValues = metricSeries.timeSeries?.datedValues || [];
+        const datedValues = metricSeries.timeSeries?.datedValues ?? [];
 
         for (const dated of datedValues) {
           const dateStr = formatDateString(googleDateToDate(dated.date));
@@ -632,7 +641,7 @@ export async function getSearchKeywords(
       };
     }
 
-    if (!location.account) {
+    if (location.account === null || location.account === undefined) {
       return {
         success: false,
         cached: false,
@@ -648,7 +657,7 @@ export async function getSearchKeywords(
       tokenExpiresAt: location.account.tokenExpiresAt,
     });
 
-    if (!accessToken) {
+    if ((accessToken ?? "") === "") {
       return {
         success: false,
         cached: false,
@@ -660,7 +669,7 @@ export async function getSearchKeywords(
 
     // Get Google location name
     const googleLocationName = location.googleLocationId;
-    if (!googleLocationName) {
+    if ((googleLocationName ?? "") === "") {
       return {
         success: false,
         cached: false,
@@ -671,8 +680,8 @@ export async function getSearchKeywords(
 
     // Fetch keywords from Google API
     const keywords = await fetchSearchKeywordsFromGoogle(
-      googleLocationName,
-      accessToken,
+      googleLocationName!,
+      accessToken!,
       targetYear,
       targetMonth,
     );
@@ -752,14 +761,14 @@ async function fetchSearchKeywordsFromGoogle(
   do {
     pageCount += 1;
     if (pageCount > MAX_PAGES) {
-      console.warn(
+      logWarn(
         `[Search Keywords API] Pagination limit reached (${MAX_PAGES} pages). Stopping early.`,
       );
       break;
     }
 
-    if (nextPageToken) {
-      url.searchParams.set("pageToken", nextPageToken);
+    if ((nextPageToken ?? "") !== "") {
+      url.searchParams.set("pageToken", nextPageToken!);
     }
 
     const data = await safeGoogleFetch<GoogleSearchKeywordsResponse>(
@@ -773,11 +782,15 @@ async function fetchSearchKeywordsFromGoogle(
     );
 
     // Process keywords from this page
-    if (data.searchKeywordsCounts) {
+    if (
+      data.searchKeywordsCounts !== undefined &&
+      data.searchKeywordsCounts !== null
+    ) {
       for (const item of data.searchKeywordsCounts) {
-        const impressions = item.insightsValue.value
-          ? parseInt(item.insightsValue.value, 10)
-          : 0;
+        const impressions =
+          (item.insightsValue.value ?? "") !== ""
+            ? parseInt(item.insightsValue.value ?? "0", 10)
+            : 0;
 
         // Skip keywords below threshold (Google hides exact counts for privacy)
         if (impressions > 0) {
@@ -790,14 +803,14 @@ async function fetchSearchKeywordsFromGoogle(
     }
 
     if (allKeywords.length >= MAX_KEYWORDS) {
-      console.warn(
+      logWarn(
         `[Search Keywords API] Keyword cap reached (${MAX_KEYWORDS}). Stopping early.`,
       );
       break;
     }
 
     nextPageToken = data.nextPageToken;
-  } while (nextPageToken);
+  } while ((nextPageToken ?? "") !== "");
 
   // Sort by impressions descending
   allKeywords.sort((a, b) => b.impressions - a.impressions);

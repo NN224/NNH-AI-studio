@@ -13,7 +13,11 @@
  * All API functions throw GoogleApiError on failure for Inngest retry integration.
  */
 
-import { safeGoogleFetch, GoogleApiError, isGoogleApiError } from "./api-client";
+import {
+  safeGoogleFetch,
+  GoogleApiError,
+  isGoogleApiError,
+} from "./api-client";
 
 export { GoogleApiError, isGoogleApiError };
 
@@ -22,7 +26,7 @@ export { GoogleApiError, isGoogleApiError };
 // ============================================================================
 
 export interface CallToAction {
-  actionType: 
+  actionType:
     | "ACTION_TYPE_UNSPECIFIED"
     | "BOOK"
     | "ORDER"
@@ -51,27 +55,32 @@ export interface LocalPostOffer {
 
 export interface GoogleDate {
   year: number;
-  month: number;  // 1-12
-  day: number;    // 1-31
+  month: number; // 1-12
+  day: number; // 1-31
 }
 
 export interface GoogleTime {
-  hours: number;    // 0-23
-  minutes: number;  // 0-59
+  hours: number; // 0-23
+  minutes: number; // 0-59
   seconds?: number;
   nanos?: number;
 }
 
 export interface MediaItem {
   mediaFormat: "MEDIA_FORMAT_UNSPECIFIED" | "PHOTO" | "VIDEO";
-  sourceUrl?: string;  // Used in requests - must be publicly accessible
-  googleUrl?: string;  // Used in responses - Google's hosted URL
+  sourceUrl?: string; // Used in requests - must be publicly accessible
+  googleUrl?: string; // Used in responses - Google's hosted URL
 }
 
 export interface LocalPostRequest {
-  languageCode?: string;  // Default: "en"
-  summary: string;        // Max 1500 chars, 750 for events
-  topicType?: "LOCAL_POST_TOPIC_TYPE_UNSPECIFIED" | "STANDARD" | "EVENT" | "OFFER" | "ALERT";
+  languageCode?: string; // Default: "en"
+  summary: string; // Max 1500 chars, 750 for events
+  topicType?:
+    | "LOCAL_POST_TOPIC_TYPE_UNSPECIFIED"
+    | "STANDARD"
+    | "EVENT"
+    | "OFFER"
+    | "ALERT";
   callToAction?: CallToAction;
   event?: LocalPostEvent;
   offer?: LocalPostOffer;
@@ -79,7 +88,7 @@ export interface LocalPostRequest {
 }
 
 export interface LocalPost {
-  name: string;  // accounts/{accountId}/locations/{locationId}/localPosts/{postId}
+  name: string; // accounts/{accountId}/locations/{locationId}/localPosts/{postId}
   languageCode: string;
   summary: string;
   callToAction?: CallToAction;
@@ -112,7 +121,7 @@ export function toGoogleDate(dateStr: string): GoogleDate {
   const date = new Date(dateStr);
   return {
     year: date.getFullYear(),
-    month: date.getMonth() + 1,  // Google uses 1-indexed months
+    month: date.getMonth() + 1, // Google uses 1-indexed months
     day: date.getDate(),
   };
 }
@@ -132,26 +141,38 @@ export function toGoogleTime(timeStr: string): GoogleTime {
  */
 export function buildParentResourceName(
   googleLocationId: string,
-  googleAccountId?: string
+  googleAccountId?: string,
 ): string {
   // If already in full format, return as is
   if (googleLocationId.startsWith("accounts/")) {
     return googleLocationId;
   }
-  
+
   // If location-only format: "locations/456"
   if (googleLocationId.startsWith("locations/")) {
-    if (!googleAccountId) {
-      throw new Error("googleAccountId required when googleLocationId is in 'locations/xxx' format");
+    if (
+      googleAccountId === null ||
+      googleAccountId === undefined ||
+      (googleAccountId ?? "") === ""
+    ) {
+      throw new Error(
+        "googleAccountId required when googleLocationId is in 'locations/xxx' format",
+      );
     }
     const locationId = googleLocationId.replace("locations/", "");
     const accountId = googleAccountId.replace("accounts/", "");
     return `accounts/${accountId}/locations/${locationId}`;
   }
-  
+
   // If just the ID
-  if (!googleAccountId) {
-    throw new Error("googleAccountId required when googleLocationId is just an ID");
+  if (
+    googleAccountId === null ||
+    googleAccountId === undefined ||
+    (googleAccountId ?? "") === ""
+  ) {
+    throw new Error(
+      "googleAccountId required when googleLocationId is just an ID",
+    );
   }
   const accountId = googleAccountId.replace("accounts/", "");
   return `accounts/${accountId}/locations/${googleLocationId}`;
@@ -168,14 +189,22 @@ export function buildParentResourceName(
 export async function listPosts(
   parentResourceName: string,
   accessToken: string,
-  options?: { pageSize?: number; pageToken?: string }
+  options?: { pageSize?: number; pageToken?: string },
 ): Promise<ListPostsResponse> {
   const url = new URL(`${BASE_URL}/${parentResourceName}/localPosts`);
 
-  if (options?.pageSize) {
+  if (
+    options?.pageSize !== null &&
+    options?.pageSize !== undefined &&
+    !Number.isNaN(options.pageSize)
+  ) {
     url.searchParams.append("pageSize", options.pageSize.toString());
   }
-  if (options?.pageToken) {
+  if (
+    options?.pageToken !== null &&
+    options?.pageToken !== undefined &&
+    (options.pageToken ?? "") !== ""
+  ) {
     url.searchParams.append("pageToken", options.pageToken);
   }
 
@@ -195,15 +224,33 @@ export async function listPosts(
 export async function createPost(
   parentResourceName: string,
   accessToken: string,
-  postData: LocalPostRequest
+  postData: LocalPostRequest,
 ): Promise<LocalPost> {
   const url = `${BASE_URL}/${parentResourceName}/localPosts`;
 
   // Build request body
   const body: LocalPostRequest = {
-    languageCode: postData.languageCode || "en",
+    languageCode:
+      (postData.languageCode ?? "") !== ""
+        ? (postData.languageCode ?? "")
+        : "en",
     summary: postData.summary,
-    topicType: postData.topicType || "STANDARD",
+    topicType:
+      (postData.topicType ?? "") !== "" &&
+      [
+        "STANDARD",
+        "EVENT",
+        "OFFER",
+        "ALERT",
+        "LOCAL_POST_TOPIC_TYPE_UNSPECIFIED",
+      ].includes(postData.topicType ?? "")
+        ? (postData.topicType as
+            | "STANDARD"
+            | "EVENT"
+            | "OFFER"
+            | "ALERT"
+            | "LOCAL_POST_TOPIC_TYPE_UNSPECIFIED")
+        : "STANDARD",
   };
 
   if (postData.callToAction) {
@@ -238,7 +285,7 @@ export async function createPost(
  */
 export async function getPost(
   postResourceName: string,
-  accessToken: string
+  accessToken: string,
 ): Promise<LocalPost> {
   const url = `${BASE_URL}/${postResourceName}`;
 
@@ -257,7 +304,7 @@ export async function getPost(
  */
 export async function deletePost(
   postResourceName: string,
-  accessToken: string
+  accessToken: string,
 ): Promise<void> {
   const url = `${BASE_URL}/${postResourceName}`;
 
@@ -285,7 +332,7 @@ export async function updatePost(
   postResourceName: string,
   accessToken: string,
   updates: Partial<LocalPostRequest>,
-  updateMask: string[]
+  updateMask: string[],
 ): Promise<LocalPost> {
   const url = new URL(`${BASE_URL}/${postResourceName}`);
   url.searchParams.append("updateMask", updateMask.join(","));
@@ -307,19 +354,19 @@ export function convertToGooglePostRequest(post: {
   summary: string;
   topicType: string;
   callToAction?: { actionType: string; url?: string } | null;
-  event?: { 
-    title: string; 
-    schedule: { 
-      startDate: string; 
-      startTime?: string; 
-      endDate?: string; 
-      endTime?: string 
-    } 
+  event?: {
+    title: string;
+    schedule: {
+      startDate: string;
+      startTime?: string;
+      endDate?: string;
+      endTime?: string;
+    };
   } | null;
-  offer?: { 
-    couponCode?: string; 
-    redeemOnlineUrl?: string; 
-    termsConditions?: string 
+  offer?: {
+    couponCode?: string;
+    redeemOnlineUrl?: string;
+    termsConditions?: string;
   } | null;
   mediaItems?: { googleUrl: string; mediaFormat: string }[] | null;
 }): LocalPostRequest {
@@ -343,15 +390,18 @@ export function convertToGooglePostRequest(post: {
       title: post.event.title,
       schedule: {
         startDate: toGoogleDate(post.event.schedule.startDate),
-        ...(post.event.schedule.startTime && {
-          startTime: toGoogleTime(post.event.schedule.startTime),
-        }),
-        ...(post.event.schedule.endDate && {
-          endDate: toGoogleDate(post.event.schedule.endDate),
-        }),
-        ...(post.event.schedule.endTime && {
-          endTime: toGoogleTime(post.event.schedule.endTime),
-        }),
+        ...(post.event.schedule.startTime !== null &&
+          post.event.schedule.startTime !== undefined && {
+            startTime: toGoogleTime(post.event.schedule.startTime as string),
+          }),
+        ...(post.event.schedule.endDate !== null &&
+          post.event.schedule.endDate !== undefined && {
+            endDate: toGoogleDate(post.event.schedule.endDate as string),
+          }),
+        ...(post.event.schedule.endTime !== null &&
+          post.event.schedule.endTime !== undefined && {
+            endTime: toGoogleTime(post.event.schedule.endTime as string),
+          }),
       },
     };
   }
@@ -359,16 +409,24 @@ export function convertToGooglePostRequest(post: {
   // Add Offer details
   if (post.offer && post.topicType === "OFFER") {
     request.offer = {
-      ...(post.offer.couponCode && { couponCode: post.offer.couponCode }),
-      ...(post.offer.redeemOnlineUrl && { redeemOnlineUrl: post.offer.redeemOnlineUrl }),
-      ...(post.offer.termsConditions && { termsConditions: post.offer.termsConditions }),
+      ...((post.offer.couponCode ?? "") !== "" && {
+        couponCode: post.offer.couponCode ?? "",
+      }),
+      ...((post.offer.redeemOnlineUrl ?? "") !== "" && {
+        redeemOnlineUrl: post.offer.redeemOnlineUrl ?? "",
+      }),
+      ...((post.offer.termsConditions ?? "") !== "" && {
+        termsConditions: post.offer.termsConditions ?? "",
+      }),
     };
   }
 
   // Add Media
   if (post.mediaItems && post.mediaItems.length > 0) {
     request.media = post.mediaItems.map((item) => ({
-      mediaFormat: (item.mediaFormat || "PHOTO") as MediaItem["mediaFormat"],
+      mediaFormat: ((item.mediaFormat ?? "") !== ""
+        ? (item.mediaFormat ?? "")
+        : "PHOTO") as MediaItem["mediaFormat"],
       sourceUrl: item.googleUrl,
     }));
   }

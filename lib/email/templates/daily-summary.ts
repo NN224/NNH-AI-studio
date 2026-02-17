@@ -106,7 +106,7 @@ export function dailySummaryEmail({
       }
       
       <p style="margin-top: 30px; text-align: center;">
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.nnh.ae"}/dashboard/admin" 
+        <a href="${(process.env.NEXT_PUBLIC_APP_URL ?? "") !== "" ? (process.env.NEXT_PUBLIC_APP_URL ?? "") : "https://app.nnh.ae"}/dashboard/admin" 
            style="display: inline-block; background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
           View Full Dashboard
         </a>

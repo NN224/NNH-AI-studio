@@ -78,11 +78,12 @@ export const publishPost = inngest.createFunction(
       }
 
       // Convert tokenExpiresAt to Date if it's a string (from Inngest serialization)
-      const tokenExpiresAt = account.tokenExpiresAt
-        ? typeof account.tokenExpiresAt === "string"
-          ? new Date(account.tokenExpiresAt)
-          : account.tokenExpiresAt
-        : null;
+      const tokenExpiresAt =
+        account.tokenExpiresAt !== null && account.tokenExpiresAt !== undefined
+          ? typeof account.tokenExpiresAt === "string"
+            ? new Date(account.tokenExpiresAt)
+            : account.tokenExpiresAt
+          : null;
 
       const token = await getValidAccessToken({
         id: account.id,

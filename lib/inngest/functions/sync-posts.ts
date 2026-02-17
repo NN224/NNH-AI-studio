@@ -8,7 +8,11 @@ import { db } from "@/lib/db";
 import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import { getValidAccessToken, GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import {
+  getValidAccessToken,
+  GoogleApiError,
+  isGoogleApiError,
+} from "@/lib/google/api-client";
 import {
   listPosts,
   buildParentResourceName,
@@ -25,11 +29,17 @@ import {
 async function handlePostsSyncFailure(
   locationId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
-) {
-  logger.error(`🚨 [Dead Letter] Posts sync failed permanently for location: ${locationId}`, {
-    error: error.message,
-  });
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
+): Promise<void> {
+  logger.error(
+    `🚨 [Dead Letter] Posts sync failed permanently for location: ${locationId}`,
+    {
+      error: error.message,
+    },
+  );
 
   try {
     await db
@@ -102,26 +112,36 @@ export const syncPosts = inngest.createFunction(
     // Step 2: Get valid access token
     const accessToken = await step.run("get-access-token", async () => {
       const account = locationData.account;
-      
-      if (!account.refreshToken) {
+
+      if (
+        account.refreshToken === null ||
+        account.refreshToken === undefined ||
+        account.refreshToken === ""
+      ) {
         throw new NonRetriableError("No refresh token available");
       }
 
       // Convert tokenExpiresAt to Date if it's a string
-      const tokenExpiresAt = account.tokenExpiresAt 
-        ? (typeof account.tokenExpiresAt === 'string' 
-            ? new Date(account.tokenExpiresAt) 
-            : account.tokenExpiresAt)
-        : null;
+      const tokenExpiresAt =
+        account.tokenExpiresAt !== null && account.tokenExpiresAt !== undefined
+          ? typeof account.tokenExpiresAt === "string"
+            ? new Date(account.tokenExpiresAt)
+            : account.tokenExpiresAt
+          : null;
 
       const token = await getValidAccessToken({
         id: account.id,
-        accessToken: account.accessToken || "",
+        accessToken:
+          (account.accessToken ?? "") !== "" ? (account.accessToken ?? "") : "",
         refreshToken: account.refreshToken,
         tokenExpiresAt,
       });
 
-      if (!token) {
+      if (
+        token === null ||
+        token === undefined ||
+        (typeof token === "string" && token === "")
+      ) {
         throw new NonRetriableError("Failed to get valid access token");
       }
 
@@ -132,7 +152,9 @@ export const syncPosts = inngest.createFunction(
     const googlePosts = await step.run("fetch-google-posts", async () => {
       const parentResourceName = buildParentResourceName(
         locationData.googleLocationId!,
-        locationData.account.googleAccountId || undefined
+        (locationData.account.googleAccountId ?? "") !== ""
+          ? (locationData.account.googleAccountId ?? undefined)
+          : undefined,
       );
 
       const allPosts: GoogleLocalPost[] = [];
@@ -145,12 +167,16 @@ export const syncPosts = inngest.createFunction(
             pageToken,
           });
 
-          if (result.localPosts) {
+          if (result.localPosts !== null && result.localPosts !== undefined) {
             allPosts.push(...result.localPosts);
           }
 
           pageToken = result.nextPageToken;
-        } while (pageToken);
+        } while (
+          pageToken !== null &&
+          pageToken !== undefined &&
+          pageToken !== ""
+        );
 
         return allPosts;
       } catch (error) {
@@ -159,32 +185,41 @@ export const syncPosts = inngest.createFunction(
           const apiError = error as GoogleApiError;
 
           // Rate limit / quota errors - retryable
-          if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+          if (
+            apiError.code === "RATE_LIMITED" ||
+            apiError.code === "QUOTA_EXCEEDED"
+          ) {
             // Throw to let Inngest retry with exponential backoff
             throw apiError;
           }
 
           // Auth errors - non-retryable, mark account as expired
-          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+          if (
+            apiError.code === "UNAUTHORIZED" ||
+            apiError.code === "FORBIDDEN"
+          ) {
             await db
               .update(googleAccounts)
               .set({ status: "expired", updatedAt: new Date() })
               .where(eq(googleAccounts.id, locationData.account.id));
 
             throw new NonRetriableError(
-              `Google account authorization failed: ${apiError.toUserMessage()}`
+              `Google account authorization failed: ${apiError.toUserMessage()}`,
             );
           }
 
           // Server errors (5xx) - retryable
-          if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+          if (
+            apiError.code === "SERVER_ERROR" ||
+            apiError.code === "NETWORK_ERROR"
+          ) {
             throw apiError;
           }
 
           // Other errors (400, 404, etc.) - non-retryable
           if (!apiError.isRetryable) {
             throw new NonRetriableError(
-              `Google API error: ${apiError.toUserMessage()}`
+              `Google API error: ${apiError.toUserMessage()}`,
             );
           }
 
@@ -210,86 +245,168 @@ export const syncPosts = inngest.createFunction(
         });
 
         // Map Google state to our state
-        const mapState = (googleState: string): "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING" => {
+        const mapState = (
+          googleState: string,
+        ): "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING" => {
           switch (googleState) {
-            case "LIVE": return "LIVE";
-            case "REJECTED": return "REJECTED";
-            case "PROCESSING": return "PROCESSING";
-            default: return "LIVE";
+            case "LIVE":
+              return "LIVE";
+            case "REJECTED":
+              return "REJECTED";
+            case "PROCESSING":
+              return "PROCESSING";
+            default:
+              return "LIVE";
           }
         };
 
         // Map topic type
-        const mapTopicType = (type: string): "STANDARD" | "EVENT" | "OFFER" | "ALERT" => {
+        const mapTopicType = (
+          type: string,
+        ): "STANDARD" | "EVENT" | "OFFER" | "ALERT" => {
           switch (type) {
-            case "EVENT": return "EVENT";
-            case "OFFER": return "OFFER";
-            case "ALERT": return "ALERT";
-            default: return "STANDARD";
+            case "EVENT":
+              return "EVENT";
+            case "OFFER":
+              return "OFFER";
+            case "ALERT":
+              return "ALERT";
+            default:
+              return "STANDARD";
           }
         };
 
         // Build media items array - Google response uses 'googleUrl' not 'sourceUrl'
-        const mediaItems = googlePost.media?.map((m: { googleUrl?: string; sourceUrl?: string; mediaFormat?: string }) => ({
-          googleUrl: m.googleUrl || m.sourceUrl || '',
-          mediaFormat: m.mediaFormat || 'PHOTO',
-        })).filter(m => m.googleUrl) || [];
+        const mediaItems =
+          (Array.isArray(googlePost.media)
+            ? googlePost.media
+                .map(
+                  (m: {
+                    googleUrl?: string;
+                    sourceUrl?: string;
+                    mediaFormat?: string;
+                  }) => ({
+                    googleUrl:
+                      (m.googleUrl ?? "") !== ""
+                        ? (m.googleUrl ?? "")
+                        : (m.sourceUrl ?? "") !== ""
+                          ? (m.sourceUrl ?? "")
+                          : "",
+                    mediaFormat:
+                      (m.mediaFormat ?? "") !== ""
+                        ? (m.mediaFormat ?? "")
+                        : "PHOTO",
+                  }),
+                )
+                .filter((m) => (m.googleUrl ?? "") !== "")
+            : []) ?? [];
 
         // Helper to convert GoogleDate object to string (YYYY-MM-DD)
-        const googleDateToString = (gd: { year?: number; month?: number; day?: number } | undefined | null): string | undefined => {
-          if (!gd || gd.year === undefined || gd.month === undefined || gd.day === undefined) {
+        const googleDateToString = (
+          gd:
+            | { year?: number; month?: number; day?: number }
+            | undefined
+            | null,
+        ): string | undefined => {
+          if (
+            gd === null ||
+            gd === undefined ||
+            gd.year === undefined ||
+            gd.month === undefined ||
+            gd.day === undefined
+          ) {
             return undefined;
           }
-          return `${gd.year}-${String(gd.month).padStart(2, '0')}-${String(gd.day).padStart(2, '0')}`;
+          return `${gd.year}-${String(gd.month).padStart(2, "0")}-${String(gd.day).padStart(2, "0")}`;
         };
 
         // Helper to convert GoogleTime object to string (HH:MM)
-        const googleTimeToString = (gt: { hours?: number; minutes?: number } | undefined | null): string | undefined => {
+        const googleTimeToString = (
+          gt: { hours?: number; minutes?: number } | undefined | null,
+        ): string | undefined => {
           // hours can be 0 (midnight), so check for undefined explicitly
-          if (!gt || gt.hours === undefined) {
+          if (gt === null || gt === undefined || gt.hours === undefined) {
             return undefined;
           }
-          const hours = String(gt.hours).padStart(2, '0');
-          const minutes = String(gt.minutes ?? 0).padStart(2, '0');
+          const hours = String(gt.hours).padStart(2, "0");
+          const minutes = String(gt.minutes ?? 0).padStart(2, "0");
           return `${hours}:${minutes}`;
         };
 
         // Transform event data ONLY for EVENT type posts
-        const transformedEvent = (googlePost.topicType === "EVENT" && googlePost.event) ? {
-          title: googlePost.event.title,
-          schedule: {
-            startDate: googleDateToString(googlePost.event.schedule?.startDate) || '',
-            startTime: googleTimeToString(googlePost.event.schedule?.startTime),
-            endDate: googleDateToString(googlePost.event.schedule?.endDate),
-            endTime: googleTimeToString(googlePost.event.schedule?.endTime),
-          },
-        } : null;
+        const transformedEvent =
+          googlePost.topicType === "EVENT" &&
+          googlePost.event !== null &&
+          googlePost.event !== undefined
+            ? {
+                title: googlePost.event.title,
+                schedule: {
+                  startDate:
+                    (googleDateToString(googlePost.event.schedule?.startDate) ??
+                      "") !== ""
+                      ? (googleDateToString(
+                          googlePost.event.schedule?.startDate,
+                        ) ?? "")
+                      : "",
+                  startTime: googleTimeToString(
+                    googlePost.event.schedule?.startTime,
+                  ),
+                  endDate: googleDateToString(
+                    googlePost.event.schedule?.endDate,
+                  ),
+                  endTime: googleTimeToString(
+                    googlePost.event.schedule?.endTime,
+                  ),
+                },
+              }
+            : null;
 
         // Transform offer data ONLY for OFFER type posts
-        const transformedOffer = (googlePost.topicType === "OFFER" && googlePost.offer) ? {
-          couponCode: googlePost.offer.couponCode || undefined,
-          redeemOnlineUrl: googlePost.offer.redeemOnlineUrl || undefined,
-          termsConditions: googlePost.offer.termsConditions || undefined,
-        } : null;
+        const transformedOffer =
+          googlePost.topicType === "OFFER" &&
+          googlePost.offer !== null &&
+          googlePost.offer !== undefined
+            ? {
+                couponCode:
+                  (googlePost.offer.couponCode ?? "") !== ""
+                    ? (googlePost.offer.couponCode ?? undefined)
+                    : undefined,
+                redeemOnlineUrl:
+                  (googlePost.offer.redeemOnlineUrl ?? "") !== ""
+                    ? (googlePost.offer.redeemOnlineUrl ?? undefined)
+                    : undefined,
+                termsConditions:
+                  (googlePost.offer.termsConditions ?? "") !== ""
+                    ? (googlePost.offer.termsConditions ?? undefined)
+                    : undefined,
+              }
+            : null;
 
         const postData = {
           locationId,
           googlePostId: googlePost.name,
-          summary: googlePost.summary || "",
+          summary:
+            (googlePost.summary ?? "") !== "" ? (googlePost.summary ?? "") : "",
           topicType: mapTopicType(googlePost.topicType),
           state: mapState(googlePost.state),
-          searchUrl: googlePost.searchUrl || null,
-          callToAction: googlePost.callToAction || null,
+          searchUrl: googlePost.searchUrl ?? null,
+          callToAction: googlePost.callToAction ?? null,
           event: transformedEvent,
           offer: transformedOffer,
           mediaItems: mediaItems.length > 0 ? mediaItems : null,
-          publishedAt: googlePost.createTime ? new Date(googlePost.createTime) : null,
+          publishedAt:
+            googlePost.createTime !== null &&
+            googlePost.createTime !== undefined &&
+            googlePost.createTime !== ""
+              ? new Date(googlePost.createTime)
+              : null,
           updatedAt: new Date(),
         };
 
         if (existingPost) {
           // Update existing post
-          await db.update(posts)
+          await db
+            .update(posts)
             .set(postData)
             .where(eq(posts.id, existingPost.id));
           updated++;
@@ -297,7 +414,9 @@ export const syncPosts = inngest.createFunction(
           // Create new post
           await db.insert(posts).values({
             ...postData,
-            createdAt: googlePost.createTime ? new Date(googlePost.createTime) : new Date(),
+            createdAt: googlePost.createTime
+              ? new Date(googlePost.createTime)
+              : new Date(),
           });
           created++;
         }
@@ -323,5 +442,5 @@ export const syncPosts = inngest.createFunction(
       locationId,
       ...syncResult,
     };
-  }
+  },
 );

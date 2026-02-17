@@ -84,13 +84,13 @@ const severityConfig = {
   info: { color: "bg-blue-500 text-white", icon: <Info className="h-3 w-3" /> },
 };
 
-export default function ESLintPage() {
+export default function ESLintPage(): React.ReactElement {
   const [result, setResult] = useState<CodeQualityResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [fullScan, setFullScan] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const runAudit = async (full = false) => {
+  const runAudit = async (full = false): Promise<void> => {
     setLoading(true);
     setFullScan(full);
     try {

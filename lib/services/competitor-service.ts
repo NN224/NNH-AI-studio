@@ -28,7 +28,7 @@ export async function searchCompetitors(
   radius: number = 5000,
 ): Promise<PlaceDetails[]> {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (!apiKey) {
+  if (apiKey === null || apiKey === undefined || (apiKey ?? "") === "") {
     throw new Error("Google Places API key not configured");
   }
 
@@ -53,12 +53,20 @@ export async function searchCompetitors(
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error?.message || "Failed to search places");
+    const error = (await response.json()) as {
+      error?: { message?: string };
+    };
+    const errMsg =
+      error?.error?.message !== null &&
+      error?.error?.message !== undefined &&
+      (error.error.message ?? "") !== ""
+        ? (error.error.message ?? "")
+        : "Failed to search places";
+    throw new Error(errMsg);
   }
 
-  const data = await response.json();
-  return data.places || [];
+  const data = (await response.json()) as { places?: PlaceDetails[] };
+  return Array.isArray(data.places) ? data.places : [];
 }
 
 /**
@@ -68,7 +76,7 @@ export async function getCompetitorDetails(
   placeId: string,
 ): Promise<PlaceDetails | null> {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (!apiKey) {
+  if (apiKey === null || apiKey === undefined || (apiKey ?? "") === "") {
     throw new Error("Google Places API key not configured");
   }
 
@@ -124,7 +132,14 @@ export async function refreshCompetitorData(trackingId: string): Promise<void> {
 /**
  * Get competitor comparison data for a location.
  */
-export async function getCompetitorComparison(locationId: string) {
+export async function getCompetitorComparison(locationId: string): Promise<{
+  yourBusiness: {
+    name: string | null;
+    rating: string | null;
+    reviews: number;
+  };
+  competitors: Array<unknown>;
+}> {
   const location = await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
   });
@@ -176,13 +191,27 @@ function calculateTrend(
   snapshots: Array<{ rating: string | null }>,
 ): "up" | "down" | "stable" {
   // Handle edge cases
-  if (!snapshots || snapshots.length < 2) return "stable";
+  if (
+    snapshots === null ||
+    snapshots === undefined ||
+    !Array.isArray(snapshots) ||
+    snapshots.length < 2
+  )
+    return "stable";
 
   const latestRating = snapshots[0]?.rating;
   const oldestRating = snapshots[snapshots.length - 1]?.rating;
 
   // Return stable if either rating is null or undefined
-  if (!latestRating || !oldestRating) return "stable";
+  if (
+    (latestRating ?? "") === "" ||
+    (oldestRating ?? "") === "" ||
+    latestRating === null ||
+    latestRating === undefined ||
+    oldestRating === null ||
+    oldestRating === undefined
+  )
+    return "stable";
 
   const latest = parseFloat(latestRating);
   const oldest = parseFloat(oldestRating);

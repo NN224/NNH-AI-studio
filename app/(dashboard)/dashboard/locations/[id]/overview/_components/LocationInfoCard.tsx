@@ -30,9 +30,9 @@ export function LocationInfoCard({
     <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden">
       {/* Cover image or gradient */}
       <div className="h-20 lg:h-24 relative">
-        {coverUrl ? (
+        {(coverUrl ?? "") !== "" ? (
           <Image
-            src={coverUrl}
+            src={coverUrl ?? ""}
             alt=""
             fill
             className="object-cover"
@@ -43,10 +43,10 @@ export function LocationInfoCard({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
         <div className="absolute bottom-2 left-3 flex items-center gap-2">
-          {logoUrl ? (
+          {(logoUrl ?? "") !== "" ? (
             <div className="w-9 h-9 rounded-lg bg-zinc-900/80 border border-white/20 overflow-hidden relative">
               <Image
-                src={logoUrl}
+                src={logoUrl ?? ""}
                 alt=""
                 fill
                 className="object-cover"
@@ -68,23 +68,23 @@ export function LocationInfoCard({
       {/* Info */}
       <div className="p-4">
         <div className="space-y-2 text-xs">
-          {addressLine && (
+          {(addressLine ?? "") !== "" && (
             <div className="flex items-center gap-2 text-zinc-400">
               <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
               <span className="truncate">{addressLine}</span>
             </div>
           )}
-          {location.phone && (
+          {(location.phone ?? "") !== "" && (
             <div className="flex items-center gap-2 text-zinc-400">
               <Phone className="w-3.5 h-3.5 flex-shrink-0" />
               <span>{location.phone}</span>
             </div>
           )}
-          {location.websiteUrl && (
+          {(location.websiteUrl ?? "") !== "" && (
             <div className="flex items-center gap-2 text-brand">
               <Globe className="w-3.5 h-3.5 flex-shrink-0" />
               <span className="truncate">
-                {location.websiteUrl
+                {(location.websiteUrl ?? "")
                   .replace(/^https?:\/\//, "")
                   .replace(/\/$/, "")}
               </span>
@@ -92,9 +92,9 @@ export function LocationInfoCard({
           )}
         </div>
 
-        {mapsUri && (
+        {(mapsUri ?? "") !== "" && (
           <a
-            href={mapsUri}
+            href={mapsUri ?? ""}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full mt-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-2 transition-colors"

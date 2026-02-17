@@ -48,7 +48,11 @@ export function AIInsightCard({
   }
 
   // If no significant issue found
-  if (!topic || percentage < 5) {
+  if (
+    (topic ?? "") === "" ||
+    (percentage ?? 0) < 5 ||
+    Number.isNaN(percentage)
+  ) {
     return (
       <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
@@ -82,7 +86,7 @@ export function AIInsightCard({
       </p>
 
       {/* Example Quote */}
-      {exampleQuote && (
+      {(exampleQuote ?? "") !== "" && (
         <div className="bg-zinc-800/50 rounded-lg p-3 mb-4 flex-1">
           <div className="flex items-start gap-2">
             <Quote className="w-3.5 h-3.5 text-zinc-500 mt-0.5 flex-shrink-0" />
@@ -99,7 +103,7 @@ export function AIInsightCard({
       )}
 
       {/* Action Button */}
-      {onGetPlan && (
+      {onGetPlan !== undefined && onGetPlan !== null && (
         <Button
           onClick={onGetPlan}
           className={cn(

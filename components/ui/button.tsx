@@ -60,20 +60,24 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     // Don't use Slot when loading - we need to control the content
-    const Comp = asChild && !isLoading ? Slot : "button";
+    const Comp = asChild === true && isLoading !== true ? Slot : "button";
 
     return (
       <Comp
         ref={ref}
         data-slot="button"
         className={cn(buttonVariants({ variant, size, className }))}
-        disabled={disabled || isLoading}
+        disabled={disabled === true || isLoading === true}
         {...props}
       >
-        {isLoading ? (
+        {isLoading === true ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            {loadingText || children}
+            {loadingText !== null &&
+            loadingText !== undefined &&
+            loadingText !== ""
+              ? loadingText
+              : children}
           </>
         ) : (
           children

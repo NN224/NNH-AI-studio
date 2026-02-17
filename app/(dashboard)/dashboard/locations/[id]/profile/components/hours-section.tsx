@@ -474,8 +474,10 @@ export function HoursSection({
     const periods = scheduleToPeriods(schedule);
     const special = internalToSpecialHours(specialDays);
     const success = await onUpdate({
-      regularHours: periods && periods.length > 0 ? { periods } : null,
-      specialHours: special && special.length > 0 ? special : null,
+      regularHours:
+        Array.isArray(periods) && periods.length > 0 ? { periods } : null,
+      specialHours:
+        Array.isArray(special) && special.length > 0 ? special : null,
     });
     if (success) {
       setIsEditing(false);

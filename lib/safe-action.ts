@@ -111,7 +111,7 @@ function createHelpers(user: User): ActionContext["helpers"] {
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id))
         .limit(1);
-      return account[0] || null;
+      return account.length > 0 ? account[0] : null;
     },
 
     async getFullGoogleAccount(): Promise<{
@@ -130,7 +130,7 @@ function createHelpers(user: User): ActionContext["helpers"] {
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id))
         .limit(1);
-      return account[0] || null;
+      return account.length > 0 ? account[0] : null;
     },
 
     async triggerEvent<
@@ -175,7 +175,11 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError || !user) {
+      if (
+        (authError !== null && authError !== undefined) ||
+        user === null ||
+        user === undefined
+      ) {
         return { success: false, error: "Unauthorized", requestId, timestamp };
       }
 
@@ -294,16 +298,32 @@ function handleServerError<TOutput>(
       };
 
       // Add metadata if present
-      if (featureError.code) {
+      if (
+        featureError.code !== null &&
+        featureError.code !== undefined &&
+        featureError.code !== ""
+      ) {
         result.code = featureError.code;
       }
-      if (featureError.requiredPlan) {
+      if (
+        featureError.requiredPlan !== null &&
+        featureError.requiredPlan !== undefined &&
+        featureError.requiredPlan !== ""
+      ) {
         result.requiredPlan = featureError.requiredPlan;
       }
-      if (featureError.currentPlan) {
+      if (
+        featureError.currentPlan !== null &&
+        featureError.currentPlan !== undefined &&
+        featureError.currentPlan !== ""
+      ) {
         result.currentPlan = featureError.currentPlan;
       }
-      if (featureError.feature) {
+      if (
+        featureError.feature !== null &&
+        featureError.feature !== undefined &&
+        featureError.feature !== ""
+      ) {
         result.feature = featureError.feature;
       }
 
@@ -331,13 +351,25 @@ function handleServerError<TOutput>(
       };
 
       // Add metadata if present
-      if (billingError.code) {
+      if (
+        billingError.code !== null &&
+        billingError.code !== undefined &&
+        billingError.code !== ""
+      ) {
         result.code = billingError.code;
       }
-      if (billingError.requiredPlan) {
+      if (
+        billingError.requiredPlan !== null &&
+        billingError.requiredPlan !== undefined &&
+        billingError.requiredPlan !== ""
+      ) {
         result.requiredPlan = billingError.requiredPlan;
       }
-      if (billingError.currentPlan) {
+      if (
+        billingError.currentPlan !== null &&
+        billingError.currentPlan !== undefined &&
+        billingError.currentPlan !== ""
+      ) {
         result.currentPlan = billingError.currentPlan;
       }
 
@@ -349,8 +381,9 @@ function handleServerError<TOutput>(
       // Convert ZodError issues to fieldErrors format
       const fieldErrors: Record<string, string[]> = {};
       for (const issue of error.issues) {
-        const path = issue.path.join(".") || "value";
-        if (!fieldErrors[path]) {
+        const path =
+          (issue.path.join(".") ?? "") !== "" ? issue.path.join(".") : "value";
+        if (fieldErrors[path] === null || fieldErrors[path] === undefined) {
           fieldErrors[path] = [];
         }
         fieldErrors[path].push(issue.message);
@@ -371,7 +404,12 @@ function handleServerError<TOutput>(
 
   // PRIORITY 2: Handle Database Errors (Postgres/Supabase)
   // Only check this AFTER billing errors to avoid false positives
-  if (error && typeof error === "object" && "code" in error) {
+  if (
+    error !== null &&
+    error !== undefined &&
+    typeof error === "object" &&
+    "code" in error
+  ) {
     const dbError = error as { code: string; message: string };
 
     // PostgreSQL error codes
@@ -440,7 +478,7 @@ export function createServiceRoleAction<TInput extends z.ZodTypeAny, TOutput>(
       serviceSupabase: ReturnType<typeof createServiceRoleClient>;
     },
   ) => Promise<TOutput>,
-) {
+): (input: z.infer<TInput>) => Promise<ActionState<TOutput>> {
   // Reuse the base Safe Action logic (user auth + Zod validation)
   return createSafeAction(schema, async (data, ctx) => {
     // 1. Create Supabase client with Service Role permissions (bypasses RLS)

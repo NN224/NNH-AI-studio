@@ -220,9 +220,11 @@ export const batchGenerateReplies = inngest.createFunction(
             // Get fresh access token
             const accessToken = await getValidAccessToken({
               ...locationData.account,
-              tokenExpiresAt: locationData.account.tokenExpiresAt
-                ? new Date(locationData.account.tokenExpiresAt)
-                : null,
+              tokenExpiresAt:
+                locationData.account.tokenExpiresAt !== null &&
+                locationData.account.tokenExpiresAt !== undefined
+                  ? new Date(locationData.account.tokenExpiresAt)
+                  : null,
             });
             if (accessToken === undefined || accessToken === null) {
               await db
@@ -301,12 +303,17 @@ export const batchGenerateReplies = inngest.createFunction(
     }
 
     // Summary
-    const successCount = results.filter((r) => r.success).length;
-    const postedCount = results.filter((r) => r.posted).length;
+    const successCount = results.filter((r) => r.success === true).length;
+    const postedCount = results.filter((r) => r.posted === true).length;
     const draftCount = results.filter(
-      (r) => r.success === true && r.posted !== true,
+      (r) =>
+        r.success === true &&
+        (r.posted === false || r.posted === null || r.posted === undefined),
     ).length;
-    const failureCount = results.filter((r) => r.success !== true).length;
+    const failureCount = results.filter(
+      (r) =>
+        r.success === false || r.success === null || r.success === undefined,
+    ).length;
 
     logger.info({
       action: "batch-reply",

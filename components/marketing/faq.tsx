@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import {
   Accordion,
@@ -9,7 +10,7 @@ import {
 } from "@/components/ui/accordion";
 import { useTranslations } from "next-intl";
 
-export function FAQ() {
+export function FAQ(): React.ReactElement {
   const t = useTranslations("landing");
 
   const faqs = [

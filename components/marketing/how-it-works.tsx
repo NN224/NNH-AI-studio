@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import { Link2, BarChart3, Rocket, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -20,7 +21,7 @@ const staggerContainer = {
   },
 };
 
-export function HowItWorks() {
+export function HowItWorks(): React.ReactElement {
   const t = useTranslations("landing");
 
   const steps = [

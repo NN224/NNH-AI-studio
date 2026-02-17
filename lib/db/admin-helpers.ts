@@ -16,7 +16,7 @@ export async function logHealthCheck(data: {
   responseTime?: number;
   details?: Record<string, unknown>;
   errorMessage?: string;
-}) {
+}): Promise<void> {
   try {
     await db.insert(systemHealthLogs).values({
       checkType: data.checkType,
@@ -39,7 +39,7 @@ export async function createAlert(data: {
   component: string;
   message: string;
   details?: Record<string, unknown>;
-}) {
+}): Promise<typeof systemAlerts.$inferSelect | null> {
   try {
     const [alert] = await db
       .insert(systemAlerts)
@@ -62,7 +62,9 @@ export async function createAlert(data: {
 /**
  * Get recent health logs
  */
-export async function getRecentHealthLogs(limit = 50) {
+export async function getRecentHealthLogs(
+  limit = 50,
+): Promise<(typeof systemHealthLogs.$inferSelect)[]> {
   return await db
     .select()
     .from(systemHealthLogs)
@@ -73,7 +75,9 @@ export async function getRecentHealthLogs(limit = 50) {
 /**
  * Get unresolved alerts
  */
-export async function getUnresolvedAlerts() {
+export async function getUnresolvedAlerts(): Promise<
+  (typeof systemAlerts.$inferSelect)[]
+> {
   return await db
     .select()
     .from(systemAlerts)
@@ -93,7 +97,7 @@ export async function logAdminActivity(data: {
   details?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
-}) {
+}): Promise<void> {
   try {
     await db.insert(adminActivityLogs).values({
       ...data,

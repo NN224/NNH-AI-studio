@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -97,7 +98,16 @@ function useInfiniteReviews(
   locationId: string,
   filter: "all" | "pending" | "replied" | "negative",
   searchQuery: string,
-) {
+): {
+  reviews: Review[];
+  stats: Stats | null;
+  isLoading: boolean;
+  isFetching: boolean;
+  hasMore: boolean;
+  error: string | null;
+  fetchNextPage: () => void;
+  refresh: () => void;
+} {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -122,11 +132,15 @@ function useInfiniteReviews(
           page: pageNum,
           pageSize: 20,
           filter: filter !== "all" ? filter : undefined,
-          search: searchQuery.trim() || undefined,
+          search:
+            (searchQuery.trim() ?? "") !== "" ? searchQuery.trim() : undefined,
         });
 
         if (!result.success || !result.data) {
-          const errorMessage = result.error || "Failed to fetch reviews";
+          const errorMessage =
+            (result.error ?? "") !== ""
+              ? (result.error ?? "")
+              : "Failed to fetch reviews";
           // Check if it's a FeatureNotAvailableError (AI feature requires upgrade)
           const isFeatureError =
             errorMessage.includes("Upgrade to Starter") ||
@@ -243,10 +257,10 @@ function useInfiniteReviews(
 // Main Component
 // ============================================================================
 
-export default function LocationReviewsPage() {
+export default function LocationReviewsPage(): React.ReactElement {
   const t = useTranslations("reviews_page");
   const params = useParams();
-  const router = useRouter();
+  const _router = useRouter();
   const locationId = params.id as string;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -327,7 +341,7 @@ export default function LocationReviewsPage() {
     [selectedReviews],
   );
 
-  const toggleReviewSelection = useCallback((review: SelectedReview) => {
+  const toggleReviewSelection = useCallback((review: SelectedReview): void => {
     setSelectedReviews((prev) => {
       const exists = prev.some((r) => r.id === review.id);
       if (exists) {
@@ -337,11 +351,11 @@ export default function LocationReviewsPage() {
     });
   }, []);
 
-  const clearSelectedReviews = useCallback(() => {
+  const clearSelectedReviews = useCallback((): void => {
     setSelectedReviews([]);
   }, []);
 
-  const deselectReview = useCallback((reviewId: string) => {
+  const deselectReview = useCallback((reviewId: string): void => {
     setSelectedReviews((prev) => prev.filter((r) => r.id !== reviewId));
   }, []);
 
@@ -354,8 +368,8 @@ export default function LocationReviewsPage() {
   }, [searchQuery]);
 
   // Load subscription status to check AI access
-  useEffect(() => {
-    async function loadSubscriptionStatus() {
+  useEffect((): (() => void) | void => {
+    async function loadSubscriptionStatus(): Promise<void> {
       try {
         const result = await getSubscriptionStatus({});
         if (result.success && result.data) {
@@ -370,8 +384,8 @@ export default function LocationReviewsPage() {
   }, []);
 
   // Load location data for review link/poster
-  useEffect(() => {
-    async function loadLocationData() {
+  useEffect((): (() => void) | void => {
+    async function loadLocationData(): Promise<void> {
       try {
         const result = await getLocationAction({ locationId });
         if (result?.data?.location) {
@@ -396,15 +410,19 @@ export default function LocationReviewsPage() {
   }, [locationId]);
 
   // Load review topics from pattern analysis
-  useEffect(() => {
-    async function loadTopics() {
+  useEffect((): (() => void) | void => {
+    async function loadTopics(): Promise<void> {
       setIsLoadingTopics(true);
       try {
         const result = await getReviewTopicsAction({ locationId });
         if (result.success && result.data) {
           setHurtingTopics(result.data.hurtingTopics);
           setHelpingTopics(result.data.helpingTopics);
-        } else if (result.error) {
+        } else if (
+          result.error !== null &&
+          result.error !== undefined &&
+          (result.error ?? "") !== ""
+        ) {
           // Check if it's a FeatureNotAvailableError (AI feature requires upgrade)
           const isFeatureError =
             result.error.includes("Upgrade to Starter") ||
@@ -429,8 +447,8 @@ export default function LocationReviewsPage() {
   }, [locationId]);
 
   // Load pattern summary, unaddressed complaints, and sentiment data
-  useEffect(() => {
-    async function loadPatternData() {
+  useEffect((): (() => void) | void => {
+    async function loadPatternData(): Promise<void> {
       try {
         // Fetch pattern summary and unaddressed complaints in parallel
         const [summaryResult, complaintsResult] = await Promise.all([
@@ -453,8 +471,8 @@ export default function LocationReviewsPage() {
   }, [locationId]);
 
   // Load sentiment data from star ratings
-  useEffect(() => {
-    async function loadSentimentData() {
+  useEffect((): (() => void) | void => {
+    async function loadSentimentData(): Promise<void> {
       setIsLoadingSentiment(true);
       try {
         const result = await getSentimentFromRatingsAction({
@@ -500,7 +518,7 @@ export default function LocationReviewsPage() {
   // Select all unreplied reviews in one click
   const selectAllUnreplied = useCallback(() => {
     const unreplied: SelectedReview[] = reviews
-      .filter((r) => !r.reply)
+      .filter((r) => (r.reply ?? "") === "")
       .map((r) => ({
         id: r.id,
         reviewerName: r.reviewerName,
@@ -509,10 +527,10 @@ export default function LocationReviewsPage() {
         isReplied: Boolean(r.reply),
       }));
     setSelectedReviews(unreplied);
-    if (!selectionMode) setSelectionMode(true);
+    if (selectionMode === false) setSelectionMode(true);
   }, [reviews, selectionMode]);
 
-  const handleGenerateAI = (review: Review) => {
+  const handleGenerateAI = (review: Review): void => {
     setSelectedReview({
       id: review.id,
       locationId: locationId,
@@ -524,7 +542,7 @@ export default function LocationReviewsPage() {
     setAiReplyDialogOpen(true);
   };
 
-  const handleEditReply = (review: Review) => {
+  const handleEditReply = (review: Review): void => {
     setSelectedReview({
       id: review.id,
       locationId: locationId,
@@ -536,7 +554,7 @@ export default function LocationReviewsPage() {
     setAiReplyDialogOpen(true);
   };
 
-  const handleReplySuccess = () => {
+  const handleReplySuccess = (): void => {
     // Toast is already shown by ai-reply-dialog via useServerAction successMessage
     refresh();
   };
@@ -561,7 +579,7 @@ export default function LocationReviewsPage() {
 
   // Memoized handler factory that returns stable cached handlers
   const getReviewSelectionHandler = useCallback(
-    (review: Review) => {
+    (review: Review): ((selected: boolean) => void) => {
       // Check cache first
       const cached = handlerCacheRef.current.get(review.id);
       if (cached) return cached;
@@ -585,7 +603,7 @@ export default function LocationReviewsPage() {
     [toggleReviewSelection],
   );
 
-  const handleBatchGenerateReplies = async () => {
+  const handleBatchGenerateReplies = async (): Promise<void> => {
     if (selectedReviews.length === 0) {
       toast.error(t("select_at_least_one"));
       return;
@@ -618,7 +636,11 @@ export default function LocationReviewsPage() {
           refresh();
         }, 3000);
       } else {
-        toast.error(result.error || t("failed_batch_reply"));
+        toast.error(
+          (result.error ?? "") !== ""
+            ? (result.error ?? "")
+            : t("failed_batch_reply"),
+        );
       }
     } catch (error) {
       logError("Batch reply error:", error);
@@ -643,7 +665,8 @@ export default function LocationReviewsPage() {
 
   // Count unreplied negative reviews (1-2 stars without reply)
   const unrepliedNegativeCount = useMemo(() => {
-    return reviews.filter((r) => r.starRating <= 2 && !r.reply).length;
+    return reviews.filter((r) => r.starRating <= 2 && (r.reply ?? "") === "")
+      .length;
   }, [reviews]);
 
   // Calculate rating change this month vs last month
@@ -711,7 +734,9 @@ export default function LocationReviewsPage() {
 
   // Reply rate calculation
   const replyRate =
-    stats?.totalCount && stats.totalCount > 0
+    stats?.totalCount !== null &&
+    stats?.totalCount !== undefined &&
+    stats.totalCount > 0
       ? Math.round(((stats.repliedCount ?? 0) / stats.totalCount) * 100)
       : 100;
 
@@ -812,7 +837,12 @@ export default function LocationReviewsPage() {
             } else if (action.id === "fix-issue" && action.topic) {
               setSelectedIssue({
                 topic: action.topic,
-                count: action.count || 1,
+                count:
+                  action.count !== null &&
+                  action.count !== undefined &&
+                  !Number.isNaN(action.count)
+                    ? action.count
+                    : 1,
                 impact: action.impact,
               });
               setViewPlanDialogOpen(true);
@@ -927,7 +957,9 @@ export default function LocationReviewsPage() {
                 <Button
                   variant={selectionMode ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setSelectionMode(!selectionMode)}
+                  onClick={() =>
+                    setSelectionMode(selectionMode === true ? false : true)
+                  }
                   className={cn(
                     "text-xs gap-1",
                     selectionMode
@@ -1011,30 +1043,32 @@ export default function LocationReviewsPage() {
             {/* Reviews List */}
             <div className="divide-y divide-white/5">
               {/* Error State */}
-              {error && (
-                <div className="p-6 bg-red-500/10 border-b border-red-500/20">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 text-red-400">
-                      <AlertCircle className="h-5 w-5 flex-shrink-0" />
-                      <div>
-                        <p className="font-medium">
-                          {t("failed_load_reviews")}
-                        </p>
-                        <p className="text-sm text-red-400/70">{error}</p>
+              {error !== null &&
+                error !== undefined &&
+                (error ?? "") !== "" && (
+                  <div className="p-6 bg-red-500/10 border-b border-red-500/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-red-400">
+                        <AlertCircle className="h-5 w-5 flex-shrink-0" />
+                        <div>
+                          <p className="font-medium">
+                            {t("failed_load_reviews")}
+                          </p>
+                          <p className="text-sm text-red-400/70">{error}</p>
+                        </div>
                       </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={refresh}
+                        className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        {t("retry")}
+                      </Button>
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={refresh}
-                      className="border-red-500/30 text-red-400 hover:bg-red-500/10"
-                    >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      {t("retry")}
-                    </Button>
                   </div>
-                </div>
-              )}
+                )}
 
               {reviews.length > 0 ? (
                 <InfiniteList
@@ -1059,7 +1093,7 @@ export default function LocationReviewsPage() {
                 >
                   {reviews.map((review) => {
                     const isUrgentReview =
-                      review.starRating <= 2 && !review.reply;
+                      review.starRating <= 2 && (review.reply ?? "") === "";
                     return (
                       <div
                         key={review.id}
@@ -1104,7 +1138,7 @@ export default function LocationReviewsPage() {
                     icon={Search}
                     title={t("no_reviews_found")}
                     description={
-                      debouncedSearch || filter !== "all"
+                      (debouncedSearch ?? "") !== "" || filter !== "all"
                         ? t("adjust_filters")
                         : t("reviews_appear_here")
                     }
@@ -1132,7 +1166,11 @@ export default function LocationReviewsPage() {
           open={aiReplyDialogOpen}
           onOpenChange={setAiReplyDialogOpen}
           review={selectedReview}
-          locationName={locationData?.name || "Your Business"}
+          locationName={
+            (locationData?.name ?? "") !== ""
+              ? (locationData?.name ?? "")
+              : "Your Business"
+          }
           locationId={locationId}
           existingReply={existingReply}
           onSuccess={handleReplySuccess}

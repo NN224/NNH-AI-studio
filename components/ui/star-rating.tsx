@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,7 @@ export function StarRating({
   maxRating = 5,
   size = "md",
   showValue = false,
-}: StarRatingProps) {
+}: StarRatingProps): React.ReactElement {
   return (
     <div className="flex items-center gap-1">
       <div className="flex">
@@ -32,7 +33,7 @@ export function StarRating({
                 sizeClasses[size],
                 filled
                   ? "fill-yellow-400 text-yellow-400"
-                  : "fill-muted text-muted"
+                  : "fill-muted text-muted",
               )}
             />
           );

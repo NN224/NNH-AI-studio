@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,15 @@ interface AIAccessError {
   requiredPlan?: string;
 }
 
-export function useAIAccess(options: UseAIAccessOptions = {}) {
+export function useAIAccess(options: UseAIAccessOptions = {}): {
+  showUpgradeDialog: boolean;
+  setShowUpgradeDialog: React.Dispatch<React.SetStateAction<boolean>>;
+  lastError: AIAccessError | null;
+  handleAIError: (error: unknown) => boolean;
+  showUpgradeToast: () => void;
+  goToUpgrade: () => void;
+  dismissUpgrade: () => void;
+} {
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const [lastError, setLastError] = useState<AIAccessError | null>(null);
   const router = useRouter();

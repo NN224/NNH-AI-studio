@@ -4,10 +4,13 @@
  */
 
 import { Resend } from "resend";
-import { logger, logError } from "@/lib/logger";
+import { logger, logError, logWarn } from "@/lib/logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:5050";
+const APP_URL =
+  (process.env.NEXT_PUBLIC_APP_URL ?? "") !== ""
+    ? (process.env.NEXT_PUBLIC_APP_URL ?? "")
+    : "http://localhost:5050";
 const FROM_EMAIL = "noreply@nnh.ae";
 const APP_NAME = "NNH AI Studio";
 
@@ -24,8 +27,12 @@ export async function sendWelcomeEmail({
   fullName: string;
   confirmationUrl: string;
 }): Promise<{ success: boolean; error?: unknown }> {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[Welcome Email] Skipping (no Resend API key)");
+  if (
+    process.env.RESEND_API_KEY === null ||
+    process.env.RESEND_API_KEY === undefined ||
+    (process.env.RESEND_API_KEY ?? "") === ""
+  ) {
+    logWarn("[Welcome Email] Skipping (no Resend API key)");
     return { success: false, error: "No API key" };
   }
 

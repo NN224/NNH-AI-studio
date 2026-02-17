@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ export function InfiniteList({
   threshold = 200,
   loadingIndicator,
   endMessage,
-}: InfiniteListProps) {
+}: InfiniteListProps): React.ReactElement {
   const t = useTranslations("common");
   const loadMoreRef = useRef<HTMLDivElement>(null);
 

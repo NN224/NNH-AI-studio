@@ -38,7 +38,7 @@ export function criticalAlertEmail({
       <p style="font-size: 16px;"><strong>${message}</strong></p>
       
       ${
-        details
+        details !== null && details !== undefined && typeof details === "object"
           ? `
       <div class="details">
         <h3 style="margin-top: 0;">Details:</h3>
@@ -53,7 +53,7 @@ export function criticalAlertEmail({
       </p>
       
       <p style="margin-top: 20px;">
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.nnh.ae"}/dashboard/admin" 
+        <a href="${(process.env.NEXT_PUBLIC_APP_URL ?? "") !== "" ? (process.env.NEXT_PUBLIC_APP_URL ?? "") : "https://app.nnh.ae"}/dashboard/admin" 
            style="display: inline-block; background: #ef4444; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
           View Dashboard
         </a>

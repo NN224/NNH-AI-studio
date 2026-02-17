@@ -12,7 +12,7 @@ import {
   getMemoriesByType,
   type MemoryType,
 } from "@/lib/ai/memory";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Levenshtein Distance Algorithm
@@ -169,7 +169,14 @@ function detectPatterns(original: string, edited: string): DetectedPattern[] {
     edited.toLowerCase().includes(g.toLowerCase()),
   );
 
-  if (editedGreeting && editedGreeting !== originalGreeting) {
+  if (
+    editedGreeting !== null &&
+    editedGreeting !== undefined &&
+    editedGreeting !== "" &&
+    (originalGreeting === null ||
+      originalGreeting === undefined ||
+      editedGreeting !== originalGreeting)
+  ) {
     patterns.push({
       type: "greeting",
       value: editedGreeting.toLowerCase(),
@@ -181,7 +188,12 @@ function detectPatterns(original: string, edited: string): DetectedPattern[] {
   const signaturePattern = /\n\n?-\s*(.+)$/;
   const editedSignature = edited.match(signaturePattern);
 
-  if (editedSignature && !original.match(signaturePattern)) {
+  if (
+    editedSignature !== null &&
+    editedSignature !== undefined &&
+    editedSignature.length > 0 &&
+    original.match(signaturePattern) === null
+  ) {
     patterns.push({
       type: "signature",
       value: editedSignature[1].trim(),
@@ -312,14 +324,22 @@ export async function learnFromEdit(
 /**
  * Get location preferences for applying to future drafts
  */
-export async function getLocationPreferences(locationId: string) {
+export async function getLocationPreferences(locationId: string): Promise<
+  Array<{
+    type: string;
+    value: string;
+    confidence: number;
+    usageCount: number;
+  }>
+> {
   try {
     const memories = await getMemoriesByType(locationId, "preference");
 
     const isLearnedMemoryValue = (
       value: unknown,
     ): value is { value?: string; confidence?: number } => {
-      if (!value || typeof value !== "object") return false;
+      if (value === null || value === undefined || typeof value !== "object")
+        return false;
       return "value" in value || "confidence" in value;
     };
 
@@ -333,7 +353,7 @@ export async function getLocationPreferences(locationId: string) {
             : m.confidence || 0;
         return {
           type: m.key.replace("learned_", ""),
-          value: value?.value || "",
+          value: (value?.value ?? "") !== "" ? (value?.value ?? "") : "",
           confidence,
           usageCount: m.usageCount || 0,
         };
@@ -349,8 +369,10 @@ export async function getLocationPreferences(locationId: string) {
  * @deprecated Use getLocationPreferences instead
  * Kept for backward compatibility during migration
  */
-export async function getUserPreferences(_userId: string) {
-  console.warn(
+export async function getUserPreferences(
+  _userId: string,
+): Promise<Array<unknown>> {
+  logWarn(
     "[AI Learning] getUserPreferences is deprecated, use getLocationPreferences",
   );
   return [];

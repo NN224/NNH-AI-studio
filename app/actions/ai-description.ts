@@ -10,7 +10,7 @@ import {
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { checkAIAccess } from "@/lib/billing-gate";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 interface LocationContext {
   locationName: string;
@@ -229,7 +229,7 @@ Return ONLY the description text, nothing else.`;
         );
         return { description: text.slice(0, 750) };
       } catch {
-        console.warn("[AI Description] AI failed, using fallback template");
+        logWarn("[AI Description] AI failed, using fallback template");
         return {
           description: GRACEFUL_FALLBACK_RESPONSES.description(
             context.locationName,

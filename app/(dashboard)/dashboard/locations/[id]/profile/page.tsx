@@ -181,7 +181,7 @@ export default function ProfilePage(): React.JSX.Element {
       />
 
       {/* Quick Fix Dialog */}
-      {data && (
+      {data !== null && data !== undefined && (
         <QuickFixDialog
           improvement={activeImprovement}
           isOpen={activeImprovement !== null}

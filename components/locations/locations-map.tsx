@@ -2,6 +2,7 @@
 
 /// <reference types="@types/google.maps" />
 
+import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
@@ -32,7 +33,10 @@ interface LocationsMapProps {
 }
 
 function getMarkerColor(rating: string | null): string {
-  const ratingNum = rating ? parseFloat(rating) : 0;
+  const ratingNum =
+    rating !== null && rating !== undefined && rating !== ""
+      ? parseFloat(rating)
+      : 0;
   if (ratingNum >= 4.5) return "#10b981";
   if (ratingNum >= 4.0) return "#22c55e";
   if (ratingNum >= 3.5) return "#eab308";
@@ -110,7 +114,7 @@ export function LocationsMap({
   selectedLocationId,
   onLocationSelect,
   onLocationHover,
-}: LocationsMapProps) {
+}: LocationsMapProps): React.ReactElement {
   const t = useTranslations("locations");
   const mapRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -123,17 +127,17 @@ export function LocationsMap({
     initialized.current = true;
 
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    if (!apiKey) {
+    if (apiKey === null || apiKey === undefined || apiKey === "") {
       setError(t("map_api_not_configured"));
       setIsLoading(false);
       return;
     }
 
-    const initMap = () => {
-      if (!mapRef.current) return;
+    const initMap = (): void => {
+      if (mapRef.current === null || mapRef.current === undefined) return;
 
       // Reuse existing map
-      if (mapInstance) {
+      if (mapInstance !== null && mapInstance !== undefined) {
         mapRef.current.appendChild(mapInstance.getDiv());
         setIsLoading(false);
         return;
@@ -160,7 +164,13 @@ export function LocationsMap({
     };
 
     // Check if already loaded
-    if (window.google?.maps?.Map) {
+    if (
+      window.google !== null &&
+      window.google !== undefined &&
+      window.google.maps !== null &&
+      window.google.maps !== undefined &&
+      typeof window.google.maps.Map === "function"
+    ) {
       initMap();
       return;
     }
@@ -169,9 +179,15 @@ export function LocationsMap({
     const existingScript = document.querySelector(
       'script[src*="maps.googleapis.com"]',
     );
-    if (existingScript) {
+    if (existingScript !== null && existingScript !== undefined) {
       const waitForLoad = setInterval(() => {
-        if (window.google?.maps?.Map) {
+        if (
+          window.google !== null &&
+          window.google !== undefined &&
+          window.google.maps !== null &&
+          window.google.maps !== undefined &&
+          typeof window.google.maps.Map === "function"
+        ) {
           clearInterval(waitForLoad);
           initMap();
         }
@@ -193,7 +209,14 @@ export function LocationsMap({
 
   // Create markers
   useEffect(() => {
-    if (!mapInstance || !locations.length || !window.google?.maps || isLoading)
+    if (
+      mapInstance === null ||
+      mapInstance === undefined ||
+      locations.length === 0 ||
+      window.google?.maps === null ||
+      window.google?.maps === undefined ||
+      isLoading === true
+    )
       return;
 
     const geocoder = new google.maps.Geocoder();
@@ -227,9 +250,9 @@ export function LocationsMap({
           location.address?.locality,
           location.address?.administrativeArea,
           location.address?.regionCode,
-        ].filter(Boolean);
+        ].filter((p) => p !== null && p !== undefined && p !== "");
 
-        if (!parts.length) {
+        if (parts.length === 0) {
           processed++;
           if (processed === total) fitBounds();
           return;
@@ -239,7 +262,13 @@ export function LocationsMap({
           const { results } = await geocoder.geocode({
             address: parts.join(", "),
           });
-          if (!results?.[0]) {
+          if (
+            results === null ||
+            results === undefined ||
+            results.length === 0 ||
+            results[0] === null ||
+            results[0] === undefined
+          ) {
             processed++;
             if (processed === total) fitBounds();
             return;
@@ -249,9 +278,12 @@ export function LocationsMap({
           bounds.extend(position);
 
           const color = getMarkerColor(location.averageRating);
-          const rating = location.averageRating
-            ? parseFloat(location.averageRating).toFixed(1)
-            : "—";
+          const rating =
+            location.averageRating !== null &&
+            location.averageRating !== undefined &&
+            location.averageRating !== ""
+              ? parseFloat(location.averageRating).toFixed(1)
+              : "—";
 
           const marker = new google.maps.Marker({
             position,
@@ -274,11 +306,21 @@ export function LocationsMap({
       })();
     });
 
-    function fitBounds() {
-      if (markersMap.size > 0 && mapInstance) {
+    function fitBounds(): void {
+      if (
+        markersMap.size > 0 &&
+        mapInstance !== null &&
+        mapInstance !== undefined
+      ) {
         mapInstance.fitBounds(bounds, 60);
         google.maps.event.addListenerOnce(mapInstance, "idle", () => {
-          if ((mapInstance!.getZoom() || 0) > 15) mapInstance!.setZoom(15);
+          const zoom = mapInstance?.getZoom();
+          if (
+            (zoom !== null && zoom !== undefined && !Number.isNaN(zoom)
+              ? zoom
+              : 0) > 15
+          )
+            mapInstance?.setZoom(15);
         });
       }
     }
@@ -291,17 +333,26 @@ export function LocationsMap({
       const isSelected = id === selectedLocationId;
       const color = isSelected
         ? "#ff6b00"
-        : getMarkerColor(loc?.averageRating || null);
-      const rating = loc?.averageRating
-        ? parseFloat(loc.averageRating).toFixed(1)
-        : "—";
+        : getMarkerColor(
+            loc?.averageRating !== null &&
+              loc?.averageRating !== undefined &&
+              loc.averageRating !== ""
+              ? loc.averageRating
+              : null,
+          );
+      const rating =
+        loc?.averageRating !== null &&
+        loc?.averageRating !== undefined &&
+        loc.averageRating !== ""
+          ? parseFloat(loc.averageRating).toFixed(1)
+          : "—";
 
       marker.setIcon(createMarkerIcon(color, rating, isSelected));
       marker.setZIndex(isSelected ? 999 : 1);
     });
   }, [selectedLocationId, locations]);
 
-  if (error) {
+  if (error !== null && error !== undefined && error !== "") {
     return (
       <div className="h-full w-full rounded-xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
         <div className="text-center p-6">
@@ -314,14 +365,14 @@ export function LocationsMap({
 
   return (
     <div className="relative h-full w-full rounded-xl overflow-hidden border border-zinc-800">
-      {isLoading && (
+      {isLoading === true ? (
         <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
           <div className="flex flex-col items-center gap-3">
             <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span className="text-sm text-zinc-400">{t("loading_map")}</span>
           </div>
         </div>
-      )}
+      ) : null}
       <div
         ref={mapRef}
         className="h-full w-full"
@@ -331,7 +382,11 @@ export function LocationsMap({
   );
 }
 
-function createMarkerIcon(color: string, rating: string, isSelected: boolean) {
+function createMarkerIcon(
+  color: string,
+  rating: string,
+  isSelected: boolean,
+): google.maps.Symbol | google.maps.Icon {
   const size = isSelected ? 52 : 44;
   const height = isSelected ? 62 : 52;
 

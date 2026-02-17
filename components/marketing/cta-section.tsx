@@ -1,11 +1,12 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowRight, Zap, Shield, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export function CTASection() {
+export function CTASection(): React.ReactElement {
   const t = useTranslations("landing");
 
   const benefits = [

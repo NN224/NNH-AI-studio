@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,7 +11,7 @@ import type { User } from "@supabase/supabase-js";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcherCompact } from "@/components/ui/language-switcher";
 
-export function SiteHeader() {
+export function SiteHeader(): React.ReactElement {
   const t = useTranslations("landing");
   const [user, setUser] = useState<User | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -34,7 +35,7 @@ export function SiteHeader() {
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event, session): void => {
       setUser(session?.user ?? null);
     });
 
@@ -42,7 +43,7 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    const handleScroll = () => {
+    const handleScroll = (): void => {
       setIsScrolled(window.scrollY > 10);
     };
     window.addEventListener("scroll", handleScroll);
@@ -51,7 +52,7 @@ export function SiteHeader() {
 
   // Close mobile menu on route change or resize
   useEffect(() => {
-    const handleResize = () => {
+    const handleResize = (): void => {
       if (window.innerWidth >= 768) {
         setIsMobileMenuOpen(false);
       }

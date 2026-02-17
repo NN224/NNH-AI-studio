@@ -28,7 +28,7 @@ async function handleReviewSyncFailure(
     error: (msg: string, data?: unknown) => void;
     info: (msg: string) => void;
   },
-) {
+): Promise<void> {
   logger.error(
     `🚨 [Dead Letter] Review sync failed permanently for location: ${locationId}`,
     {
@@ -227,7 +227,11 @@ export const syncReviews = inngest.createFunction(
 
             const accessToken = await getValidAccessToken(accountWithDate);
 
-            if (!accessToken) {
+            if (
+              accessToken === null ||
+              accessToken === undefined ||
+              (typeof accessToken === "string" && accessToken === "")
+            ) {
               await db
                 .update(googleAccounts)
                 .set({ status: "expired", updatedAt: new Date() })
@@ -242,7 +246,10 @@ export const syncReviews = inngest.createFunction(
 
             // Build valid parent resource name with accounts prefix
             let accountName = account.googleAccountId as string;
-            if (accountName && !accountName.startsWith("accounts/")) {
+            if (
+              (accountName ?? "") !== "" &&
+              accountName.startsWith("accounts/") !== true
+            ) {
               accountName = `accounts/${accountName}`;
             }
             const validParent = `${accountName}/${location.googleLocationId}`;
@@ -286,9 +293,12 @@ export const syncReviews = inngest.createFunction(
                 .map((review) => {
                   const googleReviewId = review.reviewId!;
                   const starRating = parseStarRating(review.starRating);
-                  const reviewDate = review.createTime
-                    ? new Date(review.createTime)
-                    : new Date();
+                  const reviewDate =
+                    review.createTime !== null &&
+                    review.createTime !== undefined &&
+                    review.createTime !== ""
+                      ? new Date(review.createTime)
+                      : new Date();
 
                   const existingReview = existingReviewsMap.get(googleReviewId);
                   const googleReply = review.reviewReply?.comment ?? null;
@@ -297,11 +307,16 @@ export const syncReviews = inngest.createFunction(
                   let finalReply = googleReply;
                   let finalIsReplied = Boolean(googleReply);
 
-                  if (existingReview) {
+                  if (existingReview !== null && existingReview !== undefined) {
                     const localReply = existingReview.reply;
                     const localIsReplied = existingReview.isReplied;
                     // Use Google's reply if exists, otherwise keep local (handles propagation delay)
-                    finalReply = googleReply || localReply;
+                    finalReply =
+                      (googleReply ?? "") !== ""
+                        ? googleReply
+                        : (localReply ?? "") !== ""
+                          ? localReply
+                          : null;
                     // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
                     finalIsReplied =
                       Boolean(googleReply) ||
@@ -513,13 +528,17 @@ export const syncReviews = inngest.createFunction(
         syncResult.newReviewIds.push(...pageResult.newReviewIds);
         pageToken = pageResult.nextPageToken;
 
-        if (pageToken && currentPage < MAX_PAGES) {
+        if ((pageToken ?? "") !== "" && currentPage < MAX_PAGES) {
           await step.sleep(
             `rate-limit-between-pages-${currentPage}`,
             `${SLEEP_DURATION_MS}ms`,
           );
         }
-      } while (pageToken);
+      } while (
+        pageToken !== null &&
+        pageToken !== undefined &&
+        pageToken !== ""
+      );
 
       logger.info(
         `Synced ${syncResult.syncedCount} reviews for location ${locationId}`,

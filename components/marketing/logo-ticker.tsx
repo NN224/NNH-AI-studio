@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 
@@ -15,7 +16,7 @@ const logos = [
   { name: "Yellow Pages", style: "font-medium italic" },
 ];
 
-export function LogoTicker() {
+export function LogoTicker(): React.ReactElement {
   const t = useTranslations("landing");
 
   return (

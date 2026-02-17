@@ -1,15 +1,13 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import {
   Upload,
-  X,
   Loader2,
   Check,
   AlertCircle,
-  Image as ImageIcon,
   Trash2,
   FileUp,
 } from "lucide-react";
@@ -57,7 +55,7 @@ export function BulkMediaUploader({
   const [isOpen, setIsOpen] = useState(false);
   const [files, setFiles] = useState<ExtendedFile[]>([]);
   const [isUploadingAll, setIsUploadingAll] = useState(false);
-  const [globalError, setGlobalError] = useState<string | null>(null);
+  const [_globalError, setGlobalError] = useState<string | null>(null);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setGlobalError(null);
@@ -186,7 +184,7 @@ export function BulkMediaUploader({
     });
   };
 
-  const uploadingCount = files.filter((f) => f.status === "uploading").length;
+  const _uploadingCount = files.filter((f) => f.status === "uploading").length;
   const successCount = files.filter((f) => f.status === "success").length;
   const totalCount = files.length;
   const idleCount = files.filter(

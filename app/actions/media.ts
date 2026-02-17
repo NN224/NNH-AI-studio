@@ -152,7 +152,7 @@ export const uploadMediaAction = createSafeAction(
 // UPLOAD MEDIA TO GOOGLE (Base64)
 // ============================================================================
 
-type MediaCategory =
+type _MediaCategory =
   | "COVER"
   | "PROFILE"
   | "LOGO"

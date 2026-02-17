@@ -42,7 +42,7 @@ export function AssistantClient({
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const { features } = useUserPlan();
-  const [isPending, startTransition] = useTransition();
+  const [_isPending, startTransition] = useTransition();
 
   const {
     currentChatId,

@@ -94,9 +94,12 @@ function generateSuggestions(
       iconColor: "text-amber-400",
       iconBg: "bg-amber-500/10",
       title: t("suggest_upload_photos"),
-      detail: daysSincePhoto
-        ? t("suggest_upload_photos_detail", { days: daysSincePhoto })
-        : t("suggest_upload_photos_detail_never"),
+      detail:
+        daysSincePhoto !== null &&
+        daysSincePhoto !== undefined &&
+        !Number.isNaN(daysSincePhoto)
+          ? t("suggest_upload_photos_detail", { days: daysSincePhoto })
+          : t("suggest_upload_photos_detail_never"),
       href: `/dashboard/locations/${locationId}/media`,
       priority:
         daysSincePhoto === null || daysSincePhoto > 10 ? "high" : "medium",
@@ -111,9 +114,12 @@ function generateSuggestions(
       iconColor: "text-blue-400",
       iconBg: "bg-blue-500/10",
       title: t("suggest_create_post"),
-      detail: daysSincePost
-        ? t("suggest_create_post_detail_days", { days: daysSincePost })
-        : t("suggest_create_post_detail_never"),
+      detail:
+        daysSincePost !== null &&
+        daysSincePost !== undefined &&
+        !Number.isNaN(daysSincePost)
+          ? t("suggest_create_post_detail_days", { days: daysSincePost })
+          : t("suggest_create_post_detail_never"),
       href: `/dashboard/locations/${locationId}/posts?action=create`,
       priority:
         daysSincePost === null || daysSincePost > 14 ? "high" : "medium",

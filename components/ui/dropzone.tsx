@@ -29,7 +29,7 @@ interface DropzoneContextValue {
 
 const DropzoneContext = React.createContext<DropzoneContextValue | null>(null);
 
-function useDropzoneContext() {
+function useDropzoneContext(): DropzoneContextValue {
   const context = React.useContext(DropzoneContext);
   if (!context) {
     throw new Error("Dropzone components must be used within a Dropzone");
@@ -56,7 +56,7 @@ export function Dropzone({
   errors = [],
   successes = [],
   ...dropzoneOptions
-}: DropzoneProps) {
+}: DropzoneProps): React.ReactElement {
   const onDrop = React.useCallback(
     (acceptedFiles: File[]) => {
       const newFiles = acceptedFiles.map((file) =>
@@ -276,5 +276,3 @@ export function DropzoneContent() {
     </div>
   );
 }
-
-

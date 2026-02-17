@@ -313,7 +313,7 @@ export function formatDateString(date: Date): string {
  * Parse Google metric value (handles string numbers)
  */
 export function parseMetricValue(value: string | undefined): number {
-  if (!value) return 0;
+  if (value === null || value === undefined || (value ?? "") === "") return 0;
   const parsed = parseInt(value, 10);
   return isNaN(parsed) ? 0 : parsed;
 }
