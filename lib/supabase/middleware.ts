@@ -42,6 +42,8 @@ export async function updateSession(
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
+          // nosemgrep: javascript.koa.web.cookies-default-koa
+          // Cookie options (including SameSite) are set by Supabase SDK below
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );

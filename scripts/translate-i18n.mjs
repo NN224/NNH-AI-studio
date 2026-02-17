@@ -90,12 +90,25 @@ function setNested(obj, path, value) {
   const keys = path.split(".");
   let current = obj;
   for (let i = 0; i < keys.length - 1; i++) {
-    if (!(keys[i] in current) || typeof current[keys[i]] !== "object") {
-      current[keys[i]] = {};
+    const key = keys[i];
+    // Prevent prototype pollution
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      return obj;
     }
-    current = current[keys[i]];
+    if (!Object.hasOwn(current, key) || typeof current[key] !== "object") {
+      current[key] = {};
+    }
+    current = current[key];
   }
-  current[keys[keys.length - 1]] = value;
+  const finalKey = keys[keys.length - 1];
+  // Prevent prototype pollution on final key
+  if (
+    finalKey !== "__proto__" &&
+    finalKey !== "constructor" &&
+    finalKey !== "prototype"
+  ) {
+    current[finalKey] = value;
+  }
   return obj;
 }
 
@@ -115,12 +128,26 @@ function deleteNested(obj, path) {
   let current = obj;
 
   for (let i = 0; i < keys.length - 1; i++) {
-    if (!current[keys[i]]) return;
-    current = current[keys[i]];
+    const key = keys[i];
+    // Prevent prototype pollution
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      return;
+    }
+    if (!Object.hasOwn(current, key)) return;
+    current = current[key];
     stack.push(current);
   }
 
-  delete current[keys[keys.length - 1]];
+  const finalKey = keys[keys.length - 1];
+  // Prevent prototype pollution on final key
+  if (
+    finalKey === "__proto__" ||
+    finalKey === "constructor" ||
+    finalKey === "prototype"
+  ) {
+    return;
+  }
+  delete current[finalKey];
 
   // Clean up empty parent objects
   for (let i = keys.length - 2; i >= 0; i--) {

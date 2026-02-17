@@ -88,21 +88,25 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          # Use env vars to prevent shell injection (workflow inputs are user-controlled)
+          INPUT_ENGINE: ${{ github.event.inputs.engine || 'openai' }}
+          INPUT_LANGUAGES: ${{ github.event.inputs.languages || 'all' }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
           ARGS=""
 
-          # Engine selection
-          ENGINE="${{ github.event.inputs.engine || 'openai' }}"
+          # Engine selection (from sanitized env var)
+          ENGINE="$INPUT_ENGINE"
           ARGS="$ARGS --engine=$ENGINE"
 
-          # Language selection
-          LANGS="${{ github.event.inputs.languages || 'all' }}"
+          # Language selection (from sanitized env var)
+          LANGS="$INPUT_LANGUAGES"
           if [ "$LANGS" != "all" ]; then
             ARGS="$ARGS --lang=$LANGS"
           fi
 
-          # Dry run
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+          # Dry run (from sanitized env var)
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi
 

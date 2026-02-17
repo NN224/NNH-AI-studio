@@ -91,7 +91,8 @@ async function backfillReviewNames() {
         );
       }
     } catch (error) {
-      console.error(`  ❌ Error updating review ${review.id}:`, error);
+      // Use separate arguments to avoid format string injection
+      console.error("  ❌ Error updating review:", review.id, error);
       failed++;
     }
   }
