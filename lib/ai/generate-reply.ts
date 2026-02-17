@@ -12,7 +12,7 @@ import {
   KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
 import { AI_CONFIG } from "./config";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 interface ReviewInput {
   reviewerName: string;
@@ -60,7 +60,13 @@ async function getSemanticContext(
   similarReviews: string[];
   relevantKnowledge: string[];
 }> {
-  if (!locationId || !review.comment) {
+  if (
+    locationId === undefined ||
+    locationId === "" ||
+    review.comment === null ||
+    review.comment === undefined ||
+    review.comment === ""
+  ) {
     return { similarReviews: [], relevantKnowledge: [] };
   }
 
@@ -93,11 +99,15 @@ async function getSemanticContext(
       : null;
 
     const similarReviews = Array.isArray(reviewsData)
-      ? reviewsData.map((r) => r.text).filter(Boolean)
+      ? reviewsData
+          .map((r) => r.text)
+          .filter((text): text is string => typeof text === "string")
       : [];
 
     const relevantKnowledge = Array.isArray(knowledgeData)
-      ? knowledgeData.map((k) => `${k.question}: ${k.answer}`).filter(Boolean)
+      ? knowledgeData
+          .map((k) => `${k.question}: ${k.answer}`)
+          .filter((text): text is string => typeof text === "string")
       : [];
 
     return { similarReviews, relevantKnowledge };
@@ -119,7 +129,12 @@ export async function generateReviewReply(
   userId?: string,
 ): Promise<GenerateReplyResult> {
   // Validate inputs
-  if (!review.reviewerName || !businessName) {
+  if (
+    review.reviewerName === null ||
+    review.reviewerName === undefined ||
+    review.reviewerName === "" ||
+    businessName === ""
+  ) {
     return {
       success: false,
       error: "Missing required fields",
@@ -130,44 +145,52 @@ export async function generateReviewReply(
   const semanticContext = await getSemanticContext(review, locationId);
 
   // Voice settings
-  const tone = dna?.voiceTone || "friendly";
-  const style = dna?.languageStyle || "modern";
+  const tone = dna?.voiceTone ?? "friendly";
+  const style = dna?.languageStyle ?? "modern";
   const useEmojis = dna?.useEmojis ?? true;
 
   // Knowledge settings
   let knowledgeContext = "";
-  if (dna?.businessType) {
+  if (dna?.businessType !== undefined && dna.businessType !== "") {
     knowledgeContext += `\n- Business Type: ${dna.businessType}`;
   }
-  if (dna?.keyServices?.length) {
+  if (Array.isArray(dna?.keyServices) && dna.keyServices.length > 0) {
     knowledgeContext += `\n- Key Services (mention ONE if relevant): ${dna.keyServices.join(", ")}`;
   }
 
   // Contact info for negative reviews
   const isNegativeReview = review.rating <= 2;
-  if (isNegativeReview && dna?.contactPhone) {
+  if (
+    isNegativeReview &&
+    dna?.contactPhone !== undefined &&
+    dna.contactPhone !== ""
+  ) {
     knowledgeContext += `\n- Support Phone: ${dna.contactPhone} (Offer for resolving issues)`;
   }
-  if (isNegativeReview && dna?.contactEmail) {
+  if (
+    isNegativeReview &&
+    dna?.contactEmail !== undefined &&
+    dna.contactEmail !== ""
+  ) {
     knowledgeContext += `\n- Support Email: ${dna.contactEmail}`;
   }
 
   // Policies (for context when relevant)
-  if (dna?.refundPolicy) {
+  if (dna?.refundPolicy !== undefined && dna.refundPolicy !== "") {
     knowledgeContext += `\n- Refund Policy: ${dna.refundPolicy}`;
   }
-  if (dna?.bookingPolicy) {
+  if (dna?.bookingPolicy !== undefined && dna.bookingPolicy !== "") {
     knowledgeContext += `\n- Booking Policy: ${dna.bookingPolicy}`;
   }
 
   // Extended knowledge base
-  if (dna?.knowledgeBase) {
+  if (dna?.knowledgeBase !== undefined && dna.knowledgeBase !== "") {
     knowledgeContext += `\n- Additional Context: ${dna.knowledgeBase}`;
   }
 
   // Rules settings
   let negativeConstraints = "";
-  if (dna?.neverMention?.length) {
+  if (Array.isArray(dna?.neverMention) && dna.neverMention.length > 0) {
     negativeConstraints = `\n9. NEVER MENTION: ${dna.neverMention.join(", ")}`;
   }
 
@@ -196,12 +219,13 @@ export async function generateReviewReply(
       modern: "Use contemporary, fresh language",
       traditional: "Use formal, classic language",
       direct: "Be concise and straight to the point",
-    }[style] || "Use natural, conversational language";
+    }[style] ?? "Use natural, conversational language";
 
   // Build signature instruction
-  const signatureInstruction = dna?.signature
-    ? `\n10. End your response with this exact signature:\n"${dna.signature}"`
-    : "";
+  const signatureInstruction =
+    dna?.signature !== undefined && dna.signature !== ""
+      ? `\n10. End your response with this exact signature:\n"${dna.signature}"`
+      : "";
 
   // Build the system prompt with DNA injection
   const systemPrompt = `You are a representative for "${businessName}".
@@ -220,14 +244,17 @@ STRICT RULES:
 4. Always mention the business name naturally for SEO.
 5. Address the reviewer by name ("${review.reviewerName}").
 6. ${review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
-7. ${dna?.allowDiscountOffers && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}${signatureInstruction}
+7. ${dna?.allowDiscountOffers === true && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}${signatureInstruction}
 
 RESPONSE FORMAT:
 Write a warm, personal reply that addresses the review directly.`;
 
   // Build the user prompt
+  const reviewContentText = review.comment?.trim();
   const reviewContent =
-    review.comment?.trim() || "No specific comment provided";
+    reviewContentText !== undefined && reviewContentText !== ""
+      ? reviewContentText
+      : "No specific comment provided";
   const userPrompt = `Write a reply for this ${review.rating}-star review:
 
 Reviewer: ${review.reviewerName}
@@ -256,14 +283,19 @@ Provide:
     });
 
     // Track AI usage if userId is provided
-    if (userId && usage) {
+    if (
+      userId !== undefined &&
+      userId !== "" &&
+      usage !== null &&
+      usage !== undefined
+    ) {
       const { trackAIUsage } = await import("./track-usage");
       await trackAIUsage({
         userId,
         locationId,
         actionType: "reply",
         modelName: "gemini-2.0-flash-exp",
-        tokensInput: usage.totalTokens || 0,
+        tokensInput: usage.totalTokens ?? 0,
         tokensOutput: 0, // Not available in this format
         metadata: {
           reviewerName: review.reviewerName,

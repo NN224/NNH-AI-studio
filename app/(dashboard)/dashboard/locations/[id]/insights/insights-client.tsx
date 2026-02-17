@@ -19,7 +19,8 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { useState, useCallback, useRef, useEffect, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
-import { logError } from "@/lib/logger/newrelic";
+import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -124,35 +125,55 @@ export function InsightsClient({
         className="flex-1 px-4 sm:px-6 pb-6 overflow-auto"
       >
         {activeSection === "performance" && (
-          <PerformanceSection
-            locationId={locationId}
-            period={period}
-            onDataLoaded={setCurrentPerformanceData}
-          />
+          <InsightsErrorBoundary
+            sectionName="Performance"
+            translations={{
+              somethingWentWrong: tCommon("something_went_wrong"),
+              errorDescription: tCommon("unexpected_error"),
+              tryAgain: tCommon("try_again"),
+            }}
+            onReset={() => void refresh()}
+          >
+            <PerformanceSection
+              locationId={locationId}
+              period={period}
+              onDataLoaded={setCurrentPerformanceData}
+            />
+          </InsightsErrorBoundary>
         )}
         {activeSection === "rankings" && (
-          <RankTrackingSection
-            locationId={locationId}
-            keywords={keywords}
-            mapsUri={location?.mapsUri ?? null}
-            locationCenter={
-              location?.latitude !== null &&
-              location?.latitude !== undefined &&
-              location.latitude !== "" &&
-              location?.longitude !== null &&
-              location?.longitude !== undefined &&
-              location.longitude !== ""
-                ? {
-                    lat: parseFloat(location.latitude),
-                    lng: parseFloat(location.longitude),
-                  }
-                : undefined
-            }
-            onAddKeyword={handleAddKeyword}
-            onRefreshAll={async () => {
-              await refresh();
+          <InsightsErrorBoundary
+            sectionName="RankTracking"
+            translations={{
+              somethingWentWrong: tCommon("something_went_wrong"),
+              errorDescription: tCommon("unexpected_error"),
+              tryAgain: tCommon("try_again"),
             }}
-          />
+            onReset={() => void refresh()}
+          >
+            <RankTrackingSection
+              locationId={locationId}
+              keywords={keywords}
+              mapsUri={location?.mapsUri ?? null}
+              locationCenter={
+                location?.latitude !== null &&
+                location?.latitude !== undefined &&
+                location.latitude !== "" &&
+                location?.longitude !== null &&
+                location?.longitude !== undefined &&
+                location.longitude !== ""
+                  ? {
+                      lat: parseFloat(location.latitude),
+                      lng: parseFloat(location.longitude),
+                    }
+                  : undefined
+              }
+              onAddKeyword={handleAddKeyword}
+              onRefreshAll={async () => {
+                await refresh();
+              }}
+            />
+          </InsightsErrorBoundary>
         )}
         {activeSection === "competitors" && (
           <CompetitorsSectionErrorBoundary

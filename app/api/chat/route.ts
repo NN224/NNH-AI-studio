@@ -46,7 +46,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
 import { trackAIUsage } from "@/lib/ai/track-usage";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -66,7 +66,7 @@ const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const toNullableString = (value: string | null | undefined): string | null =>
-  (hasValue(value) ? value : null);
+  hasValue(value) ? value : null;
 
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
@@ -169,8 +169,7 @@ function convertToModelMessages(messages: IncomingMessage[]): ModelMessage[] {
 
 function generateChatTitle(firstMessage: string): string {
   const cleaned = firstMessage.replace(/\s+/g, " ").trim().slice(0, 50);
-  if (cleaned.length <= 40)
-    return cleaned.length > 0 ? cleaned : "New Chat";
+  if (cleaned.length <= 40) return cleaned.length > 0 ? cleaned : "New Chat";
   const truncated = cleaned.slice(0, 40);
   const lastSpace = truncated.lastIndexOf(" ");
   return (lastSpace > 20 ? truncated.slice(0, lastSpace) : truncated) + "...";
@@ -197,7 +196,11 @@ async function getOrCreateChat(
     : "New Chat";
   const [newChat] = await db
     .insert(chats)
-    .values({ userId, locationId: hasValue(locationId) ? locationId : null, title })
+    .values({
+      userId,
+      locationId: hasValue(locationId) ? locationId : null,
+      title,
+    })
     .returning();
 
   return newChat;
@@ -707,7 +710,8 @@ async function generateResponseWithFallback(
             : {}),
           ...(isDefined(trackingContext?.routeConfidence)
             ? {
-                "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2),
+                "X-Route-Confidence":
+                  trackingContext.routeConfidence.toFixed(2),
               }
             : {}),
         },
@@ -954,7 +958,7 @@ ${selectedReviews
           const targetReview =
             selectedReviews.length > 0
               ? selectedReviews[0]
-              : firstUnreplied ?? mostRecentReview;
+              : (firstUnreplied ?? mostRecentReview);
 
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
 

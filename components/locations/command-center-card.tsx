@@ -28,7 +28,7 @@ import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface CommandCenterCardProps {
   readonly location: LocationData;

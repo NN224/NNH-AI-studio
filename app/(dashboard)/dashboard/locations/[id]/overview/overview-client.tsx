@@ -3,6 +3,7 @@
 import { useMemo, useCallback, useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { OverviewContent } from "./_components/overview-content";
 import { OverviewSidebar } from "./_components/overview-sidebar";
@@ -13,6 +14,7 @@ import {
   updateReviewDraft,
   approveSuggestedPost,
   rejectSuggestedPost,
+  regenerateSuggestedPost,
 } from "@/app/actions/overview";
 
 import type { LocationDetail } from "@/app/data/locations";
@@ -166,9 +168,8 @@ export function LocationOverviewClient({
   const handleBatchApproveDrafts = useCallback(
     async (ids: string[]): Promise<void> => {
       setOptimisticBriefData({ type: "batch_approve_drafts", ids });
-      handleRefresh();
     },
-    [setOptimisticBriefData, handleRefresh],
+    [setOptimisticBriefData],
   );
 
   const getErrorMessage = useCallback(
@@ -236,9 +237,11 @@ export function LocationOverviewClient({
         const result = await approveReviewDraft({ draftId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(
+          toast.error(
             errorMessage !== "" ? errorMessage : t("failed_to_approve"),
           );
+          handleRefresh(); // Rollback optimistic update
+          return;
         }
         handleRefresh();
       })();
@@ -256,9 +259,11 @@ export function LocationOverviewClient({
         const result = await rejectReviewDraft({ draftId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(
+          toast.error(
             errorMessage !== "" ? errorMessage : t("failed_to_reject"),
           );
+          handleRefresh();
+          return;
         }
         handleRefresh();
       })();
@@ -280,9 +285,11 @@ export function LocationOverviewClient({
         });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(
+          toast.error(
             errorMessage !== "" ? errorMessage : t("failed_to_update"),
           );
+          handleRefresh();
+          return;
         }
         handleRefresh();
       })();
@@ -300,9 +307,11 @@ export function LocationOverviewClient({
         const result = await approveSuggestedPost({ postId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(
+          toast.error(
             errorMessage !== "" ? errorMessage : t("failed_to_approve"),
           );
+          handleRefresh();
+          return;
         }
         handleRefresh();
       })();
@@ -320,9 +329,30 @@ export function LocationOverviewClient({
         const result = await rejectSuggestedPost({ postId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(
+          toast.error(
             errorMessage !== "" ? errorMessage : t("failed_to_reject"),
           );
+          handleRefresh();
+          return;
+        }
+        handleRefresh();
+      })();
+    });
+  };
+
+  const handleRegeneratePost = (
+    postId: string,
+    language: "en" | "ar",
+  ): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        const result = await regenerateSuggestedPost({ postId, language });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          toast.error(
+            errorMessage !== "" ? errorMessage : t("failed_to_regenerate"),
+          );
+          return;
         }
         handleRefresh();
       })();
@@ -355,11 +385,13 @@ export function LocationOverviewClient({
             briefData={optimisticBriefData}
             isFreeTier={isFreeTier}
             locationId={locationId}
+            onRefresh={handleRefresh}
             handleApproveDraft={handleApproveDraft}
             handleRejectDraft={handleRejectDraft}
             handleEditDraft={handleEditDraft}
             handleApprovePost={handleApprovePost}
             handleRejectPost={handleRejectPost}
+            handleRegeneratePost={handleRegeneratePost}
           />
         )}
       </div>

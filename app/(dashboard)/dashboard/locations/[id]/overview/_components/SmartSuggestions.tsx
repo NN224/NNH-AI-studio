@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 /**
  * SmartSuggestions — Data-driven next steps
  *
@@ -175,7 +177,10 @@ export function SmartSuggestions({
   const t = useTranslations("narrative");
   const locale = useLocale();
 
-  const suggestions = generateSuggestions(location, comparison, t, locale);
+  const suggestions = useMemo(
+    () => generateSuggestions(location, comparison, t, locale),
+    [location, comparison, t, locale],
+  );
 
   return (
     <div className="border border-white/10 bg-zinc-900/50 rounded-2xl p-5 lg:p-6">

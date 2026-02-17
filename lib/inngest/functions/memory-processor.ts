@@ -18,25 +18,44 @@ import {
 
 // Simple response style detection
 function detectResponseStyle(text: string): string | null {
-  const formalIndicators = ["Dear", "Sincerely", "kindly", "regards", "furthermore"];
+  const formalIndicators = [
+    "Dear",
+    "Sincerely",
+    "kindly",
+    "regards",
+    "furthermore",
+  ];
   const casualIndicators = ["Hey", "!", "thanks", "awesome", "great"];
-  const friendlyIndicators = ["We'd love", "feel free", "happy to", "looking forward"];
+  const friendlyIndicators = [
+    "We'd love",
+    "feel free",
+    "happy to",
+    "looking forward",
+  ];
   const empatheticIndicators = ["understand", "sorry", "appreciate", "concern"];
 
   const lowerText = text.toLowerCase();
 
   const scores = {
-    formal: formalIndicators.filter(i => lowerText.includes(i.toLowerCase())).length,
-    casual: casualIndicators.filter(i => lowerText.includes(i.toLowerCase())).length,
-    friendly: friendlyIndicators.filter(i => lowerText.includes(i.toLowerCase())).length,
-    empathetic: empatheticIndicators.filter(i => lowerText.includes(i.toLowerCase())).length,
+    formal: formalIndicators.filter((i) => lowerText.includes(i.toLowerCase()))
+      .length,
+    casual: casualIndicators.filter((i) => lowerText.includes(i.toLowerCase()))
+      .length,
+    friendly: friendlyIndicators.filter((i) =>
+      lowerText.includes(i.toLowerCase()),
+    ).length,
+    empathetic: empatheticIndicators.filter((i) =>
+      lowerText.includes(i.toLowerCase()),
+    ).length,
   };
 
   const maxScore = Math.max(...Object.values(scores));
   if (maxScore === 0) return null;
 
-  const style = Object.entries(scores).find(([, score]) => score === maxScore)?.[0];
-  return style || null;
+  const style = Object.entries(scores).find(
+    ([, score]) => score === maxScore,
+  )?.[0];
+  return style !== undefined && style !== null && style !== "" ? style : null;
 }
 
 // Detect language preference
@@ -63,7 +82,8 @@ function detectResponseLength(text: string): "short" | "medium" | "detailed" {
 
 // Detect emoji usage
 function detectEmojiUsage(text: string): "always" | "sometimes" | "never" {
-  const emojiRegex = /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojiRegex =
+    /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
   const emojis = text.match(emojiRegex) || [];
   const words = text.split(/\s+/).length;
 
@@ -87,11 +107,21 @@ export const processPositiveFeedback = inngest.createFunction(
   },
   { event: "app/memory.learn_from_feedback" },
   async ({ event, step }) => {
-    const { locationId, interactionId, feedbackType, userMessage, assistantResponse, toolsUsed } = event.data;
+    const {
+      locationId,
+      interactionId,
+      feedbackType,
+      userMessage,
+      assistantResponse,
+      toolsUsed,
+    } = event.data;
 
     // Only process positive feedback for learning
     if (feedbackType !== "positive") {
-      return { status: "skipped", reason: "Only positive feedback triggers learning" };
+      return {
+        status: "skipped",
+        reason: "Only positive feedback triggers learning",
+      };
     }
 
     // Step 1: Record the successful response pattern
@@ -104,53 +134,56 @@ export const processPositiveFeedback = inngest.createFunction(
     });
 
     // Step 2: Infer and store preferences from the response
-    const inferredPreferences = await step.run("infer-preferences", async () => {
-      const preferences: Record<string, string> = {};
+    const inferredPreferences = await step.run(
+      "infer-preferences",
+      async () => {
+        const preferences: Record<string, string> = {};
 
-      // Detect response style
-      const style = detectResponseStyle(assistantResponse);
-      if (style) {
-        preferences.responseStyle = style;
+        // Detect response style
+        const style = detectResponseStyle(assistantResponse);
+        if (style !== undefined && style !== null && style !== "") {
+          preferences.responseStyle = style;
+          await setPreference(
+            locationId,
+            PREFERENCE_KEYS.RESPONSE_STYLE,
+            { style },
+            "inferred",
+          );
+        }
+
+        // Detect language preference
+        const language = detectLanguage(assistantResponse);
+        preferences.language = language;
         await setPreference(
           locationId,
-          PREFERENCE_KEYS.RESPONSE_STYLE,
-          { style },
-          "inferred"
+          PREFERENCE_KEYS.PREFERRED_LANGUAGE,
+          { language },
+          "inferred",
         );
-      }
 
-      // Detect language preference
-      const language = detectLanguage(assistantResponse);
-      preferences.language = language;
-      await setPreference(
-        locationId,
-        PREFERENCE_KEYS.PREFERRED_LANGUAGE,
-        { language },
-        "inferred"
-      );
+        // Detect response length preference
+        const length = detectResponseLength(assistantResponse);
+        preferences.length = length;
+        await setPreference(
+          locationId,
+          PREFERENCE_KEYS.RESPONSE_LENGTH,
+          { length },
+          "inferred",
+        );
 
-      // Detect response length preference
-      const length = detectResponseLength(assistantResponse);
-      preferences.length = length;
-      await setPreference(
-        locationId,
-        PREFERENCE_KEYS.RESPONSE_LENGTH,
-        { length },
-        "inferred"
-      );
+        // Detect emoji usage
+        const emojiUsage = detectEmojiUsage(assistantResponse);
+        preferences.emojiUsage = emojiUsage;
+        await setPreference(
+          locationId,
+          PREFERENCE_KEYS.EMOJI_PREFERENCE,
+          { preference: emojiUsage },
+          "inferred",
+        );
 
-      // Detect emoji usage
-      const emojiUsage = detectEmojiUsage(assistantResponse);
-      preferences.emojiUsage = emojiUsage;
-      await setPreference(
-        locationId,
-        PREFERENCE_KEYS.EMOJI_PREFERENCE,
-        { preference: emojiUsage },
-        "inferred"
-      );
-
-      return preferences;
-    });
+        return preferences;
+      },
+    );
 
     // Step 3: Generate insight if we've learned something significant
     await step.run("generate-insight", async () => {
@@ -175,7 +208,7 @@ export const processPositiveFeedback = inngest.createFunction(
       interactionId,
       inferredPreferences,
     };
-  }
+  },
 );
 
 export { processPositiveFeedback as processMemoryLearning };

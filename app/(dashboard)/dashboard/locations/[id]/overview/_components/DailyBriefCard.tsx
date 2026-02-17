@@ -19,10 +19,11 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  approveAllDraftsAction,
-  approvePostAction,
-} from "@/app/actions/dashboard-bridge";
-import { logWarn } from "@/lib/logger/newrelic";
+  approveReviewDraftsBatch,
+  approveSuggestedPost,
+} from "@/app/actions/overview";
+import type { BriefDraftDisplay, BriefPostDisplay } from "@/app/data/overview";
+import { logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Constants
@@ -63,31 +64,13 @@ function parseConfidence(value: string | null | undefined): number {
 // Types
 // ============================================================================
 
-interface ReviewDraft {
-  id: string;
-  reviewId: string;
-  draftReply: string;
-  confidence: string | null;
-  status: "pending" | "approved" | "rejected" | "edited";
-  createdAt: Date;
-}
-
-interface SuggestedPost {
-  id: string;
-  content: string;
-  status: "pending" | "approved" | "rejected";
-  scheduledFor: string | null;
-  topicType: string | null;
-  createdAt: Date;
-}
-
 interface DailyBriefCardProps {
   userName: string;
   locationId: string;
-  drafts: ReviewDraft[];
-  posts: SuggestedPost[];
+  drafts: BriefDraftDisplay[];
+  posts: BriefPostDisplay[];
   onRefresh?: () => void;
-  onBatchApprove?: (ids: string[]) => void;
+  onBatchApprove?: (ids: string[]) => void | Promise<void>;
 }
 
 // ============================================================================
@@ -109,7 +92,7 @@ export function DailyBriefCard({
 
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
-  const [_isApprovingPost, startApprovingPostTransition] = useTransition();
+  const [, startApprovingPostTransition] = useTransition();
 
   // Track optimistically approved IDs to avoid race conditions with prop updates
   const [approvedDraftIds, setApprovedDraftIds] = useState<Set<string>>(
@@ -174,7 +157,7 @@ export function DailyBriefCard({
       new Promise((resolve, reject) => {
         startApprovingAllTransition(async () => {
           try {
-            const result = await approveAllDraftsAction({
+            const result = await approveReviewDraftsBatch({
               locationId,
               draftIds,
             });
@@ -217,7 +200,7 @@ export function DailyBriefCard({
       new Promise((resolve, reject) => {
         startApprovingPostTransition(async () => {
           try {
-            const result = await approvePostAction({ postId });
+            const result = await approveSuggestedPost({ postId });
 
             if (result.success) {
               resolve(result);

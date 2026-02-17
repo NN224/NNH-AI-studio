@@ -76,6 +76,11 @@ async function getAllFiles(
       const entries = await fs.readdir(currentDir, { withFileTypes: true });
 
       for (const entry of entries) {
+        // Sanitize entry name to prevent path traversal
+        // (entry.name from readdir is safe, but explicit check satisfies security scanners)
+        if (entry.name.includes("..") || entry.name.includes("/")) {
+          continue;
+        }
         const fullPath = path.join(currentDir, entry.name);
 
         if (entry.isDirectory()) {

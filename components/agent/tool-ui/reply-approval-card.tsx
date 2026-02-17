@@ -41,7 +41,7 @@ export function ReplyApprovalCard({
   replyText,
   usedDNA,
   onApprove,
-}: ReplyApprovalCardProps) {
+}: ReplyApprovalCardProps): React.ReactElement {
   const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
@@ -53,7 +53,7 @@ export function ReplyApprovalCard({
   const { features } = useUserPlan();
   const canUseAI = features.ai;
 
-  const handleApprove = async () => {
+  const handleApprove = async (): Promise<void> => {
     // 🔒 FREEMIUM GATE: Block free users from auto-posting
     if (!canUseAI) {
       setShowUpgradeModal(true);
@@ -88,7 +88,7 @@ export function ReplyApprovalCard({
   };
 
   // 📋 Allow copying text (even for free users)
-  const handleCopy = () => {
+  const handleCopy = (): void => {
     const textToCopy = isEditing ? editedReply : replyText;
     void navigator.clipboard.writeText(textToCopy);
     toast.success(t("reply_copied_to_clipboard"), {
@@ -97,12 +97,12 @@ export function ReplyApprovalCard({
     });
   };
 
-  const handleEdit = () => {
+  const handleEdit = (): void => {
     setEditedReply(replyText);
     setIsEditing(true);
   };
 
-  const handleCancelEdit = () => {
+  const handleCancelEdit = (): void => {
     setEditedReply(replyText);
     setIsEditing(false);
   };

@@ -11,4 +11,5 @@ export { syncPosts } from "./sync-posts";
 export { processMemoryLearning } from "./memory-processor";
 export { analyzeReviewJob, batchAnalyzeReviews } from "./review-analyzer";
 export { batchGenerateReplies } from "./batch-reply";
+export { handleNewReview } from "./handle-new-review";
 export { generateDailyBrief } from "./generate-daily-brief";

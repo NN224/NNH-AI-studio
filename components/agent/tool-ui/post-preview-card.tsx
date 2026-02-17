@@ -41,7 +41,7 @@ export function PostPreviewCard({
   content: initialContent,
   callToAction,
   onPublish,
-}: PostPreviewCardProps) {
+}: PostPreviewCardProps): React.ReactElement {
   const t = useTranslations("agent");
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(initialContent);
@@ -53,7 +53,7 @@ export function PostPreviewCard({
   const { features } = useUserPlan();
   const canUseAI = features.ai;
 
-  const handlePublish = async () => {
+  const handlePublish = async (): Promise<void> => {
     // 🔒 FREEMIUM GATE: Block free users from auto-publishing
     if (!canUseAI) {
       setShowUpgradeModal(true);
@@ -81,7 +81,7 @@ export function PostPreviewCard({
   };
 
   // 📋 Allow copying text (even for free users)
-  const handleCopy = () => {
+  const handleCopy = (): void => {
     void navigator.clipboard.writeText(content);
     toast.success(t("post_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_publish_automatically"),

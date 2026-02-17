@@ -15,7 +15,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { GeoGridCard } from "./geo-grid-card";
 import { KeywordsTable } from "./keywords-table";
 import { SearchKeywordsCard } from "./search-keywords-card";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -231,8 +231,16 @@ export function RankTrackingSection({
               keywords={keywords}
               selectedKeywordId={selectedKeywordId}
               onSelectKeyword={setSelectedKeywordId}
+              locationCenter={locationCenter}
               onKeywordDeleted={(id) => {
                 if (selectedKeywordId === id) setSelectedKeywordId(null);
+                if (onRefreshAll !== undefined) {
+                  void onRefreshAll();
+                }
+              }}
+              onKeywordConfigured={(id) => {
+                // Select the newly configured keyword to show its geo-grid
+                setSelectedKeywordId(id);
                 if (onRefreshAll !== undefined) {
                   void onRefreshAll();
                 }

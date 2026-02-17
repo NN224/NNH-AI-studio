@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Refresh access token if expired

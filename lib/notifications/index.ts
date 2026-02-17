@@ -16,10 +16,14 @@ import {
   type NotificationPreference,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // Types
-export type NotificationPriority = "urgent" | "important" | "opportunity" | "info";
+export type NotificationPriority =
+  | "urgent"
+  | "important"
+  | "opportunity"
+  | "info";
 export type NotificationCategory =
   | "negative_review"
   | "positive_review"
@@ -62,12 +66,12 @@ export interface NotificationResult {
  */
 export async function getOrCreatePreferences(
   profileId: string,
-  locationId?: string
+  locationId?: string,
 ): Promise<NotificationPreference> {
   // Try to find existing preferences
   const conditions = [eq(notificationPreferences.profileId, profileId)];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notificationPreferences.locationId, locationId));
   } else {
     conditions.push(isNull(notificationPreferences.locationId));
@@ -79,7 +83,7 @@ export async function getOrCreatePreferences(
     .where(and(...conditions))
     .limit(1);
 
-  if (existing) {
+  if (existing !== undefined && existing !== null) {
     return existing;
   }
 
@@ -113,7 +117,7 @@ export async function updatePreferences(
     dailyDigestEnabled: boolean;
     dailyDigestTime: string;
   }>,
-  locationId?: string
+  locationId?: string,
 ): Promise<NotificationPreference> {
   const prefs = await getOrCreatePreferences(profileId, locationId);
 
@@ -144,8 +148,12 @@ function isQuietHours(prefs: NotificationPreference): boolean {
   const currentMinute = now.getMinutes();
   const currentTime = currentHour * 60 + currentMinute;
 
-  const [startHour, startMinute] = (prefs.quietHoursStart ?? "22:00").split(":").map(Number);
-  const [endHour, endMinute] = (prefs.quietHoursEnd ?? "08:00").split(":").map(Number);
+  const [startHour, startMinute] = (prefs.quietHoursStart ?? "22:00")
+    .split(":")
+    .map(Number);
+  const [endHour, endMinute] = (prefs.quietHoursEnd ?? "08:00")
+    .split(":")
+    .map(Number);
 
   const startTime = startHour * 60 + startMinute;
   const endTime = endHour * 60 + endMinute;
@@ -163,7 +171,7 @@ function isQuietHours(prefs: NotificationPreference): boolean {
  */
 function shouldSendForPriority(
   prefs: NotificationPreference,
-  priority: NotificationPriority
+  priority: NotificationPriority,
 ): boolean {
   switch (priority) {
     case "urgent":
@@ -182,7 +190,9 @@ function shouldSendForPriority(
 /**
  * Get profile ID for a location
  */
-async function getProfileIdForLocation(locationId: string): Promise<string | null> {
+async function getProfileIdForLocation(
+  locationId: string,
+): Promise<string | null> {
   const [result] = await db
     .select({ profileId: googleAccounts.profileId })
     .from(locations)
@@ -197,14 +207,24 @@ async function getProfileIdForLocation(locationId: string): Promise<string | nul
  * Send a notification
  */
 export async function sendNotification(
-  input: SendNotificationInput
+  input: SendNotificationInput,
 ): Promise<NotificationResult> {
-  const { locationId, title, body, priority, category, actionUrl, relatedReviewId, relatedActionId, metadata } = input;
+  const {
+    locationId,
+    title,
+    body,
+    priority,
+    category,
+    actionUrl,
+    relatedReviewId,
+    relatedActionId,
+    metadata,
+  } = input;
 
   // Get profile ID for the location
   const profileId = await getProfileIdForLocation(locationId);
 
-  if (!profileId) {
+  if (profileId === undefined || profileId === null || profileId === "") {
     return {
       success: false,
       sentVia: { inApp: false, email: false },
@@ -313,7 +333,7 @@ export async function getNotifications(
     locationId?: string;
     limit?: number;
     offset?: number;
-  } = {}
+  } = {},
 ): Promise<{ notifications: Notification[]; unreadCount: number }> {
   const { unreadOnly = false, locationId, limit = 50, offset = 0 } = options;
 
@@ -323,7 +343,7 @@ export async function getNotifications(
     conditions.push(eq(notifications.isRead, false));
   }
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 
@@ -342,8 +362,8 @@ export async function getNotifications(
     .where(
       and(
         eq(notifications.profileId, profileId),
-        eq(notifications.isRead, false)
-      )
+        eq(notifications.isRead, false),
+      ),
     );
 
   return {
@@ -372,14 +392,14 @@ export async function markAsRead(notificationId: string): Promise<boolean> {
  */
 export async function markAllAsRead(
   profileId: string,
-  locationId?: string
+  locationId?: string,
 ): Promise<number> {
   const conditions = [
     eq(notifications.profileId, profileId),
     eq(notifications.isRead, false),
   ];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 
@@ -397,7 +417,9 @@ export async function markAllAsRead(
 /**
  * Delete old notifications (cleanup)
  */
-export async function deleteOldNotifications(daysOld: number = 30): Promise<number> {
+export async function deleteOldNotifications(
+  daysOld: number = 30,
+): Promise<number> {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - daysOld);
 
@@ -413,14 +435,14 @@ export async function deleteOldNotifications(daysOld: number = 30): Promise<numb
  */
 export async function getUnreadCount(
   profileId: string,
-  locationId?: string
+  locationId?: string,
 ): Promise<number> {
   const conditions = [
     eq(notifications.profileId, profileId),
     eq(notifications.isRead, false),
   ];
 
-  if (locationId) {
+  if (locationId !== undefined && locationId !== null && locationId !== "") {
     conditions.push(eq(notifications.locationId, locationId));
   }
 

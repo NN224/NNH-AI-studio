@@ -7,7 +7,7 @@ import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type * as schema from "@/lib/db/schema";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================
 // TYPES
@@ -57,12 +57,15 @@ async function getValidAccessToken(
     accessToken: string;
     refreshToken: string;
     tokenExpiresAt: Date | null;
-  }
+  },
 ): Promise<string | null> {
   const now = new Date();
   const bufferMs = 5 * 60 * 1000;
 
-  if (account.tokenExpiresAt && account.tokenExpiresAt.getTime() - bufferMs < now.getTime()) {
+  if (
+    account.tokenExpiresAt &&
+    account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
+  ) {
     try {
       const oauth2Client = getOAuth2Client();
       oauth2Client.setCredentials({ refresh_token: account.refreshToken });
@@ -74,7 +77,9 @@ async function getValidAccessToken(
         .update(googleAccounts)
         .set({
           accessToken: credentials.access_token,
-          tokenExpiresAt: credentials.expiry_date ? new Date(credentials.expiry_date) : null,
+          tokenExpiresAt: credentials.expiry_date
+            ? new Date(credentials.expiry_date)
+            : null,
           updatedAt: new Date(),
         })
         .where(eq(googleAccounts.id, account.id));
@@ -145,9 +150,13 @@ export const getAvailableAttributesAction = createSafeAction(
       // Call Google API to get available attributes
       // GET https://mybusinessbusinessinformation.googleapis.com/v1/attributes
       // categoryName should be in format: "categories/gcid:night_club" or full path
-      const categoryName = categoryId.startsWith("categories/") ? categoryId : `categories/${categoryId}`;
-      
-      const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/attributes");
+      const categoryName = categoryId.startsWith("categories/")
+        ? categoryId
+        : `categories/${categoryId}`;
+
+      const url = new URL(
+        "https://mybusinessbusinessinformation.googleapis.com/v1/attributes",
+      );
       url.searchParams.set("categoryName", categoryName);
       url.searchParams.set("regionCode", regionCode);
       url.searchParams.set("languageCode", languageCode);
@@ -170,14 +179,16 @@ export const getAvailableAttributesAction = createSafeAction(
       }
 
       const data = (await response.json()) as GoogleAttributeResponse;
-      
-      const attributes: AttributeMetadata[] = (data.attributeMetadata || []).map((attr) => {
+
+      const attributes: AttributeMetadata[] = (
+        data.attributeMetadata || []
+      ).map((attr) => {
         // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
         let attributeId = attr.parent || attr.attributeId || "";
         if (attributeId.startsWith("attributes/")) {
           attributeId = attributeId.replace("attributes/", "");
         }
-        
+
         return {
           attributeId,
           displayName: attr.displayName || "",
@@ -203,7 +214,7 @@ export const getAvailableAttributesAction = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 // ============================================
@@ -226,7 +237,9 @@ export const getLocationAttributesAction = createSafeAction(
     try {
       // Verify ownership
       if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
-        throw new Error("Location not found or you don't have permission to access it.");
+        throw new Error(
+          "Location not found or you don't have permission to access it.",
+        );
       }
 
       // Get the location's Google location ID
@@ -270,14 +283,14 @@ export const getLocationAttributesAction = createSafeAction(
 
       // Call Google API to get location attributes
       // GET https://mybusinessbusinessinformation.googleapis.com/v1/{name}/attributes
-      
+
       const response = await fetch(
         `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
@@ -297,7 +310,6 @@ export const getLocationAttributesAction = createSafeAction(
 
       const _duration = Date.now() - startTime;
 
-
       return { attributes };
     } catch (error) {
       const _duration = Date.now() - startTime;
@@ -311,7 +323,7 @@ export const getLocationAttributesAction = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -338,10 +350,11 @@ const getGroupedAttributesSchema = z.object({
 export const getGroupedAttributes = createSafeAction(
   getGroupedAttributesSchema,
   async (input, ctx) => {
-
     // Ensure user owns the location before proceeding
     if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to access it.");
+      throw new Error(
+        "Location not found or you don't have permission to access it.",
+      );
     }
 
     // Fetch both available attributes and current location attributes in parallel
@@ -355,11 +368,15 @@ export const getGroupedAttributes = createSafeAction(
     ]);
 
     if (!availableResult.success || !availableResult.data?.attributes) {
-      throw new Error(availableResult.error || "Failed to fetch available attributes");
+      throw new Error(
+        availableResult.error || "Failed to fetch available attributes",
+      );
     }
 
     if (!locationResult.success) {
-      throw new Error(locationResult.error || "Failed to fetch location attributes");
+      throw new Error(
+        locationResult.error || "Failed to fetch location attributes",
+      );
     }
 
     const availableAttributes = availableResult.data.attributes;
@@ -403,55 +420,66 @@ export const getGroupedAttributes = createSafeAction(
     }
 
     const groups = Array.from(groupsMap.values()).sort(
-      (a: AttributeGroup, b: AttributeGroup) => a.groupName.localeCompare(b.groupName)
+      (a: AttributeGroup, b: AttributeGroup) =>
+        a.groupName.localeCompare(b.groupName),
     );
 
     return { groups };
-  }
+  },
 );
 
 /**
  * Update Location Attributes Schema
  *
  * Handles complex attribute value types: BOOL, ENUM, REPEATED_ENUM, URL
- * 
+ *
  * CRITICAL: The `name` field in attributes array must be formatted as `attributes/{attributeId}`
  * (e.g., "attributes/has_wifi"), NOT the full location path.
  */
 const updateLocationAttributesSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   attributes: z.array(
-    z.object({
-      name: z.string().min(1, "Attribute name is required"),
-      valueType: z.enum(["BOOL", "ENUM", "REPEATED_ENUM", "URL"]),
-      // BOOL and ENUM use values array - accepts native booleans and strings
-      values: z.array(z.union([z.string(), z.boolean()])).optional(),
-      // REPEATED_ENUM uses repeatedEnumValue
-      repeatedEnumValue: z.object({
-        setValues: z.array(z.string()).optional(),
-        unsetValues: z.array(z.string()).optional(),
-      }).optional(),
-      // URL uses uriValues
-      uriValues: z.array(
-        z.object({
-          uri: z.string().url("Invalid URL format"),
-        })
-      ).optional(),
-    }).refine((attr) => {
-      // Validate that the correct field is set based on valueType
-      if (attr.valueType === "BOOL" || attr.valueType === "ENUM") {
-        return attr.values !== undefined && attr.values.length > 0;
-      }
-      if (attr.valueType === "REPEATED_ENUM") {
-        return attr.repeatedEnumValue !== undefined;
-      }
-      if (attr.valueType === "URL") {
-        return attr.uriValues !== undefined && attr.uriValues.length > 0;
-      }
-      return false;
-    }, {
-      message: "Attribute value must match its valueType (BOOL/ENUM use values, REPEATED_ENUM uses repeatedEnumValue, URL uses uriValues)",
-    })
+    z
+      .object({
+        name: z.string().min(1, "Attribute name is required"),
+        valueType: z.enum(["BOOL", "ENUM", "REPEATED_ENUM", "URL"]),
+        // BOOL and ENUM use values array - accepts native booleans and strings
+        values: z.array(z.union([z.string(), z.boolean()])).optional(),
+        // REPEATED_ENUM uses repeatedEnumValue
+        repeatedEnumValue: z
+          .object({
+            setValues: z.array(z.string()).optional(),
+            unsetValues: z.array(z.string()).optional(),
+          })
+          .optional(),
+        // URL uses uriValues
+        uriValues: z
+          .array(
+            z.object({
+              uri: z.string().url("Invalid URL format"),
+            }),
+          )
+          .optional(),
+      })
+      .refine(
+        (attr) => {
+          // Validate that the correct field is set based on valueType
+          if (attr.valueType === "BOOL" || attr.valueType === "ENUM") {
+            return attr.values !== undefined && attr.values.length > 0;
+          }
+          if (attr.valueType === "REPEATED_ENUM") {
+            return attr.repeatedEnumValue !== undefined;
+          }
+          if (attr.valueType === "URL") {
+            return attr.uriValues !== undefined && attr.uriValues.length > 0;
+          }
+          return false;
+        },
+        {
+          message:
+            "Attribute value must match its valueType (BOOL/ENUM use values, REPEATED_ENUM uses repeatedEnumValue, URL uses uriValues)",
+        },
+      ),
   ),
 });
 
@@ -475,7 +503,9 @@ export const updateLocationAttributes = createSafeAction(
       .limit(1);
 
     if (googleAccount.length === 0) {
-      throw new Error("No Google account connected. Please connect your account first.");
+      throw new Error(
+        "No Google account connected. Please connect your account first.",
+      );
     }
 
     const account = googleAccount[0];
@@ -490,13 +520,15 @@ export const updateLocationAttributes = createSafeAction(
       .where(
         and(
           eq(locations.id, input.locationId),
-          eq(locations.accountId, account.id) // ✅ Ownership check
-        )
+          eq(locations.accountId, account.id), // ✅ Ownership check
+        ),
       )
       .limit(1);
 
     if (locationData.length === 0) {
-      throw new Error("Location not found or you don't have permission to update it.");
+      throw new Error(
+        "Location not found or you don't have permission to update it.",
+      );
     }
 
     const location = locationData[0];
@@ -505,7 +537,9 @@ export const updateLocationAttributes = createSafeAction(
     const accessToken = await getValidAccessToken(ctx.db, account);
 
     if (!accessToken) {
-      throw new Error("Invalid access token. Please reconnect your Google account.");
+      throw new Error(
+        "Invalid access token. Please reconnect your Google account.",
+      );
     }
 
     // Step 4: Call Google API to update location attributes
@@ -550,7 +584,7 @@ export const updateLocationAttributes = createSafeAction(
           name: `${location.googleLocationId}/attributes`,
           attributes: transformedAttributes,
         }),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -559,11 +593,17 @@ export const updateLocationAttributes = createSafeAction(
 
       // Handle specific Google API errors
       if (response.status === 404) {
-        throw new Error("Attribute not found. This attribute may not be available for your business category.");
+        throw new Error(
+          "Attribute not found. This attribute may not be available for your business category.",
+        );
       } else if (response.status === 400) {
-        throw new Error("Invalid attribute value. Please check your selections and try again.");
+        throw new Error(
+          "Invalid attribute value. Please check your selections and try again.",
+        );
       } else if (response.status === 403) {
-        throw new Error("Permission denied. Please reconnect your Google account.");
+        throw new Error(
+          "Permission denied. Please reconnect your Google account.",
+        );
       }
 
       throw new Error(`Failed to update attributes: ${response.status}`);
@@ -574,5 +614,5 @@ export const updateLocationAttributes = createSafeAction(
       message: "Attributes updated successfully!",
       updatedCount: input.attributes.length,
     };
-  }
+  },
 );

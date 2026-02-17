@@ -22,7 +22,7 @@ import type {
 } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
 import { isValidUUID } from "@/lib/utils/validation";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 /**
  * Constants for anomaly detection queries

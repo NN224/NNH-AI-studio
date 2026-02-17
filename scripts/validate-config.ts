@@ -2,20 +2,20 @@
 
 /**
  * Configuration Validation Script
- * 
+ *
  * Validates the presence of essential configuration files required for the application to build and run.
  * This script is executed as part of the build process to catch configuration issues early.
  */
 
-import { existsSync } from 'fs';
-import { join } from 'path';
-import { logError } from '@/lib/logger/newrelic';
+import { existsSync } from "fs";
+import { join } from "path";
+import { logError } from "@/lib/logger";
 
 // Color codes for terminal output
-const RED = '\x1b[31m';
-const GREEN = '\x1b[32m';
-const YELLOW = '\x1b[33m';
-const RESET = '\x1b[0m';
+const RED = "\x1b[31m";
+const GREEN = "\x1b[32m";
+const YELLOW = "\x1b[33m";
+const RESET = "\x1b[0m";
 
 interface ConfigFile {
   path: string;
@@ -27,47 +27,47 @@ interface ConfigFile {
 const CONFIG_FILES: ConfigFile[] = [
   // Core Next.js configuration
   {
-    path: 'next.config.mjs',
+    path: "next.config.mjs",
     required: true,
-    description: 'Next.js configuration',
+    description: "Next.js configuration",
   },
   {
-    path: 'tsconfig.json',
+    path: "tsconfig.json",
     required: true,
-    description: 'TypeScript configuration',
+    description: "TypeScript configuration",
   },
   {
-    path: 'package.json',
+    path: "package.json",
     required: true,
-    description: 'Package manifest',
+    description: "Package manifest",
   },
   // Database configuration
   {
-    path: 'drizzle.config.ts',
+    path: "drizzle.config.ts",
     required: true,
-    description: 'Drizzle ORM configuration',
+    description: "Drizzle ORM configuration",
   },
   // Build and tooling configuration
   {
-    path: 'postcss.config.mjs',
+    path: "postcss.config.mjs",
     required: true,
-    description: 'PostCSS configuration (required for Tailwind CSS)',
+    description: "PostCSS configuration (required for Tailwind CSS)",
   },
   {
-    path: 'eslint.config.mjs',
+    path: "eslint.config.mjs",
     required: false,
-    description: 'ESLint configuration',
+    description: "ESLint configuration",
   },
   // Testing configuration (not strictly required for build, but important)
   {
-    path: 'jest.config.ts',
+    path: "jest.config.ts",
     required: false,
-    description: 'Jest testing configuration',
+    description: "Jest testing configuration",
   },
   {
-    path: 'playwright.config.ts',
+    path: "playwright.config.ts",
     required: false,
-    description: 'Playwright E2E testing configuration',
+    description: "Playwright E2E testing configuration",
   },
 ];
 
@@ -113,10 +113,7 @@ function validateConfigFiles(): {
  */
 function getAppName(): string {
   try {
-    const packageJson = require(join(
-      process.cwd(),
-      "package.json",
-    )) as unknown;
+    const packageJson = require(join(process.cwd(), "package.json")) as unknown;
     if (
       packageJson &&
       typeof packageJson === "object" &&
@@ -136,31 +133,45 @@ function getAppName(): string {
  */
 function main(): void {
   const appName = getAppName();
-  console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}`);
+  console.log(
+    `${YELLOW}═══════════════════════════════════════════════════${RESET}`,
+  );
   console.log(`${YELLOW}  ${appName} - Configuration Validation${RESET}`);
-  console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}\n`);
+  console.log(
+    `${YELLOW}═══════════════════════════════════════════════════${RESET}\n`,
+  );
 
   const result = validateConfigFiles();
 
-  console.log(`\n${YELLOW}═══════════════════════════════════════════════════${RESET}`);
+  console.log(
+    `\n${YELLOW}═══════════════════════════════════════════════════${RESET}`,
+  );
 
   if (result.success) {
     console.log(`${GREEN}✓ Configuration validation passed!${RESET}`);
-    console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}\n`);
-    
+    console.log(
+      `${YELLOW}═══════════════════════════════════════════════════${RESET}\n`,
+    );
+
     if (result.warnings.length > 0) {
-      console.log(`${YELLOW}Note: ${result.warnings.length} optional file(s) missing${RESET}\n`);
+      console.log(
+        `${YELLOW}Note: ${result.warnings.length} optional file(s) missing${RESET}\n`,
+      );
     }
-    
+
     process.exit(0);
   } else {
     console.log(`${RED}✗ Configuration validation failed!${RESET}`);
     console.log(`${RED}Found ${result.errors.length} error(s)${RESET}`);
-    console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}\n`);
-    
+    console.log(
+      `${YELLOW}═══════════════════════════════════════════════════${RESET}\n`,
+    );
+
     logError(`${RED}Error: Missing required configuration files.${RESET}`);
-    logError(`${RED}Please ensure all required configuration files are present before building.${RESET}\n`);
-    
+    logError(
+      `${RED}Please ensure all required configuration files are present before building.${RESET}\n`,
+    );
+
     process.exit(1);
   }
 }

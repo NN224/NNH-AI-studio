@@ -222,6 +222,8 @@ async function checkInngest(): Promise<ServiceHealth> {
 
     if (isDev) {
       // Check local Inngest dev server
+      // nosemgrep: typescript.react.security.react-insecure-request
+      // HTTP is intentional for local dev server health check (localhost only)
       const response = await fetch("http://127.0.0.1:8288/v1/events", {
         method: "HEAD",
       }).catch(() => null);

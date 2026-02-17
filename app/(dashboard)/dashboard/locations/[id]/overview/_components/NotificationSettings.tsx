@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import { updateNotificationSettings } from "@/app/actions/notification-settings";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Schema & Types

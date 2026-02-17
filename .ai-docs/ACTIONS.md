@@ -6,17 +6,17 @@
 
 ## Quick Reference
 
-| File               | Purpose           | Key Actions                                                      |
-| ------------------ | ----------------- | ---------------------------------------------------------------- |
-| `reviews.ts`       | Review management | `approveReviewAction`, `rejectReviewAction`, `updateReplyAction` |
-| `overview.ts`      | Dashboard data    | `getDailyBriefAction`, `refreshStatsAction`                      |
-| `ai-reply.ts`      | AI generation     | `generateReplyAction`, `regenerateReplyAction`                   |
-| `ai-learning.ts`   | AI improvement    | `learnFromEditAction`, `getAILearningStatsAction`                |
-| `posts.ts`         | Post management   | `approvePostAction`, `schedulePostAction`                        |
-| `locations.ts`     | Location settings | `updateLocationSettingsAction`                                   |
-| `sync-enhanced.ts` | Manual sync       | `triggerSyncAction`                                              |
-| `subscription.ts`  | Billing           | `createCheckoutAction`, `cancelSubscriptionAction`               |
-| `auth.ts`          | Authentication    | `signOutAction`                                                  |
+| File               | Purpose           | Key Actions                                                              |
+| ------------------ | ----------------- | ------------------------------------------------------------------------ |
+| `reviews.ts`       | Review management | `approveReviewAction`, `rejectReviewAction`, `updateReplyAction`         |
+| `overview.ts`      | Overview actions  | `approveReviewDraft`, `approveReviewDraftsBatch`, `approveSuggestedPost` |
+| `ai-reply.ts`      | AI generation     | `generateReplyAction`, `regenerateReplyAction`                           |
+| `ai-learning.ts`   | AI improvement    | `learnFromEditAction`, `getAILearningStatsAction`                        |
+| `posts.ts`         | Post management   | `schedulePostAction`                                                     |
+| `locations.ts`     | Location settings | `updateLocationSettingsAction`                                           |
+| `sync-enhanced.ts` | Manual sync       | `triggerSyncAction`                                                      |
+| `subscription.ts`  | Billing           | `createCheckoutAction`, `cancelSubscriptionAction`                       |
+| `auth.ts`          | Authentication    | `signOutAction`                                                          |
 
 ---
 
@@ -307,51 +307,24 @@ export const learnFromEditAction = createSafeAction(
 
 ## Overview Actions
 
-### getDailyBriefAction
+Overview uses **Server Components + Data Layer** for fetching (`getDailyBriefData`, `getOverviewPerformance` in `app/data/overview.ts`). Mutations use:
 
-Fetches or generates daily briefing.
+### approveReviewDraftsBatch
+
+Batch-approve high-confidence review drafts (used by DailyBriefCard "Approve All").
 
 ```typescript
 // app/actions/overview.ts
-const briefSchema = z.object({
-  locationId: z.string().uuid(),
-  forceRefresh: z.boolean().optional(),
-});
+const result = await approveReviewDraftsBatch({ locationId, draftIds });
+// Revalidates /dashboard/locations/[id] and /reviews
+```
 
-export const getDailyBriefAction = createSafeAction(
-  briefSchema,
-  async (input, ctx) => {
-    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) throw new Error("Unauthorized");
+### approveSuggestedPost
 
-    // Check cache first
-    if (!input.forceRefresh) {
-      const cached = await getCachedBriefing(input.locationId);
-      if (cached && !isExpired(cached)) {
-        return cached;
-      }
-    }
+Approve a suggested post: creates real post record and triggers Inngest to publish to Google.
 
-    // Generate new briefing
-    const [stats, drafts, posts] = await Promise.all([
-      getStats24h(input.locationId),
-      getPendingDrafts(input.locationId),
-      getSuggestedPosts(input.locationId),
-    ]);
-
-    const briefing = {
-      stats,
-      pendingDrafts: drafts,
-      suggestedPosts: posts,
-      generatedAt: new Date(),
-    };
-
-    // Cache for 8 hours
-    await cacheBriefing(input.locationId, briefing);
-
-    return briefing;
-  },
-);
+```typescript
+const result = await approveSuggestedPost({ postId });
 ```
 
 ---

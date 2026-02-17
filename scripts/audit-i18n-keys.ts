@@ -17,7 +17,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const argv = process.argv.slice(2);
 const strict = argv.includes("--strict");
@@ -44,6 +44,10 @@ function getNested(obj: MessagesTree, path: string): unknown {
   let current: unknown = obj;
   for (const part of parts) {
     if (current == null || typeof current !== "object") return undefined;
+    // Prevent prototype pollution by checking own property
+    if (!Object.hasOwn(current as Record<string, unknown>, part)) {
+      return undefined;
+    }
     current = (current as Record<string, unknown>)[part];
   }
   return current;
@@ -118,8 +122,10 @@ function collectKeysFromDir(rootDir: string): Set<string> {
         all.add(key);
       }
     } catch (err) {
+      // Use separate arguments to avoid format string injection
       console.warn(
-        `[audit-i18n] Skipping file ${file} due to read error:`,
+        "[audit-i18n] Skipping file due to read error:",
+        file,
         err instanceof Error ? err.message : String(err),
       );
     }

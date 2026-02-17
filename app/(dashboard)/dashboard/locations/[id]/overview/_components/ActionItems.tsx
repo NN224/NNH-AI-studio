@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
+import { useState, useMemo, useTransition, useEffect } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { CardTitle, CardDescription } from "@/components/ui/card";
@@ -32,6 +32,12 @@ import {
   getLocationPhotos,
   updateSuggestedPostImage,
 } from "@/app/actions/overview";
+import type {
+  DraftStatus,
+  PostStatus,
+  ReviewDraftData,
+  SuggestedPostData,
+} from "@/app/data/overview";
 import {
   Dialog,
   DialogContent,
@@ -42,53 +48,30 @@ import {
 
 // ==================== TYPES ====================
 
-type DraftStatus = "pending" | "approved" | "rejected" | "edited";
-type PostStatus = "pending" | "approved" | "rejected";
-
 type DraftActionHandler = (draftId: string) => void | Promise<void>;
 type DraftEditHandler = (
   draftId: string,
   newReply: string,
 ) => void | Promise<void>;
 type PostActionHandler = (postId: string) => void | Promise<void>;
+type PostRegenerateHandler = (postId: string, language: "en" | "ar") => void;
 
-interface ReviewDraft {
-  id: string;
-  reviewId: string;
-  draftReply: string;
-  confidence: string | null;
-  status: DraftStatus;
-  createdAt: Date;
-  review: {
-    reviewerName: string;
-    starRating: number | null;
-    comment: string | null;
-    reviewDate: Date | null;
-  } | null;
-}
-
-interface SuggestedPost {
-  id: string;
-  content: string;
-  imageUrl: string | null;
-  imagePrompt: string | null;
+/** Suggested post with optional display fields (imageAlt, title) for UI */
+type SuggestedPostDisplay = SuggestedPostData & {
   imageAlt?: string | null;
   title?: string | null;
-  status: PostStatus;
-  scheduledFor: string | null;
-  topicType: string | null;
-  createdAt: Date;
-}
+};
 
 interface ActionItemsProps {
-  reviewDrafts: ReviewDraft[];
-  suggestedPosts: SuggestedPost[];
+  reviewDrafts: ReviewDraftData[];
+  suggestedPosts: SuggestedPostDisplay[];
   locationId?: string;
   onApproveDraft?: DraftActionHandler;
   onRejectDraft?: DraftActionHandler;
   onEditDraft?: DraftEditHandler;
   onApprovePost?: PostActionHandler;
   onRejectPost?: PostActionHandler;
+  onRegeneratePost?: PostRegenerateHandler;
 }
 
 // ==================== COMPONENTS ====================
@@ -102,7 +85,7 @@ function ReviewDraftCard({
   onReject,
   onEdit,
 }: {
-  draft: ReviewDraft;
+  draft: ReviewDraftData;
   onApprove?: DraftActionHandler;
   onReject?: DraftActionHandler;
   onEdit?: DraftEditHandler;
@@ -338,7 +321,7 @@ function PhotoPickerDialog({
       } else {
         toast.error(t("failed_to_load_photos") || "Failed to load photos");
       }
-    } catch (error) {
+    } catch {
       toast.error(t("failed_to_load_photos") || "Failed to load photos");
     } finally {
       setIsLoading(false);
@@ -440,14 +423,19 @@ function SuggestedPostCard({
   locationId,
   onApprove,
   onReject,
+  onRegenerate,
 }: {
-  post: SuggestedPost;
+  post: SuggestedPostDisplay;
   locationId?: string;
   onApprove?: PostActionHandler;
   onReject?: PostActionHandler;
+  onRegenerate?: PostRegenerateHandler;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [postLanguage, setPostLanguage] = useState<"en" | "ar">("en");
+  const [currentContent, setCurrentContent] = useState(post.content);
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
     post.imageUrl ?? null,
   );
@@ -509,6 +497,26 @@ function SuggestedPostCard({
     }
   };
 
+  const handleRegenerate = async (lang: "en" | "ar"): Promise<void> => {
+    if (onRegenerate === undefined) return;
+    setIsRegenerating(true);
+    try {
+      await Promise.resolve(onRegenerate(post.id, lang));
+      toast.success(t("post_regenerated"));
+    } catch {
+      toast.error(t("failed_to_regenerate_post"));
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
+
+  // Keep content in sync with prop updates (after regeneration)
+  useEffect(() => {
+    if (!isRegenerating) {
+      setCurrentContent(post.content);
+    }
+  }, [post.content, isRegenerating]);
+
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -533,7 +541,12 @@ function SuggestedPostCard({
         </div>
       </div>
       <div className="space-y-3 relative z-10">
-        <p className="text-sm text-zinc-300">{post.content}</p>
+        <p
+          className="text-sm text-zinc-300"
+          dir={postLanguage === "ar" ? "rtl" : "ltr"}
+        >
+          {currentContent}
+        </p>
 
         {/* Photo Section */}
         {hasImageUrl && (
@@ -587,6 +600,49 @@ function SuggestedPostCard({
         )}
       </div>
       <Separator className="bg-white/5 relative z-10" />
+
+      {/* Language & Regenerate Controls */}
+      {onRegenerate !== undefined && (
+        <div className="flex items-center gap-2 relative z-10">
+          <div className="flex items-center gap-1 rounded-lg border border-white/10 p-0.5">
+            <Button
+              size="sm"
+              variant={postLanguage === "en" ? "secondary" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setPostLanguage("en")}
+              disabled={isRegenerating}
+            >
+              EN
+            </Button>
+            <Button
+              size="sm"
+              variant={postLanguage === "ar" ? "secondary" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setPostLanguage("ar")}
+              disabled={isRegenerating}
+            >
+              AR
+            </Button>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs gap-1"
+            onClick={() => {
+              void handleRegenerate(postLanguage);
+            }}
+            disabled={isRegenerating || isLoading}
+          >
+            {isRegenerating ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <RefreshCw className="size-3" />
+            )}
+            {t("regenerate")}
+          </Button>
+        </div>
+      )}
+
       <div className="pt-1 flex flex-wrap gap-2 relative z-10">
         <Button
           size="sm"
@@ -637,6 +693,7 @@ export function ActionItems({
   onEditDraft,
   onApprovePost,
   onRejectPost,
+  onRegeneratePost,
 }: ActionItemsProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const hasDrafts = reviewDrafts.length > 0;
@@ -695,6 +752,7 @@ export function ActionItems({
               locationId={locationId}
               onApprove={onApprovePost}
               onReject={onRejectPost}
+              onRegenerate={onRegeneratePost}
             />
           ))}
         </div>

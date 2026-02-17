@@ -36,7 +36,7 @@ export function useUserPlan(): UserPlanState {
   const [state, setState] = useState<UserPlanState>(DEFAULT_STATE);
 
   useEffect(() => {
-    async function fetchUserPlan() {
+    async function fetchUserPlan(): Promise<void> {
       try {
         const supabase = createClient();
 
@@ -62,7 +62,11 @@ export function useUserPlan(): UserPlanState {
           .eq("id", user.id)
           .single();
 
-        if (profileError || !profile) {
+        if (
+          profileError !== null ||
+          profile === null ||
+          profile === undefined
+        ) {
           setState({
             ...DEFAULT_STATE,
             isLoading: false,
@@ -71,7 +75,10 @@ export function useUserPlan(): UserPlanState {
           return;
         }
 
-        const planId = (profile.subscription_tier || "free") as PlanId;
+        const tier = profile.subscription_tier;
+        const planId = (
+          tier !== undefined && tier !== null && tier !== "" ? tier : "free"
+        ) as PlanId;
         const planConfig = getPlanConfig(planId);
         const features = getPlanFeatures(planId);
 

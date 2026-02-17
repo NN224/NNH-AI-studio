@@ -6,7 +6,6 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
-import { SentryToolbar } from "@/components/sentry-toolbar";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -64,8 +63,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
               },
             }}
           />
-          {/* Sentry Toolbar - Only visible to owner in dev */}
-          <SentryToolbar />
         </TooltipProvider>
       </ThemeProvider>
 

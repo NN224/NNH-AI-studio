@@ -9,15 +9,17 @@ import { markAsRead } from "@/lib/notifications";
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -29,17 +31,14 @@ export async function PATCH(
       .select()
       .from(notifications)
       .where(
-        and(
-          eq(notifications.id, id),
-          eq(notifications.profileId, user.id)
-        )
+        and(eq(notifications.id, id), eq(notifications.profileId, user.id)),
       )
       .limit(1);
 
     if (!notification) {
       return NextResponse.json(
         { error: "Notification not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -53,7 +52,7 @@ export async function PATCH(
     logError("[API] PATCH /api/notifications/[id]/read error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -40,7 +40,6 @@ interface ReviewCardNewProps {
   onGenerateAIReply?: (review: ReviewCardNewProps["review"]) => void;
   onWriteReply?: (review: ReviewCardNewProps["review"]) => void;
   onEditReply?: (review: ReviewCardNewProps["review"]) => void;
-  onUpgradeClick?: () => void; // Called when user needs to upgrade for AI
 }
 
 // Format relative time
@@ -73,7 +72,6 @@ export function ReviewCardNew({
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
-  onUpgradeClick: _onUpgradeClick,
 }: ReviewCardNewProps) {
   const t = useTranslations("review_card");
   const [showReply, setShowReply] = useState(false);

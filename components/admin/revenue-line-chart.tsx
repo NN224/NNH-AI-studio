@@ -14,7 +14,7 @@ import {
   Filler,
   type ChartOptions,
 } from "chart.js";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 ChartJS.register(
   CategoryScale,

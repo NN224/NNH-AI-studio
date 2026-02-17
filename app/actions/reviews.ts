@@ -4,12 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { eq, and, desc, count, lt, or, ilike } from "drizzle-orm";
 import { z } from "zod";
-import {
-  googleAccounts,
-  locations,
-  reviews,
-  type LocationSettings,
-} from "@/lib/db/schema";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import {
   createMyBusinessClient, // <--- استيراد الدالة المصححة
@@ -18,7 +13,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -31,35 +26,6 @@ const replySchema = z.object({
 });
 
 // Note: Pagination schema removed - data fetching moved to DAL (app/data/reviews.ts)
-
-const autoReplySettingsSchema = z.object({
-  enabled: z.boolean(),
-  rules: z.object({
-    fiveStar: z.object({
-      action: z.enum(["auto", "manual"]),
-      tone: z.enum(["friendly", "grateful"]),
-      delay: z.enum(["immediate", "1h"]),
-    }),
-    fourStar: z.object({
-      action: z.enum(["auto", "manual"]),
-      tone: z.enum(["professional"]),
-      delay: z.enum(["1h", "6h"]),
-    }),
-    threeStar: z.object({
-      action: z.literal("manual"),
-      notify: z.boolean(),
-    }),
-    negative: z.object({
-      action: z.literal("manual"),
-      notifyEmail: z.boolean(),
-    }),
-  }),
-});
-
-const saveSettingsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  settings: autoReplySettingsSchema,
-});
 
 const syncReviewsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
@@ -332,98 +298,6 @@ export const fetchAndSyncReviews = createSafeAction(
     }
   },
 );
-
-/**
- * Save auto-reply settings for a location
- * Includes ownership verification: User → GoogleAccount → Location
- */
-export const saveAutoReplySettings = createSafeAction(
-  saveSettingsSchema,
-  async (input, ctx) => {
-    const { user, db, requestId } = ctx;
-    const startTime = Date.now();
-
-    console.warn("✏️ [Auto Reply Settings] Starting", {
-      requestId,
-      userId: user.id,
-      locationId: input.locationId,
-    });
-
-    try {
-      // Step 1: Get location
-      const location = await db
-        .select({ id: locations.id, accountId: locations.accountId })
-        .from(locations)
-        .where(eq(locations.id, input.locationId))
-        .limit(1);
-
-      if (location.length === 0) {
-        logError("❌ [Auto Reply Settings] Location not found", {
-          locationId: input.locationId,
-        });
-        throw new Error("Location not found");
-      }
-
-      // Step 2: Get Google account and verify ownership
-      const googleAccount = await db
-        .select({ id: googleAccounts.id, profileId: googleAccounts.profileId })
-        .from(googleAccounts)
-        .where(
-          and(
-            eq(googleAccounts.id, location[0].accountId),
-            eq(googleAccounts.profileId, user.id), // ✅ Ownership verification
-          ),
-        )
-        .limit(1);
-
-      if (googleAccount.length === 0) {
-        logError("❌ [Auto Reply Settings] Unauthorized", {
-          userId: user.id,
-          accountId: location[0].accountId,
-        });
-        throw new Error(ERROR_CODES.PERMISSION_DENIED);
-      }
-
-      // Step 3: Save settings
-      const settingsObject: LocationSettings = {
-        autoReply: input.settings,
-      };
-
-      await db
-        .update(locations)
-        .set({ settings: settingsObject })
-        .where(eq(locations.id, input.locationId));
-
-      revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
-
-      console.warn("✅ [Auto Reply Settings] Success", {
-        userId: user.id,
-        locationId: input.locationId,
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
-      });
-
-      return { success: true };
-    } catch (error) {
-      logError("❌ [Auto Reply Settings] Failed", {
-        timestamp: new Date().toISOString(),
-        userId: user.id,
-        locationId: input.locationId,
-        duration: `${Date.now() - startTime}ms`,
-        error: error instanceof Error ? error.message : String(error),
-        requestId,
-      });
-      throw error;
-    }
-  },
-);
-
-// ==================== MUTATION ACTIONS ONLY ====================
-// Note: All read operations (getReviewsAction, getReviewStatsAction, getReviewsPageAction)
-// have been moved to the Data Access Layer (DAL): app/data/reviews.ts
-// Only mutation actions (create, update, delete) remain in this file.
-
-export type AutoReplySettings = z.infer<typeof autoReplySettingsSchema>;
 
 // ==================== BATCH REPLY ACTION ====================
 

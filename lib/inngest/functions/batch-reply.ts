@@ -2,29 +2,44 @@
  * NNH AI Studio - Batch Reply Generator
  *
  * Background job for generating AI replies for multiple reviews at once.
- * Saves drafts (doesn't post to Google) - user must approve each reply.
+ * Generates replies AND posts them directly to Google Business Profile.
+ * Negative reviews (1-3 stars) are saved as drafts for manual approval.
  */
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { reviews, locations, businessDna, type BusinessDNA } from "@/lib/db/schema";
+import {
+  reviews,
+  locations,
+  businessDna,
+  googleAccounts,
+  type BusinessDNA,
+} from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
-import { logError } from '@/lib/logger/newrelic';
+import {
+  getValidAccessToken,
+  createMyBusinessClient,
+  buildResourceName,
+} from "@/lib/google/api-client";
+import { logger } from "@/lib/logger";
+import { logError } from "@/lib/logger";
 
 interface BatchReplyResult {
   reviewId: string;
   success: boolean;
   draftReply?: string;
+  posted?: boolean;
   error?: string;
   usedFallback?: boolean;
 }
 
 /**
- * Batch Generate Replies for Multiple Reviews
- * 
- * Generates AI-powered draft replies for selected reviews.
- * Drafts are saved to the reply field but isReplied stays false until posted to Google.
+ * Batch Generate & Post Replies for Multiple Reviews
+ *
+ * Generates AI-powered replies for selected reviews and posts them to Google.
+ * Positive reviews (4-5 stars) are auto-posted.
+ * Negative reviews (1-3 stars) are saved as drafts for manual approval.
  */
 export const batchGenerateReplies = inngest.createFunction(
   {
@@ -40,29 +55,45 @@ export const batchGenerateReplies = inngest.createFunction(
   async ({ event, step }) => {
     const { locationId, reviewIds, userId: _userId } = event.data;
 
-    // Step 1: Fetch location and business DNA
+    // Step 1: Fetch location, business DNA, and Google account
     const locationData = await step.run("fetch-location-data", async () => {
       const [loc] = await db
         .select({
           id: locations.id,
           locationName: locations.locationName,
+          googleLocationId: locations.googleLocationId,
+          accountId: locations.accountId,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
         .limit(1);
 
-      if (!loc) {
+      if (loc === undefined || loc === null) {
         throw new Error("Location not found");
       }
 
-      // Fetch Business DNA for the location
+      // Fetch Business DNA
       const [dna] = await db
         .select()
         .from(businessDna)
         .where(eq(businessDna.locationId, locationId))
         .limit(1);
 
-      return { location: loc, dna };
+      // Fetch Google Account for posting
+      const [account] = await db
+        .select({
+          id: googleAccounts.id,
+          googleAccountId: googleAccounts.googleAccountId,
+          accessToken: googleAccounts.accessToken,
+          refreshToken: googleAccounts.refreshToken,
+          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          status: googleAccounts.status,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.id, loc.accountId))
+        .limit(1);
+
+      return { location: loc, dna, account: account ?? null };
     });
 
     // Step 2: Fetch the reviews to reply to
@@ -75,6 +106,8 @@ export const batchGenerateReplies = inngest.createFunction(
           comment: reviews.comment,
           reply: reviews.reply,
           isReplied: reviews.isReplied,
+          googleReviewId: reviews.googleReviewId,
+          googleReviewName: reviews.googleReviewName,
         })
         .from(reviews)
         .where(inArray(reviews.id, reviewIds));
@@ -88,85 +121,209 @@ export const batchGenerateReplies = inngest.createFunction(
       };
     }
 
-    // Step 3: Generate replies for each review (sequentially to avoid rate limits)
+    // Check if we can post to Google
+    const canPost =
+      locationData.account !== null &&
+      locationData.account.status !== "disconnected" &&
+      locationData.account.status !== "expired";
+
+    // Step 3: Generate replies and post to Google
     const results: BatchReplyResult[] = [];
 
     for (const review of reviewsToProcess) {
       // Skip reviews that already have replies posted to Google
-      if (review.isReplied) {
+      if (review.isReplied === true) {
         results.push({
           reviewId: review.id,
           success: false,
+          posted: false,
           error: "Review already has a posted reply",
         });
         continue;
       }
 
-      const result = await step.run(`generate-reply-${review.id}`, async () => {
-        try {
-          // Note: dna from step.run is serialized (dates as strings), but generateReviewReply
-          // only uses non-date fields so the cast is safe
-          const aiResult = await generateReviewReply(
-            {
-              reviewerName: review.reviewerName,
-              comment: review.comment,
-              rating: review.starRating,
-            },
-            locationData.location.locationName,
-            locationData.dna as unknown as BusinessDNA | null,
-            locationId
-          );
+      const result = await step.run(
+        `generate-and-post-${review.id}`,
+        async () => {
+          try {
+            // Generate reply using AI
+            const aiResult = await generateReviewReply(
+              {
+                reviewerName: review.reviewerName,
+                comment: review.comment,
+                rating: review.starRating,
+              },
+              locationData.location.locationName,
+              locationData.dna as unknown as BusinessDNA | null,
+              locationId,
+            );
 
-          if (!aiResult.success || !aiResult.reply) {
+            const reply = aiResult.reply;
+            const hasReply =
+              reply !== undefined && reply !== null && reply !== "";
+            if (aiResult.success !== true || !hasReply) {
+              return {
+                reviewId: review.id,
+                success: false,
+                posted: false,
+                error: aiResult.error ?? "Failed to generate reply",
+              };
+            }
+
+            const generatedReply = reply as string;
+            const isNegative = review.starRating <= 3;
+
+            // Negative reviews: save as draft only (requires manual approval)
+            if (isNegative) {
+              await db
+                .update(reviews)
+                .set({ reply: generatedReply })
+                .where(eq(reviews.id, review.id));
+
+              logger.info({
+                action: "batch-reply",
+                message: `Draft saved for ${review.starRating}-star review (needs approval)`,
+                reviewId: review.id,
+                locationId,
+              });
+
+              return {
+                reviewId: review.id,
+                success: true,
+                draftReply: generatedReply,
+                posted: false,
+                usedFallback: aiResult.usedFallbackTemplate,
+              };
+            }
+
+            // Positive reviews (4-5 stars): post directly to Google
+            const hasAccount =
+              locationData.account !== undefined &&
+              locationData.account !== null;
+            if (canPost !== true || !hasAccount) {
+              // Can't post — save as draft
+              await db
+                .update(reviews)
+                .set({ reply: generatedReply })
+                .where(eq(reviews.id, review.id));
+
+              return {
+                reviewId: review.id,
+                success: true,
+                draftReply: generatedReply,
+                posted: false,
+                error: "Google account not available — saved as draft",
+                usedFallback: aiResult.usedFallbackTemplate,
+              };
+            }
+
+            // Get fresh access token
+            const accessToken = await getValidAccessToken({
+              ...locationData.account,
+              tokenExpiresAt: locationData.account.tokenExpiresAt
+                ? new Date(locationData.account.tokenExpiresAt)
+                : null,
+            });
+            if (accessToken === undefined || accessToken === null) {
+              await db
+                .update(reviews)
+                .set({ reply: generatedReply })
+                .where(eq(reviews.id, review.id));
+
+              return {
+                reviewId: review.id,
+                success: true,
+                draftReply: generatedReply,
+                posted: false,
+                error: "Token refresh failed — saved as draft",
+              };
+            }
+
+            // Build review name for Google API
+            let reviewName = review.googleReviewName;
+            if (
+              reviewName === undefined ||
+              reviewName === null ||
+              reviewName === ""
+            ) {
+              const parentName = buildResourceName(
+                locationData.account.googleAccountId,
+                locationData.location.googleLocationId,
+              );
+              reviewName = `${parentName}/reviews/${review.googleReviewId}`;
+            }
+
+            // Post to Google
+            const mybusiness = createMyBusinessClient(accessToken);
+            await mybusiness.accounts.locations.reviews.updateReply({
+              name: reviewName,
+              requestBody: { comment: generatedReply },
+            });
+
+            // Mark as replied in DB
+            await db
+              .update(reviews)
+              .set({ reply: generatedReply, isReplied: true })
+              .where(eq(reviews.id, review.id));
+
+            logger.info({
+              action: "batch-reply",
+              message: "Reply posted to Google",
+              reviewId: review.id,
+              locationId,
+              starRating: review.starRating,
+            });
+
+            return {
+              reviewId: review.id,
+              success: true,
+              draftReply: generatedReply,
+              posted: true,
+              usedFallback: aiResult.usedFallbackTemplate,
+            };
+          } catch (error) {
+            logError(`[BatchReply] Failed for review ${review.id}:`, error);
+
             return {
               reviewId: review.id,
               success: false,
-              error: aiResult.error || "Failed to generate reply",
+              posted: false,
+              error: error instanceof Error ? error.message : "Unknown error",
             };
           }
-
-          // Save draft reply to database (isReplied stays false)
-          await db
-            .update(reviews)
-            .set({
-              reply: aiResult.reply,
-              // isReplied stays false - user must approve and post to Google
-            })
-            .where(eq(reviews.id, review.id));
-
-          return {
-            reviewId: review.id,
-            success: true,
-            draftReply: aiResult.reply,
-            usedFallback: aiResult.usedFallbackTemplate,
-          };
-        } catch (error) {
-          logError(`[BatchReply] Failed to generate reply for review ${review.id}:`, error);
-          return {
-            reviewId: review.id,
-            success: false,
-            error: error instanceof Error ? error.message : "Unknown error",
-          };
-        }
-      });
+        },
+      );
 
       results.push(result);
 
-      // Small delay between generations to avoid rate limits
-      await step.sleep("rate-limit-delay", "500ms");
+      // Delay between reviews to avoid rate limits
+      await step.sleep(`rate-limit-${review.id}`, "800ms");
     }
 
     // Summary
-    const successCount = results.filter(r => r.success).length;
-    const failureCount = results.filter(r => !r.success).length;
+    const successCount = results.filter((r) => r.success).length;
+    const postedCount = results.filter((r) => r.posted).length;
+    const draftCount = results.filter(
+      (r) => r.success === true && r.posted !== true,
+    ).length;
+    const failureCount = results.filter((r) => r.success !== true).length;
+
+    logger.info({
+      action: "batch-reply",
+      message: `Batch complete: ${postedCount} posted, ${draftCount} drafts, ${failureCount} failed`,
+      locationId,
+      totalRequested: reviewIds.length,
+    });
 
     return {
       status: "completed",
-      message: `Generated ${successCount} draft replies, ${failureCount} failed`,
+      message: `Posted ${postedCount} replies, ${draftCount} saved as drafts, ${failureCount} failed`,
       totalRequested: reviewIds.length,
       successCount,
+      postedCount,
+      draftCount,
       failureCount,
       results,
     };
-  }
+  },
 );

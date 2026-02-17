@@ -17,7 +17,7 @@ import { Plus, Search, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { searchForCompetitors, addCompetitor } from "@/app/actions/competitors";
 import { cn } from "@/lib/utils";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface PlaceResult {
   id: string;

@@ -108,6 +108,18 @@ export type SuggestedPostData = {
   createdAt: Date;
 };
 
+/** Minimal draft shape for DailyBriefCard (memoized from parent) */
+export type BriefDraftDisplay = Pick<
+  ReviewDraftData,
+  "id" | "reviewId" | "draftReply" | "status" | "createdAt"
+> & { confidence: string };
+
+/** Minimal post shape for DailyBriefCard (memoized from parent) */
+export type BriefPostDisplay = Pick<
+  SuggestedPostData,
+  "id" | "content" | "status" | "scheduledFor" | "topicType" | "createdAt"
+>;
+
 /**
  * Quick Stats for last 24 hours
  */
@@ -354,7 +366,10 @@ export async function getDailyBriefData(
       createdAt: draft.createdAt,
       review: hasReviewData
         ? {
-            reviewerName: draft.reviewerName || "Anonymous",
+            reviewerName:
+              draft.reviewerName !== null && draft.reviewerName !== ""
+                ? draft.reviewerName
+                : "Anonymous",
             starRating: draft.starRating,
             comment: draft.comment,
             reviewDate: draft.reviewDate,
@@ -367,23 +382,27 @@ export async function getDailyBriefData(
   // (status is filtered to "pending" in query, satisfies PostStatus)
   const suggestedPostsFormatted = postsData as SuggestedPostData[];
 
-  const stats24h = stats24hData[0] || {
+  const stats24h = stats24hData[0] ?? {
     totalReviews: 0,
     averageRating: null,
     urgentReviews: 0,
   };
 
-  const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies || 0;
+  const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies ?? 0;
 
   // Parse averageRating (avg() returns string from PostgreSQL)
-  const avgRating = stats24h.averageRating
-    ? Number(stats24h.averageRating)
-    : null;
+  const avgRating =
+    stats24h.averageRating !== null && stats24h.averageRating !== undefined
+      ? Number(stats24h.averageRating)
+      : null;
 
   const quickStats: QuickStats = {
     newReviews24h: Number(stats24h.totalReviews),
     pendingReplies: Number(pendingRepliesCount),
-    averageRating24h: avgRating ? Math.round(avgRating * 100) / 100 : null,
+    averageRating24h:
+      avgRating !== null && avgRating !== 0
+        ? Math.round(avgRating * 100) / 100
+        : null,
     urgentReviews: stats24h.urgentReviews,
   };
 
@@ -484,7 +503,8 @@ export async function getAiLearningStats(): Promise<AiLearningStats | null> {
   const isObservationValue = (
     value: unknown,
   ): value is { observation?: string; value?: string } => {
-    if (!value || typeof value !== "object") return false;
+    if (value === null || value === undefined || typeof value !== "object")
+      return false;
     return "observation" in value || "value" in value;
   };
 
@@ -493,10 +513,11 @@ export async function getAiLearningStats(): Promise<AiLearningStats | null> {
     .slice(0, MAX_DISPLAYED_PREFERENCES)
     .map((m) => {
       const value = isObservationValue(m.value) ? m.value : null;
+      const observation = value?.observation ?? value?.value ?? "";
       return {
         category: m.key.replace("learned_", "").replace("edit_", ""),
-        observation: value?.observation || value?.value || "",
-        confidence: m.confidence || 0,
+        observation,
+        confidence: m.confidence ?? 0,
       };
     });
 
@@ -547,15 +568,20 @@ export function calculateLearningStats(
     confidence: number | null;
     usageCount: number | null;
   }>,
-) {
+): {
+  totalPreferences: number;
+  totalEdits: number;
+  accuracyScore: number;
+  learningProgress: number;
+} {
   const totalPreferences = memories.length;
-  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount || 0), 0);
+  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount ?? 0), 0);
 
   // Calculate accuracy score (weighted average of confidence scores)
   const accuracyScore =
     totalPreferences > 0
       ? Math.round(
-          (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
+          (memories.reduce((sum, m) => sum + (m.confidence ?? 0), 0) /
             totalPreferences) *
             100,
         )

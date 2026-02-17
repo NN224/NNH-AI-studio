@@ -9,6 +9,13 @@
  * - Use plan IDs that match the `subscriptionTier` enum in the database
  */
 
+/** Helper to use env var or fallback (satisfies strict-boolean-expressions) */
+function envOr(value: string | undefined, fallback: string): string {
+  return value !== undefined && value !== null && value !== ""
+    ? value
+    : fallback;
+}
+
 // ============================================================================
 // Type Definitions
 // ============================================================================
@@ -123,9 +130,10 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     id: "starter",
     name: "Starter",
     description: "Automate your single location with powerful AI",
-    stripePriceId:
-      process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ||
+    stripePriceId: envOr(
+      process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
       "price_starter_placeholder",
+    ),
     priceMonthly: 1900, // $19
     priceYearly: 19000, // ~$15.83/mo * 12
     quotas: {
@@ -153,8 +161,10 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     id: "pro",
     name: "Growth",
     description: "Best value for growing businesses. Maximize your visibility.",
-    stripePriceId:
-      process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH || "price_growth_placeholder",
+    stripePriceId: envOr(
+      process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH,
+      "price_growth_placeholder",
+    ),
     priceMonthly: 4900, // $49
     priceYearly: 49000, // ~$40.83/mo * 12
     quotas: {
@@ -182,9 +192,10 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     id: "agency",
     name: "Agency",
     description: "For agencies managing multiple clients",
-    stripePriceId:
-      process.env.NEXT_PUBLIC_STRIPE_AGENCY_PRICE_ID ||
+    stripePriceId: envOr(
+      process.env.NEXT_PUBLIC_STRIPE_AGENCY_PRICE_ID,
       "price_agency_placeholder",
+    ),
     priceMonthly: 0, // Custom pricing
     priceYearly: 0,
     quotas: {

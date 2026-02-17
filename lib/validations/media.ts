@@ -5,7 +5,7 @@
 // Constants - Google Business Profile Requirements
 // ============================================================================
 
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const MEDIA_REQUIREMENTS = {
   video: {
@@ -227,7 +227,7 @@ function getVideoMetadata(
 
     const objectUrl = URL.createObjectURL(file);
 
-    video.onloadedmetadata = () => {
+    video.onloadedmetadata = (): void => {
       URL.revokeObjectURL(objectUrl);
       resolve({
         duration: video.duration,
@@ -236,7 +236,7 @@ function getVideoMetadata(
       });
     };
 
-    video.onerror = () => {
+    video.onerror = (): void => {
       URL.revokeObjectURL(objectUrl);
       reject(new Error("Failed to load video metadata"));
     };
@@ -265,7 +265,7 @@ export function formatBytes(bytes: number): string {
 /**
  * Get accepted file types for dropzone
  */
-export function getAcceptedFileTypes() {
+export function getAcceptedFileTypes(): Record<string, string[]> {
   return {
     "image/jpeg": [".jpg", ".jpeg"],
     "image/png": [".png"],

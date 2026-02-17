@@ -11,7 +11,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { reviews, type Review } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // =============================================================================
 // TYPES
@@ -42,7 +42,11 @@ export interface ReviewAnalysisResult {
   sentiment: SentimentAnalysis;
   issues: IssueCategory[];
   priority: "urgent" | "high" | "normal" | "low";
-  suggestedResponseType: "compensation" | "empathetic" | "professional" | "personal";
+  suggestedResponseType:
+    | "compensation"
+    | "empathetic"
+    | "professional"
+    | "personal";
   keyInsights: string[];
 }
 
@@ -54,22 +58,47 @@ export const ISSUE_CATEGORIES = {
   // Service Issues
   SERVICE: {
     name: "service",
-    subcategories: ["slow_service", "rude_staff", "inattentive_staff", "wrong_order", "reservation_issues"],
+    subcategories: [
+      "slow_service",
+      "rude_staff",
+      "inattentive_staff",
+      "wrong_order",
+      "reservation_issues",
+    ],
   },
   // Product/Quality Issues
   PRODUCT: {
     name: "product",
-    subcategories: ["food_quality", "portion_size", "freshness", "taste", "presentation", "temperature"],
+    subcategories: [
+      "food_quality",
+      "portion_size",
+      "freshness",
+      "taste",
+      "presentation",
+      "temperature",
+    ],
   },
   // Facility Issues
   FACILITY: {
     name: "facility",
-    subcategories: ["cleanliness", "noise_level", "parking", "accessibility", "ambiance", "temperature"],
+    subcategories: [
+      "cleanliness",
+      "noise_level",
+      "parking",
+      "accessibility",
+      "ambiance",
+      "temperature",
+    ],
   },
   // Pricing Issues
   PRICING: {
     name: "pricing",
-    subcategories: ["overpriced", "hidden_charges", "value_for_money", "billing_errors"],
+    subcategories: [
+      "overpriced",
+      "hidden_charges",
+      "value_for_money",
+      "billing_errors",
+    ],
   },
   // Wait Time Issues
   WAIT_TIME: {
@@ -87,11 +116,13 @@ const sentimentSchema = z.object({
   label: z.enum(["positive", "negative", "neutral", "mixed"]),
   confidence: z.number().min(0).max(1),
   emotions: z.array(z.string()),
-  aspects: z.array(z.object({
-    aspect: z.string(),
-    sentiment: z.enum(["positive", "negative", "neutral"]),
-    mentions: z.array(z.string()),
-  })),
+  aspects: z.array(
+    z.object({
+      aspect: z.string(),
+      sentiment: z.enum(["positive", "negative", "neutral"]),
+      mentions: z.array(z.string()),
+    }),
+  ),
 });
 
 /**
@@ -99,7 +130,7 @@ const sentimentSchema = z.object({
  */
 export async function analyzeSentiment(
   reviewText: string,
-  starRating: number
+  starRating: number,
 ): Promise<SentimentAnalysis> {
   // Quick fallback for empty reviews
   if (!reviewText || reviewText.trim().length < 3) {
@@ -137,7 +168,8 @@ Be thorough but concise. Focus on actionable insights.`,
  */
 function getDefaultSentiment(starRating: number): SentimentAnalysis {
   const score = (starRating - 3) / 2; // Maps 1-5 to -1 to 1
-  const label = starRating >= 4 ? "positive" : starRating <= 2 ? "negative" : "neutral";
+  const label =
+    starRating >= 4 ? "positive" : starRating <= 2 ? "negative" : "neutral";
 
   return {
     score,
@@ -153,12 +185,14 @@ function getDefaultSentiment(starRating: number): SentimentAnalysis {
 // =============================================================================
 
 const issueSchema = z.object({
-  issues: z.array(z.object({
-    category: z.string(),
-    subcategory: z.string().optional(),
-    severity: z.enum(["critical", "major", "minor"]),
-    quote: z.string().optional(),
-  })),
+  issues: z.array(
+    z.object({
+      category: z.string(),
+      subcategory: z.string().optional(),
+      severity: z.enum(["critical", "major", "minor"]),
+      quote: z.string().optional(),
+    }),
+  ),
   keyInsights: z.array(z.string()),
 });
 
@@ -167,7 +201,7 @@ const issueSchema = z.object({
  */
 export async function categorizeIssues(
   reviewText: string,
-  starRating: number
+  starRating: number,
 ): Promise<{ issues: IssueCategory[]; keyInsights: string[] }> {
   if (!reviewText || reviewText.trim().length < 10 || starRating >= 4) {
     return { issues: [], keyInsights: [] };
@@ -215,7 +249,7 @@ export function calculatePriority(
   starRating: number,
   sentiment: SentimentAnalysis,
   issues: IssueCategory[],
-  hasReply: boolean
+  hasReply: boolean,
 ): "urgent" | "high" | "normal" | "low" {
   let score = 0;
 
@@ -231,15 +265,21 @@ export function calculatePriority(
   else if (sentiment.score < 0) score += 10;
 
   // Issue severity factor
-  const criticalIssues = issues.filter(i => i.severity === "critical").length;
-  const majorIssues = issues.filter(i => i.severity === "major").length;
+  const criticalIssues = issues.filter((i) => i.severity === "critical").length;
+  const majorIssues = issues.filter((i) => i.severity === "major").length;
   score += criticalIssues * 15;
   score += majorIssues * 8;
 
   // Emotional intensity
-  const negativeEmotions = ["angry", "furious", "disgusted", "outraged", "livid"];
-  const hasIntenseEmotion = sentiment.emotions.some(e =>
-    negativeEmotions.includes(e.toLowerCase())
+  const negativeEmotions = [
+    "angry",
+    "furious",
+    "disgusted",
+    "outraged",
+    "livid",
+  ];
+  const hasIntenseEmotion = sentiment.emotions.some((e) =>
+    negativeEmotions.includes(e.toLowerCase()),
   );
   if (hasIntenseEmotion) score += 15;
 
@@ -263,21 +303,23 @@ export function calculatePriority(
 export function suggestResponseType(
   starRating: number,
   sentiment: SentimentAnalysis,
-  issues: IssueCategory[]
+  issues: IssueCategory[],
 ): "compensation" | "empathetic" | "professional" | "personal" {
   // 1-2 stars with critical issues = compensation offer might be needed
-  if (starRating <= 2 && issues.some(i => i.severity === "critical")) {
+  if (starRating <= 2 && issues.some((i) => i.severity === "critical")) {
     return "compensation";
   }
 
   // Emotional review = empathetic response
   const emotionalWords = ["disappointed", "frustrated", "upset", "sad", "hurt"];
-  if (sentiment.emotions.some(e => emotionalWords.includes(e.toLowerCase()))) {
+  if (
+    sentiment.emotions.some((e) => emotionalWords.includes(e.toLowerCase()))
+  ) {
     return "empathetic";
   }
 
   // Service-related issues = personal response
-  if (issues.some(i => i.category === "service")) {
+  if (issues.some((i) => i.category === "service")) {
     return "personal";
   }
 
@@ -297,24 +339,31 @@ export async function analyzeReview(review: {
   starRating: number;
   isReplied: boolean;
 }): Promise<ReviewAnalysisResult> {
-  const text = review.comment || "";
+  const text = review.comment ?? "";
 
   // Run sentiment analysis
   const sentiment = await analyzeSentiment(text, review.starRating);
 
   // Categorize issues (only for negative reviews)
-  const { issues, keyInsights } = await categorizeIssues(text, review.starRating);
+  const { issues, keyInsights } = await categorizeIssues(
+    text,
+    review.starRating,
+  );
 
   // Calculate priority
   const priority = calculatePriority(
     review.starRating,
     sentiment,
     issues,
-    review.isReplied
+    review.isReplied,
   );
 
   // Suggest response type
-  const suggestedResponseType = suggestResponseType(review.starRating, sentiment, issues);
+  const suggestedResponseType = suggestResponseType(
+    review.starRating,
+    sentiment,
+    issues,
+  );
 
   return {
     sentiment,
@@ -332,7 +381,9 @@ export async function analyzeReview(review: {
 /**
  * Analyze a review and save results to database
  */
-export async function analyzeAndSaveReview(reviewId: string): Promise<ReviewAnalysisResult | null> {
+export async function analyzeAndSaveReview(
+  reviewId: string,
+): Promise<ReviewAnalysisResult | null> {
   // Fetch review
   const [review] = await db
     .select()
@@ -340,7 +391,7 @@ export async function analyzeAndSaveReview(reviewId: string): Promise<ReviewAnal
     .where(eq(reviews.id, reviewId))
     .limit(1);
 
-  if (!review) {
+  if (review === undefined || review === null) {
     logError(`[AnalyzeReview] Review not found: ${reviewId}`);
     return null;
   }
@@ -356,8 +407,11 @@ export async function analyzeAndSaveReview(reviewId: string): Promise<ReviewAnal
   await db
     .update(reviews)
     .set({
-      sentimentAnalysis: analysis.sentiment as unknown as Record<string, unknown>,
-      issueCategories: analysis.issues.map(i => i.category),
+      sentimentAnalysis: analysis.sentiment as unknown as Record<
+        string,
+        unknown
+      >,
+      issueCategories: analysis.issues.map((i) => i.category),
       priority: analysis.priority,
       analyzedAt: new Date(),
     })
@@ -370,7 +424,7 @@ export async function analyzeAndSaveReview(reviewId: string): Promise<ReviewAnal
  * Batch analyze multiple reviews
  */
 export async function batchAnalyzeReviews(
-  reviewIds: string[]
+  reviewIds: string[],
 ): Promise<Map<string, ReviewAnalysisResult>> {
   const results = new Map<string, ReviewAnalysisResult>();
 
@@ -393,7 +447,7 @@ export async function batchAnalyzeReviews(
  */
 export async function getUnanalyzedReviews(
   locationId: string,
-  limit: number = 50
+  limit: number = 50,
 ): Promise<Review[]> {
   return db
     .select()
@@ -401,8 +455,8 @@ export async function getUnanalyzedReviews(
     .where(
       and(
         eq(reviews.locationId, locationId),
-        sql`${reviews.analyzedAt} IS NULL`
-      )
+        sql`${reviews.analyzedAt} IS NULL`,
+      ),
     )
     .limit(limit);
 }

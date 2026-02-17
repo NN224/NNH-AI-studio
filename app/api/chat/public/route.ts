@@ -19,7 +19,7 @@ import {
   getUserModePrompt,
 } from "@/lib/ai/prompts/widget-mode";
 import { createHash } from "crypto";
-import { logError, logWarn } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -32,11 +32,14 @@ interface ProviderConfig {
   available: boolean;
 }
 
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
 
   // 1. Google Gemini (Primary)
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  if (hasValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY)) {
     providers.push({
       name: "gemini",
       model: google("gemini-2.0-flash"),
@@ -45,7 +48,7 @@ function getAvailableProviders(): ProviderConfig[] {
   }
 
   // 2. Anthropic Claude (Fallback)
-  if (process.env.ANTHROPIC_API_KEY) {
+  if (hasValue(process.env.ANTHROPIC_API_KEY)) {
     providers.push({
       name: "claude",
       model: anthropic("claude-haiku-4-5-20251001"),
@@ -85,11 +88,11 @@ interface RequestBody {
 // Helper to extract text content from AI SDK message format
 function getMessageContent(message: AISDKMessage): string {
   // If content is directly available, use it
-  if (message.content && typeof message.content === "string") {
+  if (hasValue(message.content)) {
     return message.content;
   }
   // If parts array is available, extract text from it
-  if (message.parts && Array.isArray(message.parts)) {
+  if (Array.isArray(message.parts) && message.parts.length > 0) {
     return message.parts
       .filter((part) => part.type === "text")
       .map((part) => part.text)
@@ -109,19 +112,19 @@ async function getOrCreateSession(
   ipHash: string,
   locale: string,
   userId?: string,
-) {
+): Promise<typeof widgetChatSessions.$inferSelect> {
   // Try to find existing session
   const existing = await db.query.widgetChatSessions.findFirst({
     where: eq(widgetChatSessions.sessionId, sessionId),
   });
 
-  if (existing) {
+  if (existing !== null && existing !== undefined) {
     // Update last activity and potentially link to user
     await db
       .update(widgetChatSessions)
       .set({
         lastActivityAt: new Date(),
-        ...(userId && !existing.userId ? { userId } : {}),
+        ...(hasValue(userId) && existing.userId === null ? { userId } : {}),
         locale,
       })
       .where(eq(widgetChatSessions.id, existing.id));
@@ -135,7 +138,7 @@ async function getOrCreateSession(
     .values({
       sessionId,
       ipHash,
-      userId: userId || null,
+      userId: userId ?? null,
       locale,
       startedAt: new Date(),
       lastActivityAt: new Date(),
@@ -150,8 +153,8 @@ async function saveWidgetMessage(
   dbSessionId: string,
   role: "user" | "assistant",
   content: string,
-) {
-  if (!content.trim()) return;
+): Promise<void> {
+  if (content.trim() === "") return;
 
   await db.insert(widgetChatMessages).values({
     sessionId: dbSessionId,
@@ -205,7 +208,7 @@ function shouldFallback(error: unknown): boolean {
 
 // ==================== MAIN POST HANDLER ====================
 
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest): Promise<Response> {
   const startTime = Date.now();
 
   try {
@@ -215,13 +218,18 @@ export async function POST(request: NextRequest) {
 
     // 2. Apply rate limiting (15 requests/minute per IP)
     const rateLimitResponse = await applyRateLimit(ipHash, "widget");
-    if (rateLimitResponse) return rateLimitResponse;
+    if (rateLimitResponse !== null && rateLimitResponse !== undefined)
+      return rateLimitResponse;
 
     // 3. Parse request body
     const body = await request.json();
     const { messages, sessionId, locale = "en", pageUrl } = body as RequestBody;
 
-    if (!sessionId || !messages || messages.length === 0) {
+    if (
+      !hasValue(sessionId) ||
+      !Array.isArray(messages) ||
+      messages.length === 0
+    ) {
       return NextResponse.json(
         { error: "Missing required fields: sessionId and messages" },
         { status: 400 },
@@ -231,7 +239,11 @@ export async function POST(request: NextRequest) {
     // Validate last message (handle both content and parts format)
     const lastMessage = messages[messages.length - 1];
     const lastMessageContent = getMessageContent(lastMessage);
-    if (!lastMessage || lastMessage.role !== "user" || !lastMessageContent) {
+    if (
+      lastMessage === undefined ||
+      lastMessage.role !== "user" ||
+      !hasValue(lastMessageContent)
+    ) {
       return NextResponse.json(
         { error: "Last message must be a user message with content" },
         { status: 400 },
@@ -248,17 +260,19 @@ export async function POST(request: NextRequest) {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (user) {
+      if (user !== null && user !== undefined) {
         userId = user.id;
         // Get user profile for context
         const profile = await db.query.profiles.findFirst({
           where: eq(profiles.id, user.id),
         });
 
-        if (profile) {
+        if (profile !== null && profile !== undefined) {
           userContext = {
-            name: profile.fullName || undefined,
-            plan: profile.subscriptionTier || "free",
+            name: hasValue(profile.fullName) ? profile.fullName : undefined,
+            plan: hasValue(profile.subscriptionTier)
+              ? profile.subscriptionTier
+              : "free",
           };
         }
       }
@@ -274,12 +288,13 @@ export async function POST(request: NextRequest) {
     await saveWidgetMessage(session.id, "user", lastMessageContent);
 
     // 7. Build system prompt
-    const systemPrompt = userContext
-      ? getUserModePrompt(locale, userContext)
-      : getVisitorModePrompt(locale);
+    const systemPrompt =
+      userContext !== undefined
+        ? getUserModePrompt(locale, userContext)
+        : getVisitorModePrompt(locale);
 
     // Add page context if provided
-    const contextualPrompt = pageUrl
+    const contextualPrompt = hasValue(pageUrl)
       ? `${systemPrompt}\n\n<current_page>${pageUrl}</current_page>`
       : systemPrompt;
 
@@ -309,7 +324,7 @@ export async function POST(request: NextRequest) {
           // No tools for widget chat - simple Q&A only
           onFinish: async ({ text }) => {
             try {
-              await saveWidgetMessage(session.id, "assistant", text || "");
+              await saveWidgetMessage(session.id, "assistant", text ?? "");
             } catch {
               // Silent fail - saving is not critical
             }
@@ -320,7 +335,7 @@ export async function POST(request: NextRequest) {
         const fullStreamIterator = result.fullStream[Symbol.asyncIterator]();
         const firstChunk = await fullStreamIterator.next();
 
-        if (!firstChunk.done && firstChunk.value.type === "error") {
+        if (firstChunk.done !== true && firstChunk.value.type === "error") {
           const errorChunk = firstChunk.value as {
             type: "error";
             error: unknown;
@@ -370,12 +385,12 @@ export async function POST(request: NextRequest) {
 
 // ==================== GET: Load chat history ====================
 
-export async function GET(request: NextRequest) {
+export async function GET(request: NextRequest): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get("sessionId");
 
-    if (!sessionId) {
+    if (!hasValue(sessionId)) {
       return NextResponse.json(
         { error: "sessionId is required" },
         { status: 400 },
@@ -387,15 +402,15 @@ export async function GET(request: NextRequest) {
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
-    if (!session) {
+    if (session === null || session === undefined) {
       return NextResponse.json({ messages: [] });
     }
 
     // Load messages
-    const messages = await loadChatHistory(session.id);
+    const chatMessages = await loadChatHistory(session.id);
 
     return NextResponse.json({
-      messages,
+      messages: chatMessages,
       messageCount: session.messageCount,
       locale: session.locale,
     });

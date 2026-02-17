@@ -44,10 +44,7 @@ const eventScheduleSchema = z.object({
 const offerSchema = z.object({
   couponCode: z.string().max(50, "Coupon code max 50 characters").optional(),
   redeemOnlineUrl: z.string().url("Invalid URL").optional().or(z.literal("")),
-  termsConditions: z
-    .string()
-    .max(1000, "Terms max 1000 characters")
-    .optional(),
+  termsConditions: z.string().max(1000, "Terms max 1000 characters").optional(),
 });
 
 // Main post form schema
@@ -67,7 +64,7 @@ export const createPostSchema = z
           url: z.string().url(),
           mediaFormat: z.enum(["PHOTO", "VIDEO"]),
           file: z.instanceof(File).optional(),
-        })
+        }),
       )
       .max(10, "Maximum 10 media items")
       .optional()
@@ -98,7 +95,13 @@ export const createPostSchema = z
   })
   .superRefine((data, ctx) => {
     // Validate CTA URL when CTA is selected
-    if (data.ctaType !== "NONE" && data.ctaType !== "CALL" && !data.ctaUrl) {
+    if (
+      data.ctaType !== "NONE" &&
+      data.ctaType !== "CALL" &&
+      (data.ctaUrl === undefined ||
+        data.ctaUrl === null ||
+        data.ctaUrl.trim() === "")
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "URL is required for this action",
@@ -108,14 +111,15 @@ export const createPostSchema = z
 
     // Validate Event fields when topicType is EVENT
     if (data.topicType === "EVENT") {
-      if (!data.eventTitle || data.eventTitle.trim() === "") {
+      if ((data.eventTitle ?? "").trim() === "") {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Event title is required",
           path: ["eventTitle"],
         });
       }
-      if (!data.eventSchedule?.startDate) {
+      const startDate = data.eventSchedule?.startDate;
+      if (startDate === undefined || startDate === null || startDate === "") {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Event start date is required",
@@ -125,7 +129,10 @@ export const createPostSchema = z
     }
 
     // Validate scheduled datetime when scheduling
-    if (data.scheduleMode === "scheduled" && !data.scheduledAt) {
+    if (
+      data.scheduleMode === "scheduled" &&
+      (data.scheduledAt === undefined || data.scheduledAt === null)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Schedule date and time is required",
@@ -134,7 +141,7 @@ export const createPostSchema = z
     }
 
     // Validate template name when saving as template
-    if (data.saveAsTemplate && !data.templateName?.trim()) {
+    if (data.saveAsTemplate && (data.templateName ?? "").trim() === "") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Template name is required",

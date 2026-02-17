@@ -3,7 +3,7 @@ import { eq, and, desc, count, inArray, lte, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 

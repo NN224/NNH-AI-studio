@@ -6,7 +6,7 @@
 
 import { db } from "@/lib/db";
 import { adminActivityLogs } from "@/lib/db/schema";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export type AdminAction =
   | "user_viewed"

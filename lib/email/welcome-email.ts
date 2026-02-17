@@ -4,7 +4,7 @@
  */
 
 import { Resend } from "resend";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:5050";

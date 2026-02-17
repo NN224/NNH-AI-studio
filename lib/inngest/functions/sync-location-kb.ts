@@ -48,11 +48,13 @@ export const syncLocationKb = inngest.createFunction(
         .from(knowledgeBase)
         .where(eq(knowledgeBase.dnaId, dnaId));
 
-      return result[0]?.count || 0;
+      return result[0]?.count ?? 0;
     });
 
-    if (existingCount > 0 && !forceRegenerate) {
-      logger.info(`KB already has ${existingCount} entries for DNA ${dnaId}, skipping`);
+    if (existingCount > 0 && forceRegenerate !== true) {
+      logger.info(
+        `KB already has ${existingCount} entries for DNA ${dnaId}, skipping`,
+      );
       return {
         success: true,
         action: "skipped",
@@ -62,13 +64,13 @@ export const syncLocationKb = inngest.createFunction(
     }
 
     // Step 2: If force regenerate, delete existing entries
-    if (forceRegenerate && existingCount > 0) {
+    if (forceRegenerate === true && existingCount > 0) {
       await step.run("delete-existing-kb", async () => {
-        await db
-          .delete(knowledgeBase)
-          .where(eq(knowledgeBase.dnaId, dnaId));
+        await db.delete(knowledgeBase).where(eq(knowledgeBase.dnaId, dnaId));
 
-        logger.info(`Deleted ${existingCount} existing KB entries for regeneration`);
+        logger.info(
+          `Deleted ${existingCount} existing KB entries for regeneration`,
+        );
       });
     }
 
@@ -99,26 +101,40 @@ export const syncLocationKb = inngest.createFunction(
     // Step 4: Create KB entries
     const insertedEntries = await step.run("create-kb-entries", async () => {
       // Build GoogleLocation data from stored location
-      const categoryForMatching = locationData.primaryCategoryId
-        ?.replace("gcid:", "")
-        || locationData.primaryCategory
-        || null;
+      const pid2 = locationData.primaryCategoryId;
+      const pc2 = locationData.primaryCategory;
+      const categoryForMatching =
+        (pid2 !== undefined && pid2 !== null && pid2 !== ""
+          ? pid2.replace("gcid:", "")
+          : null) ??
+        pc2 ??
+        null;
 
       const googleData: GoogleLocation = {
         name: googleLocationId,
         title: locationData.locationName,
-        storefrontAddress: locationData.address as GoogleLocation["storefrontAddress"],
-        categories: categoryForMatching ? {
-          primaryCategory: {
-            displayName: categoryForMatching,
-            name: locationData.primaryCategoryId || null,
-          },
-        } : null,
-        phoneNumbers: locationData.phone ? {
-          primaryPhone: locationData.phone,
-        } : null,
+        storefrontAddress:
+          locationData.address as GoogleLocation["storefrontAddress"],
+        categories:
+          categoryForMatching !== null && categoryForMatching !== ""
+            ? {
+                primaryCategory: {
+                  displayName: categoryForMatching,
+                  name: locationData.primaryCategoryId ?? null,
+                },
+              }
+            : null,
+        phoneNumbers:
+          locationData.phone !== undefined &&
+          locationData.phone !== null &&
+          locationData.phone !== ""
+            ? {
+                primaryPhone: locationData.phone,
+              }
+            : null,
         websiteUri: locationData.websiteUrl,
-        regularHours: locationData.regularHours as GoogleLocation["regularHours"],
+        regularHours:
+          locationData.regularHours as GoogleLocation["regularHours"],
       };
 
       const kbEntries = createInitialKnowledgeBase(googleData);
@@ -139,7 +155,7 @@ export const syncLocationKb = inngest.createFunction(
             category: entry.category,
             usageCount: 0,
             confidenceScore: 1.0,
-          }))
+          })),
         )
         .returning({
           id: knowledgeBase.id,
@@ -164,7 +180,7 @@ export const syncLocationKb = inngest.createFunction(
     const embeddingResult = await step.run("generate-embeddings", async () => {
       try {
         const textsToEmbed = insertedEntries.map((e) =>
-          prepareTextForEmbedding(`${e.question} ${e.answer}`)
+          prepareTextForEmbedding(`${e.question} ${e.answer}`),
         );
 
         const embeddings = await generateBatchEmbeddings(textsToEmbed, 5);
@@ -185,7 +201,9 @@ export const syncLocationKb = inngest.createFunction(
           }
         }
 
-        logger.info(`Generated embeddings for ${embeddingCount}/${insertedEntries.length} entries`);
+        logger.info(
+          `Generated embeddings for ${embeddingCount}/${insertedEntries.length} entries`,
+        );
         return { success: true, count: embeddingCount };
       } catch (error) {
         // Don't fail sync if embedding generation fails
@@ -196,10 +214,10 @@ export const syncLocationKb = inngest.createFunction(
 
     return {
       success: true,
-      action: forceRegenerate ? "regenerated" : "created",
-      message: `KB entries ${forceRegenerate ? "regenerated" : "created"} successfully`,
+      action: forceRegenerate === true ? "regenerated" : "created",
+      message: `KB entries ${forceRegenerate === true ? "regenerated" : "created"} successfully`,
       entriesCount: insertedEntries.length,
       embeddingsGenerated: embeddingResult.count,
     };
-  }
+  },
 );

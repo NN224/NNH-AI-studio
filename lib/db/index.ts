@@ -6,12 +6,16 @@ import * as schema from "./schema";
 // Lazy initialization to avoid build-time errors when DATABASE_URL is not set
 let _db: PostgresJsDatabase<typeof schema> | null = null;
 
-function createDatabaseClient() {
+function createDatabaseClient(): PostgresJsDatabase<typeof schema> {
   const connectionString = process.env.DATABASE_URL;
-  
-  if (!connectionString) {
+
+  if (
+    connectionString === undefined ||
+    connectionString === null ||
+    connectionString === ""
+  ) {
     throw new Error(
-      "DATABASE_URL is not defined. Please set it in your environment variables."
+      "DATABASE_URL is not defined. Please set it in your environment variables.",
     );
   }
 
@@ -21,13 +25,18 @@ function createDatabaseClient() {
 
   const client = postgres(connectionString, {
     // التحسين 1: تفعيل الـ Prepare إلا في وضع Transaction Mode
-    prepare: !isTransactionMode, 
-    
+    prepare: !isTransactionMode,
+
     // التحسين 2: زيادة عدد الاتصالات (Connection Pool)
     // القيمة 10-20 مناسبة جداً لتطبيقات Serverless/Edge
     // القيمة 40-50 مناسبة للسيرفرات الدائمة (VPS/Docker)
-    max: process.env.DB_MAX_CONNECTIONS ? parseInt(process.env.DB_MAX_CONNECTIONS) : 20,
-    
+    max:
+      process.env.DB_MAX_CONNECTIONS !== undefined &&
+      process.env.DB_MAX_CONNECTIONS !== null &&
+      process.env.DB_MAX_CONNECTIONS !== ""
+        ? parseInt(process.env.DB_MAX_CONNECTIONS)
+        : 20,
+
     // إعدادات إضافية للأداء والاستقرار
     idle_timeout: 20, // إغلاق الاتصالات الخاملة بعد 20 ثانية
     connect_timeout: 10, // مهلة الاتصال
@@ -38,8 +47,8 @@ function createDatabaseClient() {
 
 // Getter that lazily initializes the database connection
 export const db = new Proxy({} as PostgresJsDatabase<typeof schema>, {
-  get(_target, prop) {
-    if (!_db) {
+  get(_target, prop): unknown {
+    if (_db === null) {
       _db = createDatabaseClient();
     }
     return (_db as unknown as Record<string | symbol, unknown>)[prop];

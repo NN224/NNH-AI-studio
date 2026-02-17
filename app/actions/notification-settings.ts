@@ -5,6 +5,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { notificationSettings } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -58,9 +59,10 @@ export const getNotificationSettings = createSafeAction(
       throw new Error("Unauthorized");
     }
 
-    console.warn(
-      `[Notification Settings] Getting settings for user ${user.id}`,
-    );
+    logger.debug({
+      action: "getNotificationSettings",
+      userId: user.id,
+    });
 
     // Get user's notification settings
     const [settings] = await dbClient
@@ -122,10 +124,10 @@ export const updateNotificationSettings = createSafeAction(
       throw new Error("Unauthorized");
     }
 
-    console.warn(
-      `[Notification Settings] Updating settings for user ${user.id}`,
-      input,
-    );
+    logger.debug({
+      action: "updateNotificationSettings",
+      userId: user.id,
+    });
 
     // Determine urgentReviews channels based on enabled flag
     const urgentReviewsChannels: string[] = input.urgentReviewsEnabled
@@ -164,8 +166,6 @@ export const updateNotificationSettings = createSafeAction(
 
     // Revalidate settings page
     revalidatePath("/dashboard/settings");
-
-    console.warn(`[Notification Settings] Settings updated successfully`);
 
     return { success: true };
   },

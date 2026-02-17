@@ -20,7 +20,7 @@ import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
-import { logWarn } from "@/lib/logger/newrelic";
+import { logWarn } from "@/lib/logger";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -32,17 +32,28 @@ import {
   ReviewInsightsSidebar,
   type ReviewTopic,
 } from "@/components/reviews/review-insights-sidebar";
+import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
 import { getLocationAction } from "@/app/actions/locations";
-import { getReviewTopicsAction } from "@/app/actions/review-patterns";
+import {
+  getReviewTopicsAction,
+  getPatternSummaryAction,
+  getUnaddressedComplaintsAction,
+  getSentimentFromRatingsAction,
+} from "@/app/actions/review-patterns";
 import {
   triggerBatchReplyAction,
   getReviewsPageAction,
 } from "@/app/actions/reviews";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
+
+// New insight components
+import { SentimentAnalysisCard } from "@/components/reviews/sentiment-analysis-card";
+import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
+import { AIInsightCard } from "@/components/reviews/ai-insight-card";
 
 // ============================================================================
 // Types
@@ -276,6 +287,33 @@ export default function LocationReviewsPage() {
   const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
   const [isLoadingTopics, setIsLoadingTopics] = useState(true);
 
+  // Pattern summary and unaddressed complaints
+  const [patternSummary, setPatternSummary] = useState<{
+    totalPatterns: number;
+    unaddressedComplaints: number;
+    topComplaints: string[];
+    topPraises: string[];
+  } | null>(null);
+  const [unaddressedComplaints, setUnaddressedComplaints] = useState<
+    Array<{
+      id: string;
+      topic: string;
+      emoji: string;
+      displayName: string;
+      occurrenceCount: number;
+      severity: string | null;
+    }>
+  >([]);
+
+  // Sentiment data for insights
+  const [sentimentData, setSentimentData] = useState<{
+    positiveCount: number;
+    neutralCount: number;
+    negativeCount: number;
+    totalReviews: number;
+  } | null>(null);
+  const [isLoadingSentiment, setIsLoadingSentiment] = useState(true);
+
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
 
@@ -390,6 +428,56 @@ export default function LocationReviewsPage() {
     void loadTopics();
   }, [locationId]);
 
+  // Load pattern summary, unaddressed complaints, and sentiment data
+  useEffect(() => {
+    async function loadPatternData() {
+      try {
+        // Fetch pattern summary and unaddressed complaints in parallel
+        const [summaryResult, complaintsResult] = await Promise.all([
+          getPatternSummaryAction({ locationId }),
+          getUnaddressedComplaintsAction({ locationId, limit: 5 }),
+        ]);
+
+        if (summaryResult.success && summaryResult.data) {
+          setPatternSummary(summaryResult.data);
+        }
+
+        if (complaintsResult.success && complaintsResult.data) {
+          setUnaddressedComplaints(complaintsResult.data);
+        }
+      } catch {
+        // Silently fail - these are optional enhancements
+      }
+    }
+    void loadPatternData();
+  }, [locationId]);
+
+  // Load sentiment data from star ratings
+  useEffect(() => {
+    async function loadSentimentData() {
+      setIsLoadingSentiment(true);
+      try {
+        const result = await getSentimentFromRatingsAction({
+          locationId,
+        });
+
+        if (result.success && result.data) {
+          setSentimentData({
+            positiveCount: result.data.positiveCount,
+            neutralCount: result.data.neutralCount,
+            negativeCount: result.data.negativeCount,
+            totalReviews: result.data.totalReviews,
+          });
+        }
+      } catch {
+        // Silently fail - sentiment is optional
+      } finally {
+        setIsLoadingSentiment(false);
+      }
+    }
+    void loadSentimentData();
+  }, [locationId]);
+
   // Clear selection when leaving selection mode
   useEffect(() => {
     if (!selectionMode) {
@@ -408,6 +496,21 @@ export default function LocationReviewsPage() {
     fetchNextPage,
     refresh,
   } = useInfiniteReviews(locationId, filter, debouncedSearch);
+
+  // Select all unreplied reviews in one click
+  const selectAllUnreplied = useCallback(() => {
+    const unreplied: SelectedReview[] = reviews
+      .filter((r) => !r.reply)
+      .map((r) => ({
+        id: r.id,
+        reviewerName: r.reviewerName,
+        starRating: r.starRating,
+        comment: r.comment ?? null,
+        isReplied: Boolean(r.reply),
+      }));
+    setSelectedReviews(unreplied);
+    if (!selectionMode) setSelectionMode(true);
+  }, [reviews, selectionMode]);
 
   const handleGenerateAI = (review: Review) => {
     setSelectedReview({
@@ -434,7 +537,7 @@ export default function LocationReviewsPage() {
   };
 
   const handleReplySuccess = () => {
-    toast.success(t("reply_posted"));
+    // Toast is already shown by ai-reply-dialog via useServerAction successMessage
     refresh();
   };
 
@@ -584,17 +687,27 @@ export default function LocationReviewsPage() {
   }, [reviews]);
 
   // Generate recovery actions (memoized)
+  // Use unaddressedComplaints (from getUnaddressedComplaintsAction) for top issue
+  // as it specifically returns issues that haven't been addressed yet
   const recoveryActions = useMemo(() => {
+    // Prefer unaddressed complaints over general hurting topics
+    const topIssue =
+      unaddressedComplaints.length > 0
+        ? {
+            topic: unaddressedComplaints[0].displayName,
+            count: unaddressedComplaints[0].occurrenceCount,
+          }
+        : hurtingTopics.length > 0
+          ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count }
+          : undefined;
+
     return generateRecoveryActions({
       pendingCount: unrepliedNegativeCount, // Use unreplied negative reviews count
       totalReviews: stats?.totalCount ?? 0,
       currentRating: stats?.averageRating ?? 0,
-      topIssue:
-        hurtingTopics.length > 0
-          ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count }
-          : undefined,
+      topIssue,
     });
-  }, [stats, hurtingTopics, unrepliedNegativeCount]);
+  }, [stats, hurtingTopics, unaddressedComplaints, unrepliedNegativeCount]);
 
   // Reply rate calculation
   const replyRate =
@@ -602,21 +715,90 @@ export default function LocationReviewsPage() {
       ? Math.round(((stats.repliedCount ?? 0) / stats.totalCount) * 100)
       : 100;
 
+  // Prepare combined topics for TopicsCard (merge hurting + helping)
+  const combinedTopics: TopicItem[] = useMemo(() => {
+    const topics: TopicItem[] = [];
+
+    // Add hurting topics as negative
+    hurtingTopics.forEach((t) => {
+      topics.push({
+        name: t.name,
+        count: t.count,
+        sentiment: "negative",
+        emoji: t.emoji,
+      });
+    });
+
+    // Add helping topics as positive
+    helpingTopics.forEach((t) => {
+      topics.push({
+        name: t.name,
+        count: t.count,
+        sentiment: "positive",
+        emoji: t.emoji,
+      });
+    });
+
+    // Sort by count descending
+    return topics.sort((a, b) => b.count - a.count).slice(0, 5);
+  }, [hurtingTopics, helpingTopics]);
+
+  // Calculate biggest issue for AI Insight
+  const biggestIssue = useMemo(() => {
+    if (unaddressedComplaints.length === 0 && hurtingTopics.length === 0) {
+      return null;
+    }
+
+    const topComplaint =
+      unaddressedComplaints.length > 0 ? unaddressedComplaints[0] : null;
+
+    const topHurting = hurtingTopics[0];
+    const total = sentimentData?.totalReviews ?? stats?.totalCount ?? 1;
+
+    if (topComplaint) {
+      return {
+        topic: topComplaint.displayName,
+        percentage: (topComplaint.occurrenceCount / total) * 100,
+        exampleQuote: null, // TODO: Get from review content
+      };
+    }
+
+    if (topHurting) {
+      return {
+        topic: topHurting.name,
+        percentage: (topHurting.count / total) * 100,
+        exampleQuote: null,
+      };
+    }
+
+    return null;
+  }, [unaddressedComplaints, hurtingTopics, sentimentData, stats]);
+
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
     <div className="p-6 space-y-6">
       {/* ═══════════════════════════════════════════════════════
-            RATING RECOVERY HERO
+            TOP ROW: RATING HERO + AUTO-REPLY CARD
         ═══════════════════════════════════════════════════════ */}
-      <RatingRecoveryHero
-        currentRating={stats?.averageRating ?? 0}
-        totalReviews={stats?.totalCount ?? 0}
-        replyRate={replyRate}
-        pendingCount={stats?.pendingCount ?? 0}
-        ratingChange={ratingChangeThisMonth}
-        ratingDistribution={ratingDistribution}
-      />
+      <div className="flex gap-4 flex-col lg:flex-row lg:items-start">
+        {/* Rating Hero - Takes most space */}
+        <div className="flex-1 min-w-0">
+          <RatingRecoveryHero
+            currentRating={stats?.averageRating ?? 0}
+            totalReviews={stats?.totalCount ?? 0}
+            replyRate={replyRate}
+            ratingChange={ratingChangeThisMonth}
+            ratingDistribution={ratingDistribution}
+            patternSummary={patternSummary}
+          />
+        </div>
+
+        {/* Auto-Reply Settings - Fixed width on desktop */}
+        <div className="lg:w-80 flex-shrink-0">
+          <AutoReplySettingsPanel locationId={locationId} />
+        </div>
+      </div>
 
       {/* ═══════════════════════════════════════════════════════
             RECOVERY ACTIONS
@@ -640,6 +822,42 @@ export default function LocationReviewsPage() {
           }}
         />
       )}
+
+      {/* ═══════════════════════════════════════════════════════
+            INSIGHTS GRID (Sentiment + Topics + AI Insight)
+        ═══════════════════════════════════════════════════════ */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Sentiment Analysis */}
+        <SentimentAnalysisCard
+          positiveCount={sentimentData?.positiveCount ?? 0}
+          neutralCount={sentimentData?.neutralCount ?? 0}
+          negativeCount={sentimentData?.negativeCount ?? 0}
+          isLoading={isLoadingSentiment}
+        />
+
+        {/* What People Talk About */}
+        <TopicsCard topics={combinedTopics} isLoading={isLoadingTopics} />
+
+        {/* AI Insight */}
+        <AIInsightCard
+          topic={biggestIssue?.topic ?? ""}
+          percentage={biggestIssue?.percentage ?? 0}
+          exampleQuote={biggestIssue?.exampleQuote}
+          isLoading={isLoadingTopics}
+          onGetPlan={
+            biggestIssue
+              ? () => {
+                  setSelectedIssue({
+                    topic: biggestIssue.topic,
+                    count: 1,
+                    impact: biggestIssue.percentage,
+                  });
+                  setViewPlanDialogOpen(true);
+                }
+              : undefined
+          }
+        />
+      </div>
 
       {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT: Reviews List + Insights Sidebar
@@ -747,29 +965,45 @@ export default function LocationReviewsPage() {
             </div>
 
             {/* Selected Reviews Bar (when in selection mode) */}
-            {selectionMode && selectedReviews.length > 0 && (
+            {selectionMode && (
               <div className="px-5 py-3 border-b border-white/5 bg-primary/5">
-                <SelectedReviewsBar
-                  selectedReviews={selectedReviews}
-                  onRemove={deselectReview}
-                  onClearAll={clearSelectedReviews}
-                />
+                {selectedReviews.length > 0 ? (
+                  <SelectedReviewsBar
+                    selectedReviews={selectedReviews}
+                    onRemove={deselectReview}
+                    onClearAll={clearSelectedReviews}
+                  />
+                ) : (
+                  <p className="text-xs text-zinc-400">
+                    {t("click_reviews_to_select")}
+                  </p>
+                )}
                 <div className="flex gap-2 mt-2">
                   <Button
                     size="sm"
-                    className="text-xs bg-primary hover:bg-primary/80"
-                    onClick={() => void handleBatchGenerateReplies()}
-                    disabled={isBatchGenerating}
+                    variant="outline"
+                    className="text-xs border-white/10 text-zinc-300"
+                    onClick={selectAllUnreplied}
                   >
-                    {isBatchGenerating ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                        {t("generating")}
-                      </>
-                    ) : (
-                      t("generate_replies_all")
-                    )}
+                    {t("select_all_unreplied")}
                   </Button>
+                  {selectedReviews.length > 0 && (
+                    <Button
+                      size="sm"
+                      className="text-xs bg-primary hover:bg-primary/80"
+                      onClick={() => void handleBatchGenerateReplies()}
+                      disabled={isBatchGenerating}
+                    >
+                      {isBatchGenerating ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                          {t("generating")}
+                        </>
+                      ) : (
+                        t("generate_replies_all")
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -855,7 +1089,6 @@ export default function LocationReviewsPage() {
                           onWriteReply={() => handleGenerateAI(review)}
                           onEditReply={() => handleEditReply(review)}
                           canUseAI={canUseAI}
-                          onUpgradeClick={() => router.push("/pricing")}
                         />
                       </div>
                     );
@@ -884,7 +1117,7 @@ export default function LocationReviewsPage() {
 
         {/* Insights Sidebar */}
         <ReviewInsightsSidebar
-          ratingDistribution={ratingDistribution}
+          locationId={locationId}
           hurtingTopics={hurtingTopics}
           helpingTopics={helpingTopics}
           isLoadingTopics={isLoadingTopics}

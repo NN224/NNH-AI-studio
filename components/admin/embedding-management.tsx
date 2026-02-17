@@ -28,7 +28,7 @@ import {
   generateKnowledgeBaseEmbeddingsAction,
   cleanupSearchCacheAction,
 } from "@/app/actions/embeddings";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface EmbeddingStats {
   reviews: {

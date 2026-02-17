@@ -28,7 +28,7 @@ import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
 import { PredictionsWidget } from "./predictions-widget";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

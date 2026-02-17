@@ -1,8 +1,9 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import DOMPurify from "dompurify";
+import { logger } from "@/lib/logger";
 
-export function cn(...inputs: ClassValue[]) {
+export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
@@ -14,10 +15,16 @@ export function cn(...inputs: ClassValue[]) {
  * Returns null for invalid/malicious URLs
  */
 export function sanitizeUrl(url: string | null | undefined): string | null {
-  if (!url || typeof url !== "string") return null;
+  if (
+    url === null ||
+    url === undefined ||
+    typeof url !== "string" ||
+    url.trim() === ""
+  )
+    return null;
 
   const trimmedUrl = url.trim();
-  if (!trimmedUrl) return null;
+  if (trimmedUrl === "") return null;
 
   // Use DOMPurify to sanitize the URL first
   const purifiedUrl =
@@ -28,7 +35,8 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
         })
       : trimmedUrl;
 
-  if (!purifiedUrl) return null;
+  if (purifiedUrl === null || purifiedUrl === undefined || purifiedUrl === "")
+    return null;
 
   // Blocked protocols - check FIRST before any parsing
   const dangerousProtocols = [
@@ -44,14 +52,20 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
   // Block dangerous protocols immediately
   for (const protocol of dangerousProtocols) {
     if (lowerUrl.startsWith(protocol)) {
-      console.warn(`[Security] Blocked dangerous URL protocol: ${protocol}`);
+      logger.warn({
+        action: "sanitizeUrl",
+        error: `Blocked dangerous URL protocol: ${protocol}`,
+      });
       return null;
     }
   }
 
   // Block protocol-relative URLs that could be exploited
   if (purifiedUrl.startsWith("//")) {
-    console.warn("[Security] Blocked protocol-relative URL");
+    logger.warn({
+      action: "sanitizeUrl",
+      error: "Blocked protocol-relative URL",
+    });
     return null;
   }
 
@@ -63,9 +77,10 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
 
     // Verify protocol is in whitelist
     if (!allowedProtocols.includes(parsed.protocol.toLowerCase())) {
-      console.warn(
-        `[Security] Blocked URL with non-whitelisted protocol: ${parsed.protocol}`,
-      );
+      logger.warn({
+        action: "sanitizeUrl",
+        error: `Blocked URL with non-whitelisted protocol: ${parsed.protocol}`,
+      });
       return null;
     }
 
@@ -85,7 +100,7 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
     }
 
     // Try adding https:// for bare domains like "google.com"
-    if (!purifiedUrl.includes("://")) {
+    if (purifiedUrl.length > 0 && !purifiedUrl.includes("://")) {
       try {
         const withProtocol = new URL(`https://${purifiedUrl}`);
         return withProtocol.href;
@@ -105,7 +120,7 @@ export function isValidUrl(url: string | null | undefined): boolean {
   return sanitizeUrl(url) !== null;
 }
 
-export function formatTimeAgo(dateString: string) {
+export function formatTimeAgo(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();
   const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
@@ -126,14 +141,15 @@ export function formatTimeAgo(dateString: string) {
  * @param requestUrl - Optional request URL to extract origin from (for API routes)
  * @returns The application base URL without trailing slash
  */
-export function getAppUrl(requestUrl?: string): string {
+export function getAppUrl(requestUrl?: string | null): string {
   // 1. First priority: explicitly set app URL
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (appUrl !== undefined && appUrl !== null && appUrl !== "") {
+    return appUrl.replace(/\/$/, "");
   }
 
   // 2. Second priority: extract from request (for API routes)
-  if (requestUrl) {
+  if (requestUrl !== undefined && requestUrl !== null && requestUrl !== "") {
     try {
       const url = new URL(requestUrl);
       return url.origin;
@@ -143,21 +159,28 @@ export function getAppUrl(requestUrl?: string): string {
   }
 
   // 3. Third priority: Railway public domain (for Railway deployments)
-  if (process.env.RAILWAY_PUBLIC_DOMAIN) {
-    return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
+  const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  if (
+    railwayDomain !== undefined &&
+    railwayDomain !== null &&
+    railwayDomain !== ""
+  ) {
+    return `https://${railwayDomain}`;
   }
 
   // 4. Fourth priority: Vercel URL (for legacy/preview deployments)
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
+  const vercelUrl = process.env.VERCEL_URL;
+  if (vercelUrl !== undefined && vercelUrl !== null && vercelUrl !== "") {
+    return `https://${vercelUrl}`;
   }
 
   // 5. Last resort: localhost for development
   // In production, this should never be reached if env vars are set correctly
   if (process.env.NODE_ENV === "production") {
-    console.warn(
-      "[getAppUrl] No APP_URL configured in production! Using fallback.",
-    );
+    logger.warn({
+      action: "getAppUrl",
+      error: "No APP_URL configured in production! Using fallback.",
+    });
   }
 
   return "http://localhost:5050";
@@ -194,12 +217,13 @@ export function formatLocaleNumber(
   } catch (error) {
     // Log locale formatting errors in development
     if (process.env.NODE_ENV !== "production") {
-      console.warn(
-        `[formatLocaleNumber] Failed to format with locale "${locale}":`,
-        error,
-        `value: ${value}, options:`,
+      logger.warn({
+        action: "formatLocaleNumber",
+        error: `Failed to format with locale "${locale}": ${String(error)}`,
+        locale,
+        value,
         options,
-      );
+      });
     }
     // Fall back to 'en' if the provided locale is invalid (e.g., invalid BCP 47 format)
     return new Intl.NumberFormat("en", {

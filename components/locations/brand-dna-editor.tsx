@@ -63,7 +63,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 const isDefined = <T,>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;

@@ -9,8 +9,15 @@ const redis = new Redis({
 });
 
 // Check if rate limiting is enabled (has valid Redis config)
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const isRateLimitEnabled = Boolean(
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
+  redisUrl !== undefined &&
+  redisUrl !== null &&
+  redisUrl !== "" &&
+  redisToken !== undefined &&
+  redisToken !== null &&
+  redisToken !== "",
 );
 
 /**
@@ -175,11 +182,11 @@ export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   const realIp = request.headers.get("x-real-ip");
 
-  if (forwarded) {
+  if (forwarded !== undefined && forwarded !== null && forwarded !== "") {
     return forwarded.split(",")[0].trim();
   }
 
-  if (realIp) {
+  if (realIp !== undefined && realIp !== null && realIp !== "") {
     return realIp;
   }
 

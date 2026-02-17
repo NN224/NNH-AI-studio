@@ -26,7 +26,7 @@ import {
   updateImprovementPlanAction,
 } from "@/app/actions/improvement-plans";
 import { useTranslations } from "next-intl";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface ImprovementStep {
   id: string;
@@ -99,7 +99,6 @@ export function ViewPlanDialog({
   const t = useTranslations("improvementPlan");
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [_isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">(
     "idle",
   );
@@ -135,7 +134,6 @@ export function ViewPlanDialog({
   const saveProgress = useCallback(
     async (steps: Set<string>) => {
       setSaveStatus("saving");
-      setIsSaving(true);
       try {
         await updateImprovementPlanAction({
           locationId,
@@ -148,8 +146,6 @@ export function ViewPlanDialog({
       } catch (error) {
         logError("Failed to save improvement plan:", error);
         setSaveStatus("idle");
-      } finally {
-        setIsSaving(false);
       }
     },
     [locationId, issue.topic],

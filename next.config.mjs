@@ -1,5 +1,4 @@
 import createNextIntlPlugin from "next-intl/plugin";
-import { withSentryConfig } from "@sentry/nextjs";
 
 // 1. إعداد إضافة تعدد اللغات (Internationalization)
 const withNextIntl = createNextIntlPlugin();
@@ -112,15 +111,4 @@ const nextConfig = {
 };
 
 // 3. تصدير الإعدادات مع دمج الإضافات (Plugins)
-const configWithIntl = withNextIntl(nextConfig);
-
-// 4. Wrap with Sentry
-export default withSentryConfig(configWithIntl, {
-  org: "nnh-ai-studio",
-  project: "nnh-ai-studio",
-  // Upload source maps for readable stack traces
-  authToken: process.env.SENTRY_AUTH_TOKEN,
-  // Route Sentry requests through your server (avoids ad-blockers)
-  tunnelRoute: "/monitoring",
-  silent: !process.env.CI,
-});
+export default withNextIntl(nextConfig);

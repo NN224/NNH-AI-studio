@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, inArray, ne } from "drizzle-orm";
+import { eq, and, inArray, ne, desc, gte } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
@@ -12,16 +12,24 @@ import {
   locations,
   googleAccounts,
   media,
+  businessDna,
+  keywords,
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { generatePostSuggestion } from "@/lib/services/daily-brief-service";
 
 // ==================== ZOD SCHEMAS ====================
 
 const approveReviewDraftSchema = z.object({
   draftId: z.uuid({ message: "Invalid draft ID" }),
+});
+
+const approveReviewDraftsBatchSchema = z.object({
+  locationId: z.uuid({ message: "Invalid location ID" }),
+  draftIds: z.array(z.uuid({ message: "Invalid draft ID" })).min(1),
 });
 
 const rejectReviewDraftSchema = z.object({
@@ -39,6 +47,11 @@ const rejectSuggestedPostSchema = z.object({
 const updateReviewDraftSchema = z.object({
   draftId: z.uuid({ message: "Invalid draft ID" }),
   draftReply: z.string().min(1).max(4096),
+});
+
+const regenerateSuggestedPostSchema = z.object({
+  postId: z.uuid({ message: "Invalid post ID" }),
+  language: z.enum(["en", "ar"]).default("en"),
 });
 
 // ==================== HELPER FUNCTIONS ====================
@@ -139,12 +152,12 @@ export const approveReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate the location-specific page cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -165,11 +178,58 @@ export const approveReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
+      throw error;
+    }
+  },
+);
+
+/**
+ * Approve multiple review drafts in batch (for "Approve All" flow)
+ *
+ * Updates status from 'pending' to 'approved' for high-confidence drafts.
+ * SECURITY: Filters by both draftIds AND locationId to prevent cross-tenant approval.
+ */
+export const approveReviewDraftsBatch = createSafeAction(
+  approveReviewDraftsBatchSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        input.locationId,
+      );
+      if (!isOwner) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      await db
+        .update(reviewDrafts)
+        .set({
+          status: "approved",
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            inArray(reviewDrafts.id, input.draftIds),
+            eq(reviewDrafts.locationId, input.locationId),
+          ),
+        );
+
+      revalidatePath(`/dashboard/locations/${input.locationId}`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
+
       return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
+        success: true,
+        data: { approvedCount: input.draftIds.length },
       };
+    } catch (error) {
+      logger.error({
+        action: "approveReviewDraftsBatch",
+        requestId,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
     }
   },
 );
@@ -213,12 +273,12 @@ export const rejectReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -239,11 +299,7 @@ export const rejectReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -290,12 +346,12 @@ export const updateReviewDraft = createSafeAction(
         )
         .returning();
 
-      if (!updatedDraft) {
+      if (updatedDraft === undefined) {
         throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
@@ -317,11 +373,7 @@ export const updateReviewDraft = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -381,18 +433,19 @@ export const approveSuggestedPost = createSafeAction(
         .values({
           locationId: locationId,
           summary: suggestedPost.content,
-          topicType: suggestedPost.topicType || "STANDARD",
+          topicType: suggestedPost.topicType ?? "STANDARD",
           callToAction: null,
           event: null,
           offer: null,
-          mediaItems: suggestedPost.imageUrl
-            ? [
-                {
-                  googleUrl: suggestedPost.imageUrl,
-                  mediaFormat: "PHOTO",
-                },
-              ]
-            : [],
+          mediaItems:
+            suggestedPost.imageUrl !== null && suggestedPost.imageUrl !== ""
+              ? [
+                  {
+                    googleUrl: suggestedPost.imageUrl,
+                    mediaFormat: "PHOTO",
+                  },
+                ]
+              : [],
           state: "PROCESSING",
           scheduledAt: null,
         })
@@ -435,11 +488,7 @@ export const approveSuggestedPost = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -519,11 +568,7 @@ export const rejectSuggestedPost = createSafeAction(
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -610,26 +655,14 @@ export const getLocationPhotos = createSafeAction(
           .orderBy(media.createdAt);
       }
 
-      // If still no photos, provide a fallback with debug info
       if (photos.length === 0) {
-        logger.error({
+        logger.debug({
           action: "getLocationPhotos",
           requestId,
           locationId: input.locationId,
-          message: "No photos at all found for location",
+          message: "No photos found for location",
         });
-
-        // Return at least something so the UI doesn't break
-        return {
-          success: true,
-          data: [
-            {
-              id: "placeholder",
-              url: "https://via.placeholder.com/300x300?text=No+Photos",
-              category: "PLACEHOLDER",
-            },
-          ],
-        };
+        return { success: true, data: [] };
       }
 
       logger.info({
@@ -655,11 +688,7 @@ export const getLocationPhotos = createSafeAction(
         error: error instanceof Error ? error.message : String(error),
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
-      };
+      throw error;
     }
   },
 );
@@ -701,11 +730,11 @@ export const updateSuggestedPostImage = createSafeAction(
         )
         .returning();
 
-      if (!updated) {
+      if (updated === undefined) {
         throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
       }
 
-      if (locationId) {
+      if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}/overview`);
       }
 
@@ -724,11 +753,184 @@ export const updateSuggestedPostImage = createSafeAction(
         error: error instanceof Error ? error.message : String(error),
       });
 
-      return {
-        success: false,
-        error:
-          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
+      throw error;
+    }
+  },
+);
+
+// ==================== REGENERATE SUGGESTED POST ====================
+
+export const regenerateSuggestedPost = createSafeAction(
+  regenerateSuggestedPostSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      // 1. Verify ownership
+      const { isOwner, locationId } = await verifyOwnership(
+        db,
+        user.id,
+        input.postId,
+        "posts",
+      );
+
+      if (!isOwner || locationId === undefined) {
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      // 2. Ensure the post is still pending
+      const [existingPost] = await db
+        .select({ status: suggestedPosts.status })
+        .from(suggestedPosts)
+        .where(eq(suggestedPosts.id, input.postId))
+        .limit(1);
+
+      if (existingPost === undefined || existingPost.status !== "pending") {
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
+      }
+
+      // 3. Gather context for generation
+      const [locationData] = await db
+        .select({
+          locationName: locations.locationName,
+          primaryCategory: locations.primaryCategory,
+          description: locations.description,
+          address: locations.address,
+          dna: businessDna,
+        })
+        .from(locations)
+        .leftJoin(businessDna, eq(businessDna.locationId, locations.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      if (locationData === undefined) {
+        throw new Error(ERROR_CODES.LOCATION_NOT_FOUND);
+      }
+
+      const dna = locationData.dna ?? {
+        voiceTone: "Professional",
+        languageStyle: "Modern",
+        useEmojis: true,
+        keyServices: null,
+        businessType: null,
+        knowledgeBase: null,
+        neverMention: null,
       };
+
+      // 4. Fetch tracked keywords
+      const trackedKeywords = await db
+        .select({ term: keywords.term })
+        .from(keywords)
+        .where(
+          and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+        )
+        .limit(10);
+
+      // 5. Recent post topics to avoid repetition
+      const recentPosts = await db
+        .select({ content: suggestedPosts.content })
+        .from(suggestedPosts)
+        .where(
+          and(
+            eq(suggestedPosts.locationId, locationId),
+            gte(
+              suggestedPosts.createdAt,
+              new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+            ),
+          ),
+        )
+        .orderBy(desc(suggestedPosts.createdAt))
+        .limit(5);
+
+      // 6. Extract city from address
+      const addressObj = locationData.address as Record<string, string> | null;
+      const locality = addressObj?.locality ?? "";
+      const cityField = addressObj?.city ?? "";
+      const adminArea = addressObj?.administrativeArea ?? "";
+      const city =
+        locality !== ""
+          ? locality
+          : cityField !== ""
+            ? cityField
+            : adminArea !== ""
+              ? adminArea
+              : null;
+
+      // 7. Generate new content
+      const newContent = await generatePostSuggestion({
+        locationName: locationData.locationName,
+        city,
+        primaryCategory: locationData.primaryCategory,
+        description: locationData.description,
+        seoKeywords: trackedKeywords.map((k) => k.term),
+        recentPostTopics: recentPosts
+          .map((p) =>
+            p.content !== null && p.content !== ""
+              ? p.content.slice(0, 60) + "..."
+              : "",
+          )
+          .filter((t) => t !== ""),
+        language: input.language,
+        dna: {
+          voiceTone: dna.voiceTone,
+          languageStyle: dna.languageStyle,
+          useEmojis: dna.useEmojis,
+          keyServices: dna.keyServices,
+          businessType: dna.businessType,
+          knowledgeBase: dna.knowledgeBase,
+          neverMention: dna.neverMention,
+        },
+      });
+
+      if (
+        newContent === null ||
+        newContent === undefined ||
+        newContent === ""
+      ) {
+        throw new Error("Failed to generate new post content");
+      }
+
+      // 8. Update the post with new content
+      const [updated] = await db
+        .update(suggestedPosts)
+        .set({
+          content: newContent,
+          updatedAt: new Date(),
+        })
+        .where(eq(suggestedPosts.id, input.postId))
+        .returning();
+
+      if (updated === undefined) {
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      logger.info({
+        action: "regenerateSuggestedPost",
+        requestId,
+        postId: input.postId,
+        language: input.language,
+        userId: user.id,
+        locationId,
+      });
+
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+
+      return {
+        success: true,
+        data: {
+          postId: updated.id,
+          content: updated.content,
+        },
+      };
+    } catch (error) {
+      logger.error({
+        action: "regenerateSuggestedPost",
+        requestId,
+        postId: input.postId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      throw error;
     }
   },
 );

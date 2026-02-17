@@ -13,7 +13,7 @@
  */
 
 import { generateEmbedding, cosineSimilarity } from "./embeddings";
-import { logError } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 // =============================================================================
 // TYPES
@@ -423,15 +423,12 @@ async function loadPrecomputedEmbeddings(): Promise<boolean> {
       }
     }
 
-    console.warn(
+    logWarn(
       `[SemanticRouter] Loaded pre-computed embeddings (v${data.version})`,
     );
     return true;
   } catch (error) {
-    logError(
-      "[SemanticRouter] Failed to load pre-computed embeddings:",
-      error,
-    );
+    logError("[SemanticRouter] Failed to load pre-computed embeddings:", error);
     return false;
   }
 }
@@ -456,7 +453,7 @@ export async function initializeIntentEmbeddings(): Promise<void> {
   }
 
   // Fallback: Generate embeddings on-the-fly (slow, ~10-15 seconds)
-  console.warn(
+  logWarn(
     "[SemanticRouter] Generating embeddings on-the-fly (this may take ~10-15 seconds)...",
   );
 
@@ -470,10 +467,7 @@ export async function initializeIntentEmbeddings(): Promise<void> {
         example.embedding = embedding;
         embeddings.push(embedding);
       } catch (error) {
-        logError(
-          `[SemanticRouter] Failed to embed: "${example.text}"`,
-          error,
-        );
+        logError(`[SemanticRouter] Failed to embed: "${example.text}"`, error);
       }
 
       // Small delay to avoid rate limiting
@@ -547,8 +541,12 @@ export async function routeMessage(
   const messageEmbedding = await generateEmbedding(message);
 
   // Guard: If embedding generation failed or returned empty, fallback to keyword-based routing
-  if (!messageEmbedding || messageEmbedding.length === 0) {
-    console.warn(
+  if (
+    messageEmbedding === null ||
+    messageEmbedding === undefined ||
+    messageEmbedding.length === 0
+  ) {
+    logWarn(
       "[SemanticRouter] Failed to generate embedding for message, using keyword fallback",
     );
     return {
@@ -579,12 +577,13 @@ export async function routeMessage(
   for (const [agent, avgEmbedding] of embeddingsCache.averages) {
     // Validate dimensions match before calculating similarity
     if (
-      !avgEmbedding ||
+      avgEmbedding === null ||
+      avgEmbedding === undefined ||
       avgEmbedding.length === 0 ||
       messageEmbedding.length !== avgEmbedding.length
     ) {
-      console.warn(
-        `[SemanticRouter] Dimension mismatch for agent ${agent}: message=${messageEmbedding.length}, cached=${avgEmbedding?.length || 0}`,
+      logWarn(
+        `[SemanticRouter] Dimension mismatch for agent ${agent}: message=${messageEmbedding.length}, cached=${avgEmbedding?.length ?? 0}`,
       );
       scores[agent] = 0;
       continue;
@@ -609,7 +608,11 @@ export async function routeMessage(
   }
 
   // Step 5: Apply tab context boost (if user is already in a tab, slight preference)
-  if (currentTab && scores[currentTab as AgentType] !== undefined) {
+  if (
+    currentTab !== undefined &&
+    currentTab !== "" &&
+    scores[currentTab as AgentType] !== undefined
+  ) {
     const tabBoost = 0.05; // 5% boost for current tab
     scores[currentTab as AgentType] += tabBoost;
 
@@ -913,7 +916,7 @@ export function generateClarification(
   // Check if we need clarification
   const needsClarification =
     route.confidence < CLARIFICATION_THRESHOLD ||
-    (secondAgent &&
+    (secondAgent !== undefined &&
       Math.abs(topAgent[1] - secondAgent[1]) < CLOSE_SCORE_THRESHOLD);
 
   if (!needsClarification) {
@@ -1030,15 +1033,24 @@ export async function smartRoute(
   const route = await routeMessage(message, currentTab);
 
   // Build shared context if history provided
-  const sharedContext = chatHistory
-    ? buildSharedContext(chatHistory, getAgentFromTab(currentTab || "overview"))
-    : undefined;
+  const sharedContext =
+    chatHistory !== undefined && chatHistory !== null
+      ? buildSharedContext(
+          chatHistory,
+          getAgentFromTab(currentTab ?? "overview"),
+        )
+      : undefined;
 
   // Check if clarification is needed
   const clarification = generateClarification(route);
 
   // If user is in a specific tab and we prefer it, adjust routing
-  if (preferCurrentTab && currentTab && currentTab !== "overview") {
+  if (
+    preferCurrentTab &&
+    currentTab !== undefined &&
+    currentTab !== "" &&
+    currentTab !== "overview"
+  ) {
     const tabAgent = getAgentFromTab(currentTab);
 
     // If the semantic route confidence is not significantly higher than tab context,

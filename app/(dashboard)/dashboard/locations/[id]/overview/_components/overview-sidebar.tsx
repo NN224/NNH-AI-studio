@@ -1,10 +1,19 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { ActionItems } from "./ActionItems";
 import { OverviewErrorBoundary } from "./OverviewErrorBoundary";
-import { AIUpgradePrompt } from "@/components/billing/ai-upgrade-prompt";
-import { Sparkles, Lock } from "lucide-react";
+import { Sparkles, Lock, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { DailyBriefData } from "@/app/data/overview";
@@ -13,10 +22,13 @@ import type { DailyBriefData } from "@/app/data/overview";
 // Mock Data for Free Tier Preview
 // ============================================================================
 
+const MOCK_LOCATION_ID = "00000000-0000-0000-0000-000000000000";
+
 const MOCK_REVIEW_DRAFTS = [
   {
     id: "mock-1",
     reviewId: "mock-r1",
+    locationId: MOCK_LOCATION_ID,
     draftReply:
       "Thank you so much for your wonderful review! We're thrilled to hear you had a great experience with us. Your feedback means the world to our team. We look forward to serving you again soon!",
     confidence: "0.92",
@@ -32,6 +44,7 @@ const MOCK_REVIEW_DRAFTS = [
   {
     id: "mock-2",
     reviewId: "mock-r2",
+    locationId: MOCK_LOCATION_ID,
     draftReply:
       "We sincerely apologize for the inconvenience you experienced. We take your feedback seriously and have already taken steps to address this issue. Please reach out to us directly so we can make things right.",
     confidence: "0.87",
@@ -49,6 +62,7 @@ const MOCK_REVIEW_DRAFTS = [
 const MOCK_SUGGESTED_POSTS = [
   {
     id: "mock-p1",
+    locationId: MOCK_LOCATION_ID,
     content:
       "🎉 Thank you for making us your trusted choice! We're proud to serve our amazing community with dedication and excellence every single day.",
     imageUrl: null,
@@ -108,27 +122,43 @@ interface OverviewSidebarProps {
   briefData: DailyBriefData | null;
   isFreeTier: boolean;
   locationId: string;
+  onRefresh?: () => void;
   handleApproveDraft: (id: string) => void;
   handleRejectDraft: (id: string) => void;
   handleEditDraft: (id: string, reply: string) => void;
   handleApprovePost: (id: string) => void;
   handleRejectPost: (id: string) => void;
+  handleRegeneratePost: (id: string, language: "en" | "ar") => void;
 }
 
 export function OverviewSidebar({
   briefData,
   isFreeTier,
   locationId,
+  onRefresh,
   handleApproveDraft,
   handleRejectDraft,
   handleEditDraft,
   handleApprovePost,
   handleRejectPost,
+  handleRegeneratePost,
 }: OverviewSidebarProps): React.JSX.Element {
-  return (
-    <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card backdrop-blur-xl overflow-auto scrollbar-thin relative">
-      <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
+  const t = useTranslations("overview_page");
+  const [mobileOpen, setMobileOpen] = useState(false);
 
+  const pendingCount = useMemo(() => {
+    if (!briefData) return 0;
+    const pendingDrafts = briefData.reviewDrafts.filter(
+      (d) => d.status === "pending",
+    ).length;
+    const pendingPosts = briefData.suggestedPosts.filter(
+      (p) => p.status === "pending",
+    ).length;
+    return pendingDrafts + pendingPosts;
+  }, [briefData]);
+
+  const sidebarContent = (
+    <>
       {/* Free tier: show mock data with blur overlay */}
       {isFreeTier && (
         <>
@@ -147,7 +177,7 @@ export function OverviewSidebar({
 
       {/* Paid tier: real action items or empty state */}
       {!isFreeTier && briefData !== null && (
-        <OverviewErrorBoundary>
+        <OverviewErrorBoundary onReset={onRefresh}>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter(
               (d) => d.status === "pending",
@@ -161,6 +191,7 @@ export function OverviewSidebar({
             onEditDraft={handleEditDraft}
             onApprovePost={handleApprovePost}
             onRejectPost={handleRejectPost}
+            onRegeneratePost={handleRegeneratePost}
           />
         </OverviewErrorBoundary>
       )}
@@ -175,6 +206,56 @@ export function OverviewSidebar({
           />
         </div>
       )}
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card backdrop-blur-xl overflow-auto scrollbar-thin relative">
+        <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile floating button + Sheet */}
+      {(pendingCount > 0 || isFreeTier) && (
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetTrigger asChild>
+            <Button
+              size="lg"
+              className="lg:hidden fixed bottom-6 end-6 z-50 rounded-full shadow-2xl shadow-brand/30 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-500 h-14 w-14 p-0"
+              aria-label={t("mobile_action_items")}
+            >
+              <MessageSquare className="h-6 w-6 text-white" />
+              {pendingCount > 0 && (
+                <Badge className="absolute -top-1 -end-1 h-5 min-w-5 px-1 bg-red-500 text-white text-[10px] font-bold border-2 border-background">
+                  {pendingCount}
+                </Badge>
+              )}
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            side="right"
+            className="w-full sm:max-w-md p-0 overflow-auto bg-card"
+          >
+            <SheetHeader className="p-4 border-b border-border">
+              <SheetTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-brand" />
+                {t("mobile_action_items")}
+              </SheetTitle>
+              <SheetDescription>
+                {pendingCount > 0
+                  ? t("mobile_action_items_count", { count: pendingCount })
+                  : t("all_caught_up")}
+              </SheetDescription>
+            </SheetHeader>
+            <div className="relative">
+              <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
+              {sidebarContent}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </>
   );
 }

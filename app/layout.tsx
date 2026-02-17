@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import type React from "react";
 import { Inter, Tajawal } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
@@ -100,12 +99,10 @@ export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>): Promise<React.JSX.Element> {
   const locale = (await getLocale()) as Locale;
   const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
-  const raygunKey = process.env.NEXT_PUBLIC_RAYGUN_API_KEY;
-  const isProduction = process.env.NODE_ENV === "production";
 
   return (
     <html
@@ -114,26 +111,7 @@ export default async function RootLayout({
       className={cn(inter.variable, tajawal.variable)}
       suppressHydrationWarning
     >
-      <head>
-        {raygunKey && isProduction ? (
-          <Script
-            id="raygun4js"
-            strategy="beforeInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `!function(a,b,c,d,e,f,g,h){a.RaygunObject=e,a[e]=a[e]||function(){
-(a[e].o=a[e].o||[]).push(arguments)},f=b.createElement(c),g=b.getElementsByTagName(c)[0],
-f.async=1,f.src=d,g.parentNode.insertBefore(f,g),h=a.onerror,a.onerror=function(b,c,d,f,g){
-  h&&h(b,c,d,f,g),g||(g=new Error(b)),a[e].q=a[e].q||[],a[e].q.push({e:g})
-}}(window,document,"script","//cdn.raygun.io/raygun4js/raygun.min.js","rg4js");
-
-rg4js('apiKey', '${raygunKey}');
-rg4js('enableCrashReporting', true);
-rg4js('enableRealUserMonitoring', true);
-`,
-            }}
-          />
-        ) : null}
-      </head>
+      <head />
       <body
         className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning

@@ -10,7 +10,7 @@ import {
   type PlanId,
   SUBSCRIPTION_PLANS,
 } from "@/lib/config/subscription-plans";
-import { logError, logWarn } from "@/lib/logger/newrelic";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Webhook Handler

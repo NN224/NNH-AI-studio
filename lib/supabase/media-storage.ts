@@ -15,7 +15,7 @@
  */
 
 import { createServiceRoleClient } from "./server";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const BUCKET_NAME = "location-media";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -246,7 +246,12 @@ export async function batchUploadMediaToStorage(
         item.mediaId,
         item.googleUrl,
       );
-      if (result.success && result.url) {
+      if (
+        result.success &&
+        result.url !== undefined &&
+        result.url !== null &&
+        result.url !== ""
+      ) {
         return { mediaId: item.mediaId, url: result.url };
       }
       return null;

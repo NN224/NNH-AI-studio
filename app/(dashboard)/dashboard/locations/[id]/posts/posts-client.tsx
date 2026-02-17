@@ -38,7 +38,7 @@ import { toast } from "sonner";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
 import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types

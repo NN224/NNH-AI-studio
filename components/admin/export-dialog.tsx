@@ -24,7 +24,7 @@ import {
 import { toast } from "sonner";
 import { exportUsers } from "@/app/actions/admin/users";
 import Papa from "papaparse";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 interface ExportDialogProps {
   selectedUserIds?: string[];

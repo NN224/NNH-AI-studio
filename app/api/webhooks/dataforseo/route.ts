@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { keywords, rankHistory, locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { logError, logWarn } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 // Types for DataForSEO webhook payload
 interface DataForSEOWebhookTask {
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       logError("❌ [DataForSEO Webhook] No tasks in payload", { payload });
       return NextResponse.json(
         { error: "No tasks in payload" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -198,10 +198,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // Extract domain from website URL using helper function
       const targetDomain = extractDomain(locationData[0].websiteUrl);
       if (!targetDomain) {
-        logError("❌ [DataForSEO Webhook] Failed to extract domain from website URL", {
-          keywordId: keyword.id,
-          websiteUrl: locationData[0].websiteUrl,
-        });
+        logError(
+          "❌ [DataForSEO Webhook] Failed to extract domain from website URL",
+          {
+            keywordId: keyword.id,
+            websiteUrl: locationData[0].websiteUrl,
+          },
+        );
         await db
           .update(keywords)
           .set({
@@ -278,7 +281,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         error: "Internal server error",
         message: error instanceof Error ? error.message : String(error),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -294,7 +297,7 @@ export async function GET(): Promise<NextResponse> {
  */
 function extractDomain(url: string | null | undefined): string | null {
   if (!url) return null;
-  
+
   try {
     const urlObj = new URL(url.startsWith("http") ? url : `https://${url}`);
     return urlObj.hostname.replace(/^www\./, "").toLowerCase();
@@ -306,4 +309,3 @@ function extractDomain(url: string | null | undefined): string | null {
       .toLowerCase();
   }
 }
-

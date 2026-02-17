@@ -84,27 +84,57 @@ IMPORTANT: Always use this Location ID when calling any tool that requires a loc
 </location_context>`);
 
   // Business Identity
+  const categoryPart =
+    locationData.category !== null &&
+    locationData.category !== undefined &&
+    locationData.category !== ""
+      ? `\nCategory: ${locationData.category}`
+      : "";
+  const descriptionPart =
+    locationData.description !== null &&
+    locationData.description !== undefined &&
+    locationData.description !== ""
+      ? `\nDescription: ${locationData.description}`
+      : "";
   sections.push(`
 <business_identity>
-Business Name: ${locationData.name}${locationData.category ? `\nCategory: ${locationData.category}` : ""}${locationData.description ? `\nDescription: ${locationData.description}` : ""}
+Business Name: ${locationData.name}${categoryPart}${descriptionPart}
 </business_identity>`);
 
   // Contact Information
-  if (locationData.phone || locationData.websiteUrl) {
+  const hasPhone =
+    locationData.phone !== null &&
+    locationData.phone !== undefined &&
+    locationData.phone !== "";
+  const hasWebsite =
+    locationData.websiteUrl !== null &&
+    locationData.websiteUrl !== undefined &&
+    locationData.websiteUrl !== "";
+  if (hasPhone || hasWebsite) {
+    const phonePart = hasPhone ? `\nPhone: ${locationData.phone}` : "";
+    const websitePart = hasWebsite
+      ? `\nWebsite: ${locationData.websiteUrl}`
+      : "";
     sections.push(`
-<contact_info>${locationData.phone ? `\nPhone: ${locationData.phone}` : ""}${locationData.websiteUrl ? `\nWebsite: ${locationData.websiteUrl}` : ""}
+<contact_info>${phonePart}${websitePart}
 </contact_info>`);
   }
 
   // Brand DNA - Voice & Style
-  if (locationData.dna) {
+  if (locationData.dna !== null && locationData.dna !== undefined) {
     const dna = locationData.dna;
+    const signaturePart =
+      dna.signature !== null &&
+      dna.signature !== undefined &&
+      dna.signature !== ""
+        ? `\nSignature: "${dna.signature}"`
+        : "";
 
     sections.push(`
 <brand_voice>
 Tone: ${dna.voiceTone}
 Language Style: ${dna.languageStyle}
-Use Emojis: ${dna.useEmojis ? "Yes" : "No"}${dna.signature ? `\nSignature: "${dna.signature}"` : ""}
+Use Emojis: ${dna.useEmojis ? "Yes" : "No"}${signaturePart}
 </brand_voice>`);
 
     // Business Knowledge
@@ -122,16 +152,42 @@ Use Emojis: ${dna.useEmojis ? "Yes" : "No"}${dna.signature ? `\nSignature: "${dn
       );
     }
 
-    if (dna.contactPhone || dna.contactEmail) {
+    const hasContactPhone =
+      dna.contactPhone !== null &&
+      dna.contactPhone !== undefined &&
+      dna.contactPhone !== "";
+    const hasContactEmail =
+      dna.contactEmail !== null &&
+      dna.contactEmail !== undefined &&
+      dna.contactEmail !== "";
+    if (hasContactPhone || hasContactEmail) {
+      const contactPhonePart = hasContactPhone
+        ? ` Phone: ${dna.contactPhone}`
+        : "";
+      const contactEmailPart = hasContactEmail
+        ? ` Email: ${dna.contactEmail}`
+        : "";
       knowledgeParts.push(
-        `\nEmergency Contact:${dna.contactPhone ? ` Phone: ${dna.contactPhone}` : ""}${dna.contactEmail ? ` Email: ${dna.contactEmail}` : ""}`,
+        `\nEmergency Contact:${contactPhonePart}${contactEmailPart}`,
       );
     }
 
-    if (dna.refundPolicy || dna.bookingPolicy) {
-      knowledgeParts.push(
-        `\nPolicies:${dna.refundPolicy ? `\n- Refund: ${dna.refundPolicy}` : ""}${dna.bookingPolicy ? `\n- Booking: ${dna.bookingPolicy}` : ""}`,
-      );
+    const hasRefundPolicy =
+      dna.refundPolicy !== null &&
+      dna.refundPolicy !== undefined &&
+      dna.refundPolicy !== "";
+    const hasBookingPolicy =
+      dna.bookingPolicy !== null &&
+      dna.bookingPolicy !== undefined &&
+      dna.bookingPolicy !== "";
+    if (hasRefundPolicy || hasBookingPolicy) {
+      const refundPart = hasRefundPolicy
+        ? `\n- Refund: ${dna.refundPolicy}`
+        : "";
+      const bookingPart = hasBookingPolicy
+        ? `\n- Booking: ${dna.bookingPolicy}`
+        : "";
+      knowledgeParts.push(`\nPolicies:${refundPart}${bookingPart}`);
     }
 
     sections.push(`
@@ -156,10 +212,15 @@ ${rules.join("\n")}
     // FAQ Knowledge Base (compact format)
     if (dna.faq.length > 0) {
       const faqText = dna.faq
-        .map(
-          (entry, i) =>
-            `${i + 1}. Q: ${entry.question}\n   A: ${entry.answer}${entry.category ? ` [${entry.category}]` : ""}`,
-        )
+        .map((entry, i) => {
+          const categoryPart =
+            entry.category !== null &&
+            entry.category !== undefined &&
+            entry.category !== ""
+              ? ` [${entry.category}]`
+              : "";
+          return `${i + 1}. Q: ${entry.question}\n   A: ${entry.answer}${categoryPart}`;
+        })
         .join("\n");
 
       sections.push(`
@@ -171,7 +232,11 @@ ${faqText}
     }
 
     // Extended Knowledge
-    if (dna.knowledgeBase) {
+    const hasKnowledgeBase =
+      dna.knowledgeBase !== null &&
+      dna.knowledgeBase !== undefined &&
+      dna.knowledgeBase !== "";
+    if (hasKnowledgeBase) {
       sections.push(`
 <extended_knowledge>
 ${dna.knowledgeBase}
@@ -180,7 +245,10 @@ ${dna.knowledgeBase}
   }
 
   // Profile Score & Improvements (for AI awareness)
-  if (locationData.profileScore) {
+  if (
+    locationData.profileScore !== null &&
+    locationData.profileScore !== undefined
+  ) {
     const score = locationData.profileScore;
     const statusLabels = {
       excellent: "Excellent ✓",

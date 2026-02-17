@@ -9,7 +9,7 @@ import {
   setPreference,
   getPreference,
 } from "../memory";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const memoryTools = {
   remember_preference: tool({

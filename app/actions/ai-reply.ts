@@ -6,7 +6,7 @@ import { generateReviewReply } from "@/lib/ai/generate-reply";
 import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { checkAIAccess } from "@/lib/billing-gate";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 const generateReplySchema = z.object({
   locationId: z.string().uuid("Location ID is required"),

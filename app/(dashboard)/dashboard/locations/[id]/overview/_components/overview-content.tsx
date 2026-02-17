@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Bot, ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -11,9 +12,9 @@ import { SmartSuggestions } from "./SmartSuggestions";
 import { LocationInfoCard } from "./LocationInfoCard";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
+  BriefDraftDisplay,
+  BriefPostDisplay,
   DailyBriefData,
-  DraftStatus,
-  PostStatus,
   OverviewPerformanceData,
 } from "@/app/data/overview";
 
@@ -21,22 +22,8 @@ interface OverviewContentProps {
   headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
-  memoizedDrafts: Array<{
-    id: string;
-    reviewId: string;
-    draftReply: string;
-    confidence: string;
-    status: DraftStatus;
-    createdAt: Date;
-  }>;
-  memoizedPosts: Array<{
-    id: string;
-    content: string;
-    status: PostStatus;
-    scheduledFor: string | null;
-    topicType: string | null;
-    createdAt: Date;
-  }>;
+  memoizedDrafts: BriefDraftDisplay[];
+  memoizedPosts: BriefPostDisplay[];
   performanceData: OverviewPerformanceData;
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
@@ -65,10 +52,13 @@ export function OverviewContent({
     ? parseFloat(location.averageRating)
     : 0;
 
-  const handleBatchApproveDraftsSafe = async (ids: string[]): Promise<void> => {
-    if (handleBatchApproveDrafts === undefined) return;
-    await handleBatchApproveDrafts(ids);
-  };
+  const handleBatchApproveDraftsSafe = useCallback(
+    async (ids: string[]): Promise<void> => {
+      if (handleBatchApproveDrafts === undefined) return;
+      await handleBatchApproveDrafts(ids);
+    },
+    [handleBatchApproveDrafts],
+  );
 
   return (
     <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
@@ -81,7 +71,7 @@ export function OverviewContent({
             userName={displayName}
             locationId={locationId}
             drafts={memoizedDrafts}
-            posts={[]}
+            posts={memoizedPosts}
             onRefresh={handleRefresh}
             onBatchApprove={handleBatchApproveDraftsSafe}
           />

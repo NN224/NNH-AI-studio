@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory

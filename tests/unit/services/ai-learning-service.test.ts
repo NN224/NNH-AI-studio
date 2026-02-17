@@ -20,7 +20,7 @@ jest.mock("@/lib/ai/memory", () => ({
 }));
 
 // Mock logger to avoid console spam
-jest.mock("@/lib/logger/newrelic", () => ({
+jest.mock("@/lib/logger", () => ({
   logError: jest.fn(),
 }));
 

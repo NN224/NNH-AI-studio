@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 export default function SystemHealthPage() {
   const [result, setResult] = useState<SystemHealthResult | null>(null);

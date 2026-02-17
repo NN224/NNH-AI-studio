@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
 import { ilike, and, eq } from "drizzle-orm";
 import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +34,8 @@ export async function GET(req: NextRequest) {
         and(
           ilike(googleCategories.displayName, `%${search}%`),
           eq(googleCategories.regionCode, regionCode),
-          eq(googleCategories.languageCode, languageCode)
-        )
+          eq(googleCategories.languageCode, languageCode),
+        ),
       )
       .limit(20);
 
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     logError("Categories search error:", error);
     return NextResponse.json(
       { error: "Failed to search categories" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

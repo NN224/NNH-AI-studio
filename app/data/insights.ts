@@ -19,7 +19,7 @@ import {
   getPerformanceComparison,
   getDateRange,
 } from "@/lib/google/performance-service";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Constants

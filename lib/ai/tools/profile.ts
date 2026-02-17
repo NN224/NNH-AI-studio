@@ -27,7 +27,7 @@ import {
   type UpdateLocationInfoResult,
   formatCategoryDisplayName,
 } from "./types";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 export const profileTools = {
   get_business_stats: tool({

@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 /**
  * Enhanced Action State
@@ -37,7 +37,10 @@ export type ActionContext = {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
     verifyLocationOwnership: (locationId: string) => Promise<boolean>;
     verifyReviewOwnership: (reviewId: string) => Promise<boolean>;
-    getUserGoogleAccount: () => Promise<{ id: string; email: string } | null>;
+    getUserGoogleAccount: () => Promise<{
+      id: string;
+      email: string | null;
+    } | null>;
     getFullGoogleAccount: () => Promise<{
       id: string;
       accessToken: string;
@@ -99,7 +102,10 @@ function createHelpers(user: User): ActionContext["helpers"] {
       return verifyLocationOwnership(review[0].locationId);
     },
 
-    async getUserGoogleAccount() {
+    async getUserGoogleAccount(): Promise<{
+      id: string;
+      email: string | null;
+    } | null> {
       const account = await db
         .select({ id: googleAccounts.id, email: googleAccounts.googleEmail })
         .from(googleAccounts)
@@ -108,7 +114,12 @@ function createHelpers(user: User): ActionContext["helpers"] {
       return account[0] || null;
     },
 
-    async getFullGoogleAccount() {
+    async getFullGoogleAccount(): Promise<{
+      id: string;
+      accessToken: string;
+      refreshToken: string;
+      tokenExpiresAt: Date | null;
+    } | null> {
       const account = await db
         .select({
           id: googleAccounts.id,
@@ -333,6 +344,27 @@ function handleServerError<TOutput>(
       return result;
     }
 
+    // Check for ZodError (validation errors that were thrown instead of handled)
+    if (error instanceof z.ZodError) {
+      // Convert ZodError issues to fieldErrors format
+      const fieldErrors: Record<string, string[]> = {};
+      for (const issue of error.issues) {
+        const path = issue.path.join(".") || "value";
+        if (!fieldErrors[path]) {
+          fieldErrors[path] = [];
+        }
+        fieldErrors[path].push(issue.message);
+      }
+
+      return {
+        success: false,
+        error: "Validation failed",
+        fieldErrors,
+        requestId,
+        timestamp,
+      };
+    }
+
     // Generic Error - return message as-is
     return { success: false, error: error.message, requestId, timestamp };
   }
@@ -373,7 +405,6 @@ function handleServerError<TOutput>(
 
   return { success: false, error: "Unexpected error", requestId, timestamp };
 }
-
 
 /**
  * Create Action with Custom RLS Policy (Service Role)

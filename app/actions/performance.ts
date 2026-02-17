@@ -11,7 +11,7 @@ import {
   type DailyMetricTimeSeries,
 } from "@/lib/google/api-client";
 import { performanceCache } from "@/lib/cache";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Schema

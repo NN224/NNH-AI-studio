@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -90,7 +90,6 @@ const MAX_LENGTH = 10000;
  * Prevents performance issues and stack overflow with very long strings
  */
 function levenshteinDistance(str1: string, str2: string): number {
-
   // Validate string lengths
   if (str1.length > MAX_LENGTH || str2.length > MAX_LENGTH) {
     const err = new Error(

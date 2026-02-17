@@ -20,7 +20,7 @@ import {
   type PendingActionsResult,
   type PendingAction,
 } from "./types";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 function formatEmbeddingForPgvector(embedding: number[]): string {
   if (!Array.isArray(embedding) || embedding.length === 0) {
@@ -122,14 +122,15 @@ export const reviewTools = {
           const cutoff = new Date();
           cutoff.setDate(cutoff.getDate() - daysBack);
           conditions.push(gte(reviews.reviewDate, cutoff));
-        } else if (startDate)
+        } else if (startDate !== undefined && startDate !== "")
           conditions.push(gte(reviews.reviewDate, new Date(startDate)));
-        if (endDate) {
+        if (endDate !== undefined && endDate !== "") {
           const end = new Date(endDate);
           end.setHours(23, 59, 59, 999);
           conditions.push(sql`${reviews.reviewDate} <= ${end}`);
         }
-        if (unrepliedOnly) conditions.push(eq(reviews.isReplied, false));
+        if (unrepliedOnly === true)
+          conditions.push(eq(reviews.isReplied, false));
 
         const filteredReviews = await db
           .select({
@@ -184,18 +185,22 @@ export const reviewTools = {
         where: eq(reviews.id, reviewId),
         with: { location: { with: { businessDna: true } } },
       });
-      if (!review) return { success: false, error: "Review not found" };
+      if (review === null || review === undefined)
+        return { success: false, error: "Review not found" };
       const dna = review.location?.businessDna;
-      if (!dna)
+      if (dna === null || dna === undefined)
         return { success: false, error: "Business DNA not configured." };
-      const tone = customTone || dna.voiceTone;
+      const tone = customTone !== undefined ? customTone : dna.voiceTone;
       return {
         success: true,
         reviewId,
         review: {
           reviewerName: review.reviewerName,
           starRating: review.starRating,
-          comment: review.comment || "(No comment)",
+          comment:
+            review.comment !== null && review.comment !== ""
+              ? review.comment
+              : "(No comment)",
           reviewDate: review.reviewDate,
         },
         dnaSettings: {
@@ -204,7 +209,7 @@ export const reviewTools = {
           useEmojis: dna.useEmojis,
           keyServices: dna.keyServices,
           neverMention: dna.neverMention,
-          allowDiscount: includeDiscount && dna.allowDiscountOffers,
+          allowDiscount: includeDiscount === true && dna.allowDiscountOffers,
           signature: dna.signature,
         },
         requiresApproval: true,
@@ -246,7 +251,7 @@ export const reviewTools = {
           id: row.id,
           reviewerName: row.reviewerName,
           starRating: row.starRating,
-          comment: row.comment || "",
+          comment: row.comment ?? "",
           reviewDate: row.reviewDate,
           similarity: Math.round(row.similarity * 100) / 100,
         }));
@@ -305,17 +310,18 @@ export const reviewTools = {
         .orderBy(desc(reviews.reviewDate))
         .limit(limit);
       const actions: PendingAction[] = unreplied.map((review) => {
-        const reviewDate = review.reviewDate
-          ? new Date(review.reviewDate)
-          : now;
+        const reviewDate =
+          review.reviewDate !== null && review.reviewDate !== undefined
+            ? new Date(review.reviewDate)
+            : now;
         const daysSince = Math.max(
           0,
           Math.round(
             (now.getTime() - reviewDate.getTime()) / (1000 * 60 * 60 * 24),
           ),
         );
-        const rating = review.starRating || 0;
-        const comment = review.comment || "";
+        const rating = review.starRating ?? 0;
+        const comment = review.comment ?? "";
         const baseScore = rating <= 2 ? 100 : rating === 3 ? 60 : 30;
         const ageScore = Math.min(daysSince, 14) * 2;
         const commentScore = comment.trim().length >= 40 ? 5 : 0;
@@ -383,11 +389,17 @@ export const reviewTools = {
           locationId: input.locationId,
         });
         if (!result.success)
-          return { success: false, message: result.error || "Failed to sync" };
+          return {
+            success: false,
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Failed to sync",
+          };
         return {
           success: true,
           message:
-            result.data?.message ||
+            result.data?.message ??
             "Review sync started. Updates may take a few minutes.",
           data: result.data,
         };
@@ -414,7 +426,13 @@ export const reviewTools = {
           replyText: input.replyText,
         });
         if (!result.success)
-          return { success: false, message: result.error || "Failed to post" };
+          return {
+            success: false,
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Failed to post",
+          };
         return {
           success: true,
           message: "Reply posted successfully!",
@@ -430,26 +448,81 @@ export const reviewTools = {
   }),
 
   toggle_auto_reply_setting: tool({
-    description: `Enable or disable the auto-reply feature for a location.`,
+    description: `Enable or disable the auto-reply feature for a location.
+    When enabling, you can specify which reviews to auto-reply to:
+    - scope "all": Auto-reply to all reviews (positive auto-posts, negative saves as draft)
+    - scope "positive_only": Only auto-reply to 4-5 star reviews (default)
+    - scope "negative_only": Only generate drafts for 1-3 star reviews`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
       enabled: z.boolean(),
+      scope: z.enum(["all", "positive_only", "negative_only"]).optional(),
     }),
     execute: async (input) => {
       try {
-        const { toggleAutoReply } =
-          await import("@/app/actions/location-settings");
-        const result = await toggleAutoReply({
+        const { updateAutoReplyPreferences, getAutoReplyPreferences } =
+          await import("@/app/actions/auto-reply");
+
+        // Get current preferences to preserve scope when just toggling
+        let autoReplyPositive = true;
+        let autoReplyNegative = false;
+
+        if (input.scope) {
+          // User specified a scope
+          switch (input.scope) {
+            case "all":
+              autoReplyPositive = true;
+              autoReplyNegative = true;
+              break;
+            case "positive_only":
+              autoReplyPositive = true;
+              autoReplyNegative = false;
+              break;
+            case "negative_only":
+              autoReplyPositive = false;
+              autoReplyNegative = true;
+              break;
+          }
+        } else {
+          // Preserve current scope
+          const currentResult = await getAutoReplyPreferences({
+            locationId: input.locationId,
+          });
+          if (currentResult.success && currentResult.data) {
+            autoReplyPositive = currentResult.data.autoReplyPositive;
+            autoReplyNegative = currentResult.data.autoReplyNegative;
+          }
+        }
+
+        const result = await updateAutoReplyPreferences({
           locationId: input.locationId,
           enabled: input.enabled,
+          autoReplyPositive,
+          autoReplyNegative,
         });
+
         if (!result.success)
-          return { success: false, message: result.error || "Failed" };
+          return {
+            success: false,
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Failed",
+          };
+
+        const scopeDesc =
+          autoReplyPositive && autoReplyNegative
+            ? "all reviews"
+            : autoReplyPositive
+              ? "positive reviews (4-5 stars)"
+              : "negative reviews (1-3 stars)";
+
         return {
           success: true,
           enabled: input.enabled,
+          scope: input.scope,
           message: input.enabled
-            ? "Auto-reply enabled!"
+            ? `Auto-reply enabled for ${scopeDesc}!`
             : "Auto-reply disabled.",
         };
       } catch (error) {
@@ -517,8 +590,9 @@ export const reviewTools = {
         const review = await db.query.reviews.findFirst({
           where: eq(reviews.id, input.reviewId),
         });
-        if (!review) return { success: false, message: "Review not found" };
-        if (!review.comment)
+        if (review === null || review === undefined)
+          return { success: false, message: "Review not found" };
+        if (review.comment === null || review.comment === "")
           return {
             success: true,
             reviewId: input.reviewId,
@@ -527,7 +601,7 @@ export const reviewTools = {
         return {
           success: true,
           reviewId: input.reviewId,
-          sentiment: review.sentimentAnalysis || "Not analyzed yet",
+          sentiment: review.sentimentAnalysis ?? "Not analyzed yet",
           starRating: review.starRating,
         };
       } catch (error) {
@@ -562,7 +636,7 @@ export const reviewTools = {
             ),
           )
           .orderBy(desc(reviews.reviewDate))
-          .limit(input.limit || 5);
+          .limit(input.limit ?? 5);
         return {
           success: true,
           locationId: input.locationId,
@@ -587,11 +661,12 @@ export const reviewTools = {
           where: eq(reviews.id, input.reviewId),
           with: { location: { with: { businessDna: true } } },
         });
-        if (!review) return { success: false, message: "Review not found" };
-        if (!review.comment)
+        if (review === null || review === undefined)
+          return { success: false, message: "Review not found" };
+        if (review.comment === null || review.comment === "")
           return { success: false, message: "Review has no comment" };
         const dna = review.location?.businessDna;
-        if (!dna)
+        if (dna === null || dna === undefined)
           return { success: false, message: "Business DNA not configured" };
         return {
           success: true,
@@ -626,7 +701,8 @@ export const reviewTools = {
           where: eq(reviews.id, input.reviewId),
           with: { location: true },
         });
-        if (!review) return { success: false, message: "Review not found" };
+        if (review === null || review === undefined)
+          return { success: false, message: "Review not found" };
         const [ticket] = await db
           .insert(internalTickets)
           .values({
@@ -634,7 +710,7 @@ export const reviewTools = {
             reviewId: input.reviewId,
             title: input.title,
             description: input.description,
-            priority: input.priority || "medium",
+            priority: input.priority ?? "medium",
             category: "other",
             status: "open",
           })
@@ -697,18 +773,24 @@ export const reviewTools = {
         const result = await hybridSearchReviewsAction({
           locationId: input.locationId,
           query: input.query,
-          limit: input.limit || 10,
+          limit: input.limit ?? 10,
           fullTextWeight: 0.5,
           semanticWeight: 0.5,
           useCache: true,
         });
         if (!result.success)
-          return { success: false, message: result.error || "Search failed" };
+          return {
+            success: false,
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Search failed",
+          };
         return {
           success: true,
           query: input.query,
-          results: result.data?.results || [],
-          count: result.data?.results?.length || 0,
+          results: result.data?.results ?? [],
+          count: result.data?.results?.length ?? 0,
         };
       } catch (error) {
         return {
@@ -732,15 +814,21 @@ export const reviewTools = {
         const result = await findSimilarReviewsAction({
           reviewId: input.reviewId,
           threshold: 0.7,
-          limit: input.limit || 5,
+          limit: input.limit ?? 5,
         });
         if (!result.success)
-          return { success: false, message: result.error || "Search failed" };
+          return {
+            success: false,
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Search failed",
+          };
         return {
           success: true,
           reviewId: input.reviewId,
-          similarReviews: result.data?.similarReviews || [],
-          count: result.data?.similarReviews?.length || 0,
+          similarReviews: result.data?.similarReviews ?? [],
+          count: result.data?.similarReviews?.length ?? 0,
         };
       } catch (error) {
         return {
@@ -763,19 +851,22 @@ export const reviewTools = {
           await import("@/app/actions/embeddings");
         const result = await findDuplicateReviewsAction({
           locationId: input.locationId,
-          threshold: input.threshold || 0.9,
+          threshold: input.threshold ?? 0.9,
           limit: 20,
         });
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Detection failed",
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Detection failed",
           };
         return {
           success: true,
           locationId: input.locationId,
-          duplicates: result.data?.duplicatePairs || [],
-          count: result.data?.duplicatePairs?.length || 0,
+          duplicates: result.data?.duplicatePairs ?? [],
+          count: result.data?.duplicatePairs?.length ?? 0,
         };
       } catch (error) {
         return {
@@ -801,7 +892,10 @@ export const reviewTools = {
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Clustering failed",
+            message:
+              result.error !== undefined && result.error !== ""
+                ? result.error
+                : "Clustering failed",
           };
         return {
           success: true,

@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger";
 
 function isActionFailure(
   result: ActionState<unknown>,

@@ -87,12 +87,12 @@ export const syncLocationDna = inngest.createFunction(
           .where(eq(locations.id, locationId))
           .limit(1);
 
-        return result[0]?.preferredBusinessType || null;
+        return result[0]?.preferredBusinessType ?? null;
       },
     );
 
     logger.info(
-      `User preferred business type: ${preferredBusinessType || "not set"}`,
+      `User preferred business type: ${preferredBusinessType !== undefined && preferredBusinessType !== null && preferredBusinessType !== "" ? preferredBusinessType : "not set"}`,
     );
 
     // Step 3: Check existing DNA
@@ -111,14 +111,15 @@ export const syncLocationDna = inngest.createFunction(
     });
 
     // Step 3: Determine if we need to create/update DNA
-    const needsCreate = !existingDna;
+    const hasExistingDna = existingDna !== undefined && existingDna !== null;
+    const needsCreate = !hasExistingDna;
     const needsUpdate =
-      existingDna &&
-      (forceRegenerate ||
-        existingDna.keyServices === null ||
-        (Array.isArray(existingDna.keyServices) &&
-          existingDna.keyServices.length === 0) ||
-        existingDna.businessType === "business");
+      hasExistingDna &&
+      (forceRegenerate === true ||
+        existingDna!.keyServices === null ||
+        (Array.isArray(existingDna!.keyServices) &&
+          existingDna!.keyServices.length === 0) ||
+        existingDna!.businessType === "business");
 
     if (!needsCreate && !needsUpdate) {
       logger.info(
@@ -149,9 +150,13 @@ export const syncLocationDna = inngest.createFunction(
     const dnaResult = await step.run("create-or-update-dna", async () => {
       // Build GoogleLocation data from stored location
       // Use category ID for matching (e.g., "night_club" instead of localized names)
+      const pid = locationData.primaryCategoryId;
+      const pc = locationData.primaryCategory;
       const categoryForMatching =
-        locationData.primaryCategoryId?.replace("gcid:", "") ||
-        locationData.primaryCategory ||
+        (pid !== undefined && pid !== null && pid !== ""
+          ? pid.replace("gcid:", "")
+          : null) ??
+        pc ??
         null;
 
       const googleData: GoogleLocation = {
@@ -159,19 +164,23 @@ export const syncLocationDna = inngest.createFunction(
         title: locationData.locationName,
         storefrontAddress:
           locationData.address as GoogleLocation["storefrontAddress"],
-        categories: categoryForMatching
-          ? {
-              primaryCategory: {
-                displayName: categoryForMatching,
-                name: locationData.primaryCategoryId || null,
-              },
-            }
-          : null,
-        phoneNumbers: locationData.phone
-          ? {
-              primaryPhone: locationData.phone,
-            }
-          : null,
+        categories:
+          categoryForMatching !== null && categoryForMatching !== ""
+            ? {
+                primaryCategory: {
+                  displayName: categoryForMatching,
+                  name: locationData.primaryCategoryId ?? null,
+                },
+              }
+            : null,
+        phoneNumbers:
+          locationData.phone !== undefined &&
+          locationData.phone !== null &&
+          locationData.phone !== ""
+            ? {
+                primaryPhone: locationData.phone,
+              }
+            : null,
         websiteUri: locationData.websiteUrl,
         regularHours:
           locationData.regularHours as GoogleLocation["regularHours"],
@@ -183,7 +192,7 @@ export const syncLocationDna = inngest.createFunction(
         preferredBusinessType,
       );
 
-      if (needsUpdate && existingDna) {
+      if (needsUpdate === true && hasExistingDna && existingDna !== null) {
         // Update existing DNA
         await db
           .update(businessDna)

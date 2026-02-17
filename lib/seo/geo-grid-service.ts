@@ -11,7 +11,7 @@ import {
   locations,
 } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
-import { logError } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // CONSTANTS
@@ -223,27 +223,57 @@ async function checkRankingAtPoint(
       },
     ];
 
-    // AbortController for timeout handling
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+    // Retry logic with increasing timeout
+    const MAX_RETRIES = 2;
+    let response: Response | undefined;
 
-    let response;
-    try {
-      response = await fetch(DATAFORSEO_MAPS_ENDPOINT, {
-        method: "POST",
-        headers: {
-          Authorization:
-            "Basic " +
-            Buffer.from(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASSWORD}`).toString(
-              "base64",
-            ),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(postData),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeoutId);
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      const controller = new AbortController();
+      const timeout = 60000 + attempt * 15000; // 60s, 75s, 90s
+      const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+      try {
+        response = await fetch(DATAFORSEO_MAPS_ENDPOINT, {
+          method: "POST",
+          headers: {
+            Authorization:
+              "Basic " +
+              Buffer.from(
+                `${DATAFORSEO_LOGIN}:${DATAFORSEO_PASSWORD}`,
+              ).toString("base64"),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(postData),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        break; // Success, exit retry loop
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        if (
+          fetchError instanceof Error &&
+          fetchError.name === "AbortError" &&
+          attempt < MAX_RETRIES
+        ) {
+          logWarn(
+            `[Geo-Grid] Timeout at point (${point.lat}, ${point.lng}), retrying (${attempt + 1}/${MAX_RETRIES})`,
+          );
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * (attempt + 1)),
+          );
+          continue;
+        }
+        throw fetchError;
+      }
+    }
+
+    if (response === undefined) {
+      return {
+        ...point,
+        rank: null,
+        competitors: [],
+        error: "Request failed after retries",
+      };
     }
 
     if (!response.ok) {
@@ -299,15 +329,20 @@ async function checkRankingAtPoint(
       competitors,
     };
   } catch (error) {
+    const isTimeout = error instanceof Error && error.name === "AbortError";
     logError(
-      `[Geo-Grid] Error at point (${point.lat}, ${point.lng}):`,
+      `[Geo-Grid] ${isTimeout ? "Timeout" : "Error"} at point (${point.lat}, ${point.lng}):`,
       error,
     );
     return {
       ...point,
       rank: null,
       competitors: [],
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: isTimeout
+        ? "Request timed out after retries"
+        : error instanceof Error
+          ? error.message
+          : "Unknown error",
     };
   }
 }

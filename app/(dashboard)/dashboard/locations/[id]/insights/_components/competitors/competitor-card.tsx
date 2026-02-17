@@ -8,7 +8,7 @@ import { Trash2, TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { removeCompetitor } from "@/app/actions/competitors";
 import { cn } from "@/lib/utils";
-import { logError } from "@/lib/logger/newrelic";
+import { logError } from "@/lib/logger";
 
 type CompetitorTrend = "up" | "down" | "stable";
 
