@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-02-16",
+  "timestamp": "2026-02-17",
   "baseline": {
     "errors": 0,
-    "warnings": 1903,
-    "maxWarnings": 1903
+    "warnings": 1571,
+    "maxWarnings": 1571
   },
   "goals": {
     "2026-03-31": 2500,
@@ -11,8 +11,8 @@
     "2025-06-30": 0
   },
   "previousBaseline": {
-    "warnings": 1941,
-    "reducedBy": 38
+    "warnings": 1903,
+    "reducedBy": 332
   },
   "notes": "Updated baseline. Keep preventing new warnings!"
 }

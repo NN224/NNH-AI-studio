@@ -4,7 +4,7 @@
  */
 
 import { Resend } from "resend";
-import { logError } from "@/lib/logger";
+import { logger, logError } from "@/lib/logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:5050";
@@ -182,7 +182,11 @@ export async function sendWelcomeEmail({
       return { success: false, error };
     }
 
-    console.log("[Welcome Email] Sent successfully:", data?.id);
+    logger.info({
+      action: "sendWelcomeEmail",
+      emailId: data?.id,
+      status: "success",
+    });
     return { success: true };
   } catch (error) {
     logError("[Welcome Email] Exception:", error);

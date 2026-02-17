@@ -145,12 +145,6 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.89.0
         version: 2.90.1
-      '@tanstack/react-query':
-        specifier: ^5.90.15
-        version: 5.90.18(react@19.2.4)
-      '@tanstack/react-query-devtools':
-        specifier: ^5.91.2
-        version: 5.91.2(@tanstack/react-query@5.90.18(react@19.2.4))(react@19.2.4)
       '@upstash/ratelimit':
         specifier: ^2.0.7
         version: 2.0.8(@upstash/redis@1.36.1)
@@ -3533,23 +3527,6 @@ packages:
 
   '@tailwindcss/postcss@4.1.18':
     resolution: {integrity: sha512-Ce0GFnzAOuPyfV5SxjXGn0CubwGcuDB0zcdaPuCSzAa/2vII24JTkH+I6jcbXLb1ctjZMZZI6OjDaLPJQL1S0g==}
-
-  '@tanstack/query-core@5.90.18':
-    resolution: {integrity: sha512-rbGx6bHgPNVzutP7BEr+53UPKohpckqlMAad+To9UxTbeaQ+kC/1SDRj+QzkwbQ7qhLT/1IKp34yS6thda6fzA==}
-
-  '@tanstack/query-devtools@5.92.0':
-    resolution: {integrity: sha512-N8D27KH1vEpVacvZgJL27xC6yPFUy0Zkezn5gnB3L3gRCxlDeSuiya7fKge8Y91uMTnC8aSxBQhcK6ocY7alpQ==}
-
-  '@tanstack/react-query-devtools@5.91.2':
-    resolution: {integrity: sha512-ZJ1503ay5fFeEYFUdo7LMNFzZryi6B0Cacrgr2h1JRkvikK1khgIq6Nq2EcblqEdIlgB/r7XDW8f8DQ89RuUgg==}
-    peerDependencies:
-      '@tanstack/react-query': ^5.90.14
-      react: ^18 || ^19
-
-  '@tanstack/react-query@5.90.18':
-    resolution: {integrity: sha512-KqNZX0C5IFz4639zR1ilnQ288tQdJrMNLtzmlzyJ14xauBkhtLEy3mPU/V4KiHsr41eL1ILZbDP36TB12lYfCQ==}
-    peerDependencies:
-      react: ^18 || ^19
 
   '@testing-library/dom@10.4.1':
     resolution: {integrity: sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==}
@@ -12003,21 +11980,6 @@ snapshots:
       postcss: 8.5.6
       tailwindcss: 4.1.18
 
-  '@tanstack/query-core@5.90.18': {}
-
-  '@tanstack/query-devtools@5.92.0': {}
-
-  '@tanstack/react-query-devtools@5.91.2(@tanstack/react-query@5.90.18(react@19.2.4))(react@19.2.4)':
-    dependencies:
-      '@tanstack/query-devtools': 5.92.0
-      '@tanstack/react-query': 5.90.18(react@19.2.4)
-      react: 19.2.4
-
-  '@tanstack/react-query@5.90.18(react@19.2.4)':
-    dependencies:
-      '@tanstack/query-core': 5.90.18
-      react: 19.2.4
-
   '@testing-library/dom@10.4.1':
     dependencies:
       '@babel/code-frame': 7.28.6
@@ -14343,20 +14305,20 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  ink-select-input@6.2.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1):
+  ink-select-input@6.2.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1):
     dependencies:
       figures: 6.1.0
       ink: 5.2.1(@types/react@19.2.10)(react@18.3.1)
       react: 18.3.1
       to-rotated: 1.0.0
 
-  ink-spinner@5.0.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1):
+  ink-spinner@5.0.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1):
     dependencies:
       cli-spinners: 2.9.2
       ink: 5.2.1(@types/react@19.2.10)(react@18.3.1)
       react: 18.3.1
 
-  ink-text-input@6.0.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1):
+  ink-text-input@6.0.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1):
     dependencies:
       chalk: 5.6.2
       ink: 5.2.1(@types/react@19.2.10)(react@18.3.1)
@@ -16280,9 +16242,9 @@ snapshots:
     dependencies:
       clipboardy: 4.0.0
       ink: 5.2.1(@types/react@19.2.10)(react@18.3.1)
-      ink-select-input: 6.2.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1)
-      ink-spinner: 5.0.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1)
-      ink-text-input: 6.0.0(ink@5.2.1(@types/react@19.2.10)(react@19.2.4))(react@18.3.1)
+      ink-select-input: 6.2.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1)
+      ink-spinner: 5.0.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1)
+      ink-text-input: 6.0.0(ink@5.2.1(@types/react@19.2.10)(react@18.3.1))(react@18.3.1)
       meow: 13.2.0
       open: 10.2.0
       react: 18.3.1

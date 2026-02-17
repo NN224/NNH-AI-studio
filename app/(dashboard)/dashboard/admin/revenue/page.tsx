@@ -14,8 +14,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DollarSign, TrendingUp, Users, Activity } from "lucide-react";
-import { RevenueLineChart } from "@/components/admin/revenue-line-chart";
-import { RevenuePieChart } from "@/components/admin/revenue-pie-chart";
+import {
+  LazyRevenueLineChart,
+  LazyRevenuePieChart,
+} from "@/components/admin/lazy-charts";
 import { TopCustomersTable } from "@/components/admin/top-customers-table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -238,7 +240,7 @@ export default async function RevenueDashboardPage({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <RevenueLineChart period={period} />
+            <LazyRevenueLineChart period={period} />
           </CardContent>
         </Card>
 
@@ -248,7 +250,7 @@ export default async function RevenueDashboardPage({
             <CardDescription>Breakdown by subscription tier</CardDescription>
           </CardHeader>
           <CardContent>
-            <RevenuePieChart data={revenueByPlan} />
+            <LazyRevenuePieChart data={revenueByPlan} />
           </CardContent>
         </Card>
       </div>

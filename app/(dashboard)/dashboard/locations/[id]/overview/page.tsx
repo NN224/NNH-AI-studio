@@ -114,31 +114,31 @@ async function OverviewDataFetcher({
     data: { user },
   } = await supabaseClient.auth.getUser();
 
-  const [location, briefData, performanceData, tDailyBrief] = await Promise.all(
-    [
+  // Fetch all data in parallel to eliminate waterfall
+  const [location, briefData, performanceData, tDailyBrief, profileData] =
+    await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
       getTranslations("daily_brief"),
-    ],
-  );
+      // Fetch subscription tier in parallel (not sequentially)
+      user
+        ? supabaseClient
+            .from("profiles")
+            .select("subscription_tier")
+            .eq("id", user.id)
+            .single()
+            .then((res) => res.data)
+        : Promise.resolve(null),
+    ]);
 
   if (!location) {
     notFound();
   }
 
-  // Fetch subscription tier for paywall logic
-  let subscriptionTier: PlanId = "free";
-  if (user) {
-    const { data: profileData } = await supabaseClient
-      .from("profiles")
-      .select("subscription_tier")
-      .eq("id", user.id)
-      .single();
-    if (profileData?.subscription_tier) {
-      subscriptionTier = profileData.subscription_tier as PlanId;
-    }
-  }
+  // Determine subscription tier from parallel-fetched data
+  const subscriptionTier: PlanId =
+    (profileData?.subscription_tier as PlanId) || "free";
   const isFreeTier = subscriptionTier === "free";
 
   const pendingReviewActions = buildPendingReviewActions(

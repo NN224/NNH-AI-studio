@@ -11,7 +11,7 @@ import {
   type DailyMetricTimeSeries,
 } from "@/lib/google/api-client";
 import { performanceCache } from "@/lib/cache";
-import { logError } from "@/lib/logger";
+import { logger, logError } from "@/lib/logger";
 
 // ============================================================================
 // Schema
@@ -129,14 +129,17 @@ export const getPerformanceMetrics = createSafeAction(
       input.daysBack,
     );
     if (cached) {
-      console.warn("[Performance] Cache hit for location:", input.locationId);
+      logger.info({
+        action: "performance-cache-hit",
+        locationId: input.locationId,
+      });
       return cached;
     }
 
-    console.warn(
-      "[Performance] Cache miss, fetching from API:",
-      input.locationId,
-    );
+    logger.info({
+      action: "performance-cache-miss",
+      locationId: input.locationId,
+    });
 
     // Get location with account info
     const location = await ctx.db
@@ -310,10 +313,10 @@ export const getPerformanceMetrics = createSafeAction(
 
       // Cache the result for 15 minutes
       await performanceCache.set(input.locationId, input.daysBack, result);
-      console.warn(
-        "[Performance] Cached result for location:",
-        input.locationId,
-      );
+      logger.info({
+        action: "performance-cache-set",
+        locationId: input.locationId,
+      });
 
       return result;
     } catch (apiError) {

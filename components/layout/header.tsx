@@ -413,6 +413,7 @@ export function Header({ user }: HeaderProps) {
               width={28}
               height={28}
               className="w-7 h-7"
+              priority
             />
             <span className="text-lg font-semibold text-white">
               {tCommon("app_name")}
@@ -436,6 +437,7 @@ export function Header({ user }: HeaderProps) {
                     width={28}
                     height={28}
                     className="w-7 h-7"
+                    priority
                   />
                   {tCommon("app_name")}
                 </SheetTitle>
