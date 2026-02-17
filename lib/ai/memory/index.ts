@@ -19,6 +19,7 @@ import {
   type NewBusinessMemory,
 } from "@/lib/db/schema";
 import { generateEmbedding, cosineSimilarity } from "../embeddings";
+import { logWarn } from "@/lib/logger";
 
 // =============================================================================
 // TYPES
@@ -72,7 +73,7 @@ export async function getMemory(
     )
     .limit(1);
 
-  return memory || null;
+  return memory ?? null;
 }
 
 /**
@@ -127,7 +128,7 @@ export async function recordMemory(
     sourceInteractionId,
     confidence = 0.8,
     generateEmbedding: shouldGenerateEmbedding = false,
-  } = options || {};
+  } = options ?? {};
 
   // Generate embedding if requested
   let embedding: number[] | undefined;
@@ -139,7 +140,7 @@ export async function recordMemory(
   // Check if memory already exists
   const existing = await getMemory(locationId, key);
 
-  if (existing) {
+  if (existing !== null && existing !== undefined) {
     // Update existing memory
     const [updated] = await db
       .update(businessMemory)
@@ -236,7 +237,7 @@ export async function getRelevantMemories(
 
   // Filter to only memories with embeddings and calculate similarity
   const memoriesWithScores: RelevantMemory[] = memories
-    .filter((m) => m.embedding && m.embedding.length > 0)
+    .filter((m) => (m.embedding ?? []).length > 0)
     .map((m) => {
       // Validate dimensions match before calculating similarity
       const embedding = m.embedding as number[];
@@ -246,9 +247,11 @@ export async function getRelevantMemories(
           : 0;
 
       if (embedding.length !== queryEmbedding.length) {
-        console.warn(
-          `[Memory] Dimension mismatch for memory ${m.id}: query=${queryEmbedding.length}, memory=${embedding.length}`,
-        );
+        logWarn("[Memory] Dimension mismatch", {
+          memoryId: m.id,
+          queryDim: queryEmbedding.length,
+          memoryDim: embedding.length,
+        });
       }
 
       return {
@@ -256,8 +259,8 @@ export async function getRelevantMemories(
         relevanceScore,
       };
     })
-    .filter((m) => (m.relevanceScore || 0) >= minSimilarity)
-    .sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0))
+    .filter((m) => (m.relevanceScore ?? 0) >= minSimilarity)
+    .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0))
     .slice(0, limit);
 
   // Update usage for retrieved memories
@@ -403,7 +406,7 @@ export async function learnFromPositiveFeedback(
     {
       userMessageSample: context.userMessage.slice(0, 200),
       responseSample: context.assistantResponse.slice(0, 500),
-      toolsUsed: context.toolsUsed || [],
+      toolsUsed: context.toolsUsed ?? [],
       timestamp: new Date().toISOString(),
     },
     {
@@ -414,7 +417,7 @@ export async function learnFromPositiveFeedback(
   );
 
   // If we can detect response style, store it as preference
-  if (context.responseStyle) {
+  if ((context.responseStyle ?? "").trim() !== "") {
     await setPreference(
       locationId,
       PREFERENCE_KEYS.RESPONSE_STYLE,
@@ -617,7 +620,13 @@ export async function getRecommendations(
   // Recommendation 1: Based on successful response patterns
   const successfulPatterns = patterns.filter((p) => {
     const value = p.value as Record<string, unknown> | null;
-    return value?.responseSample && (p.usageCount || 0) > 1;
+    return (
+      value !== null &&
+      value !== undefined &&
+      value.responseSample !== null &&
+      value.responseSample !== undefined &&
+      (p.usageCount ?? 0) > 1
+    );
   });
 
   if (successfulPatterns.length > 0) {
@@ -637,7 +646,12 @@ export async function getRecommendations(
   // Recommendation 2: Based on insights with high confidence
   const actionableInsights = insights.filter((i) => {
     const value = i.value as Record<string, unknown> | null;
-    return value?.actionable === true && (i.confidence || 0) > 0.7;
+    return (
+      value !== null &&
+      value !== undefined &&
+      value.actionable === true &&
+      (i.confidence ?? 0) > 0.7
+    );
   });
 
   for (const insight of actionableInsights.slice(0, 2)) {
@@ -645,24 +659,26 @@ export async function getRecommendations(
     recommendations.push({
       id: `rec_insight_${insight.id}`,
       type: "improvement",
-      title: String(value?.title || "Business Insight"),
-      description: String(value?.description || ""),
-      confidence: insight.confidence || 0.7,
+      title: String((value?.title ?? "Business Insight") as string),
+      description: String((value?.description ?? "") as string),
+      confidence: insight.confidence ?? 0.7,
       basedOn: "AI analysis of your business patterns",
       actionable: true,
       suggestedAction: Array.isArray(value?.suggestedActions)
-        ? value.suggestedActions[0]
+        ? (value.suggestedActions[0] as string | undefined)
         : undefined,
     });
   }
 
   // Recommendation 3: Based on context (if reviewing negative reviews)
-  if (context?.reviewType === "negative") {
+  if ((context?.reviewType ?? "") === "negative") {
     const negativeDecisions = decisions.filter((d) => {
       const value = d.value as Record<string, unknown> | null;
       return (
-        value?.outcome === "success" &&
-        String(value?.context || "").includes("negative")
+        value !== null &&
+        value !== undefined &&
+        value.outcome === "success" &&
+        String(value?.context ?? "").includes("negative")
       );
     });
 
@@ -709,17 +725,25 @@ export async function getContentSuggestions(
   // Find content-related patterns
   const contentPatterns = patterns.filter((p) => {
     const value = p.value as Record<string, unknown> | null;
-    return value?.type === "successful_post" || value?.engagement;
+    return (
+      (value !== null &&
+        value !== undefined &&
+        value.type === "successful_post") ||
+      (value !== null &&
+        value !== undefined &&
+        value.engagement !== null &&
+        value.engagement !== undefined)
+    );
   });
 
   for (const pattern of contentPatterns.slice(0, 3)) {
     const value = pattern.value as Record<string, unknown> | null;
     suggestions.push({
       suggestion: String(
-        value?.topic || value?.content || "Create engaging content",
+        (value?.topic ?? value?.content ?? "Create engaging content") as string,
       ),
-      confidence: pattern.confidence || 0.7,
-      basedOn: `Post with ${value?.engagement || "high"} engagement`,
+      confidence: pattern.confidence ?? 0.7,
+      basedOn: `Post with ${(value?.engagement ?? "high") as string} engagement`,
     });
   }
 

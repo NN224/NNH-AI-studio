@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -107,7 +108,7 @@ const BUSINESS_TYPES = [
 
 type BusinessType = (typeof BUSINESS_TYPES)[number]["id"];
 
-export function OnboardingClient() {
+export function OnboardingClient(): React.ReactElement {
   const t = useTranslations("onboarding");
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -163,7 +164,7 @@ export function OnboardingClient() {
 
   // Add log to terminal
   const addLog = useCallback(
-    (text: string, type: TerminalLog["type"] = "info", _id?: string) => {
+    (text: string, type: TerminalLog["type"] = "info", _id?: string): void => {
       setTerminalLogs((prev) => [...prev, { text, type }]);
     },
     [],
@@ -177,7 +178,7 @@ export function OnboardingClient() {
 
       const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-      const log = (text: string, type: TerminalLog["type"] = "info") => {
+      const log = (text: string, type: TerminalLog["type"] = "info"): void => {
         setTerminalLogs((prev) => [...prev, { text, type }]);
       };
 
@@ -224,10 +225,14 @@ export function OnboardingClient() {
       if (syncResult?.data) {
         log("", "info");
         log(`  ✓ ${t("terminal_sync_initiated")}`, "success");
-      } else if (syncResult?.error) {
+      } else if (
+        syncResult !== null &&
+        syncResult !== undefined &&
+        (syncResult.error ?? "") !== ""
+      ) {
         log("", "info");
         log(
-          `  ⚠️ ${t("terminal_sync_warning") || "Sync may take a moment..."}`,
+          `  ⚠️ ${(t("terminal_sync_warning") ?? "") !== "" ? t("terminal_sync_warning") : "Sync may take a moment..."}`,
           "info",
         );
       }
@@ -267,11 +272,21 @@ export function OnboardingClient() {
 
       // Dynamic waiting messages
       const waitingMessages = [
-        t("terminal_waiting_messages.0") || "Connecting to Google servers...",
-        t("terminal_waiting_messages.1") || "Fetching your business data...",
-        t("terminal_waiting_messages.2") || "Processing account information...",
-        t("terminal_waiting_messages.3") || "Scanning for locations...",
-        t("terminal_waiting_messages.4") || "Retrieving review history...",
+        (t("terminal_waiting_messages.0") ?? "") !== ""
+          ? t("terminal_waiting_messages.0")
+          : "Connecting to Google servers...",
+        (t("terminal_waiting_messages.1") ?? "") !== ""
+          ? t("terminal_waiting_messages.1")
+          : "Fetching your business data...",
+        (t("terminal_waiting_messages.2") ?? "") !== ""
+          ? t("terminal_waiting_messages.2")
+          : "Processing account information...",
+        (t("terminal_waiting_messages.3") ?? "") !== ""
+          ? t("terminal_waiting_messages.3")
+          : "Scanning for locations...",
+        (t("terminal_waiting_messages.4") ?? "") !== ""
+          ? t("terminal_waiting_messages.4")
+          : "Retrieving review history...",
       ];
 
       while (pollingState.attempts < POLLING_CONFIG.maxAttempts) {
@@ -281,7 +296,11 @@ export function OnboardingClient() {
         const status = await checkSyncStatus();
 
         // Handle checkSyncStatus errors
-        if (status?.error) {
+        if (
+          status !== null &&
+          status !== undefined &&
+          (status.error ?? "") !== ""
+        ) {
           pollingState.consecutiveErrors++;
           logError("Sync status check failed:", status.error);
 
@@ -298,7 +317,12 @@ export function OnboardingClient() {
         // Reset error counter on success
         pollingState.consecutiveErrors = 0;
 
-        if (status?.data) {
+        if (
+          status !== null &&
+          status !== undefined &&
+          status.data !== null &&
+          status.data !== undefined
+        ) {
           const {
             locationsCount,
             reviewsCount,
@@ -380,9 +404,14 @@ export function OnboardingClient() {
               "success",
             );
             // Show location names
-            if (locationNames && locationNames.length > 0) {
+            if (
+              locationNames !== null &&
+              locationNames !== undefined &&
+              locationNames.length > 0
+            ) {
               for (const loc of locationNames) {
-                const category = loc.category ? ` (${loc.category})` : "";
+                const category =
+                  (loc.category ?? "") !== "" ? ` (${loc.category ?? ""})` : "";
                 log(`     📍 ${loc.name}${category}`, "stats");
               }
             }
@@ -651,12 +680,12 @@ export function OnboardingClient() {
     const supabase = createBrowserSupabaseClient();
     const isAddingLocation = searchParams.get("add") === "true";
 
-    const checkStatus = async () => {
+    const checkStatus = async (): Promise<void> => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) {
+      if (user === null || user === undefined) {
         router.replace("/login");
         return;
       }
@@ -693,13 +722,19 @@ export function OnboardingClient() {
         .maybeSingle();
 
       const hasConnectedAccount = Boolean(
-        googleAccount && googleAccount.status === "connected",
+        googleAccount !== null &&
+        googleAccount !== undefined &&
+        googleAccount.status === "connected",
       );
 
       if (hasCode || isConnectedParam || hasConnectedAccount) {
         setOnboardingStep("connect-google"); // Ensure we're on Step 2
         setIsConnected(true);
-        void startSyncProcess(googleAccount?.google_email || "your account");
+        void startSyncProcess(
+          (googleAccount?.google_email ?? "") !== ""
+            ? (googleAccount?.google_email ?? "")
+            : "your account",
+        );
       }
     };
 
@@ -707,7 +742,7 @@ export function OnboardingClient() {
   }, [router, searchParams, startSyncProcess]);
 
   // Handle disconnect and reconnect with different account
-  const handleDisconnect = async () => {
+  const handleDisconnect = async (): Promise<void> => {
     if (isDisconnecting) return; // Prevent double-clicks
 
     setIsDisconnecting(true);
@@ -715,14 +750,14 @@ export function OnboardingClient() {
       addLog("", "info");
       addLog("$ nnh disconnect --provider google", "command");
       addLog(
-        `  ${t("terminal_disconnecting") || "Disconnecting Google account..."}`,
+        `  ${(t("terminal_disconnecting") ?? "") !== "" ? t("terminal_disconnecting") : "Disconnecting Google account..."}`,
         "info",
       );
 
       await disconnectGoogleAction();
 
       addLog(
-        `  ✓ ${t("terminal_disconnect_success") || "Disconnected successfully"}`,
+        `  ✓ ${(t("terminal_disconnect_success") ?? "") !== "" ? t("terminal_disconnect_success") : "Disconnected successfully"}`,
         "success",
       );
 
@@ -732,7 +767,7 @@ export function OnboardingClient() {
     } catch (error) {
       logError("Disconnect failed:", error);
       addLog(
-        `  ✗ ${t("terminal_disconnect_error") || "Failed to disconnect. Please try again."}`,
+        `  ✗ ${(t("terminal_disconnect_error") ?? "") !== "" ? t("terminal_disconnect_error") : "Failed to disconnect. Please try again."}`,
         "error",
       );
       setIsDisconnecting(false);
@@ -740,7 +775,7 @@ export function OnboardingClient() {
   };
 
   // Handle contact support
-  const handleContactSupport = () => {
+  const handleContactSupport = (): void => {
     window.open(
       "mailto:support@nnh.ai?subject=Google Business Profile Issue",
       "_blank",
@@ -748,7 +783,7 @@ export function OnboardingClient() {
   };
 
   // Handle continue to dashboard (skip empty state, complete onboarding)
-  const handleContinue = async () => {
+  const handleContinue = async (): Promise<void> => {
     if (isContinuing) return; // Prevent double-clicks
 
     setIsContinuing(true);
@@ -756,18 +791,18 @@ export function OnboardingClient() {
       addLog("", "info");
       addLog("$ nnh onboarding --complete", "command");
       addLog(
-        `  ${t("terminal_completing") || "Completing onboarding..."}`,
+        `  ${(t("terminal_completing") ?? "") !== "" ? t("terminal_completing") : "Completing onboarding..."}`,
         "info",
       );
 
       await completeOnboardingAction();
 
       addLog(
-        `  ✓ ${t("terminal_complete_success") || "Onboarding completed!"}`,
+        `  ✓ ${(t("terminal_complete_success") ?? "") !== "" ? t("terminal_complete_success") : "Onboarding completed!"}`,
         "success",
       );
       addLog(
-        `  ${t("terminal_redirecting") || "Redirecting to dashboard..."}`,
+        `  ${(t("terminal_redirecting") ?? "") !== "" ? t("terminal_redirecting") : "Redirecting to dashboard..."}`,
         "info",
       );
 
@@ -777,7 +812,7 @@ export function OnboardingClient() {
     } catch (error) {
       logError("Complete onboarding failed:", error);
       addLog(
-        `  ✗ ${t("terminal_complete_error") || "Failed to complete onboarding. Please try again."}`,
+        `  ✗ ${(t("terminal_complete_error") ?? "") !== "" ? t("terminal_complete_error") : "Failed to complete onboarding. Please try again."}`,
         "error",
       );
       setIsContinuing(false);
@@ -785,11 +820,13 @@ export function OnboardingClient() {
   };
 
   // Handle Business Type Selection (Step 1)
-  const handleBusinessTypeSelect = async (type: BusinessType) => {
+  const handleBusinessTypeSelect = async (
+    type: BusinessType,
+  ): Promise<void> => {
     setSelectedBusinessType(type);
   };
 
-  const handleContinueToConnect = async () => {
+  const handleContinueToConnect = async (): Promise<void> => {
     if (!selectedBusinessType) return;
 
     setIsSavingType(true);
@@ -804,7 +841,7 @@ export function OnboardingClient() {
         addLog("", "info");
         addLog("$ nnh config --set business-type", "command");
         addLog(
-          `  ✓ ${t("terminal_business_type_set") || `Business type set to: ${selectedBusinessType}`}`,
+          `  ✓ ${(t("terminal_business_type_set") ?? "") !== "" ? t("terminal_business_type_set") : `Business type set to: ${selectedBusinessType}`}`,
           "success",
         );
 
@@ -812,7 +849,7 @@ export function OnboardingClient() {
         setOnboardingStep("connect-google");
       } else {
         addLog(
-          `  ✗ ${result.error || "Failed to save business type"}`,
+          `  ✗ ${(result.error ?? "") !== "" ? result.error : "Failed to save business type"}`,
           "error",
         );
       }
@@ -825,7 +862,7 @@ export function OnboardingClient() {
   };
 
   // Handle Google Connect
-  const handleConnectGoogle = async () => {
+  const handleConnectGoogle = async (): Promise<void> => {
     setIsConnecting(true);
     addLog("", "info");
     addLog("$ nnh connect --provider google", "command");
@@ -839,7 +876,10 @@ export function OnboardingClient() {
           window.location.href = result.data!.authUrl;
         }, 500);
       } else {
-        addLog(`  ✗ ${result.error || t("terminal_oauth_failed")}`, "error");
+        addLog(
+          `  ✗ ${(result.error ?? "") !== "" ? result.error : t("terminal_oauth_failed")}`,
+          "error",
+        );
         setIsConnecting(false);
       }
     } catch {
@@ -862,7 +902,7 @@ export function OnboardingClient() {
     { id: "complete", label: t("step_complete"), icon: Check },
   ];
 
-  const getStepStatus = (stepId: string) => {
+  const getStepStatus = (stepId: string): "complete" | "active" | "pending" => {
     const stepOrder = [
       "connecting",
       "locations",

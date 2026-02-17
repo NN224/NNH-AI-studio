@@ -77,7 +77,7 @@ export const triggerInitialSync = createSafeAction(
       // Check if user has a connected Google account
       const account = await ctx.helpers.getUserGoogleAccount();
 
-      if (!account) {
+      if (account === undefined || account === null) {
         throw new Error(
           "No Google Business Profile account connected. Please connect your account first.",
         );
@@ -130,7 +130,7 @@ export const triggerGlobalSync = createSafeAction(
     // Get user's Google account
     const account = await ctx.helpers.getUserGoogleAccount();
 
-    if (!account) {
+    if (account === undefined || account === null) {
       throw new Error(
         "No Google Business Profile account connected. Please connect your account first.",
       );
@@ -253,7 +253,7 @@ export const batchSyncLocations = createSafeAction(
     };
 
     // Process in batches to avoid overwhelming the system
-    const batchSize = input.options?.parallelLimit || 5;
+    const batchSize = input.options?.parallelLimit ?? 5;
 
     for (let i = 0; i < input.locationIds.length; i += batchSize) {
       const batch = input.locationIds.slice(i, i + batchSize);
@@ -408,7 +408,7 @@ export const checkSyncStatus = createSafeAction(
       media_count: number;
       social_count: number;
     }>;
-    const stats = statsArray[0] || {
+    const stats = statsArray[0] ?? {
       locations_count: 0,
       syncing_count: 0,
       reviews_count: 0,
@@ -418,12 +418,12 @@ export const checkSyncStatus = createSafeAction(
     };
 
     return {
-      locationsCount: Number(stats.locations_count || 0),
-      reviewsCount: Number(stats.reviews_count || 0),
-      businessInfoCount: Number(stats.business_info_count || 0),
-      mediaCount: Number(stats.media_count || 0),
-      socialCount: Number(stats.social_count || 0),
-      isSyncing: Number(stats.syncing_count || 0) > 0,
+      locationsCount: Number(stats.locations_count ?? 0),
+      reviewsCount: Number(stats.reviews_count ?? 0),
+      businessInfoCount: Number(stats.business_info_count ?? 0),
+      mediaCount: Number(stats.media_count ?? 0),
+      socialCount: Number(stats.social_count ?? 0),
+      isSyncing: Number(stats.syncing_count ?? 0) > 0 === true,
       locationNames: locationNamesResult.map((l) => ({
         name: l.name,
         category: l.category,
@@ -441,7 +441,7 @@ export const getSyncStatus = createSafeAction(
     const { locationId } = input;
     if (locationId) {
       const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         throw new Error("Unauthorized: You don't have access to this location");
       }
     }
@@ -536,7 +536,7 @@ export const syncLocationAction = createSafeAction(
     try {
       // Verify ownership
       const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         throw new Error("Location not found or access denied");
       }
 
@@ -589,7 +589,7 @@ export const getSyncProgress = createSafeAction(
   async (_input, ctx) => {
     const progress = await syncProgressCache.get(ctx.user.id);
 
-    if (!progress) {
+    if (progress === undefined || progress === null) {
       return {
         hasActiveSync: false,
         progress: null,

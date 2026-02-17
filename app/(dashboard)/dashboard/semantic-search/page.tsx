@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function SemanticSearchPage() {
+export default async function SemanticSearchPage(): Promise<React.ReactElement> {
   const t = await getTranslations("semantic-search");
 
   // Get ALL locations (Admin view)
@@ -21,7 +21,9 @@ export default async function SemanticSearchPage() {
         </div>
         <div className="text-center py-12">
           <p className="text-destructive">
-            {locationsResult.error || t("unauthorized_access")}
+            {(locationsResult.error ?? "").trim() !== ""
+              ? locationsResult.error
+              : t("unauthorized_access")}
           </p>
         </div>
       </div>

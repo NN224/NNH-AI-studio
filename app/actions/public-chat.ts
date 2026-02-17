@@ -56,7 +56,7 @@ export const submitHandoffRequestAction = createPublicAction(
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
-    if (!session) {
+    if (session === undefined || session === null) {
       throw new Error("Session not found");
     }
 
@@ -72,10 +72,14 @@ export const submitHandoffRequestAction = createPublicAction(
       .values({
         sessionId: session.id,
         email,
-        name: name || null,
+        name: (name ?? "").trim() !== "" ? name : null,
         message,
-        conversationSummary: conversationSummary || null,
-        unresolvedQuery: unresolvedQuery || null,
+        conversationSummary:
+          (conversationSummary ?? "").trim() !== ""
+            ? conversationSummary
+            : null,
+        unresolvedQuery:
+          (unresolvedQuery ?? "").trim() !== "" ? unresolvedQuery : null,
         status: "pending",
       })
       .returning();
@@ -83,13 +87,13 @@ export const submitHandoffRequestAction = createPublicAction(
     // Send email notification to support team
     await sendEmail({
       to: "support@nnh.ae",
-      subject: `🎫 New Support Request from ${name || email}`,
+      subject: `🎫 New Support Request from ${(name ?? "").trim() !== "" ? name : email}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #F97316;">New Support Request</h2>
 
           <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
-            <p><strong>From:</strong> ${name || "Not provided"}</p>
+            <p><strong>From:</strong> ${(name ?? "").trim() !== "" ? name : "Not provided"}</p>
             <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
             <p><strong>Ticket ID:</strong> ${request.id}</p>
           </div>
@@ -166,7 +170,7 @@ export const getConversationSummaryAction = createPublicAction(
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
-    if (!session) {
+    if (session === undefined || session === null) {
       throw new Error("Session not found");
     }
 
@@ -195,7 +199,7 @@ export const getConversationSummaryAction = createPublicAction(
 
     return {
       summary,
-      lastQuery: lastUserMessage?.content || "",
+      lastQuery: lastUserMessage?.content ?? "",
     };
   },
 );

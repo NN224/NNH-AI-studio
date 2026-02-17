@@ -36,11 +36,16 @@ export interface PostGenerationContext {
 // ============================================================================
 
 const TONE_DESCRIPTIONS: Record<AITone, string> = {
-  professional: "Professional and authoritative. Use formal language, focus on expertise and trust. Avoid slang or casual expressions.",
-  friendly: "Warm and approachable. Use conversational language, be personable. Can use appropriate emojis sparingly.",
-  urgent: "Create urgency and excitement. Use action words, time-sensitive language. Emphasize limited availability.",
-  promotional: "Sales-focused and exciting. Highlight value, savings, and benefits. Use power words and calls-to-action.",
-  casual: "Relaxed and informal. Like talking to a friend. Natural, easygoing language.",
+  professional:
+    "Professional and authoritative. Use formal language, focus on expertise and trust. Avoid slang or casual expressions.",
+  friendly:
+    "Warm and approachable. Use conversational language, be personable. Can use appropriate emojis sparingly.",
+  urgent:
+    "Create urgency and excitement. Use action words, time-sensitive language. Emphasize limited availability.",
+  promotional:
+    "Sales-focused and exciting. Highlight value, savings, and benefits. Use power words and calls-to-action.",
+  casual:
+    "Relaxed and informal. Like talking to a friend. Natural, easygoing language.",
 };
 
 // ============================================================================
@@ -70,7 +75,9 @@ const TOPIC_INSTRUCTIONS: Record<PostTopicType, string> = {
 // System Prompt Builder
 // ============================================================================
 
-export function buildPostGeneratorSystemPrompt(context: PostGenerationContext): string {
+export function buildPostGeneratorSystemPrompt(
+  context: PostGenerationContext,
+): string {
   const { dna, tone } = context;
 
   let systemPrompt = `You are an expert social media copywriter specializing in Google Business Profile posts.
@@ -90,13 +97,13 @@ ${TONE_DESCRIPTIONS[tone]}
 `;
 
   // Add Business DNA context if available
-  if (dna) {
+  if (dna !== undefined && dna !== null) {
     systemPrompt += `
 ## BRAND VOICE GUIDELINES:
 - Voice Tone: ${dna.voiceTone}
 - Language Style: ${dna.languageStyle}
 - Use Emojis: ${dna.useEmojis ? "Yes, use them naturally" : "No, avoid emojis"}
-${dna.signature ? `- Always end with signature: "${dna.signature}"` : ""}
+${(dna.signature ?? "").trim() !== "" ? `- Always end with signature: "${dna.signature}"` : ""}
 
 ## BUSINESS CONTEXT:
 - Business Type: ${dna.businessType}
@@ -116,23 +123,26 @@ ${dna.neverMention.length > 0 ? `- NEVER mention: ${dna.neverMention.join(", ")}
 // User Prompt Builder
 // ============================================================================
 
-export function buildPostGeneratorUserPrompt(context: PostGenerationContext): string {
-  const { businessName, category, topicType, eventTitle, offerDetails } = context;
+export function buildPostGeneratorUserPrompt(
+  context: PostGenerationContext,
+): string {
+  const { businessName, category, topicType, eventTitle, offerDetails } =
+    context;
 
-  let userPrompt = `Write a Google Business Profile post for "${businessName}"${category ? ` (${category})` : ""}.
+  let userPrompt = `Write a Google Business Profile post for "${businessName}"${(category ?? "").trim() !== "" ? ` (${category})` : ""}.
 
 ## POST TYPE:
 ${TOPIC_INSTRUCTIONS[topicType]}
 `;
 
-  if (topicType === "EVENT" && eventTitle) {
+  if (topicType === "EVENT" && (eventTitle ?? "").trim() !== "") {
     userPrompt += `
 ## EVENT DETAILS:
 Event: ${eventTitle}
 `;
   }
 
-  if (topicType === "OFFER" && offerDetails) {
+  if (topicType === "OFFER" && (offerDetails ?? "").trim() !== "") {
     userPrompt += `
 ## OFFER DETAILS:
 ${offerDetails}
@@ -154,7 +164,7 @@ Keep it between 100-300 characters for optimal engagement.`;
 export function buildImproveContentPrompt(
   content: string,
   tone: AITone,
-  dna: EnhancedBusinessDNA | null
+  dna: EnhancedBusinessDNA | null,
 ): { system: string; user: string } {
   let system = `You are an expert copywriter improving Google Business Profile posts.
 
@@ -177,13 +187,13 @@ ${TONE_DESCRIPTIONS[tone]}
 - Write in first person plural ("we", "our")
 `;
 
-  if (dna) {
+  if (dna !== undefined && dna !== null) {
     system += `
 ## BRAND VOICE:
 - Tone: ${dna.voiceTone}
 - Style: ${dna.languageStyle}
 - Emojis: ${dna.useEmojis ? "Yes" : "No"}
-${dna.signature ? `- End with: "${dna.signature}"` : ""}
+${(dna.signature ?? "").trim() !== "" ? `- End with: "${dna.signature}"` : ""}
 `;
   }
 

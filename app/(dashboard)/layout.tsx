@@ -11,7 +11,7 @@ export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
-}) {
+}): Promise<React.ReactElement> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,11 +49,13 @@ export default async function DashboardLayout({
   // Use multiple sources: some RSC/prefetch requests may not propagate custom headers
   const headersList = await headers();
   const pathnameRaw =
-    headersList.get("x-pathname") ||
-    headersList.get("x-invoke-path") ||
-    headersList.get("next-url") ||
-    headersList.get("x-url") ||
-    "";
+    ((headersList.get("x-pathname") ?? "").trim() !== ""
+      ? headersList.get("x-pathname")
+      : (headersList.get("x-invoke-path") ?? "").trim() !== ""
+        ? headersList.get("x-invoke-path")
+        : (headersList.get("next-url") ?? "").trim() !== ""
+          ? headersList.get("next-url")
+          : headersList.get("x-url")) ?? "";
   const pathname = pathnameRaw.startsWith("http")
     ? new URL(pathnameRaw).pathname
     : pathnameRaw;

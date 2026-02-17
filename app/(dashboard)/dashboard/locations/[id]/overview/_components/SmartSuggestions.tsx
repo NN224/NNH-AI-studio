@@ -11,7 +11,6 @@ import { useMemo } from "react";
  */
 
 import {
-  Image,
   PenSquare,
   MessageSquare,
   TrendingDown,

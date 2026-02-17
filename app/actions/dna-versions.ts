@@ -71,7 +71,9 @@ export const getDnaVersionHistoryAction = createSafeAction(
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
+      throw new Error(
+        "Location not found or you don't have permission to access it",
+      );
     }
 
     // Get DNA ID for this location
@@ -81,7 +83,7 @@ export const getDnaVersionHistoryAction = createSafeAction(
       .where(eq(businessDna.locationId, locationId))
       .limit(1);
 
-    if (!dna) {
+    if (dna === undefined || dna === null) {
       return { versions: [], total: 0, hasHistory: false };
     }
 
@@ -104,7 +106,7 @@ export const getDnaVersionHistoryAction = createSafeAction(
       total: countResult?.count ?? 0,
       hasHistory: versions.length > 0,
     };
-  }
+  },
 );
 
 /**
@@ -120,7 +122,9 @@ export const restoreDnaVersionAction = createSafeAction(
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
+      throw new Error(
+        "Location not found or you don't have permission to access it",
+      );
     }
 
     // Get current DNA
@@ -141,8 +145,8 @@ export const restoreDnaVersionAction = createSafeAction(
       .where(
         and(
           eq(dnaVersions.id, versionId),
-          eq(dnaVersions.dnaId, currentDna.id)
-        )
+          eq(dnaVersions.dnaId, currentDna.id),
+        ),
       )
       .limit(1);
 
@@ -193,8 +197,10 @@ export const restoreDnaVersionAction = createSafeAction(
     const [updatedDna] = await db
       .update(businessDna)
       .set({
-        voiceTone: (versionChanges.voiceTone ?? currentDna.voiceTone) as typeof currentDna.voiceTone,
-        languageStyle: (versionChanges.languageStyle ?? currentDna.languageStyle) as typeof currentDna.languageStyle,
+        voiceTone: (versionChanges.voiceTone ??
+          currentDna.voiceTone) as typeof currentDna.voiceTone,
+        languageStyle: (versionChanges.languageStyle ??
+          currentDna.languageStyle) as typeof currentDna.languageStyle,
         useEmojis: versionChanges.useEmojis ?? currentDna.useEmojis,
         signature: versionChanges.signature ?? currentDna.signature,
         businessType: versionChanges.businessType ?? currentDna.businessType,
@@ -204,7 +210,8 @@ export const restoreDnaVersionAction = createSafeAction(
         refundPolicy: versionChanges.refundPolicy ?? currentDna.refundPolicy,
         bookingPolicy: versionChanges.bookingPolicy ?? currentDna.bookingPolicy,
         neverMention: versionChanges.neverMention ?? currentDna.neverMention,
-        allowDiscountOffers: versionChanges.allowDiscountOffers ?? currentDna.allowDiscountOffers,
+        allowDiscountOffers:
+          versionChanges.allowDiscountOffers ?? currentDna.allowDiscountOffers,
         knowledgeBase: versionChanges.knowledgeBase ?? currentDna.knowledgeBase,
         updatedAt: new Date(),
       })
@@ -216,7 +223,7 @@ export const restoreDnaVersionAction = createSafeAction(
       restoredFromVersion: targetVersion.version,
       newVersion: nextVersion,
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -232,7 +239,7 @@ export async function recordDnaVersion(
   dnaId: string,
   userId: string,
   currentSnapshot: DnaChanges,
-  reason?: string
+  reason?: string,
 ): Promise<number> {
   // Get the latest version number
   const [latestVersion] = await db

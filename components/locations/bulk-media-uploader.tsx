@@ -48,7 +48,7 @@ export function BulkMediaUploader({
   category,
   onUploadComplete,
   trigger,
-}: BulkMediaUploaderProps) {
+}: BulkMediaUploaderProps): React.ReactElement {
   const t = useTranslations("media");
   const tu = useTranslations("mediaUploader");
 

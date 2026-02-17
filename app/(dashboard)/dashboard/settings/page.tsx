@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { SettingsClient } from "./settings-client";
 
 // Loading skeleton for Suspense fallback
-function SettingsLoading() {
+function SettingsLoading(): React.ReactElement {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950">
       {/* Header Skeleton */}
@@ -53,7 +53,7 @@ function SettingsLoading() {
   );
 }
 
-export default function SettingsPage() {
+export default function SettingsPage(): React.ReactElement {
   return (
     <Suspense fallback={<SettingsLoading />}>
       <SettingsClient />

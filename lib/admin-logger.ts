@@ -44,17 +44,19 @@ interface LogAdminActivityParams {
 /**
  * Log an admin activity to the database
  */
-export async function logAdminActivity(params: LogAdminActivityParams) {
+export async function logAdminActivity(
+  params: LogAdminActivityParams,
+): Promise<void> {
   try {
     await db.insert(adminActivityLogs).values({
       adminId: params.adminId,
       adminEmail: params.adminEmail,
       action: params.action,
-      resourceType: params.resourceType || null,
-      resourceId: params.resourceId || null,
-      details: params.details || null,
-      ipAddress: params.ipAddress || null,
-      userAgent: params.userAgent || null,
+      resourceType: params.resourceType ?? null,
+      resourceId: params.resourceId ?? null,
+      details: params.details ?? null,
+      ipAddress: params.ipAddress ?? null,
+      userAgent: params.userAgent ?? null,
     });
   } catch (error) {
     // Log error but don't throw - activity logging should not break the main flow

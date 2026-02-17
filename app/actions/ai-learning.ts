@@ -265,7 +265,7 @@ export const learnFromEdit = createSafeAction(
         input.draftId,
       );
 
-      if (!isOwner || !locationId) {
+      if ((isOwner ?? false) !== true || (locationId ?? "").trim() === "") {
         throw new Error("Draft not found or access denied");
       }
 
@@ -312,7 +312,7 @@ export const learnFromEdit = createSafeAction(
             : "pattern";
 
         await recordMemory(
-          locationId,
+          locationId as string,
           memoryType,
           `edit_${pattern.category}`,
           {
@@ -335,16 +335,20 @@ export const learnFromEdit = createSafeAction(
 
       // Step 3.5: Record insight for substantial edits (AI significantly missed the mark)
       if (analysis.editSeverity === "substantial") {
-        await recordInsight(locationId, `correction_insight_${input.draftId}`, {
-          title: "AI Response Needed Major Correction",
-          description: `User significantly rewrote AI response (${(similarity * 100).toFixed(0)}% similarity). Patterns: ${analysis.patterns.map((p) => p.category).join(", ") || "none detected"}`,
-          confidence: 0.9,
-          actionable: true,
-          suggestedActions: [
-            "Review and update response style preferences",
-            "Consider adjusting AI tone settings",
-          ],
-        });
+        await recordInsight(
+          locationId as string,
+          `correction_insight_${input.draftId}`,
+          {
+            title: "AI Response Needed Major Correction",
+            description: `User significantly rewrote AI response (${(similarity * 100).toFixed(0)}% similarity). Patterns: ${analysis.patterns.map((p) => p.category).join(", ") || "none detected"}`,
+            confidence: 0.9,
+            actionable: true,
+            suggestedActions: [
+              "Review and update response style preferences",
+              "Consider adjusting AI tone settings",
+            ],
+          },
+        );
       }
 
       // Step 4: Update draft's final confidence score

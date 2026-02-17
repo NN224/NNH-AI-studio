@@ -175,13 +175,17 @@ export const analyticsTools = {
         );
         alerts.push({
           type: "negative_review",
-          severity: review.isReplied ? "medium" : "high",
-          message: review.isReplied
-            ? `${review.starRating}-star from ${review.reviewerName} (${hoursAgo}h ago) - replied`
-            : `🚨 ${review.starRating}-star from ${review.reviewerName} needs response!`,
+          severity: review.isReplied === true ? "medium" : "high",
+          message:
+            review.isReplied === true
+              ? `${review.starRating}-star from ${review.reviewerName} (${hoursAgo}h ago) - replied`
+              : `🚨 ${review.starRating}-star from ${review.reviewerName} needs response!`,
           reviewId: review.id,
-          reviewerName: review.reviewerName || "Anonymous",
-          rating: review.starRating || 0,
+          reviewerName:
+            (review.reviewerName ?? "") !== ""
+              ? (review.reviewerName ?? "")
+              : "Anonymous",
+          rating: review.starRating ?? 0,
           hoursAgo,
         });
       }
@@ -226,7 +230,7 @@ export const analyticsTools = {
       alerts.sort((a, b) => {
         if (a.severity === "high" && b.severity !== "high") return -1;
         if (a.severity !== "high" && b.severity === "high") return 1;
-        return (a.hoursAgo || 0) - (b.hoursAgo || 0);
+        return (a.hoursAgo ?? 0) - (b.hoursAgo ?? 0);
       });
       return {
         success: true,
@@ -262,13 +266,17 @@ export const analyticsTools = {
           success: true,
           locationId,
           insights: {
-            totalReviews: stats?.totalReviews || 0,
-            averageRating: Math.round(Number(stats?.avgRating || 0) * 10) / 10,
-            positiveCount: stats?.positiveCount || 0,
-            negativeCount: stats?.negativeCount || 0,
-            sentimentRatio: stats?.totalReviews
-              ? Math.round((stats.positiveCount / stats.totalReviews) * 100)
-              : 0,
+            totalReviews: stats?.totalReviews ?? 0,
+            averageRating: Math.round(Number(stats?.avgRating ?? 0) * 10) / 10,
+            positiveCount: stats?.positiveCount ?? 0,
+            negativeCount: stats?.negativeCount ?? 0,
+            sentimentRatio:
+              (stats?.totalReviews ?? 0) > 0
+                ? Math.round(
+                    ((stats?.positiveCount ?? 0) / (stats?.totalReviews ?? 1)) *
+                      100,
+                  )
+                : 0,
           },
         };
       } catch (error) {
@@ -296,7 +304,7 @@ export const analyticsTools = {
           .from(businessDna)
           .where(eq(businessDna.locationId, locationId))
           .limit(1);
-        if (!dna)
+        if (dna === undefined)
           return {
             success: true,
             query,
@@ -356,7 +364,10 @@ export const analyticsTools = {
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Detection failed",
+            message:
+              (result.error ?? "") !== ""
+                ? (result.error ?? "")
+                : "Detection failed",
           };
         return {
           success: true,
@@ -386,7 +397,10 @@ export const analyticsTools = {
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Failed to get insights",
+            message:
+              (result.error ?? "") !== ""
+                ? (result.error ?? "")
+                : "Failed to get insights",
           };
         return {
           success: true,
@@ -416,7 +430,10 @@ export const analyticsTools = {
         if (!result.success)
           return {
             success: false,
-            message: result.error || "Failed to get sentiment",
+            message:
+              (result.error ?? "") !== ""
+                ? (result.error ?? "")
+                : "Failed to get sentiment",
           };
         return {
           success: true,

@@ -106,7 +106,7 @@ export default function OwnerLayout({
   children,
 }: {
   children: React.ReactNode;
-}) {
+}): React.ReactElement {
   const t = useTranslations("owner");
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, Zap, Shield, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export default function AboutPage() {
+export default function AboutPage(): React.ReactElement {
   const t = useTranslations("about");
 
   return (

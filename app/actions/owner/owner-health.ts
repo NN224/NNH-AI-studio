@@ -95,8 +95,13 @@ async function runCommand(
     };
     return {
       success: false,
-      stdout: execError.stdout || "",
-      stderr: execError.stderr || execError.message || "Command failed",
+      stdout: (execError.stdout ?? "") !== "" ? (execError.stdout ?? "") : "",
+      stderr:
+        (execError.stderr ?? "") !== ""
+          ? (execError.stderr ?? "")
+          : (execError.message ?? "") !== ""
+            ? (execError.message ?? "")
+            : "Command failed",
     };
   }
 }
@@ -105,7 +110,11 @@ async function checkTypeScript(): Promise<HealthCheck> {
   const start = Date.now();
   const result = await runCommand("npx tsc --noEmit 2>&1", 60000);
 
-  if (result.success && !result.stdout && !result.stderr) {
+  if (
+    result.success &&
+    (result.stdout ?? "") === "" &&
+    (result.stderr ?? "") === ""
+  ) {
     return {
       id: "typescript",
       name: "TypeScript Compilation",
@@ -115,8 +124,11 @@ async function checkTypeScript(): Promise<HealthCheck> {
     };
   }
 
-  const output = result.stdout || result.stderr;
-  const errorCount = (output.match(/error TS/g) || []).length;
+  const output =
+    (result.stdout ?? "") !== ""
+      ? (result.stdout ?? "")
+      : (result.stderr ?? "");
+  const errorCount = ((output.match(/error TS/g) ?? []) as string[]).length;
 
   const formattedErrors: string[] = [];
   let currentError = "";
@@ -297,7 +309,9 @@ async function checkBuild(): Promise<HealthCheck> {
 
 async function checkEnvVars(): Promise<HealthCheck> {
   const start = Date.now();
-  const missing = REQUIRED_ENV_VARS.filter((v) => !process.env[v]);
+  const missing = REQUIRED_ENV_VARS.filter(
+    (v) => (process.env[v] ?? "") === "",
+  );
 
   if (missing.length === 0) {
     return {
@@ -325,7 +339,7 @@ async function checkDatabaseConnection(): Promise<HealthCheck> {
   const start = Date.now();
   const dbUrl = process.env.DATABASE_URL;
 
-  if (!dbUrl) {
+  if ((dbUrl ?? "") === "") {
     return {
       id: "database",
       name: "Database Connection",
@@ -366,7 +380,7 @@ async function checkRedisConnection(): Promise<HealthCheck> {
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  if (!redisUrl || !redisToken) {
+  if ((redisUrl ?? "") === "" || (redisToken ?? "") === "") {
     return {
       id: "redis",
       name: "Redis Connection",
@@ -432,7 +446,7 @@ export const runSystemHealthAction = createSafeAction(
     const eslint = await checkESLint();
     checks.push(eslint);
 
-    if (!input.skipBuild) {
+    if ((input.skipBuild ?? false) !== true) {
       const build = await checkBuild();
       checks.push(build);
     }
@@ -528,7 +542,7 @@ async function checkDatabaseIntegration(
 async function checkGoogleOAuth(): Promise<IntegrationStatus> {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
+  if ((clientId ?? "") === "" || (clientSecret ?? "") === "") {
     return {
       id: "google-oauth",
       name: "Google OAuth",
@@ -605,7 +619,7 @@ async function checkGoogleBusinessAPI(
 
 async function checkGemini(): Promise<IntegrationStatus> {
   const startTime = performance.now();
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  if ((process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? "") === "") {
     return {
       id: "gemini",
       name: "Google Gemini",
@@ -646,7 +660,7 @@ async function checkGemini(): Promise<IntegrationStatus> {
 
 async function checkAnthropic(): Promise<IntegrationStatus> {
   const startTime = performance.now();
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if ((process.env.ANTHROPIC_API_KEY ?? "") === "") {
     return {
       id: "anthropic",
       name: "Anthropic Claude",
@@ -688,7 +702,7 @@ async function checkAnthropic(): Promise<IntegrationStatus> {
 async function checkInngest(): Promise<IntegrationStatus> {
   const signingKey = process.env.INNGEST_SIGNING_KEY;
   const eventKey = process.env.INNGEST_EVENT_KEY;
-  if (!signingKey || !eventKey) {
+  if ((signingKey ?? "") === "" || (eventKey ?? "") === "") {
     return {
       id: "inngest",
       name: "Inngest",
@@ -715,7 +729,7 @@ async function checkUpstashRedis(): Promise<IntegrationStatus> {
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  if (!redisUrl || !redisToken) {
+  if ((redisUrl ?? "") === "" || (redisToken ?? "") === "") {
     return {
       id: "upstash-redis",
       name: "Upstash Redis",
@@ -769,10 +783,11 @@ async function checkSupabaseStorage(): Promise<IntegrationStatus> {
   const startTime = performance.now();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "") !== ""
+      ? (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")
+      : (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "");
 
-  if (!supabaseUrl || !supabaseKey) {
+  if ((supabaseUrl ?? "") === "" || (supabaseKey ?? "") === "") {
     return {
       id: "supabase-storage",
       name: "Supabase Storage",
@@ -1362,7 +1377,7 @@ export const checkSystemHealthAction = createSafeAction(
     }
 
     for (const envVar of REQUIRED_ENV_VARS) {
-      if (!process.env[envVar]) missingVars.push(envVar);
+      if ((process.env[envVar] ?? "") === "") missingVars.push(envVar);
     }
 
     return {

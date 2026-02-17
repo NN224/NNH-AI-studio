@@ -54,7 +54,7 @@ export interface MemoryInjectionOptions {
  */
 export async function loadMemoryContext(
   locationId: string,
-  options?: MemoryInjectionOptions
+  options?: MemoryInjectionOptions,
 ): Promise<MemoryContext> {
   const {
     includePreferences = true,
@@ -79,49 +79,48 @@ export async function loadMemoryContext(
 
   if (includePreferences) {
     promises.push(
-      getMemoriesByType(locationId, "preference")
-        .then((memories) => {
-          context.preferences = memories.slice(0, maxPerSection);
-        })
+      getMemoriesByType(locationId, "preference").then((memories) => {
+        context.preferences = memories.slice(0, maxPerSection);
+      }),
     );
   }
 
   if (includePatterns) {
     promises.push(
-      getMemoriesByType(locationId, "pattern")
-        .then((memories) => {
-          context.patterns = memories.slice(0, maxPerSection);
-        })
+      getMemoriesByType(locationId, "pattern").then((memories) => {
+        context.patterns = memories.slice(0, maxPerSection);
+      }),
     );
   }
 
   if (includeDecisions) {
     promises.push(
-      getMemoriesByType(locationId, "decision")
-        .then((memories) => {
-          context.decisions = memories.slice(0, maxPerSection);
-        })
+      getMemoriesByType(locationId, "decision").then((memories) => {
+        context.decisions = memories.slice(0, maxPerSection);
+      }),
     );
   }
 
   if (includeInsights) {
     promises.push(
-      getMemoriesByType(locationId, "insight")
-        .then((memories) => {
-          context.insights = memories.slice(0, maxPerSection);
-        })
+      getMemoriesByType(locationId, "insight").then((memories) => {
+        context.insights = memories.slice(0, maxPerSection);
+      }),
     );
   }
 
-  if (includeRelevant && userMessage) {
+  if (
+    (includeRelevant ?? false) === true &&
+    (userMessage ?? "").trim() !== ""
+  ) {
+    const msg = userMessage as string;
     promises.push(
-      getRelevantMemories(locationId, userMessage, {
+      getRelevantMemories(locationId, msg, {
         limit: maxPerSection,
         minSimilarity: 0.5,
-      })
-        .then((memories) => {
-          context.relevant = memories;
-        })
+      }).then((memories) => {
+        context.relevant = memories;
+      }),
     );
   }
 
@@ -157,7 +156,10 @@ function formatMemoryValue(value: unknown): string {
 /**
  * Format a preference key to a human-readable label
  */
-function formatPreferenceKey(key: string, language: "ar" | "en" = "en"): string {
+function formatPreferenceKey(
+  key: string,
+  language: "ar" | "en" = "en",
+): string {
   const labels: Record<string, { en: string; ar: string }> = {
     [PREFERENCE_KEYS.RESPONSE_STYLE]: {
       en: "Response Style",
@@ -202,7 +204,7 @@ function formatPreferenceKey(key: string, language: "ar" | "en" = "en"): string 
   };
 
   const label = labels[key];
-  if (label) return label[language];
+  if (label !== undefined && label !== null) return label[language];
 
   // Fallback: convert snake_case to Title Case
   return key
@@ -216,11 +218,12 @@ function formatPreferenceKey(key: string, language: "ar" | "en" = "en"): string 
  */
 function formatPreferencesSection(
   preferences: BusinessMemory[],
-  language: "ar" | "en" = "en"
+  language: "ar" | "en" = "en",
 ): string {
   if (preferences.length === 0) return "";
 
-  const header = language === "ar" ? "**تفضيلات المستخدم:**" : "**User Preferences:**";
+  const header =
+    language === "ar" ? "**تفضيلات المستخدم:**" : "**User Preferences:**";
   const lines = preferences.map((p) => {
     const label = formatPreferenceKey(p.key, language);
     const value = formatMemoryValue(p.value);
@@ -235,14 +238,21 @@ function formatPreferencesSection(
  */
 function formatPatternsSection(
   patterns: BusinessMemory[],
-  language: "ar" | "en" = "en"
+  language: "ar" | "en" = "en",
 ): string {
   if (patterns.length === 0) return "";
 
-  const header = language === "ar" ? "**انماط ملاحظة:**" : "**Observed Patterns:**";
+  const header =
+    language === "ar" ? "**انماط ملاحظة:**" : "**Observed Patterns:**";
   const lines = patterns.map((p) => {
     const value = p.value as Record<string, unknown> | null;
-    if (value?.responseSample) {
+    if (
+      value !== undefined &&
+      value !== null &&
+      "responseSample" in value &&
+      value.responseSample !== undefined &&
+      value.responseSample !== null
+    ) {
       // Successful response pattern
       return `- Successful response pattern (used ${p.usageCount}x)`;
     }
@@ -257,14 +267,19 @@ function formatPatternsSection(
  */
 function formatInsightsSection(
   insights: BusinessMemory[],
-  language: "ar" | "en" = "en"
+  language: "ar" | "en" = "en",
 ): string {
   if (insights.length === 0) return "";
 
   const header = language === "ar" ? "**رؤى AI:**" : "**AI Insights:**";
   const lines = insights.map((i) => {
     const value = i.value as Record<string, unknown> | null;
-    if (value?.title && value?.description) {
+    if (
+      value !== undefined &&
+      value !== null &&
+      (value.title ?? "").toString().trim() !== "" &&
+      (value.description ?? "").toString().trim() !== ""
+    ) {
       return `- ${value.title}: ${value.description}`;
     }
     return `- ${i.key}: ${formatMemoryValue(value)}`;
@@ -278,13 +293,17 @@ function formatInsightsSection(
  */
 function formatRelevantSection(
   relevant: RelevantMemory[],
-  language: "ar" | "en" = "en"
+  language: "ar" | "en" = "en",
 ): string {
   if (relevant.length === 0) return "";
 
-  const header = language === "ar" ? "**سياق ذو صلة:**" : "**Relevant Context:**";
+  const header =
+    language === "ar" ? "**سياق ذو صلة:**" : "**Relevant Context:**";
   const lines = relevant.map((r) => {
-    const score = r.relevanceScore ? ` (${Math.round(r.relevanceScore * 100)}% relevant)` : "";
+    const score =
+      (r.relevanceScore ?? 0) !== 0 && !Number.isNaN(r.relevanceScore)
+        ? ` (${Math.round((r.relevanceScore ?? 0) * 100)}% relevant)`
+        : "";
     return `- [${r.memoryType}] ${r.key}: ${formatMemoryValue(r.value)}${score}`;
   });
 
@@ -303,14 +322,17 @@ export function buildMemorySection(
   options?: {
     language?: "ar" | "en";
     includeHeader?: boolean;
-  }
+  },
 ): string {
   const { language = "en", includeHeader = true } = options || {};
 
   const sections: string[] = [];
 
   // Add preferences
-  const preferencesSection = formatPreferencesSection(context.preferences, language);
+  const preferencesSection = formatPreferencesSection(
+    context.preferences,
+    language,
+  );
   if (preferencesSection) sections.push(preferencesSection);
 
   // Add patterns
@@ -330,9 +352,10 @@ export function buildMemorySection(
   const content = sections.join("\n\n");
 
   if (includeHeader) {
-    const header = language === "ar"
-      ? "<business_memory>\n**ذاكرة الـ AI عن هذا البزنس:**"
-      : "<business_memory>\n**AI Memory about this business:**";
+    const header =
+      language === "ar"
+        ? "<business_memory>\n**ذاكرة الـ AI عن هذا البزنس:**"
+        : "<business_memory>\n**AI Memory about this business:**";
     const footer = "</business_memory>";
     return `${header}\n\n${content}\n${footer}`;
   }
@@ -345,7 +368,7 @@ export function buildMemorySection(
  */
 export async function getMemoryPromptSection(
   locationId: string,
-  options?: MemoryInjectionOptions
+  options?: MemoryInjectionOptions,
 ): Promise<string> {
   const context = await loadMemoryContext(locationId, options);
   return buildMemorySection(context, {
@@ -358,8 +381,4 @@ export async function getMemoryPromptSection(
 // EXPORT UTILITIES
 // =============================================================================
 
-export {
-  getAllMemories,
-  getMemoriesByType,
-  getRelevantMemories,
-};
+export { getAllMemories, getMemoriesByType, getRelevantMemories };

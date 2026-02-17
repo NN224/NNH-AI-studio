@@ -55,7 +55,7 @@ export const getNotificationSettings = createSafeAction(
     const { user, db: dbClient } = ctx;
 
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(user.id)) {
+    if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
@@ -72,7 +72,7 @@ export const getNotificationSettings = createSafeAction(
       .limit(1);
 
     // Return defaults if not found
-    if (!settings) {
+    if (settings === undefined || settings === null) {
       return {
         urgentReviewsEnabled: true, // Default: enabled
         dailyDigestEnabled: true, // Default: enabled
@@ -82,7 +82,7 @@ export const getNotificationSettings = createSafeAction(
     }
 
     // Parse urgentReviews array to determine if enabled
-    const urgentChannels = (settings.urgentReviews as string[]) || [];
+    const urgentChannels = (settings.urgentReviews as string[]) ?? [];
     const urgentReviewsEnabled = urgentChannels.length > 0;
 
     return {
@@ -120,7 +120,7 @@ export const updateNotificationSettings = createSafeAction(
     const { user, db: dbClient } = ctx;
 
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(user.id)) {
+    if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
@@ -141,7 +141,7 @@ export const updateNotificationSettings = createSafeAction(
       .where(eq(notificationSettings.userId, user.id))
       .limit(1);
 
-    if (existingSettings) {
+    if (existingSettings !== undefined && existingSettings !== null) {
       // Update existing settings
       await dbClient
         .update(notificationSettings)

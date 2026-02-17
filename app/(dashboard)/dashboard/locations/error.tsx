@@ -12,7 +12,10 @@ interface ErrorProps {
   reset: () => void;
 }
 
-export default function LocationsError({ error, reset }: ErrorProps) {
+export default function LocationsError({
+  error,
+  reset,
+}: ErrorProps): React.ReactElement {
   useEffect(() => {
     logError("Locations error:", error);
   }, [error]);
@@ -36,7 +39,9 @@ export default function LocationsError({ error, reset }: ErrorProps) {
           Something went wrong
         </h2>
         <p className="mb-6 text-sm text-zinc-400">
-          {error.message || "Failed to load locations. Please try again."}
+          {(error.message ?? "").trim() !== ""
+            ? error.message
+            : "Failed to load locations. Please try again."}
         </p>
 
         <div className="flex gap-3">
@@ -59,7 +64,7 @@ export default function LocationsError({ error, reset }: ErrorProps) {
           </Button>
         </div>
 
-        {error.digest && (
+        {(error.digest ?? "").trim() !== "" && (
           <p className="mt-4 text-xs text-zinc-600">Error ID: {error.digest}</p>
         )}
       </motion.div>

@@ -35,12 +35,11 @@ export const getAILearningStatsAction = createSafeAction(
     try {
       // If locationId provided, get stats for that location
       // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
-      if (input.locationId) {
+      if ((input.locationId ?? "").trim() !== "") {
+        const locId = input.locationId as string;
         // Verify ownership before fetching preferences
-        const isOwner = await ctx.helpers.verifyLocationOwnership(
-          input.locationId,
-        );
-        if (!isOwner) {
+        const isOwner = await ctx.helpers.verifyLocationOwnership(locId);
+        if ((isOwner ?? false) !== true) {
           logger.warn({
             action: "getAILearningStatsAction",
             message: "Denied location access",
@@ -54,10 +53,10 @@ export const getAILearningStatsAction = createSafeAction(
             preferences: [],
           };
         }
-        const preferences = await getLocationPreferences(input.locationId);
+        const preferences = await getLocationPreferences(locId);
 
         const totalEdits = preferences.reduce(
-          (sum, p) => sum + (p.usageCount || 0),
+          (sum, p) => sum + (p.usageCount ?? 0),
           0,
         );
         const avgConfidence =
@@ -106,8 +105,12 @@ export const getNotificationSettingsAction = createSafeAction(
     try {
       const result = await getNotificationSettings(user.id);
 
-      if (!result.success) {
-        throw new Error(result.error || "Failed to get settings");
+      if (result.success !== true) {
+        throw new Error(
+          (result.error ?? "").trim() !== ""
+            ? (result.error as string)
+            : "Failed to get settings",
+        );
       }
 
       return result.data;
@@ -140,8 +143,12 @@ export const updateNotificationSettingsAction = createSafeAction(
         ...input,
       });
 
-      if (!result.success) {
-        throw new Error(result.error || "Failed to update settings");
+      if (result.success !== true) {
+        throw new Error(
+          (result.error ?? "").trim() !== ""
+            ? (result.error as string)
+            : "Failed to update settings",
+        );
       }
 
       revalidatePath("/dashboard/settings");

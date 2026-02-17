@@ -6,7 +6,6 @@ import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import {
   getValidAccessToken,
-  uploadLocationMedia,
   uploadImageToGoogle,
 } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
@@ -87,7 +86,7 @@ export const uploadMediaAction = createSafeAction(
       const accessToken = await getValidAccessToken(
         locationWithAccount.account,
       );
-      if (!accessToken) {
+      if ((accessToken ?? "").trim() === "") {
         throw new Error("Failed to get Google Token");
       }
 
@@ -103,7 +102,10 @@ export const uploadMediaAction = createSafeAction(
           body: JSON.stringify({
             mediaFormat: "PHOTO",
             locationAssociation: {
-              category: category || "ADDITIONAL",
+              category:
+                (category ?? "").trim() !== ""
+                  ? (category ?? "ADDITIONAL")
+                  : "ADDITIONAL",
             },
             sourceUrl: publicUrl,
           }),
@@ -115,7 +117,9 @@ export const uploadMediaAction = createSafeAction(
 
       if (!googleResponse.ok) {
         throw new Error(
-          googleResult.error?.message || "Failed to upload to Google",
+          (googleResult.error?.message ?? "").trim() !== ""
+            ? (googleResult.error?.message as string)
+            : "Failed to upload to Google",
         );
       }
 
@@ -220,7 +224,7 @@ export const uploadMediaToGoogleAction = createSafeAction(
 
     // 4. Get valid access token
     const accessToken = await getValidAccessToken(account);
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       // Mark account as expired
       await db
         .update(googleAccounts)
@@ -250,25 +254,36 @@ export const uploadMediaToGoogleAction = createSafeAction(
         data: { publicUrl },
       } = ctx.supabase.storage.from("location-media").getPublicUrl(fileName);
 
+      const resolvedPublicUrl = publicUrl ?? "";
+      if (resolvedPublicUrl.trim() === "") {
+        throw new Error("Failed to get public URL for uploaded file");
+      }
+
       // 6. Upload to Google via URL
       const uploadResult = await uploadImageToGoogle(
         googleResourceName,
-        accessToken,
-        publicUrl,
+        accessToken as string,
+        resolvedPublicUrl,
         category as "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL",
       );
 
-      if (!uploadResult.success) {
-        throw new Error(uploadResult.error || "Google upload failed");
+      if ((uploadResult.success ?? false) !== true) {
+        throw new Error(
+          (uploadResult.error ?? "").trim() !== ""
+            ? (uploadResult.error as string)
+            : "Google upload failed",
+        );
       }
 
       // 7. Update local metadata if logo/cover
       if (
-        uploadResult.googleUrl &&
+        (uploadResult.googleUrl ?? "").trim() !== "" &&
         (category === "LOGO" || category === "PROFILE" || category === "COVER")
       ) {
         const existingMetadata =
-          (loc.metadata as Record<string, unknown>) || {};
+          loc.metadata !== undefined && loc.metadata !== null
+            ? (loc.metadata as Record<string, unknown>)
+            : {};
         const updatedMetadata = { ...existingMetadata };
 
         if (category === "LOGO" || category === "PROFILE") {
@@ -304,10 +319,10 @@ export const uploadMediaToGoogleAction = createSafeAction(
         message:
           "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       logError("❌ [Upload Media to Google Action] Failed", {
         locationId,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       });
       throw error;
     }
@@ -356,8 +371,8 @@ export const getMediaAction = createSafeAction(
 
     // Build conditions
     const conditions = [eq(media.locationId, locationId)];
-    if (category && category !== "all") {
-      conditions.push(eq(media.category, category));
+    if ((category ?? "").trim() !== "" && category !== "all") {
+      conditions.push(eq(media.category, category as string));
     }
 
     // Get counts
@@ -405,8 +420,8 @@ export const getMediaAction = createSafeAction(
       filteredCount: Number(filteredCount),
       categories,
       // Prefer Supabase URLs (cached, no rate limiting) over Google CDN URLs
-      logoUrl: location?.supabaseLogoUrl || location?.logoUrl,
-      coverUrl: location?.supabaseCoverUrl || location?.coverUrl,
+      logoUrl: location?.supabaseLogoUrl ?? location?.logoUrl ?? null,
+      coverUrl: location?.supabaseCoverUrl ?? location?.coverUrl ?? null,
       page,
       pageSize,
       hasMore: offset + mediaItems.length < Number(filteredCount),

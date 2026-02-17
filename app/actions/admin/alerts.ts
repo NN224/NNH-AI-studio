@@ -9,7 +9,6 @@ import { logAdminActivity } from "@/lib/db/admin-helpers";
 import { resolveAlertSchema } from "./types";
 import { eq, isNull, desc } from "drizzle-orm";
 
-
 /**
  * Resolve alert
  */
@@ -18,7 +17,8 @@ export const resolveAlert = createSafeAction(
   async (input, ctx) => {
     const { user } = ctx;
 
-    if (!user.email || !isOwnerEmail(user.email)) {
+    const email = user.email ?? "";
+    if (email.trim() === "" || !isOwnerEmail(email)) {
       throw new Error("Unauthorized");
     }
 
@@ -29,7 +29,7 @@ export const resolveAlert = createSafeAction(
 
     await logAdminActivity({
       adminId: user.id,
-      adminEmail: user.email,
+      adminEmail: email,
       action: "alert_resolved",
       resourceType: "alert",
       resourceId: input.alertId,
@@ -47,7 +47,7 @@ export const getUnresolvedAlerts = createSafeAction(
   async (input, ctx) => {
     const { user } = ctx;
 
-    if (!user.email || !isOwnerEmail(user.email)) {
+    if ((user.email ?? "").trim() === "" || !isOwnerEmail(user.email ?? "")) {
       throw new Error("Unauthorized");
     }
 

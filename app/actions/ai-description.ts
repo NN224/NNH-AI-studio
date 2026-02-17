@@ -79,7 +79,7 @@ async function getReviewKeywords(
     if (recentReviews.length === 0) return [];
 
     const allText = recentReviews
-      .map((r: { comment: string | null }) => r.comment || "")
+      .map((r: { comment: string | null }) => r.comment ?? "")
       .join(" ")
       .toLowerCase();
 
@@ -138,7 +138,7 @@ export const generateDescription = createSafeAction(
         input.locationId,
       );
 
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         throw new Error(
           "Location not found or you don't have permission to access it",
         );
@@ -187,7 +187,11 @@ export const generateDescription = createSafeAction(
       };
 
       const locationCity =
-        context.address?.locality || context.address?.administrativeArea || "";
+        (context.address?.locality ?? "").trim() !== ""
+          ? (context.address?.locality ?? "")
+          : (context.address?.administrativeArea ?? "").trim() !== ""
+            ? (context.address?.administrativeArea ?? "")
+            : "";
       const keywordsText =
         topReviewKeywords.length > 0
           ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
@@ -198,10 +202,10 @@ export const generateDescription = createSafeAction(
       const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
 
 Business Name: ${context.locationName}
-Category: ${context.primaryCategory || "Business"}
+Category: ${(context.primaryCategory ?? "").trim() !== "" ? (context.primaryCategory ?? "Business") : "Business"}
 Location: ${locationCity}
 ${keywordsText}
-${context.existingDescription ? `Current Description: ${context.existingDescription}` : ""}
+${(context.existingDescription ?? "").trim() !== "" ? `Current Description: ${context.existingDescription}` : ""}
 
 Requirements:
 1. ${toneInstructions[input.tone]}
@@ -233,7 +237,9 @@ Return ONLY the description text, nothing else.`;
         return {
           description: GRACEFUL_FALLBACK_RESPONSES.description(
             context.locationName,
-            context.primaryCategory || "business",
+            (context.primaryCategory ?? "").trim() !== ""
+              ? (context.primaryCategory ?? "business")
+              : "business",
           ),
         };
       }
@@ -243,8 +249,8 @@ Return ONLY the description text, nothing else.`;
       // Re-throw for authorization errors
       if (
         error instanceof Error &&
-        (error.message.includes("No Google account") ||
-          error.message.includes("don't have permission"))
+        ((error.message ?? "").includes("No Google account") ||
+          (error.message ?? "").includes("don't have permission"))
       ) {
         throw error;
       }
@@ -281,7 +287,7 @@ export const generateDescriptionVariationsAction = createSafeAction(
         input.locationId,
       );
 
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         throw new Error("Location not found or access denied");
       }
 
@@ -295,7 +301,12 @@ export const generateDescriptionVariationsAction = createSafeAction(
       ]);
 
       const variations = results
-        .filter((r) => r.success && r.data?.description)
+        .filter(
+          (r) =>
+            r.success === true &&
+            r.data?.description !== undefined &&
+            (r.data?.description ?? "").trim() !== "",
+        )
         .map((r) => r.data!.description);
 
       if (variations.length === 0) {

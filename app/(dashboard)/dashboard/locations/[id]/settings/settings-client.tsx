@@ -9,7 +9,6 @@ import {
   Loader2,
   Trash2,
   AlertTriangle,
-  Bot,
   Bell,
   Mail,
   Clock,
@@ -32,13 +31,6 @@ import {
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
 import { syncLocationAction } from "@/app/actions/sync-enhanced";
-import {
-  Select,
-  CustomSelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -99,7 +91,7 @@ function SettingsSection({
   children,
   collapsible = false,
   defaultOpen = true,
-}: SettingsSectionProps) {
+}: SettingsSectionProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
@@ -171,7 +163,7 @@ export function SettingsClient({
   initialSettings,
   initialDna,
   lastSyncAt: initialLastSyncAt,
-}: SettingsClientProps) {
+}: SettingsClientProps): React.ReactElement | null {
   const router = useRouter();
   const t = useTranslations("settings");
 
@@ -209,7 +201,7 @@ export function SettingsClient({
 
   // Fetch notification preferences (still needed as it's not part of DAL yet)
   useEffect(() => {
-    async function fetchNotificationPreferences() {
+    async function fetchNotificationPreferences(): Promise<void> {
       try {
         const notifResult = await getNotificationPreferencesAction({
           locationId,
@@ -237,7 +229,7 @@ export function SettingsClient({
   }, [locationId]);
 
   // Save notification preferences using Server Action
-  const handleSaveNotifications = async () => {
+  const handleSaveNotifications = async (): Promise<void> => {
     setIsSaving(true);
     try {
       const result = await updateNotificationPreferencesAction({
@@ -260,7 +252,7 @@ export function SettingsClient({
   };
 
   // Handle sync
-  const handleSync = async () => {
+  const handleSync = async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await syncLocationAction({ locationId });
@@ -280,7 +272,7 @@ export function SettingsClient({
   };
 
   // Handle remove location using Server Action
-  const handleRemoveLocation = async () => {
+  const handleRemoveLocation = async (): Promise<void> => {
     setIsDeleting(true);
     try {
       const result = await deleteLocationAction({ locationId });

@@ -171,7 +171,7 @@ export const triggerDailyBrief = createSafeAction(
 
     // 1. Verify ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
@@ -190,11 +190,11 @@ export const triggerDailyBrief = createSafeAction(
       .where(eq(locations.id, input.locationId))
       .limit(1);
 
-    if (!locationData) {
+    if (locationData === undefined || locationData === null) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
-    const dna = locationData.dna || {
+    const dna = locationData.dna ?? {
       voiceTone: "Professional",
       languageStyle: "Formal",
       useEmojis: false,
@@ -233,7 +233,11 @@ export const triggerDailyBrief = createSafeAction(
     for (const review of unrepliedReviews) {
       const draft = await generateReplyDraft(review, dna);
 
-      if (draft?.reply) {
+      if (
+        draft !== undefined &&
+        draft !== null &&
+        (draft.reply ?? "").trim() !== ""
+      ) {
         await dbClient.insert(reviewDrafts).values({
           reviewId: review.id,
           locationId: input.locationId,
@@ -258,7 +262,11 @@ export const triggerDailyBrief = createSafeAction(
       dna,
     );
 
-    if (postContent) {
+    if (
+      postContent !== undefined &&
+      postContent !== null &&
+      (postContent ?? "").trim() !== ""
+    ) {
       // Calculate suggested schedule (tomorrow at 10 AM)
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);

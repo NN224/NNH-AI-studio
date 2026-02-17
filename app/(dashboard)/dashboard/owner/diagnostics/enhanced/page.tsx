@@ -31,16 +31,19 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
 
-const copyError = async (test: DiagnosticTestResult) => {
-  const errorText = test.error || test.message;
+const copyError = async (test: DiagnosticTestResult): Promise<void> => {
+  const errorText =
+    (test.error ?? "").trim() !== "" ? (test.error as string) : test.message;
   await navigator.clipboard.writeText(
     `## ${test.name} - FAILED\n\n${errorText}`,
   );
   toast.success("Error copied! Paste to AI to fix");
 };
 
-const copyAllErrors = async (tests: DiagnosticTestResult[]) => {
-  const failedTests = tests.filter((t) => t.status === "fail" && t.error);
+const copyAllErrors = async (tests: DiagnosticTestResult[]): Promise<void> => {
+  const failedTests = tests.filter(
+    (t) => t.status === "fail" && (t.error ?? "").trim() !== "",
+  );
   if (failedTests.length === 0) {
     toast.info("No errors to copy");
     return;
@@ -54,22 +57,26 @@ const copyAllErrors = async (tests: DiagnosticTestResult[]) => {
   toast.success(`${failedTests.length} error(s) copied! Paste to AI to fix`);
 };
 
-export default function EnhancedDiagnosticsPage() {
+export default function EnhancedDiagnosticsPage(): React.ReactElement {
   const [result, setResult] = useState<DiagnosticSuiteResult | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const runTests = async () => {
+  const runTests = async (): Promise<void> => {
     setLoading(true);
     toast.info("Running enhanced diagnostics...");
 
     try {
       const response = await runEnhancedDiagnosticsAction({});
-      if (response.success && response.data) {
+      if (
+        response.success === true &&
+        response.data !== undefined &&
+        response.data !== null
+      ) {
         setResult(response.data);
         const { summary } = response.data;
-        if (summary.failed > 0) {
+        if ((summary.failed ?? 0) > 0) {
           toast.error(`${summary.failed} test(s) failed`);
-        } else if (summary.warnings > 0) {
+        } else if ((summary.warnings ?? 0) > 0) {
           toast.warning(`${summary.warnings} warning(s)`);
         } else {
           toast.success("All tests passed!");
@@ -83,13 +90,15 @@ export default function EnhancedDiagnosticsPage() {
     }
   };
 
-  const getScoreColor = (score: number) => {
+  const getScoreColor = (score: number): string => {
     if (score >= 80) return "text-green-500";
     if (score >= 60) return "text-yellow-500";
     return "text-red-500";
   };
 
-  const getStatusIcon = (status: DiagnosticTestResult["status"]) => {
+  const getStatusIcon = (
+    status: DiagnosticTestResult["status"],
+  ): React.ReactElement => {
     switch (status) {
       case "pass":
         return <CheckCircle className="h-5 w-5 text-green-500" />;
@@ -102,7 +111,9 @@ export default function EnhancedDiagnosticsPage() {
     }
   };
 
-  const getStatusBadge = (status: DiagnosticTestResult["status"]) => {
+  const getStatusBadge = (
+    status: DiagnosticTestResult["status"],
+  ): React.ReactElement => {
     switch (status) {
       case "pass":
         return <Badge className="bg-green-500">PASS</Badge>;
@@ -335,7 +346,7 @@ export default function EnhancedDiagnosticsPage() {
                             {test.message}
                           </p>
 
-                          {test.error && (
+                          {(test.error ?? "").trim() !== "" && (
                             <div className="mt-3 p-3 bg-red-100 dark:bg-red-950/30 rounded-lg">
                               <div className="flex items-center justify-between mb-2">
                                 <span className="text-xs font-medium text-red-600">

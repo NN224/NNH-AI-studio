@@ -1,6 +1,6 @@
 import { LocationsSkeleton } from "@/components/locations";
 
-export default function LocationsLoading() {
+export default function LocationsLoading(): React.ReactElement {
   return (
     <div className="space-y-6">
       {/* Header skeleton */}

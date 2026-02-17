@@ -34,7 +34,7 @@ export const updateAutoReplyPreferences = createSafeAction(
     const { db, helpers } = ctx;
 
     // Verify ownership
-    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+    if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
       throw new Error(
         "Location not found or you don't have permission to modify it.",
       );
@@ -47,11 +47,11 @@ export const updateAutoReplyPreferences = createSafeAction(
       .where(eq(locations.id, input.locationId))
       .limit(1);
 
-    if (!location) {
+    if (location === undefined || location === null) {
       throw new Error("Location not found");
     }
 
-    const currentSettings = location.autonomousSettings || {
+    const currentSettings = location.autonomousSettings ?? {
       autoReplyPositive: false,
       autoReplyNegative: false,
       monitorRatings: false,
@@ -101,7 +101,7 @@ export const getAutoReplyPreferences = createSafeAction(
   async (input, ctx) => {
     const { db, helpers } = ctx;
 
-    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+    if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
       throw new Error(
         "Location not found or you don't have permission to view it.",
       );
@@ -116,11 +116,11 @@ export const getAutoReplyPreferences = createSafeAction(
       .where(eq(locations.id, input.locationId))
       .limit(1);
 
-    if (!location) {
+    if (location === undefined || location === null) {
       throw new Error("Location not found");
     }
 
-    const settings = location.autonomousSettings || {
+    const settings = location.autonomousSettings ?? {
       autoReplyPositive: false,
       autoReplyNegative: false,
     };
@@ -154,7 +154,7 @@ export const getUnrepliedReviewsForAutoReply = createSafeAction(
   async (input, ctx) => {
     const { db, helpers } = ctx;
 
-    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+    if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
       throw new Error(
         "Location not found or you don't have permission to view it.",
       );

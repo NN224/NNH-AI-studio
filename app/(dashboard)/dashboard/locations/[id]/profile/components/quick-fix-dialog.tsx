@@ -305,7 +305,11 @@ export function QuickFixDialog({
               <CategorySearch
                 value={categoryValue}
                 onChange={setCategoryValue}
-                regionCode={data.address?.regionCode || "US"}
+                regionCode={
+                  (data.address?.regionCode ?? "").trim() !== ""
+                    ? (data.address?.regionCode as string)
+                    : "US"
+                }
               />
               <p className="text-xs text-muted-foreground">
                 {t("category_help_text")}
@@ -334,7 +338,11 @@ export function QuickFixDialog({
                     ]);
                   }
                 }}
-                regionCode={data.address?.regionCode || "AE"}
+                regionCode={
+                  (data.address?.regionCode ?? "").trim() !== ""
+                    ? (data.address?.regionCode as string)
+                    : "AE"
+                }
                 suggestedCategories={suggestedCategories}
               />
               <p className="text-xs text-muted-foreground">
@@ -387,7 +395,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("professional")}
+                onClick={() => void handleGenerateDescription("professional")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -397,7 +405,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("friendly")}
+                onClick={() => void handleGenerateDescription("friendly")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -407,7 +415,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("luxury")}
+                onClick={() => void handleGenerateDescription("luxury")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -457,7 +465,7 @@ export function QuickFixDialog({
           </Button>
           {improvement.field !== "unknown" && (
             <Button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={isSubmitting || isGenerating}
             >
               {isSubmitting ? (

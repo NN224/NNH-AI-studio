@@ -164,13 +164,14 @@ export function getUserModePrompt(
 ): string {
   const basePrompt = getVisitorModePrompt(locale);
 
-  const userContextSection = userContext
-    ? `<user_context>
-- User Name: ${userContext.name || "User"}
-- Current Plan: ${userContext.plan || "Unknown"}
-- Locations: ${userContext.locationCount || 0}
+  const userContextSection =
+    userContext !== undefined && userContext !== null
+      ? `<user_context>
+- User Name: ${(userContext.name ?? "").trim() !== "" ? userContext.name : "User"}
+- Current Plan: ${(userContext.plan ?? "").trim() !== "" ? userContext.plan : "Unknown"}
+- Locations: ${userContext.locationCount ?? 0}
 </user_context>`
-    : "";
+      : "";
 
   const additionalCapabilities = `
 <user_mode_capabilities>

@@ -32,12 +32,7 @@ import {
   getLocationPhotos,
   updateSuggestedPostImage,
 } from "@/app/actions/overview";
-import type {
-  DraftStatus,
-  PostStatus,
-  ReviewDraftData,
-  SuggestedPostData,
-} from "@/app/data/overview";
+import type { ReviewDraftData, SuggestedPostData } from "@/app/data/overview";
 import {
   Dialog,
   DialogContent,

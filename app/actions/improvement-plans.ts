@@ -34,7 +34,7 @@ export const getImprovementPlanAction = createSafeAction(
   async (input, ctx) => {
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error("You don't have access to this location");
     }
 
@@ -50,12 +50,12 @@ export const getImprovementPlanAction = createSafeAction(
       .where(
         and(
           eq(improvementPlans.locationId, input.locationId),
-          eq(improvementPlans.topic, input.topic)
-        )
+          eq(improvementPlans.topic, input.topic),
+        ),
       )
       .limit(1);
 
-    if (!plan) {
+    if (plan === undefined || plan === null) {
       return {
         exists: false,
         completedSteps: [] as string[],
@@ -65,10 +65,10 @@ export const getImprovementPlanAction = createSafeAction(
     return {
       exists: true,
       id: plan.id,
-      completedSteps: (plan.completedSteps as string[]) || [],
+      completedSteps: (plan.completedSteps as string[]) ?? [],
       updatedAt: plan.updatedAt,
     };
-  }
+  },
 );
 
 /**
@@ -79,7 +79,7 @@ export const updateImprovementPlanAction = createSafeAction(
   async (input, ctx) => {
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error("You don't have access to this location");
     }
 
@@ -90,8 +90,8 @@ export const updateImprovementPlanAction = createSafeAction(
       .where(
         and(
           eq(improvementPlans.locationId, input.locationId),
-          eq(improvementPlans.topic, input.topic)
-        )
+          eq(improvementPlans.topic, input.topic),
+        ),
       )
       .limit(1);
 
@@ -127,5 +127,5 @@ export const updateImprovementPlanAction = createSafeAction(
         isNew: true,
       };
     }
-  }
+  },
 );

@@ -77,7 +77,7 @@ export const createBrandDnaAction = createSafeAction(
 
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(
         "Location not found or you don't have permission to access it",
       );
@@ -90,7 +90,7 @@ export const createBrandDnaAction = createSafeAction(
       .where(eq(businessDna.locationId, input.locationId))
       .limit(1);
 
-    if (existingDna) {
+    if (existingDna !== undefined && existingDna !== null) {
       throw new Error("Brand DNA already exists. Use update action instead.");
     }
 
@@ -106,7 +106,8 @@ export const createBrandDnaAction = createSafeAction(
         businessType: input.businessType,
         keyServices: input.keyServices,
         contactPhone: input.contactPhone,
-        contactEmail: input.contactEmail || null,
+        contactEmail:
+          (input.contactEmail ?? "").trim() !== "" ? input.contactEmail : null,
         refundPolicy: input.refundPolicy,
         bookingPolicy: input.bookingPolicy,
         neverMention: input.neverMention,
@@ -130,7 +131,7 @@ export const updateBrandDnaAction = createSafeAction(
 
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(
         "Location not found or you don't have permission to access it",
       );
@@ -156,7 +157,10 @@ export const updateBrandDnaAction = createSafeAction(
     if (updateData.contactPhone !== undefined)
       updateFields.contactPhone = updateData.contactPhone;
     if (updateData.contactEmail !== undefined)
-      updateFields.contactEmail = updateData.contactEmail || null;
+      updateFields.contactEmail =
+        (updateData.contactEmail ?? "").trim() !== ""
+          ? updateData.contactEmail
+          : null;
     if (updateData.refundPolicy !== undefined)
       updateFields.refundPolicy = updateData.refundPolicy;
     if (updateData.bookingPolicy !== undefined)
@@ -175,7 +179,7 @@ export const updateBrandDnaAction = createSafeAction(
       .where(eq(businessDna.locationId, locationId))
       .returning();
 
-    if (!updated) {
+    if (updated === undefined || updated === null) {
       throw new Error("Brand DNA not found. Create it first.");
     }
 
@@ -197,7 +201,7 @@ export const saveBrandDnaAction = createSafeAction(
 
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(
         "Location not found or you don't have permission to access it",
       );
@@ -250,7 +254,10 @@ export const saveBrandDnaAction = createSafeAction(
           businessType: input.businessType,
           keyServices: input.keyServices,
           contactPhone: input.contactPhone,
-          contactEmail: input.contactEmail || null,
+          contactEmail:
+            (input.contactEmail ?? "").trim() !== ""
+              ? input.contactEmail
+              : null,
           refundPolicy: input.refundPolicy,
           bookingPolicy: input.bookingPolicy,
           neverMention: input.neverMention,
@@ -273,7 +280,10 @@ export const saveBrandDnaAction = createSafeAction(
           businessType: input.businessType,
           keyServices: input.keyServices,
           contactPhone: input.contactPhone,
-          contactEmail: input.contactEmail || null,
+          contactEmail:
+            (input.contactEmail ?? "").trim() !== ""
+              ? input.contactEmail
+              : null,
           refundPolicy: input.refundPolicy,
           bookingPolicy: input.bookingPolicy,
           neverMention: input.neverMention,
@@ -283,6 +293,10 @@ export const saveBrandDnaAction = createSafeAction(
         .returning();
     }
 
-    return { dna, isNew: !existingDna, versionNumber };
+    return {
+      dna,
+      isNew: existingDna === undefined || existingDna === null,
+      versionNumber,
+    };
   },
 );

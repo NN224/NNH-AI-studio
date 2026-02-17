@@ -133,11 +133,11 @@ export const getPostsAction = createSafeAction(
       mediaItems: post.mediaItems,
       state: post.state,
       searchUrl: post.searchUrl,
-      createTime: post.createdAt?.toISOString() || new Date().toISOString(),
-      updateTime: post.updatedAt?.toISOString() || new Date().toISOString(),
-      scheduledAt: post.scheduledAt?.toISOString() || null,
-      viewCount: post.viewCount || 0,
-      clickCount: post.clickCount || 0,
+      createTime: post.createdAt?.toISOString() ?? new Date().toISOString(),
+      updateTime: post.updatedAt?.toISOString() ?? new Date().toISOString(),
+      scheduledAt: post.scheduledAt?.toISOString() ?? null,
+      viewCount: post.viewCount ?? 0,
+      clickCount: post.clickCount ?? 0,
     }));
 
     // Get stats (from ALL posts, not filtered)
@@ -153,7 +153,7 @@ export const getPostsAction = createSafeAction(
     const scheduledCount = allPosts.filter(
       (p) => p.state === "SCHEDULED",
     ).length;
-    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount ?? 0), 0);
 
     // Determine if there are more pages
     const hasMore = offset + locationPosts.length < filteredCount;
@@ -360,7 +360,7 @@ export const updatePostAction = createSafeAction(
       where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
     });
 
-    if (!existingPost) {
+    if (existingPost === undefined || existingPost === null) {
       throw new Error("Post not found");
     }
 
@@ -410,7 +410,7 @@ export const deletePostAction = createSafeAction(
       where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
     });
 
-    if (!post) {
+    if (post === undefined || post === null) {
       throw new Error("Post not found");
     }
 
@@ -627,11 +627,11 @@ export const syncPostsAction = createSafeAction(
       },
     });
 
-    if (!location) {
+    if (location === undefined || location === null) {
       throw new Error("Location not found");
     }
 
-    if (!location.googleLocationId) {
+    if ((location.googleLocationId ?? "").trim() === "") {
       throw new Error("Location is not synced with Google");
     }
 

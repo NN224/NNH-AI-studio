@@ -117,13 +117,13 @@ export default function IntegrationsPage(): React.ReactElement {
     }
   };
 
-  useEffect(() => {
+  useEffect((): (() => void) => {
     void runCheck();
     // Auto-refresh every 60 seconds
-    const interval = setInterval(() => {
+    const interval = setInterval((): void => {
       void runCheck();
     }, 60000);
-    return () => clearInterval(interval);
+    return (): void => clearInterval(interval);
   }, []);
 
   const getHealthColor = (score: number): string => {
@@ -224,9 +224,9 @@ export default function IntegrationsPage(): React.ReactElement {
             <div
               className={`text-6xl font-bold ${getHealthColor(result?.score ?? 0)}`}
             >
-              {result?.score || 0}%
+              {result?.score ?? 0}%
             </div>
-            <Progress value={result?.score || 0} className="flex-1 h-4" />
+            <Progress value={result?.score ?? 0} className="flex-1 h-4" />
           </div>
         </CardContent>
       </Card>
@@ -503,7 +503,7 @@ function IntegrationCard({
               </span>
             )}
           </div>
-          {integration.errorMessage && (
+          {(integration.errorMessage ?? "").trim() !== "" && (
             <p className="text-xs text-red-500 mt-2">
               {integration.errorMessage}
             </p>

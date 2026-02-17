@@ -195,9 +195,9 @@ function PricingCard({
   isLoading,
   loadingPlanId,
   t,
-}: PricingCardProps) {
+}: PricingCardProps): React.ReactElement {
   const isCurrentLoading = loadingPlanId === plan.id;
-  const isPopular = plan.popular;
+  const isPopular = (plan.popular ?? false) === true;
 
   return (
     <motion.div variants={cardVariants} className="h-full">
@@ -239,7 +239,7 @@ function PricingCard({
             <span className="text-4xl font-bold">
               {plan.price === 0 ? t("price_free") : `$${plan.price}`}
             </span>
-            {plan.price > 0 && (
+            {(plan.price ?? 0) > 0 && (
               <span className="text-muted-foreground text-sm">
                 {plan.period}
               </span>
@@ -264,11 +264,11 @@ function PricingCard({
                 variants={featureVariants}
                 className="flex items-start gap-3 text-sm"
               >
-                {feature.included ? (
+                {(feature.included ?? false) ? (
                   <Check
                     className={cn(
                       "w-4 h-4 mt-0.5 flex-shrink-0",
-                      feature.highlight
+                      (feature.highlight ?? false)
                         ? "text-primary"
                         : isPopular
                           ? "text-primary"
@@ -280,8 +280,8 @@ function PricingCard({
                 )}
                 <span
                   className={cn(
-                    feature.included
-                      ? feature.highlight
+                    (feature.included ?? false)
+                      ? (feature.highlight ?? false)
                         ? "text-foreground font-medium"
                         : "text-foreground"
                       : "text-muted-foreground/60",
@@ -303,7 +303,7 @@ function PricingCard({
             variant={plan.variant === "outline" ? "outline" : "default"}
             disabled={isLoading}
             onClick={() => {
-              if (plan.stripePriceId) {
+              if ((plan.stripePriceId ?? "") !== "") {
                 void onSubscribe(plan.id);
               } else if (plan.id === "free") {
                 window.location.href = "/signup";
@@ -362,7 +362,7 @@ const highlights: Highlight[] = [
 // ============================================================================
 // Main Pricing Content Component
 // ============================================================================
-export function PricingContent() {
+export function PricingContent(): React.ReactElement {
   const t = useTranslations("pricing_page");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -371,9 +371,9 @@ export function PricingContent() {
 
   const plans = getPlans(t);
 
-  const handleSubscribe = async (planId: string) => {
+  const handleSubscribe = async (planId: string): Promise<void> => {
     const plan = plans.find((p) => p.id === planId);
-    if (!plan?.stripePriceId) return;
+    if (plan === undefined || (plan.stripePriceId ?? "") === "") return;
 
     setError(null);
     setLoadingPlanId(planId);
@@ -390,7 +390,11 @@ export function PricingContent() {
           if (result.error === "Unauthorized") {
             router.push(`/login?redirect=/pricing&plan=${planId}`);
           } else {
-            setError(result.error || t("something_went_wrong"));
+            setError(
+              (result.error ?? "").trim() !== ""
+                ? (result.error as string)
+                : t("something_went_wrong"),
+            );
           }
         }
       } catch {
@@ -446,7 +450,7 @@ export function PricingContent() {
 
       {/* Pricing Cards */}
       <section className="max-w-6xl mx-auto px-6 pb-16">
-        {error && (
+        {(error ?? "") !== "" && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}

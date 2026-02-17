@@ -427,7 +427,7 @@ export const syncLocationToGoogle = createSafeAction(
         tokenExpiresAt: account.tokenExpiresAt,
       });
 
-      if (!accessToken) {
+      if ((accessToken ?? "").trim() === "") {
         throw new Error(
           "Invalid access token. Please reconnect your Google account.",
         );

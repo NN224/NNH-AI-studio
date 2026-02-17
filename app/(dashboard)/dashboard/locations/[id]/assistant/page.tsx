@@ -64,17 +64,26 @@ async function computeAgentStats(locationId: string): Promise<{
       .where(eq(reviews.locationId, locationId)),
   ]);
 
-  const unreplied = unrepliedStats[0] || {
-    total: 0,
-    positive: 0,
-    negative: 0,
-    neutral: 0,
-  };
-  const weekCount = weekStats[0]?.count || 0;
-  const trend = ratingTrend[0] || { recentAvg: null, previousAvg: null };
+  const unreplied =
+    unrepliedStats[0] !== undefined && unrepliedStats[0] !== null
+      ? unrepliedStats[0]
+      : {
+          total: 0,
+          positive: 0,
+          negative: 0,
+          neutral: 0,
+        };
+  const weekCount = weekStats[0]?.count ?? 0;
+  const trend =
+    ratingTrend[0] !== undefined && ratingTrend[0] !== null
+      ? ratingTrend[0]
+      : { recentAvg: null, previousAvg: null };
 
   const ratingChange =
-    trend.recentAvg && trend.previousAvg
+    trend.recentAvg !== undefined &&
+    trend.recentAvg !== null &&
+    trend.previousAvg !== undefined &&
+    trend.previousAvg !== null
       ? Number(trend.recentAvg) - Number(trend.previousAvg)
       : 0;
 

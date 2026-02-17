@@ -58,7 +58,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   try {
     // Step 1: Verify ownership using centralized helper
     const isOwner = await ctx.helpers.verifyReviewOwnership(input.reviewId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
@@ -135,7 +135,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 6: Get valid access token (refresh if needed)
     const accessToken = await getValidAccessToken(account);
 
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       await db
         .update(googleAccounts)
         .set({ status: "expired", updatedAt: new Date() })
@@ -146,19 +146,21 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error("Token expired. Please reconnect your Google account");
     }
 
-    // Step 7: Post reply to Google API
-    const mybusiness = createMyBusinessClient(accessToken);
+    // Step 7: Post reply to Google API (accessToken validated above)
+    const mybusiness = createMyBusinessClient(accessToken as string);
 
     try {
       // Use the full review name from Google if available, otherwise build it
-      let reviewName = review[0].googleReviewName;
+      let reviewName: string = review[0].googleReviewName ?? "";
 
-      if (!reviewName || reviewName === "") {
+      if (reviewName.trim() === "") {
         // Fallback: Build review name manually
-        const parentName = buildResourceName(
-          account.googleAccountId,
-          location[0].googleLocationId,
-        );
+        const accountId = (account.googleAccountId ?? "").trim();
+        const locationId = (location[0].googleLocationId ?? "").trim();
+        if (accountId === "" || locationId === "") {
+          throw new Error("Location has no Google account or location ID");
+        }
+        const parentName = buildResourceName(accountId, locationId);
         reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
       }
 
@@ -241,7 +243,7 @@ export const fetchAndSyncReviews = createSafeAction(
       const isOwner = await ctx.helpers.verifyLocationOwnership(
         input.locationId,
       );
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         logError("❌ [Sync Reviews] Unauthorized", {
           userId: user.id,
           locationId: input.locationId,
@@ -319,7 +321,7 @@ export const triggerBatchReplyAction = createSafeAction(
 
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 

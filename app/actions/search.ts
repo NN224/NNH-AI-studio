@@ -344,7 +344,7 @@ export const searchPlacesAction = createPublicAction(
   async (input) => {
     const { query, region } = input;
 
-    if (!query) {
+    if ((query ?? "").trim() === "") {
       return { predictions: [] };
     }
 
@@ -352,7 +352,7 @@ export const searchPlacesAction = createPublicAction(
       process.env.GOOGLE_PLACES_API_KEY ||
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-    if (!apiKey) {
+    if ((apiKey ?? "").trim() === "") {
       return { predictions: getFallbackSuggestions(query, region) };
     }
 
@@ -360,8 +360,8 @@ export const searchPlacesAction = createPublicAction(
       const url = new URL(
         "https://maps.googleapis.com/maps/api/place/autocomplete/json",
       );
-      url.searchParams.set("input", query);
-      url.searchParams.set("key", apiKey);
+      url.searchParams.set("input", (query ?? "").trim());
+      url.searchParams.set("key", apiKey ?? "");
       url.searchParams.set("types", "(regions)");
       url.searchParams.set("components", `country:${region.toLowerCase()}`);
 
@@ -369,14 +369,15 @@ export const searchPlacesAction = createPublicAction(
       const data = await response.json();
 
       if (data.status === "OK" || data.status === "ZERO_RESULTS") {
-        const predictions = (data.predictions || []).map(
+        const predictions = (data.predictions ?? []).map(
           (p: {
             place_id: string;
             structured_formatting?: { main_text?: string };
             description?: string;
           }) => ({
             placeId: p.place_id,
-            placeName: p.structured_formatting?.main_text || p.description,
+            placeName:
+              p.structured_formatting?.main_text ?? p.description ?? "",
             description: p.description,
           }),
         );

@@ -360,8 +360,8 @@ export default function LocationReviewsPage(): React.ReactElement {
   }, []);
 
   // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  useEffect((): (() => void) => {
+    const timer = setTimeout((): void => {
       setDebouncedSearch(searchQuery);
     }, 300);
     return () => clearTimeout(timer);
@@ -372,7 +372,11 @@ export default function LocationReviewsPage(): React.ReactElement {
     async function loadSubscriptionStatus(): Promise<void> {
       try {
         const result = await getSubscriptionStatus({});
-        if (result.success && result.data) {
+        if (
+          result.success === true &&
+          result.data !== undefined &&
+          result.data !== null
+        ) {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
@@ -415,7 +419,11 @@ export default function LocationReviewsPage(): React.ReactElement {
       setIsLoadingTopics(true);
       try {
         const result = await getReviewTopicsAction({ locationId });
-        if (result.success && result.data) {
+        if (
+          result.success === true &&
+          result.data !== undefined &&
+          result.data !== null
+        ) {
           setHurtingTopics(result.data.hurtingTopics);
           setHelpingTopics(result.data.helpingTopics);
         } else if (
@@ -479,7 +487,11 @@ export default function LocationReviewsPage(): React.ReactElement {
           locationId,
         });
 
-        if (result.success && result.data) {
+        if (
+          result.success === true &&
+          result.data !== undefined &&
+          result.data !== null
+        ) {
           setSentimentData({
             positiveCount: result.data.positiveCount,
             neutralCount: result.data.neutralCount,
@@ -585,7 +597,7 @@ export default function LocationReviewsPage(): React.ReactElement {
       if (cached) return cached;
 
       // Create new handler
-      const handler = (_selected: boolean) => {
+      const handler = (_selected: boolean): void => {
         const selectedReview: SelectedReview = {
           id: review.id,
           reviewerName: review.reviewerName,
@@ -626,7 +638,11 @@ export default function LocationReviewsPage(): React.ReactElement {
         reviewIds: unrepliedReviewIds,
       });
 
-      if (result.success && result.data) {
+      if (
+        result.success === true &&
+        result.data !== undefined &&
+        result.data !== null
+      ) {
         toast.success(result.data.message);
         // Clear selection and refresh after a delay to allow background processing
         clearSelectedReviews();
@@ -780,7 +796,7 @@ export default function LocationReviewsPage(): React.ReactElement {
     const topHurting = hurtingTopics[0];
     const total = sentimentData?.totalReviews ?? stats?.totalCount ?? 1;
 
-    if (topComplaint) {
+    if (topComplaint !== undefined && topComplaint !== null) {
       return {
         topic: topComplaint.displayName,
         percentage: (topComplaint.occurrenceCount / total) * 100,
@@ -788,7 +804,7 @@ export default function LocationReviewsPage(): React.ReactElement {
       };
     }
 
-    if (topHurting) {
+    if (topHurting !== undefined && topHurting !== null) {
       return {
         topic: topHurting.name,
         percentage: (topHurting.count / total) * 100,
@@ -834,9 +850,12 @@ export default function LocationReviewsPage(): React.ReactElement {
           onActionClick={(action) => {
             if (action.id === "reply-negative") {
               setFilter("pending");
-            } else if (action.id === "fix-issue" && action.topic) {
+            } else if (
+              action.id === "fix-issue" &&
+              (action.topic ?? "").trim() !== ""
+            ) {
               setSelectedIssue({
-                topic: action.topic,
+                topic: action.topic as string,
                 count:
                   action.count !== null &&
                   action.count !== undefined &&
@@ -875,8 +894,8 @@ export default function LocationReviewsPage(): React.ReactElement {
           exampleQuote={biggestIssue?.exampleQuote}
           isLoading={isLoadingTopics}
           onGetPlan={
-            biggestIssue
-              ? () => {
+            biggestIssue !== undefined && biggestIssue !== null
+              ? (): void => {
                   setSelectedIssue({
                     topic: biggestIssue.topic,
                     count: 1,
@@ -1183,7 +1202,11 @@ export default function LocationReviewsPage(): React.ReactElement {
       <GetReviewLinkDialog
         open={reviewLinkDialogOpen}
         onOpenChange={setReviewLinkDialogOpen}
-        locationName={locationData?.name || "Your Business"}
+        locationName={
+          (locationData?.name ?? "").trim() !== ""
+            ? (locationData?.name as string)
+            : "Your Business"
+        }
         placeId={locationData?.placeId}
         mapsUri={locationData?.mapsUri}
         logoUrl={locationData?.logoUrl}
@@ -1192,7 +1215,7 @@ export default function LocationReviewsPage(): React.ReactElement {
       {/* ═══════════════════════════════════════════════════════
             VIEW IMPROVEMENT PLAN DIALOG
         ═══════════════════════════════════════════════════════ */}
-      {selectedIssue && (
+      {selectedIssue !== undefined && selectedIssue !== null && (
         <ViewPlanDialog
           open={viewPlanDialogOpen}
           onOpenChange={setViewPlanDialogOpen}

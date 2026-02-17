@@ -1,4 +1,4 @@
-export default function SettingsLoading() {
+export default function SettingsLoading(): React.ReactElement {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950">
       {/* Header Skeleton */}

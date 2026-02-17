@@ -23,7 +23,7 @@ export const generateAIResponse = createSafeAction(
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error("Unauthorized: You don't have access to this location");
     }
 
@@ -47,9 +47,13 @@ export const generateAIResponse = createSafeAction(
         .where(eq(businessDna.locationId, input.locationId))
         .limit(1);
 
-      const dna = dnaData[0] || null;
+      const dna = dnaData[0] ?? null;
       const businessName =
-        locationData[0]?.locationName || input.businessName || "Our Business";
+        (locationData[0]?.locationName ?? "").trim() !== ""
+          ? (locationData[0]?.locationName ?? "Our Business")
+          : (input.businessName ?? "").trim() !== ""
+            ? (input.businessName ?? "Our Business")
+            : "Our Business";
 
       // 3. استدعاء الـ AI مع تمرير الـ DNA
       const result = await generateReviewReply(
@@ -64,7 +68,7 @@ export const generateAIResponse = createSafeAction(
         user.id, // Pass userId for tracking
       );
 
-      if (!result.success) {
+      if (result.success !== true) {
         throw new Error(result.error ?? "Failed to generate AI response");
       }
 
