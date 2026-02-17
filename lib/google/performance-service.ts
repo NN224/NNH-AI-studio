@@ -64,14 +64,11 @@ export async function getLocationPerformance(
       if (cached) {
         // Detect missing expiresAt and treat as cache miss
         if (!cached.expiresAt) {
-          console.warn(
-            "[Performance Service] Cache entry missing expiresAt, treating as cache miss:",
-            {
-              cached,
-              missingExpiresAt: cached.expiresAt,
-              locationId,
-            },
-          );
+          logger.warn({
+            action: "performance-cache-missing-expiry",
+            locationId,
+            missingExpiresAt: true,
+          });
           // Treat as cache miss - fall through to fetch from API
         } else {
           // Valid cache entry with expiresAt

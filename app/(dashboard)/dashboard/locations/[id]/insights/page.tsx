@@ -5,6 +5,7 @@ import { redirect, notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { locations, googleAccounts, profiles } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { getCachedAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 // ============================================================================
@@ -94,13 +95,10 @@ export default async function InsightsPage({
 
   // Handle different error cases when DAL returns null
   if (insightsData === null || insightsData === undefined) {
-    // 1. Check if user is authenticated
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // 1. Check if user is authenticated (cached per request)
+    const { userId, isAuthenticated } = await getCachedAuth();
 
-    if (!user) {
+    if (!isAuthenticated || !userId) {
       // Not authenticated → redirect to login with return URL
       redirect(`/login?redirect=/dashboard/locations/${locationId}/insights`);
     }
@@ -113,7 +111,7 @@ export default async function InsightsPage({
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
-      .where(and(eq(locations.id, locationId), eq(profiles.id, user.id)))
+      .where(and(eq(locations.id, locationId), eq(profiles.id, userId)))
       .limit(1)
       .then((rows) => rows[0] ?? null);
 

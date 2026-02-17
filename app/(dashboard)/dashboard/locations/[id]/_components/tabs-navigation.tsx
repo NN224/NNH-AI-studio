@@ -203,8 +203,9 @@ export function TabsNavigation({
             <Link
               key={tab.id}
               href={tab.href}
+              prefetch={true}
               className={cn(
-                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all duration-300 whitespace-nowrap shrink-0 snap-start uppercase tracking-wider",
+                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 snap-start uppercase tracking-wider",
                 isActive
                   ? "text-brand"
                   : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5",
@@ -212,7 +213,7 @@ export function TabsNavigation({
             >
               <Icon
                 className={cn(
-                  "h-4 w-4 transition-transform duration-300",
+                  "h-4 w-4 transition-transform duration-150",
                   isActive && "scale-110",
                 )}
               />
@@ -223,7 +224,7 @@ export function TabsNavigation({
                   layoutId="activeTabIndicator"
                   className="absolute inset-0 -z-10 bg-brand/10 border border-brand/20 rounded-xl shadow-[0_0_15px_rgba(249,115,22,0.1)]"
                   initial={false}
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                  transition={{ type: "spring", bounce: 0.15, duration: 0.25 }}
                 />
               )}
             </Link>

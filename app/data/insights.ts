@@ -11,7 +11,7 @@ import {
 } from "@/lib/db/schema";
 import { eq, and, desc, gte, inArray } from "drizzle-orm";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";
 import { isValidUUID } from "@/lib/utils/validation";
 import {
@@ -164,18 +164,11 @@ export const getLocationInsights = cache(
     }
 
     try {
-      // 1. Verify authentication
-      const supabase = await createClient();
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !user) {
+      // 1. Verify authentication (cached per request)
+      const { userId, isAuthenticated } = await getCachedAuth();
+      if (!isAuthenticated || !userId) {
         return null;
       }
-
-      const userId = user.id;
 
       // 2. Verify ownership via JOIN (Security: Only fetch if location belongs to user's Google account)
       const ownershipCheck = await db

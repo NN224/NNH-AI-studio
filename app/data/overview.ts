@@ -12,7 +12,7 @@ import {
   reviews,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
 import { isValidUUID } from "@/lib/utils/validation";
@@ -215,23 +215,9 @@ export async function getDailyBriefData(
     return null;
   }
 
-  // 1. Verify authentication
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError) {
-    logger.warn({
-      action: "getDailyBriefData",
-      error: authError.message,
-      locationId,
-    });
-    return null;
-  }
-
-  if (!user) {
+  // 1. Verify authentication (cached per request)
+  const { userId, isAuthenticated } = await getCachedAuth();
+  if (!isAuthenticated || !userId) {
     logger.debug({
       action: "getDailyBriefData",
       error: "No authenticated user",
@@ -239,8 +225,6 @@ export async function getDailyBriefData(
     });
     return null;
   }
-
-  const userId = user.id;
 
   // 2. Verify ownership (user owns this location through google_accounts)
   const ownershipCheck = await db
@@ -432,30 +416,15 @@ export async function getDailyBriefData(
  * ```
  */
 export async function getAiLearningStats(): Promise<AiLearningStats | null> {
-  // 1. Verify authentication
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError) {
-    logger.warn({
-      action: "getAiLearningStats",
-      error: authError.message,
-    });
-    return null;
-  }
-
-  if (!user) {
+  // 1. Verify authentication (cached per request)
+  const { userId, isAuthenticated } = await getCachedAuth();
+  if (!isAuthenticated || !userId) {
     logger.debug({
       action: "getAiLearningStats",
       error: "No authenticated user",
     });
     return null;
   }
-
-  const userId = user.id;
 
   // 2. Get all locations for this user
   const userLocations = await db

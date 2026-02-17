@@ -22,7 +22,7 @@ import {
   max,
 } from "drizzle-orm";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
 import type {
   LocationAddress,
@@ -127,18 +127,11 @@ export type PaginatedLocationsResult = {
  * ```
  */
 export const getLocations = cache(async (): Promise<LocationsResult | null> => {
-  // 1. Verify authentication
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
+  // 1. Verify authentication (cached per request)
+  const { userId, isAuthenticated } = await getCachedAuth();
+  if (!isAuthenticated || !userId) {
     return null;
   }
-
-  const userId = user.id;
 
   // 2. Fetch connected Google accounts (only active accounts)
   const googleUserAccounts = await db
@@ -272,18 +265,11 @@ export const getLocationsPaginated = cache(
     const sortBy = options.sortBy ?? "name";
     const sortOrder = options.sortOrder ?? "asc";
 
-    // 1. Verify authentication
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    // 1. Verify authentication (cached per request)
+    const { userId, isAuthenticated } = await getCachedAuth();
+    if (!isAuthenticated || !userId) {
       return null;
     }
-
-    const userId = user.id;
 
     // 2. Fetch connected Google accounts
     const googleUserAccounts = await db
@@ -534,18 +520,11 @@ export const getLocation = cache(
       return null;
     }
 
-    // 1. Verify authentication
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    // 1. Verify authentication (cached per request)
+    const { userId, isAuthenticated } = await getCachedAuth();
+    if (!isAuthenticated || !userId) {
       return null;
     }
-
-    const userId = user.id;
 
     // 2. Fetch location with ownership verification via JOIN
     // Security: Only fetch if the location belongs to a Google account owned by the current user

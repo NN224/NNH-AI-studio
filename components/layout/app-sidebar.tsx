@@ -109,6 +109,7 @@ export function AppSidebar({
                   width={28}
                   height={28}
                   className="w-7 h-7"
+                  priority
                 />
                 <span className="text-lg font-semibold">
                   {tCommon("app_name")}
@@ -122,6 +123,7 @@ export function AppSidebar({
                 width={28}
                 height={28}
                 className="w-7 h-7"
+                priority
               />
             )}
           </div>
