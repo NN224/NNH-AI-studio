@@ -29,8 +29,7 @@ export const aiTones = [
 export type AITone = (typeof aiTones)[number];
 
 // Schedule mode
-export const scheduleModes = ["now", "scheduled"] as const;
-export type ScheduleMode = (typeof scheduleModes)[number];
+const scheduleModes = ["now", "scheduled"] as const;
 
 // Event schedule schema
 const eventScheduleSchema = z.object({
@@ -151,25 +150,6 @@ export const createPostSchema = z
   });
 
 export type CreatePostFormData = z.infer<typeof createPostSchema>;
-
-// Template form schema (for saving/loading)
-export const postTemplateSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100),
-  description: z.string().max(500).optional(),
-  icon: z.string().max(10).default("📝"),
-  topicType: z.enum(postTopicTypes),
-  summary: z.string().max(1500).optional(),
-  ctaType: z.enum(ctaTypes).optional(),
-  ctaUrl: z.string().url().optional().or(z.literal("")),
-  eventTitle: z.string().max(80).optional(),
-  eventDuration: z.number().min(15).max(10080).optional(), // 15 min to 7 days
-  offerCouponCode: z.string().max(50).optional(),
-  offerTerms: z.string().max(1000).optional(),
-  offerRedeemUrl: z.string().url().optional().or(z.literal("")),
-  aiTone: z.enum(aiTones).optional(),
-});
-
-export type PostTemplateFormData = z.infer<typeof postTemplateSchema>;
 
 // Default values for form initialization
 export const defaultPostFormValues: Partial<CreatePostFormData> = {

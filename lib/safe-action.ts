@@ -1,6 +1,6 @@
 // lib/safe-action.ts
 import { z } from "zod";
-import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -330,52 +330,6 @@ function handleServerError<TOutput>(
       return result;
     }
 
-    // Check for BillingLimitError
-    if (
-      error.name === "BillingLimitError" &&
-      "code" in error &&
-      typeof (error as { code: unknown }).code === "string"
-    ) {
-      const billingError = error as {
-        code: string;
-        requiredPlan?: string;
-        currentPlan?: string;
-        limit?: number;
-        current?: number;
-      };
-      const result: ActionState<TOutput> = {
-        success: false,
-        error: error.message,
-        requestId,
-        timestamp,
-      };
-
-      // Add metadata if present
-      if (
-        billingError.code !== null &&
-        billingError.code !== undefined &&
-        billingError.code !== ""
-      ) {
-        result.code = billingError.code;
-      }
-      if (
-        billingError.requiredPlan !== null &&
-        billingError.requiredPlan !== undefined &&
-        billingError.requiredPlan !== ""
-      ) {
-        result.requiredPlan = billingError.requiredPlan;
-      }
-      if (
-        billingError.currentPlan !== null &&
-        billingError.currentPlan !== undefined &&
-        billingError.currentPlan !== ""
-      ) {
-        result.currentPlan = billingError.currentPlan;
-      }
-
-      return result;
-    }
-
     // Check for ZodError (validation errors that were thrown instead of handled)
     if (error instanceof z.ZodError) {
       // Convert ZodError issues to fieldErrors format
@@ -442,55 +396,4 @@ function handleServerError<TOutput>(
   }
 
   return { success: false, error: "Unexpected error", requestId, timestamp };
-}
-
-/**
- * Create Action with Custom RLS Policy (Service Role)
- *
- * This function creates an action that uses the Service Role client to bypass Row Level Security (RLS).
- * Use this only for admin operations or when you need to bypass RLS policies.
- *
- * **Important:** Requires `SUPABASE_SERVICE_ROLE_KEY` in your `.env.local` file.
- * You can find this key in your Supabase project settings under API > Service Role Key.
- *
- * @example
- * ```typescript
- * export const adminAction = createServiceRoleAction(
- *   adminSchema,
- *   async (input, ctx) => {
- *     // This has access to service role client (bypasses RLS)
- *     const { data } = await ctx.serviceSupabase
- *       .from("restricted_table")
- *       .select("*");
- *
- *     return data;
- *   }
- * );
- * ```
- *
- * @throws {Error} If SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables
- */
-export function createServiceRoleAction<TInput extends z.ZodTypeAny, TOutput>(
-  schema: TInput,
-  handler: (
-    input: z.infer<TInput>,
-    ctx: ActionContext & {
-      serviceSupabase: ReturnType<typeof createServiceRoleClient>;
-    },
-  ) => Promise<TOutput>,
-): (input: z.infer<TInput>) => Promise<ActionState<TOutput>> {
-  // Reuse the base Safe Action logic (user auth + Zod validation)
-  return createSafeAction(schema, async (data, ctx) => {
-    // 1. Create Supabase client with Service Role permissions (bypasses RLS)
-    const serviceSupabase = createServiceRoleClient();
-
-    // 2. Merge the service role client into the context
-    const enhancedCtx = {
-      ...ctx,
-      serviceSupabase,
-    };
-
-    // 3. Execute the handler with enhanced context (includes serviceSupabase)
-    return handler(data, enhancedCtx);
-  });
 }

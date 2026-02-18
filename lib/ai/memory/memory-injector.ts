@@ -8,7 +8,6 @@
 import type { BusinessMemory } from "@/lib/db/schema";
 import type { RelevantMemory } from "./index";
 import {
-  getAllMemories,
   getMemoriesByType,
   getRelevantMemories,
   PREFERENCE_KEYS,
@@ -362,23 +361,3 @@ export function buildMemorySection(
 
   return content;
 }
-
-/**
- * Quick helper to load and build memory section in one call
- */
-export async function getMemoryPromptSection(
-  locationId: string,
-  options?: MemoryInjectionOptions,
-): Promise<string> {
-  const context = await loadMemoryContext(locationId, options);
-  return buildMemorySection(context, {
-    language: options?.language,
-    includeHeader: true,
-  });
-}
-
-// =============================================================================
-// EXPORT UTILITIES
-// =============================================================================
-
-export { getAllMemories, getMemoriesByType, getRelevantMemories };

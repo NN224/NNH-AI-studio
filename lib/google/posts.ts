@@ -13,13 +13,7 @@
  * All API functions throw GoogleApiError on failure for Inngest retry integration.
  */
 
-import {
-  safeGoogleFetch,
-  GoogleApiError,
-  isGoogleApiError,
-} from "./api-client";
-
-export { GoogleApiError, isGoogleApiError };
+import { safeGoogleFetch, isGoogleApiError } from "./api-client";
 
 // ============================================================================
 // Types
@@ -117,7 +111,7 @@ const BASE_URL = "https://mybusiness.googleapis.com/v4";
 /**
  * Parse date string (YYYY-MM-DD) to Google date object
  */
-export function toGoogleDate(dateStr: string): GoogleDate {
+function toGoogleDate(dateStr: string): GoogleDate {
   const date = new Date(dateStr);
   return {
     year: date.getFullYear(),
@@ -129,7 +123,7 @@ export function toGoogleDate(dateStr: string): GoogleDate {
 /**
  * Parse time string (HH:MM) to Google time object
  */
-export function toGoogleTime(timeStr: string): GoogleTime {
+function toGoogleTime(timeStr: string): GoogleTime {
   const [hours, minutes] = timeStr.split(":").map(Number);
   return { hours, minutes };
 }
@@ -280,25 +274,6 @@ export async function createPost(
 }
 
 /**
- * Get a specific local post
- * @throws GoogleApiError on failure
- */
-export async function getPost(
-  postResourceName: string,
-  accessToken: string,
-): Promise<LocalPost> {
-  const url = `${BASE_URL}/${postResourceName}`;
-
-  return safeGoogleFetch<LocalPost>(url, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-  });
-}
-
-/**
  * Delete a local post
  * @throws GoogleApiError on failure (except 404 which is treated as success)
  */
@@ -322,29 +297,6 @@ export async function deletePost(
     }
     throw error;
   }
-}
-
-/**
- * Update/patch a local post
- * @throws GoogleApiError on failure
- */
-export async function updatePost(
-  postResourceName: string,
-  accessToken: string,
-  updates: Partial<LocalPostRequest>,
-  updateMask: string[],
-): Promise<LocalPost> {
-  const url = new URL(`${BASE_URL}/${postResourceName}`);
-  url.searchParams.append("updateMask", updateMask.join(","));
-
-  return safeGoogleFetch<LocalPost>(url.toString(), {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(updates),
-  });
 }
 
 /**

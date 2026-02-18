@@ -62,7 +62,7 @@ export interface MediaValidationResult {
 /**
  * Validate a photo file against Google Business Profile requirements
  */
-export function validatePhoto(file: File): MediaValidationResult {
+function validatePhoto(file: File): MediaValidationResult {
   const errors: MediaValidationError[] = [];
   const { photo } = MEDIA_REQUIREMENTS;
 
@@ -112,9 +112,7 @@ export function validatePhoto(file: File): MediaValidationResult {
  * Validate a video file against Google Business Profile requirements
  * Note: Duration and resolution validation is async as it requires loading the video
  */
-export async function validateVideo(
-  file: File,
-): Promise<MediaValidationResult> {
+async function validateVideo(file: File): Promise<MediaValidationResult> {
   const errors: MediaValidationError[] = [];
   const { video } = MEDIA_REQUIREMENTS;
 
@@ -254,7 +252,7 @@ function getVideoMetadata(
 /**
  * Format bytes to human readable string
  */
-export function formatBytes(bytes: number): string {
+function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 Bytes";
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB"];
@@ -272,11 +270,4 @@ export function getAcceptedFileTypes(): Record<string, string[]> {
     "video/mp4": [".mp4"],
     "video/quicktime": [".mov"],
   };
-}
-
-/**
- * Get max file size (use larger of photo/video)
- */
-export function getMaxFileSize(): number {
-  return MEDIA_REQUIREMENTS.video.maxSizeBytes; // 75 MB
 }

@@ -222,32 +222,6 @@ export const signupAction = createPublicAction(
   },
 );
 
-/**
- * Sign Out Action (Authenticated)
- *
- * Returns success state - client handles redirect
- */
-const signOutSchema = z.void();
-
-export const signOutAction = createSafeAction(
-  signOutSchema,
-  async (_input, ctx) => {
-    // Verify ownership (user-scoped resource)
-    if (verifyOwnership(ctx.user.id) !== true) {
-      throw new Error("Unauthorized");
-    }
-
-    await ctx.supabase.auth.signOut();
-
-    revalidatePath("/", "layout");
-
-    return {
-      success: true,
-      message: "Signed out successfully",
-    };
-  },
-);
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Google Business Profile OAuth
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -527,36 +501,6 @@ export const setBusinessTypeAction = createSafeAction(
     return {
       success: true as const,
       businessType: input.businessType,
-    };
-  },
-);
-
-/**
- * Get user's preferred business type
- * Used to pre-select in onboarding if they return
- */
-export const getBusinessTypeAction = createSafeAction(
-  z.void(),
-  async (_input, ctx) => {
-    // Verify ownership (user-scoped resource)
-    if (verifyOwnership(ctx.user.id) !== true) {
-      throw new Error("Unauthorized");
-    }
-
-    const [profile] = await ctx.db
-      .select({ preferredBusinessType: profiles.preferredBusinessType })
-      .from(profiles)
-      .where(eq(profiles.id, ctx.user.id))
-      .limit(1);
-
-    return {
-      success: true as const,
-      businessType:
-        profile?.preferredBusinessType !== null &&
-        profile?.preferredBusinessType !== undefined &&
-        profile.preferredBusinessType !== ""
-          ? profile.preferredBusinessType
-          : null,
     };
   },
 );

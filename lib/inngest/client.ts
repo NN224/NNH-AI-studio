@@ -87,17 +87,6 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
-   * AI Processing - Generate embeddings and extract FAQs from reviews
-   * Background processing separated from core sync for better reliability
-   */
-  "app/ai.process_reviews": {
-    data: {
-      locationId: string; // Required: Location ID
-      reviewIds: string[]; // Required: Array of review IDs to process
-    };
-  };
-
-  /**
    * Post Publishing - Publish a post to Google Business Profile
    * Triggered when a post is created for immediate publishing
    */
@@ -491,12 +480,6 @@ export type InngestEvents = {
       googleLocationId: string;
       accountId: string;
       forceRegenerate?: boolean;
-    };
-  };
-  "app/ai.process_reviews": {
-    data: {
-      locationId: string;
-      reviewIds: string[];
     };
   };
   "resource/post.publish": {

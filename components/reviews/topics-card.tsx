@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 
 export interface TopicItem {
   name: string;
@@ -15,9 +15,16 @@ interface TopicsCardProps {
   topics: TopicItem[];
   isLoading?: boolean;
   onViewAll?: () => void;
+  /** Card variant: positive shows "What's Helping", negative shows "What's Hurting" */
+  variant?: "positive" | "negative" | "mixed";
 }
 
-export function TopicsCard({ topics, isLoading, onViewAll }: TopicsCardProps) {
+export function TopicsCard({
+  topics,
+  isLoading,
+  onViewAll,
+  variant = "mixed",
+}: TopicsCardProps) {
   const t = useTranslations("review_insights");
 
   // Find max count for bar width calculation
@@ -83,12 +90,54 @@ export function TopicsCard({ topics, isLoading, onViewAll }: TopicsCardProps) {
     );
   }
 
+  // Get title and icon based on variant
+  const getVariantConfig = () => {
+    switch (variant) {
+      case "positive":
+        return {
+          title: t("whats_helping"),
+          Icon: TrendingUp,
+          iconColor: "text-emerald-400",
+          borderColor: "border-emerald-500/20",
+          bgGradient: "from-emerald-500/5",
+        };
+      case "negative":
+        return {
+          title: t("whats_hurting"),
+          Icon: TrendingDown,
+          iconColor: "text-red-400",
+          borderColor: "border-red-500/20",
+          bgGradient: "from-red-500/5",
+        };
+      default:
+        return {
+          title: t("what_people_talk_about"),
+          Icon: null,
+          iconColor: "",
+          borderColor: "border-white/10",
+          bgGradient: "",
+        };
+    }
+  };
+
+  const config = getVariantConfig();
+
   return (
-    <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+    <div
+      className={cn(
+        "rounded-xl p-4 h-full",
+        variant === "mixed"
+          ? "bg-zinc-900/30 border border-white/10"
+          : `bg-gradient-to-br ${config.bgGradient} to-zinc-900 border ${config.borderColor}`,
+      )}
+    >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h4 className="text-white text-sm font-semibold">
-          {t("what_people_talk_about")}
+        <h4 className="text-white text-sm font-semibold flex items-center gap-2">
+          {config.Icon && (
+            <config.Icon className={cn("w-4 h-4", config.iconColor)} />
+          )}
+          {config.title}
         </h4>
         {onViewAll && (
           <button

@@ -555,11 +555,12 @@ export const syncReviews = inngest.createFunction(
       throw error;
     }
 
-    // Step 5: Dispatch AI processing event (background processing)
+    // Step 5: Dispatch AI analysis event (background processing)
+    // Uses the batch analyzer to detect patterns and populate review_patterns table
     if (syncResult.reviewIds.length > 0) {
-      await step.sendEvent("dispatch-ai-processing", [
+      await step.sendEvent("dispatch-review-analysis", [
         {
-          name: "app/ai.process_reviews",
+          name: "app/review.batch_analyze",
           data: {
             locationId,
             reviewIds: syncResult.reviewIds,
@@ -568,7 +569,7 @@ export const syncReviews = inngest.createFunction(
       ]);
 
       logger.info(
-        `Dispatched AI processing event for ${syncResult.reviewIds.length} reviews`,
+        `Dispatched review analysis event for ${syncResult.reviewIds.length} reviews`,
       );
     }
 
@@ -591,14 +592,14 @@ export const syncReviews = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched AI processing for ${syncResult.reviewIds.length} reviews`,
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched analysis for ${syncResult.reviewIds.length} reviews`,
     );
 
     return {
       success: true,
-      message: `Synced ${syncResult.syncedCount} review(s), AI processing dispatched for ${syncResult.reviewIds.length} review(s)`,
+      message: `Synced ${syncResult.syncedCount} review(s), analysis dispatched for ${syncResult.reviewIds.length} review(s)`,
       reviewsSynced: syncResult.syncedCount,
-      aiProcessingDispatched: syncResult.reviewIds.length,
+      analysisDispatched: syncResult.reviewIds.length,
       location: {
         id: location.id,
         name: location.locationName,

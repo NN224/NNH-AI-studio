@@ -546,26 +546,6 @@ async function cachePerformanceData(
   }
 }
 
-/**
- * Clear expired cache entries (for maintenance)
- */
-export async function clearExpiredCache(): Promise<number> {
-  try {
-    const result = await db
-      .delete(locationPerformanceCache)
-      .where(lte(locationPerformanceCache.expiresAt, new Date()))
-      .returning({ id: locationPerformanceCache.id });
-
-    return result.length;
-  } catch (error) {
-    logger.error({
-      action: "clearExpiredCache",
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return 0;
-  }
-}
-
 // ============================================================================
 // SEARCH KEYWORDS FUNCTIONS
 // ============================================================================

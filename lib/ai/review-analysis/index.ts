@@ -8,9 +8,6 @@
 import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 import { z } from "zod";
-import { db } from "@/lib/db";
-import { reviews, type Review } from "@/lib/db/schema";
-import { eq, and, sql } from "drizzle-orm";
 import { logError } from "@/lib/logger";
 
 // =============================================================================
@@ -51,63 +48,6 @@ export interface ReviewAnalysisResult {
 }
 
 // =============================================================================
-// ISSUE CATEGORIES
-// =============================================================================
-
-export const ISSUE_CATEGORIES = {
-  // Service Issues
-  SERVICE: {
-    name: "service",
-    subcategories: [
-      "slow_service",
-      "rude_staff",
-      "inattentive_staff",
-      "wrong_order",
-      "reservation_issues",
-    ],
-  },
-  // Product/Quality Issues
-  PRODUCT: {
-    name: "product",
-    subcategories: [
-      "food_quality",
-      "portion_size",
-      "freshness",
-      "taste",
-      "presentation",
-      "temperature",
-    ],
-  },
-  // Facility Issues
-  FACILITY: {
-    name: "facility",
-    subcategories: [
-      "cleanliness",
-      "noise_level",
-      "parking",
-      "accessibility",
-      "ambiance",
-      "temperature",
-    ],
-  },
-  // Pricing Issues
-  PRICING: {
-    name: "pricing",
-    subcategories: [
-      "overpriced",
-      "hidden_charges",
-      "value_for_money",
-      "billing_errors",
-    ],
-  },
-  // Wait Time Issues
-  WAIT_TIME: {
-    name: "wait_time",
-    subcategories: ["long_wait", "table_wait", "food_delay", "checkout_delay"],
-  },
-} as const;
-
-// =============================================================================
 // SENTIMENT ANALYSIS
 // =============================================================================
 
@@ -128,7 +68,7 @@ const sentimentSchema = z.object({
 /**
  * Analyze sentiment of a review using AI
  */
-export async function analyzeSentiment(
+async function analyzeSentiment(
   reviewText: string,
   starRating: number,
 ): Promise<SentimentAnalysis> {
@@ -199,7 +139,7 @@ const issueSchema = z.object({
 /**
  * Categorize issues mentioned in a review
  */
-export async function categorizeIssues(
+async function categorizeIssues(
   reviewText: string,
   starRating: number,
 ): Promise<{ issues: IssueCategory[]; keyInsights: string[] }> {
@@ -245,7 +185,7 @@ Also provide 1-3 key insights for the business owner.`,
 /**
  * Calculate review priority based on multiple factors
  */
-export function calculatePriority(
+function calculatePriority(
   starRating: number,
   sentiment: SentimentAnalysis,
   issues: IssueCategory[],
@@ -300,7 +240,7 @@ export function calculatePriority(
 /**
  * Suggest the best response type based on analysis
  */
-export function suggestResponseType(
+function suggestResponseType(
   starRating: number,
   sentiment: SentimentAnalysis,
   issues: IssueCategory[],
@@ -372,91 +312,4 @@ export async function analyzeReview(review: {
     suggestedResponseType,
     keyInsights,
   };
-}
-
-// =============================================================================
-// DATABASE OPERATIONS
-// =============================================================================
-
-/**
- * Analyze a review and save results to database
- */
-export async function analyzeAndSaveReview(
-  reviewId: string,
-): Promise<ReviewAnalysisResult | null> {
-  // Fetch review
-  const [review] = await db
-    .select()
-    .from(reviews)
-    .where(eq(reviews.id, reviewId))
-    .limit(1);
-
-  if (review === undefined || review === null) {
-    logError(`[AnalyzeReview] Review not found: ${reviewId}`);
-    return null;
-  }
-
-  // Run analysis
-  const analysis = await analyzeReview({
-    comment: review.comment,
-    starRating: review.starRating,
-    isReplied: review.isReplied ?? false,
-  });
-
-  // Save to database
-  await db
-    .update(reviews)
-    .set({
-      sentimentAnalysis: analysis.sentiment as unknown as Record<
-        string,
-        unknown
-      >,
-      issueCategories: analysis.issues.map((i) => i.category),
-      priority: analysis.priority,
-      analyzedAt: new Date(),
-    })
-    .where(eq(reviews.id, reviewId));
-
-  return analysis;
-}
-
-/**
- * Batch analyze multiple reviews
- */
-export async function batchAnalyzeReviews(
-  reviewIds: string[],
-): Promise<Map<string, ReviewAnalysisResult>> {
-  const results = new Map<string, ReviewAnalysisResult>();
-
-  for (const reviewId of reviewIds) {
-    try {
-      const analysis = await analyzeAndSaveReview(reviewId);
-      if (analysis) {
-        results.set(reviewId, analysis);
-      }
-    } catch (error) {
-      logError(`[BatchAnalyze] Error analyzing review ${reviewId}:`, error);
-    }
-  }
-
-  return results;
-}
-
-/**
- * Get unanalyzed reviews for a location
- */
-export async function getUnanalyzedReviews(
-  locationId: string,
-  limit: number = 50,
-): Promise<Review[]> {
-  return db
-    .select()
-    .from(reviews)
-    .where(
-      and(
-        eq(reviews.locationId, locationId),
-        sql`${reviews.analyzedAt} IS NULL`,
-      ),
-    )
-    .limit(limit);
 }

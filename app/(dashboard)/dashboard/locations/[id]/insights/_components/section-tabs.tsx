@@ -33,7 +33,7 @@ interface SectionTabsProps {
 // Component
 // ============================================================================
 
-export function SectionTabs({
+function SectionTabs({
   activeSection,
   onSectionChange,
   keywordsCount = 0,

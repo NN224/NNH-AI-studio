@@ -59,7 +59,7 @@ export function AutoReplySettingsPanel({
 }: AutoReplySettingsPanelProps): JSX.Element {
   const t = useTranslations("auto_reply_settings");
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<AutoReplyState>({

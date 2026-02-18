@@ -332,29 +332,3 @@ export async function buildMemoryContextSection(
     includeHeader: true,
   });
 }
-
-/**
- * Combined context builder that includes both location and memory context
- */
-export async function buildFullContext(
-  locationData: LocationContext,
-  memoryOptions?: MemoryInjectionOptions,
-): Promise<string> {
-  const sections: string[] = [];
-
-  // Add location context
-  sections.push(buildLocationContext(locationData));
-
-  // Add memory context if location has an ID
-  if (locationData.id) {
-    const memorySection = await buildMemoryContextSection(
-      locationData.id,
-      memoryOptions,
-    );
-    if (memorySection) {
-      sections.push(memorySection);
-    }
-  }
-
-  return sections.join("\n\n");
-}

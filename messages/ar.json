@@ -4659,7 +4659,14 @@
     "seen_all_reviews": "لقد شاهدت جميع المراجعات البالغ عددها {count}",
     "no_reviews_found": "لم يتم العثور على مراجعات",
     "adjust_filters": "حاول تعديل معايير البحث أو الفلتر.",
-    "reviews_appear_here": "عندما يترك العملاء مراجعات، ستظهر هنا."
+    "reviews_appear_here": "عندما يترك العملاء مراجعات، ستظهر هنا.",
+    "great_performance": "أداء ممتاز!",
+    "keep_it_up": "نشاطك التجاري يحقق أداءً رائعاً. استمر في العمل الجيد!",
+    "achievement_excellent_rating": "تقييم ممتاز",
+    "achievement_good_rating": "تقييم جيد",
+    "achievement_high_reply_rate": "معدل رد عالي",
+    "achievement_improving": "في تحسن",
+    "achievement_trusted": "نشاط موثوق"
   },
   "review_filters": {
     "all": "الكل",
@@ -6392,9 +6399,12 @@
     "ai_insight": "رؤية الذكاء الاصطناعي",
     "is_your_biggest_problem": "هي أكبر مشكلة لديك.",
     "mentioned_negatively_in": "تم ذكرها سلبياً في {percentage}% من التقييمات.",
+    "mentioned_in_reviews": "تم ذكرها في {count} تقييمات.",
     "example_complaint": "مثال على شكوى",
     "get_improvement_plan": "احصل على خطة تحسين",
-    "no_major_issues": "عمل رائع! لم يتم اكتشاف مشاكل كبيرة في تقييماتك الأخيرة."
+    "no_major_issues": "عمل رائع! لم يتم اكتشاف مشاكل كبيرة في تقييماتك الأخيرة.",
+    "no_issues_detected": "لم يتم اكتشاف مشاكل!",
+    "keep_up_good_work": "عملاؤك سعداء. استمر في العمل الجيد!"
   },
   "legal": {
     "back_to_home": "العودة للرئيسية",

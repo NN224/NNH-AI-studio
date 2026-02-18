@@ -12,7 +12,7 @@ import {
   getMemoriesByType,
   type MemoryType,
 } from "@/lib/ai/memory";
-import { logError, logWarn } from "@/lib/logger";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Levenshtein Distance Algorithm
@@ -363,19 +363,6 @@ export async function getLocationPreferences(locationId: string): Promise<
     logError("[AI Learning] Error getting preferences:", error);
     return [];
   }
-}
-
-/**
- * @deprecated Use getLocationPreferences instead
- * Kept for backward compatibility during migration
- */
-export async function getUserPreferences(
-  _userId: string,
-): Promise<Array<unknown>> {
-  logWarn(
-    "[AI Learning] getUserPreferences is deprecated, use getLocationPreferences",
-  );
-  return [];
 }
 
 /**

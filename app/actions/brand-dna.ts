@@ -2,10 +2,69 @@
 "use server";
 
 import { z } from "zod";
-import { eq } from "drizzle-orm";
-import { businessDna } from "@/lib/db/schema";
+import { eq, desc } from "drizzle-orm";
+import { businessDna, dnaVersions } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { recordDnaVersion, type DnaChanges } from "./dna-versions";
+
+// ============================================================================
+// Internal Types (moved from dna-versions.ts)
+// ============================================================================
+
+type VoiceTone = "formal" | "casual" | "friendly" | "witty" | "empathetic";
+type LanguageStyle = "modern" | "traditional" | "direct";
+
+type DnaChanges = {
+  voiceTone?: VoiceTone;
+  languageStyle?: LanguageStyle;
+  useEmojis?: boolean;
+  signature?: string | null;
+  businessType?: string;
+  keyServices?: string[];
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  refundPolicy?: string | null;
+  bookingPolicy?: string | null;
+  neverMention?: string[];
+  allowDiscountOffers?: boolean;
+  knowledgeBase?: string | null;
+};
+
+// ============================================================================
+// Internal Helper (moved from dna-versions.ts)
+// ============================================================================
+
+/**
+ * Record a DNA Version Snapshot
+ * Called internally when DNA is updated
+ */
+async function recordDnaVersion(
+  db: Parameters<Parameters<typeof createSafeAction>[1]>[1]["db"],
+  dnaId: string,
+  userId: string,
+  currentSnapshot: DnaChanges,
+  reason?: string,
+): Promise<number> {
+  // Get the latest version number
+  const [latestVersion] = await db
+    .select({ version: dnaVersions.version })
+    .from(dnaVersions)
+    .where(eq(dnaVersions.dnaId, dnaId))
+    .orderBy(desc(dnaVersions.version))
+    .limit(1);
+
+  const nextVersion = (latestVersion?.version ?? 0) + 1;
+
+  // Insert version record
+  await db.insert(dnaVersions).values({
+    dnaId,
+    changedBy: userId,
+    changes: currentSnapshot,
+    version: nextVersion,
+    reason: reason ?? "Manual update",
+  });
+
+  return nextVersion;
+}
 
 // ============================================================================
 // Zod Schemas
@@ -38,23 +97,6 @@ const createBrandDnaSchema = z.object({
   knowledgeBase: z.string().optional(),
 });
 
-const updateBrandDnaSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  voiceTone: voiceToneEnum.optional(),
-  languageStyle: languageStyleEnum.optional(),
-  useEmojis: z.boolean().optional(),
-  signature: z.string().optional(),
-  businessType: z.string().optional(),
-  keyServices: z.array(z.string()).optional(),
-  contactPhone: z.string().optional(),
-  contactEmail: z.string().email().optional().or(z.literal("")),
-  refundPolicy: z.string().optional(),
-  bookingPolicy: z.string().optional(),
-  neverMention: z.array(z.string()).optional(),
-  allowDiscountOffers: z.boolean().optional(),
-  knowledgeBase: z.string().optional(),
-});
-
 // ============================================================================
 // Safe Actions (Mutations Only)
 // ============================================================================
@@ -62,130 +104,8 @@ const updateBrandDnaSchema = z.object({
 // Use getLocationSettings() from DAL in Server Components instead
 //
 // Remaining mutations:
-// - createBrandDnaAction: Create new Brand DNA for a location
-// - updateBrandDnaAction: Update existing Brand DNA (partial updates)
 // - saveBrandDnaAction: Upsert Brand DNA (create or update with version history)
 // ============================================================================
-
-/**
- * Create Brand DNA for a location
- */
-export const createBrandDnaAction = createSafeAction(
-  createBrandDnaSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-
-    // Verify location ownership
-    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if ((isOwner ?? false) !== true) {
-      throw new Error(
-        "Location not found or you don't have permission to access it",
-      );
-    }
-
-    // Check if DNA already exists
-    const [existingDna] = await db
-      .select({ id: businessDna.id })
-      .from(businessDna)
-      .where(eq(businessDna.locationId, input.locationId))
-      .limit(1);
-
-    if (existingDna !== undefined && existingDna !== null) {
-      throw new Error("Brand DNA already exists. Use update action instead.");
-    }
-
-    // Create new Brand DNA
-    const [created] = await db
-      .insert(businessDna)
-      .values({
-        locationId: input.locationId,
-        voiceTone: input.voiceTone,
-        languageStyle: input.languageStyle,
-        useEmojis: input.useEmojis,
-        signature: input.signature,
-        businessType: input.businessType,
-        keyServices: input.keyServices,
-        contactPhone: input.contactPhone,
-        contactEmail:
-          (input.contactEmail ?? "").trim() !== "" ? input.contactEmail : null,
-        refundPolicy: input.refundPolicy,
-        bookingPolicy: input.bookingPolicy,
-        neverMention: input.neverMention,
-        allowDiscountOffers: input.allowDiscountOffers,
-        knowledgeBase: input.knowledgeBase,
-      })
-      .returning();
-
-    return { dna: created };
-  },
-);
-
-/**
- * Update Brand DNA for a location
- */
-export const updateBrandDnaAction = createSafeAction(
-  updateBrandDnaSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-    const { locationId, ...updateData } = input;
-
-    // Verify location ownership
-    const isOwner = await helpers.verifyLocationOwnership(locationId);
-    if ((isOwner ?? false) !== true) {
-      throw new Error(
-        "Location not found or you don't have permission to access it",
-      );
-    }
-
-    // Build update object with only provided fields
-    const updateFields: Record<string, unknown> = {
-      updatedAt: new Date(),
-    };
-
-    if (updateData.voiceTone !== undefined)
-      updateFields.voiceTone = updateData.voiceTone;
-    if (updateData.languageStyle !== undefined)
-      updateFields.languageStyle = updateData.languageStyle;
-    if (updateData.useEmojis !== undefined)
-      updateFields.useEmojis = updateData.useEmojis;
-    if (updateData.signature !== undefined)
-      updateFields.signature = updateData.signature;
-    if (updateData.businessType !== undefined)
-      updateFields.businessType = updateData.businessType;
-    if (updateData.keyServices !== undefined)
-      updateFields.keyServices = updateData.keyServices;
-    if (updateData.contactPhone !== undefined)
-      updateFields.contactPhone = updateData.contactPhone;
-    if (updateData.contactEmail !== undefined)
-      updateFields.contactEmail =
-        (updateData.contactEmail ?? "").trim() !== ""
-          ? updateData.contactEmail
-          : null;
-    if (updateData.refundPolicy !== undefined)
-      updateFields.refundPolicy = updateData.refundPolicy;
-    if (updateData.bookingPolicy !== undefined)
-      updateFields.bookingPolicy = updateData.bookingPolicy;
-    if (updateData.neverMention !== undefined)
-      updateFields.neverMention = updateData.neverMention;
-    if (updateData.allowDiscountOffers !== undefined)
-      updateFields.allowDiscountOffers = updateData.allowDiscountOffers;
-    if (updateData.knowledgeBase !== undefined)
-      updateFields.knowledgeBase = updateData.knowledgeBase;
-
-    // Update Brand DNA
-    const [updated] = await db
-      .update(businessDna)
-      .set(updateFields)
-      .where(eq(businessDna.locationId, locationId))
-      .returning();
-
-    if (updated === undefined || updated === null) {
-      throw new Error("Brand DNA not found. Create it first.");
-    }
-
-    return { dna: updated };
-  },
-);
 
 /**
  * Upsert Brand DNA - Create or Update in a single action

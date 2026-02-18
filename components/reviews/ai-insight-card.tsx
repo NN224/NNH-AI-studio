@@ -10,6 +10,8 @@ interface AIInsightCardProps {
   topic: string;
   /** Percentage of reviews mentioning this issue negatively */
   percentage: number;
+  /** Number of times this issue was mentioned */
+  mentionCount?: number;
   /** Example complaint quote from a review */
   exampleQuote?: string | null;
   /** Called when user clicks "Get Improvement Plan" */
@@ -21,6 +23,7 @@ interface AIInsightCardProps {
 export function AIInsightCard({
   topic,
   percentage,
+  mentionCount,
   exampleQuote,
   onGetPlan,
   isLoading,
@@ -47,12 +50,9 @@ export function AIInsightCard({
     );
   }
 
-  // If no significant issue found
-  if (
-    (topic ?? "") === "" ||
-    (percentage ?? 0) < 5 ||
-    Number.isNaN(percentage)
-  ) {
+  // If no issue found at all
+  // Show insight if there's ANY topic, regardless of percentage
+  if ((topic ?? "") === "" || Number.isNaN(percentage)) {
     return (
       <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
@@ -82,7 +82,10 @@ export function AIInsightCard({
       <p className="text-zinc-300 text-sm mb-4">
         <span className="text-red-400 font-semibold">&quot;{topic}&quot;</span>{" "}
         {t("is_your_biggest_problem")}{" "}
-        {t("mentioned_negatively_in", { percentage: percentage.toFixed(0) })}
+        {/* Show count when percentage is too small, otherwise show percentage */}
+        {percentage < 1 && mentionCount !== undefined && mentionCount > 0
+          ? t("mentioned_in_reviews", { count: mentionCount })
+          : t("mentioned_negatively_in", { percentage: percentage.toFixed(0) })}
       </p>
 
       {/* Example Quote */}

@@ -27,14 +27,7 @@ import {
   getSpecialistModeFromTab,
   type SpecialistMode,
 } from "./specialists";
-import {
-  getVisitorModePrompt,
-  getUserModePrompt,
-  getWelcomeMessage,
-  getQuickActions,
-  shouldOfferHandoff,
-  getHandoffMessage,
-} from "./widget-mode";
+import { getVisitorModePrompt } from "./widget-mode";
 
 // Re-export types for external use
 export type {
@@ -44,16 +37,6 @@ export type {
   SpecialistMode,
 };
 export { getSpecialistModeFromTab };
-
-// Re-export widget-mode functions
-export {
-  getVisitorModePrompt,
-  getUserModePrompt,
-  getWelcomeMessage,
-  getQuickActions,
-  shouldOfferHandoff,
-  getHandoffMessage,
-};
 
 /**
  * Agent modes determine which prompt layers to load
@@ -191,21 +174,3 @@ function getCustomerAgentPrompt(): string {
 // ============================================================
 // BACKWARDS COMPATIBILITY
 // ============================================================
-
-/**
- * Legacy function for backwards compatibility
- * Maps to the new modular system
- *
- * @deprecated Use buildSystemPrompt({ mode: "owner-assistant", ... }) instead
- */
-export function buildSystemPromptLegacy(
-  locationContext?: LocationContext,
-): string {
-  return buildSystemPrompt({
-    mode: "owner-assistant",
-    locationContext,
-    includeToolsGuide: true,
-  });
-}
-
-// Note: Use named export - buildSystemPrompt

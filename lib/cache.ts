@@ -11,13 +11,10 @@ const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
 // Initialize Redis client
 const redis = url !== "" && token !== "" ? new Redis({ url, token }) : null;
 
-// Check if caching is enabled
-export const isCacheEnabled = Boolean(redis);
-
 /**
  * Cache key prefixes for different data types
  */
-export const CachePrefix = {
+const CachePrefix = {
   PERFORMANCE: "perf",
   LOCATION: "loc",
   REVIEWS: "rev",
@@ -27,7 +24,7 @@ export const CachePrefix = {
 /**
  * Default TTL values (in seconds)
  */
-export const CacheTTL = {
+const CacheTTL = {
   SHORT: 60 * 5, // 5 minutes
   MEDIUM: 60 * 15, // 15 minutes
   LONG: 60 * 60, // 1 hour
@@ -39,7 +36,7 @@ export const CacheTTL = {
  * @param key - Cache key
  * @returns Cached data or null if not found
  */
-export async function getCache<T>(key: string): Promise<T | null> {
+async function getCache<T>(key: string): Promise<T | null> {
   if (redis === null) return null;
 
   try {
@@ -57,7 +54,7 @@ export async function getCache<T>(key: string): Promise<T | null> {
  * @param data - Data to cache
  * @param ttl - Time to live in seconds (default: 15 minutes)
  */
-export async function setCache<T>(
+async function setCache<T>(
   key: string,
   data: T,
   ttl: number = CacheTTL.MEDIUM,
@@ -75,7 +72,7 @@ export async function setCache<T>(
  * Delete cached data
  * @param key - Cache key or pattern
  */
-export async function deleteCache(key: string): Promise<void> {
+async function deleteCache(key: string): Promise<void> {
   if (redis === null) return;
 
   try {
@@ -89,7 +86,7 @@ export async function deleteCache(key: string): Promise<void> {
  * Delete multiple cached keys by pattern
  * @param pattern - Key pattern (e.g., "perf:location:*")
  */
-export async function deleteCachePattern(pattern: string): Promise<void> {
+async function deleteCachePattern(pattern: string): Promise<void> {
   if (redis === null) return;
 
   try {
@@ -108,40 +105,11 @@ export async function deleteCachePattern(pattern: string): Promise<void> {
 }
 
 /**
- * Get or set cache (fetch if not cached)
- * @param key - Cache key
- * @param fetcher - Function to fetch data if not cached
- * @param ttl - Time to live in seconds
- * @returns Cached or freshly fetched data
- */
-export async function getOrSetCache<T>(
-  key: string,
-  fetcher: () => Promise<T>,
-  ttl: number = CacheTTL.MEDIUM,
-): Promise<T> {
-  // Try to get from cache
-  const cached = await getCache<T>(key);
-  if (cached !== null) {
-    return cached;
-  }
-
-  // Fetch fresh data
-  const data = await fetcher();
-
-  // Store in cache (non-blocking)
-  setCache(key, data, ttl).catch(() => {
-    // Ignore cache errors, data was fetched successfully
-  });
-
-  return data;
-}
-
-/**
  * Create a cache key with prefix
  * @param prefix - Cache prefix
  * @param parts - Key parts to join
  */
-export function createCacheKey(
+function createCacheKey(
   prefix: keyof typeof CachePrefix,
   ...parts: string[]
 ): string {

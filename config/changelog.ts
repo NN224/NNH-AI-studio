@@ -937,8 +937,3 @@ export const changelogData: ChangelogEntry[] = [
     ],
   },
 ];
-
-// Helper function
-export function getLatestVersion(): ChangelogEntry | undefined {
-  return changelogData.find((entry) => entry.isCurrent);
-}

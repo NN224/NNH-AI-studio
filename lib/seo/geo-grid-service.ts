@@ -23,13 +23,13 @@ const DATAFORSEO_MAPS_ENDPOINT =
   "https://api.dataforseo.com/v3/serp/google/maps/live/advanced";
 
 // Grid size options
-export const GRID_SIZES = {
+const GRID_SIZES = {
   small: 3, // 3x3 = 9 points
   medium: 5, // 5x5 = 25 points
   large: 7, // 7x7 = 49 points
 } as const;
 
-export type GridSize = (typeof GRID_SIZES)[keyof typeof GRID_SIZES];
+type GridSize = (typeof GRID_SIZES)[keyof typeof GRID_SIZES];
 
 // ============================================================================
 // TYPES
@@ -758,26 +758,6 @@ function calculateNextCheckTime(frequency: string | null): Date {
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
-
-/**
- * Get latest geo-grid result for a keyword
- */
-export async function getLatestGeoGridResult(
-  keywordId: string,
-): Promise<typeof geoGridResults.$inferSelect | null> {
-  const config = await db.query.geoGridConfigs.findFirst({
-    where: eq(geoGridConfigs.keywordId, keywordId),
-  });
-
-  if (config === null || config === undefined) return null;
-
-  const result = await db.query.geoGridResults.findFirst({
-    where: eq(geoGridResults.configId, config.id),
-    orderBy: desc(geoGridResults.checkedAt),
-  });
-
-  return result ?? null;
-}
 
 /**
  * Get geo-grid history for a keyword

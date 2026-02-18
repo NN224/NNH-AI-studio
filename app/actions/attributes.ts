@@ -120,7 +120,7 @@ const getAvailableAttributesSchema = z.object({
   languageCode: z.string().default("en"),
 });
 
-export const getAvailableAttributesAction = createSafeAction(
+const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
@@ -149,9 +149,6 @@ export const getAvailableAttributesAction = createSafeAction(
         throw new Error("Failed to get access token");
       }
 
-      // Call Google API to get available attributes
-      // GET https://mybusinessbusinessinformation.googleapis.com/v1/attributes
-      // categoryName should be in format: "categories/gcid:night_club" or full path
       const categoryName = categoryId.startsWith("categories/")
         ? categoryId
         : `categories/${categoryId}`;
@@ -185,7 +182,6 @@ export const getAvailableAttributesAction = createSafeAction(
       const attributes: AttributeMetadata[] = (
         data.attributeMetadata ?? []
       ).map((attr) => {
-        // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
         let attributeId = attr.parent ?? attr.attributeId ?? "";
         if (attributeId.startsWith("attributes/")) {
           attributeId = attributeId.replace("attributes/", "");

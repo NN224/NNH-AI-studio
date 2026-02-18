@@ -11,8 +11,6 @@ import { logger } from "@/lib/logger";
 // Schemas
 // ============================================================================
 
-const getNotificationSettingsSchema = z.object({});
-
 const updateNotificationSettingsSchema = z.object({
   urgentReviewsEnabled: z.boolean(),
   dailyDigestEnabled: z.boolean(),
@@ -31,68 +29,6 @@ const updateNotificationSettingsSchema = z.object({
 function verifyOwnership(userId: string): boolean {
   return Boolean(userId); // Auth is handled by createSafeAction
 }
-
-// ============================================================================
-// Get Notification Settings
-// ============================================================================
-
-/**
- * Get current user's notification settings
- *
- * Returns default values if settings don't exist yet.
- *
- * @example
- * ```tsx
- * const result = await getNotificationSettings({});
- * if (result.success) {
- *   console.warn(result.data.urgentReviewsEnabled);
- * }
- * ```
- */
-export const getNotificationSettings = createSafeAction(
-  getNotificationSettingsSchema,
-  async (input, ctx) => {
-    const { user, db: dbClient } = ctx;
-
-    // Verify ownership (user-scoped resource)
-    if (verifyOwnership(user.id) !== true) {
-      throw new Error("Unauthorized");
-    }
-
-    logger.debug({
-      action: "getNotificationSettings",
-      userId: user.id,
-    });
-
-    // Get user's notification settings
-    const [settings] = await dbClient
-      .select()
-      .from(notificationSettings)
-      .where(eq(notificationSettings.userId, user.id))
-      .limit(1);
-
-    // Return defaults if not found
-    if (settings === undefined || settings === null) {
-      return {
-        urgentReviewsEnabled: true, // Default: enabled
-        dailyDigestEnabled: true, // Default: enabled
-        digestTime: "08:00", // Default: 8 AM
-        weeklyReportEnabled: true, // Default: enabled
-      };
-    }
-
-    // Parse urgentReviews array to determine if enabled
-    const urgentChannels = (settings.urgentReviews as string[]) ?? [];
-    const urgentReviewsEnabled = urgentChannels.length > 0;
-
-    return {
-      urgentReviewsEnabled,
-      dailyDigestEnabled: settings.dailyDigest,
-      digestTime: settings.digestTime,
-      weeklyReportEnabled: settings.weeklyReport,
-    };
-  },
-);
 
 // ============================================================================
 // Update Notification Settings

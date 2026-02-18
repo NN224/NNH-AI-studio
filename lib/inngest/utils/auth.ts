@@ -10,7 +10,7 @@ import { logError, logWarn } from "@/lib/logger";
  * Updates the token in the database automatically
  * Marks account as expired if refresh fails
  */
-export async function refreshAccessToken(
+async function refreshAccessToken(
   accountId: string,
   refreshToken: string,
 ): Promise<string | null> {

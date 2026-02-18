@@ -7,136 +7,13 @@
 
 import { db } from "@/lib/db";
 import { reviewPatterns, type NewReviewPattern } from "@/lib/db/schema";
-import { eq, and, desc, gte } from "drizzle-orm";
-import { logWarn } from "@/lib/logger";
-import { generateEmbedding, cosineSimilarity } from "../embeddings";
+import { eq, and, desc } from "drizzle-orm";
+import { generateEmbedding } from "../embeddings";
 import type { IssueCategory, SentimentAnalysis } from "./index";
-
-// =============================================================================
-// TYPES
-// =============================================================================
-
-export interface PatternMatch {
-  patternId: string;
-  topic: string;
-  patternType: "complaint" | "praise" | "question" | "suggestion";
-  similarity: number;
-  occurrenceCount: number;
-}
-
-export interface DetectedPattern {
-  topic: string;
-  patternType: "complaint" | "praise" | "question" | "suggestion";
-  severity?: "critical" | "major" | "minor";
-  reviewIds: string[];
-  sampleQuotes: string[];
-  firstSeen: Date;
-  lastSeen: Date;
-}
-
-// =============================================================================
-// PATTERN TOPICS
-// =============================================================================
-
-export const PATTERN_TOPICS = {
-  // Complaint Topics
-  complaints: [
-    "long_waiting_time",
-    "slow_service",
-    "rude_staff",
-    "cold_food",
-    "wrong_order",
-    "overpriced",
-    "dirty_tables",
-    "dirty_bathroom",
-    "parking_issues",
-    "noise_level",
-    "small_portions",
-    "stale_food",
-    "poor_quality",
-    "billing_issues",
-    "reservation_problems",
-  ],
-  // Praise Topics
-  praises: [
-    "friendly_staff",
-    "fast_service",
-    "great_food",
-    "good_value",
-    "clean_environment",
-    "nice_ambiance",
-    "generous_portions",
-    "fresh_ingredients",
-    "quick_delivery",
-    "helpful_management",
-  ],
-  // Question Topics
-  questions: [
-    "hours_inquiry",
-    "menu_options",
-    "dietary_options",
-    "reservation_policy",
-    "parking_availability",
-    "delivery_options",
-    "group_accommodations",
-  ],
-} as const;
 
 // =============================================================================
 // PATTERN DETECTION
 // =============================================================================
-
-/**
- * Find matching patterns for a review based on semantic similarity
- */
-export async function findMatchingPatterns(
-  locationId: string,
-  reviewText: string,
-  threshold: number = 0.7,
-): Promise<PatternMatch[]> {
-  if (!reviewText || reviewText.length < 10) return [];
-
-  // Generate embedding for review
-  const reviewEmbedding = await generateEmbedding(reviewText);
-
-  // Get all patterns for location with embeddings
-  const patterns = await db
-    .select()
-    .from(reviewPatterns)
-    .where(eq(reviewPatterns.locationId, locationId));
-
-  // Calculate similarities
-  const matches: PatternMatch[] = [];
-  for (const pattern of patterns) {
-    if (!pattern.embedding) continue;
-
-    const patternEmbedding = pattern.embedding as number[];
-
-    // Validate dimensions match before calculating similarity
-    if (
-      patternEmbedding.length === 0 ||
-      reviewEmbedding.length !== patternEmbedding.length
-    ) {
-      logWarn(
-        `[PatternDetector] Dimension mismatch for pattern ${pattern.id}: review=${reviewEmbedding.length}, pattern=${patternEmbedding.length}`,
-      );
-      continue;
-    }
-
-    const similarity = cosineSimilarity(reviewEmbedding, patternEmbedding);
-    if (similarity >= threshold) {
-      matches.push({
-        patternId: pattern.id,
-        topic: pattern.topic,
-        patternType: pattern.patternType as PatternMatch["patternType"],
-        similarity,
-        occurrenceCount: pattern.occurrenceCount,
-      });
-    }
-  }
-
-  return matches.sort((a, b) => b.similarity - a.similarity);
-}
 
 /**
  * Detect pattern type from review content and sentiment
@@ -387,52 +264,6 @@ export async function getTopUnaddressedComplaints(
       ? (p.sampleQuotes as string[])
       : [],
   }));
-}
-
-/**
- * Get trending patterns (patterns with increased frequency recently)
- */
-export async function getTrendingPatterns(
-  locationId: string,
-  daysSince: number = 7,
-): Promise<
-  Array<{
-    id: string;
-    topic: string;
-    patternType: string;
-    recentCount: number;
-    totalCount: number;
-  }>
-> {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - daysSince);
-
-  const patterns = await db
-    .select()
-    .from(reviewPatterns)
-    .where(
-      and(
-        eq(reviewPatterns.locationId, locationId),
-        gte(reviewPatterns.lastSeenAt, cutoffDate),
-      ),
-    )
-    .orderBy(desc(reviewPatterns.lastSeenAt));
-
-  return patterns.map((p) => {
-    const reviewIds = Array.isArray(p.reviewIds)
-      ? (p.reviewIds as string[])
-      : [];
-    // Estimate recent count (would need timestamps per review for accuracy)
-    const recentCount = Math.ceil(reviewIds.length * 0.3); // Rough estimate
-
-    return {
-      id: p.id,
-      topic: p.topic,
-      patternType: p.patternType,
-      recentCount,
-      totalCount: p.occurrenceCount,
-    };
-  });
 }
 
 /**

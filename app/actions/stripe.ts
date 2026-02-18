@@ -124,33 +124,6 @@ export const createCheckoutSession = createSafeAction(
   },
 );
 
-/**
- * Wrapper function that creates checkout and redirects
- * Use this when you want automatic redirect after session creation
- */
-export async function createCheckoutAndRedirect(
-  priceId: string,
-): Promise<ActionState<never>> {
-  const result = await createCheckoutSession({ priceId });
-
-  if (
-    result.success === true &&
-    result.data !== null &&
-    result.data !== undefined &&
-    (result.data.url ?? "").trim() !== ""
-  ) {
-    redirect(result.data.url);
-  }
-
-  return {
-    success: false,
-    error:
-      (result.error ?? "").trim() !== ""
-        ? (result.error as string)
-        : "Failed to create checkout session",
-  };
-}
-
 // Schema for customer portal session
 const createPortalSessionSchema = z.object({
   returnUrl: z.string().url().optional(),
@@ -233,29 +206,3 @@ export const createPortalSession = createSafeAction(
     }
   },
 );
-
-/**
- * Wrapper function that creates portal session and redirects
- */
-export async function openCustomerPortal(
-  returnUrl?: string,
-): Promise<ActionState<never>> {
-  const result = await createPortalSession({ returnUrl });
-
-  if (
-    result.success === true &&
-    result.data !== null &&
-    result.data !== undefined &&
-    (result.data.url ?? "").trim() !== ""
-  ) {
-    redirect(result.data.url);
-  }
-
-  return {
-    success: false,
-    error:
-      (result.error ?? "").trim() !== ""
-        ? (result.error as string)
-        : "Failed to open customer portal",
-  };
-}

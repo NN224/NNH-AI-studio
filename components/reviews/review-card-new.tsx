@@ -43,14 +43,22 @@ interface ReviewCardNewProps {
 }
 
 // Format relative time
-function formatRelativeTime(date: Date): string {
+function formatRelativeTime(date: Date | null | undefined): string {
+  // Handle invalid dates
+  if (date === null || date === undefined) return "";
+
   const now = new Date();
   const reviewDate = new Date(date);
+
+  // Check if date is valid
+  if (Number.isNaN(reviewDate.getTime())) return "";
+
   const diffInMs = now.getTime() - reviewDate.getTime();
   const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
   const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
   const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
 
+  if (diffInMinutes < 1) return "Just now";
   if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
   if (diffInHours < 24) return `${diffInHours}h ago`;
   if (diffInDays === 0) return "Today";

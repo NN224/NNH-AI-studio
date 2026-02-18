@@ -29,10 +29,7 @@ import {
   RecoveryActions,
   generateRecoveryActions,
 } from "@/components/reviews/recovery-actions";
-import {
-  ReviewInsightsSidebar,
-  type ReviewTopic,
-} from "@/components/reviews/review-insights-sidebar";
+import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
 import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
@@ -42,7 +39,6 @@ import {
   getReviewTopicsAction,
   getPatternSummaryAction,
   getUnaddressedComplaintsAction,
-  getSentimentFromRatingsAction,
 } from "@/app/actions/review-patterns";
 import {
   triggerBatchReplyAction,
@@ -52,9 +48,9 @@ import { getSubscriptionStatus } from "@/app/actions/subscription";
 import { logError } from "@/lib/logger";
 
 // New insight components
-import { SentimentAnalysisCard } from "@/components/reviews/sentiment-analysis-card";
 import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
 import { AIInsightCard } from "@/components/reviews/ai-insight-card";
+import { PositivePerformanceCard } from "@/components/reviews/positive-performance-card";
 
 // ============================================================================
 // Types
@@ -319,15 +315,6 @@ export default function LocationReviewsPage(): React.ReactElement {
     }>
   >([]);
 
-  // Sentiment data for insights
-  const [sentimentData, setSentimentData] = useState<{
-    positiveCount: number;
-    neutralCount: number;
-    negativeCount: number;
-    totalReviews: number;
-  } | null>(null);
-  const [isLoadingSentiment, setIsLoadingSentiment] = useState(true);
-
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
 
@@ -476,36 +463,6 @@ export default function LocationReviewsPage(): React.ReactElement {
       }
     }
     void loadPatternData();
-  }, [locationId]);
-
-  // Load sentiment data from star ratings
-  useEffect((): (() => void) | void => {
-    async function loadSentimentData(): Promise<void> {
-      setIsLoadingSentiment(true);
-      try {
-        const result = await getSentimentFromRatingsAction({
-          locationId,
-        });
-
-        if (
-          result.success === true &&
-          result.data !== undefined &&
-          result.data !== null
-        ) {
-          setSentimentData({
-            positiveCount: result.data.positiveCount,
-            neutralCount: result.data.neutralCount,
-            negativeCount: result.data.negativeCount,
-            totalReviews: result.data.totalReviews,
-          });
-        }
-      } catch {
-        // Silently fail - sentiment is optional
-      } finally {
-        setIsLoadingSentiment(false);
-      }
-    }
-    void loadSentimentData();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -756,33 +713,31 @@ export default function LocationReviewsPage(): React.ReactElement {
       ? Math.round(((stats.repliedCount ?? 0) / stats.totalCount) * 100)
       : 100;
 
-  // Prepare combined topics for TopicsCard (merge hurting + helping)
-  const combinedTopics: TopicItem[] = useMemo(() => {
-    const topics: TopicItem[] = [];
-
-    // Add hurting topics as negative
-    hurtingTopics.forEach((t) => {
-      topics.push({
+  // Prepare positive topics for TopicsCard (What's Helping You)
+  const positiveTopic: TopicItem[] = useMemo(() => {
+    return helpingTopics
+      .map((t) => ({
         name: t.name,
         count: t.count,
-        sentiment: "negative",
+        sentiment: "positive" as const,
         emoji: t.emoji,
-      });
-    });
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [helpingTopics]);
 
-    // Add helping topics as positive
-    helpingTopics.forEach((t) => {
-      topics.push({
+  // Prepare negative topics for TopicsCard (hurting topics for the grid)
+  const negativeTopic: TopicItem[] = useMemo(() => {
+    return hurtingTopics
+      .map((t) => ({
         name: t.name,
         count: t.count,
-        sentiment: "positive",
+        sentiment: "negative" as const,
         emoji: t.emoji,
-      });
-    });
-
-    // Sort by count descending
-    return topics.sort((a, b) => b.count - a.count).slice(0, 5);
-  }, [hurtingTopics, helpingTopics]);
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [hurtingTopics]);
 
   // Calculate biggest issue for AI Insight
   const biggestIssue = useMemo(() => {
@@ -794,12 +749,13 @@ export default function LocationReviewsPage(): React.ReactElement {
       unaddressedComplaints.length > 0 ? unaddressedComplaints[0] : null;
 
     const topHurting = hurtingTopics[0];
-    const total = sentimentData?.totalReviews ?? stats?.totalCount ?? 1;
+    const total = stats?.totalCount ?? 1;
 
     if (topComplaint !== undefined && topComplaint !== null) {
       return {
         topic: topComplaint.displayName,
         percentage: (topComplaint.occurrenceCount / total) * 100,
+        mentionCount: topComplaint.occurrenceCount,
         exampleQuote: null, // TODO: Get from review content
       };
     }
@@ -808,12 +764,13 @@ export default function LocationReviewsPage(): React.ReactElement {
       return {
         topic: topHurting.name,
         percentage: (topHurting.count / total) * 100,
+        mentionCount: topHurting.count,
         exampleQuote: null,
       };
     }
 
     return null;
-  }, [unaddressedComplaints, hurtingTopics, sentimentData, stats]);
+  }, [unaddressedComplaints, hurtingTopics, stats]);
 
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
@@ -842,9 +799,9 @@ export default function LocationReviewsPage(): React.ReactElement {
       </div>
 
       {/* ═══════════════════════════════════════════════════════
-            RECOVERY ACTIONS
+            RECOVERY ACTIONS / POSITIVE PERFORMANCE
         ═══════════════════════════════════════════════════════ */}
-      {(stats?.averageRating ?? 5) < 4.0 && (
+      {(stats?.averageRating ?? 5) < 4.0 ? (
         <RecoveryActions
           actions={recoveryActions}
           onActionClick={(action) => {
@@ -870,27 +827,38 @@ export default function LocationReviewsPage(): React.ReactElement {
             }
           }}
         />
+      ) : (
+        <PositivePerformanceCard
+          currentRating={stats?.averageRating ?? 0}
+          totalReviews={stats?.totalCount ?? 0}
+          replyRate={replyRate}
+          ratingChange={ratingChangeThisMonth}
+        />
       )}
 
       {/* ═══════════════════════════════════════════════════════
-            INSIGHTS GRID (Sentiment + Topics + AI Insight)
+            INSIGHTS GRID (Topics + AI Insight)
         ═══════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Sentiment Analysis */}
-        <SentimentAnalysisCard
-          positiveCount={sentimentData?.positiveCount ?? 0}
-          neutralCount={sentimentData?.neutralCount ?? 0}
-          negativeCount={sentimentData?.negativeCount ?? 0}
-          isLoading={isLoadingSentiment}
+        {/* What's Hurting You */}
+        <TopicsCard
+          topics={negativeTopic}
+          isLoading={isLoadingTopics}
+          variant="negative"
         />
 
-        {/* What People Talk About */}
-        <TopicsCard topics={combinedTopics} isLoading={isLoadingTopics} />
+        {/* What's Helping You */}
+        <TopicsCard
+          topics={positiveTopic}
+          isLoading={isLoadingTopics}
+          variant="positive"
+        />
 
         {/* AI Insight */}
         <AIInsightCard
           topic={biggestIssue?.topic ?? ""}
           percentage={biggestIssue?.percentage ?? 0}
+          mentionCount={biggestIssue?.mentionCount}
           exampleQuote={biggestIssue?.exampleQuote}
           isLoading={isLoadingTopics}
           onGetPlan={
@@ -909,11 +877,11 @@ export default function LocationReviewsPage(): React.ReactElement {
       </div>
 
       {/* ═══════════════════════════════════════════════════════
-            MAIN CONTENT: Reviews List + Insights Sidebar
+            MAIN CONTENT: Reviews List
         ═══════════════════════════════════════════════════════ */}
-      <div className="flex gap-5">
+      <div>
         {/* Reviews List Section */}
-        <div className="flex-1 min-w-0">
+        <div>
           <div className="bg-zinc-900/30 border border-white/10 rounded-xl overflow-hidden">
             {/* Header with filters */}
             <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
@@ -1167,14 +1135,6 @@ export default function LocationReviewsPage(): React.ReactElement {
             </div>
           </div>
         </div>
-
-        {/* Insights Sidebar */}
-        <ReviewInsightsSidebar
-          locationId={locationId}
-          hurtingTopics={hurtingTopics}
-          helpingTopics={helpingTopics}
-          isLoadingTopics={isLoadingTopics}
-        />
       </div>
 
       {/* ═══════════════════════════════════════════════════════

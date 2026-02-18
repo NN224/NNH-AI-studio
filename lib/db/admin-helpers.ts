@@ -4,7 +4,6 @@ import {
   systemAlerts,
   adminActivityLogs,
 } from "@/lib/db/schema";
-import { desc, isNull } from "drizzle-orm";
 import { logError } from "@/lib/logger";
 
 /**
@@ -57,32 +56,6 @@ export async function createAlert(data: {
     logError("[createAlert] Error:", error);
     return null;
   }
-}
-
-/**
- * Get recent health logs
- */
-export async function getRecentHealthLogs(
-  limit = 50,
-): Promise<(typeof systemHealthLogs.$inferSelect)[]> {
-  return await db
-    .select()
-    .from(systemHealthLogs)
-    .orderBy(desc(systemHealthLogs.checkedAt))
-    .limit(limit);
-}
-
-/**
- * Get unresolved alerts
- */
-export async function getUnresolvedAlerts(): Promise<
-  (typeof systemAlerts.$inferSelect)[]
-> {
-  return await db
-    .select()
-    .from(systemAlerts)
-    .where(isNull(systemAlerts.resolved))
-    .orderBy(desc(systemAlerts.createdAt));
 }
 
 /**

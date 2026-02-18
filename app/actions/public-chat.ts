@@ -22,13 +22,6 @@ const handoffSchema = z.object({
   unresolvedQuery: z.string().optional(),
 });
 
-const feedbackSchema = z.object({
-  sessionId: z.string().min(1, "Session ID is required"),
-  messageId: z.string().uuid("Valid message ID is required"),
-  rating: z.enum(["helpful", "not_helpful"]),
-  comment: z.string().optional(),
-});
-
 const conversationSummarySchema = z.object({
   sessionId: z.string().min(1, "Session ID is required"),
 });
@@ -134,25 +127,6 @@ export const submitHandoffRequestAction = createPublicAction(
     });
 
     return { ticketId: request.id };
-  },
-);
-
-/**
- * Submit feedback for a chat message
- * Public action - no authentication required
- */
-export const submitChatFeedbackAction = createPublicAction(
-  feedbackSchema,
-  async (input, _ctx) => {
-    const { messageId, rating } = input;
-
-    // Update message with feedback
-    await db
-      .update(widgetChatMessages)
-      .set({ feedback: rating })
-      .where(eq(widgetChatMessages.id, messageId));
-
-    return undefined;
   },
 );
 

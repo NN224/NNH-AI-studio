@@ -357,7 +357,7 @@ export interface TokenRefreshResult {
 /**
  * Refresh an expired access token using the refresh token
  */
-export async function refreshAccessToken(
+async function refreshAccessToken(
   accountId: string,
   refreshToken: string,
 ): Promise<TokenRefreshResult> {
@@ -416,36 +416,6 @@ export async function getValidAccessToken(account: {
   }
 
   return account.accessToken;
-}
-
-/**
- * Create an authenticated Google My Business API client
- */
-export function createBusinessInfoClient(
-  accessToken: string,
-): ReturnType<typeof google.mybusinessbusinessinformation> {
-  const oauth2Client = getOAuth2Client();
-  oauth2Client.setCredentials({ access_token: accessToken });
-
-  return google.mybusinessbusinessinformation({
-    version: "v1",
-    auth: oauth2Client,
-  });
-}
-
-/**
- * Create an authenticated Google My Business Account Management client
- */
-export function createAccountManagementClient(
-  accessToken: string,
-): ReturnType<typeof google.mybusinessaccountmanagement> {
-  const oauth2Client = getOAuth2Client();
-  oauth2Client.setCredentials({ access_token: accessToken });
-
-  return google.mybusinessaccountmanagement({
-    version: "v1",
-    auth: oauth2Client,
-  });
 }
 
 // ============================================================================
@@ -690,58 +660,6 @@ export function createMyBusinessClient(accessToken: string): MyBusinessClient {
 }
 
 /**
- * Convert Google star rating string to number
- */
-export function parseStarRating(rating: string | null | undefined): number {
-  const ratingMap: Record<string, number> = {
-    ONE: 1,
-    TWO: 2,
-    THREE: 3,
-    FOUR: 4,
-    FIVE: 5,
-  };
-  return ratingMap[rating ?? ""] ?? 0;
-}
-
-/**
- * Format Google address object to readable string
- */
-export function formatAddress(
-  address: GoogleLocation["storefrontAddress"],
-): string {
-  if (!address) return "";
-
-  const parts: string[] = [];
-
-  const addressLines = address.addressLines ?? [];
-  if (addressLines.length > 0) {
-    parts.push(...addressLines);
-  }
-
-  const locality = address.locality;
-  if (hasValue(locality)) {
-    parts.push(locality);
-  }
-
-  const administrativeArea = address.administrativeArea;
-  if (hasValue(administrativeArea)) {
-    parts.push(administrativeArea);
-  }
-
-  const postalCode = address.postalCode;
-  if (hasValue(postalCode)) {
-    parts.push(postalCode);
-  }
-
-  const regionCode = address.regionCode;
-  if (hasValue(regionCode)) {
-    parts.push(regionCode);
-  }
-
-  return parts.join(", ");
-}
-
-/**
  * Check if an error is a rate limit error
  * Works with both GoogleApiError and legacy error formats
  */
@@ -765,42 +683,6 @@ export function isRateLimitError(error: unknown): boolean {
   }
 
   return false;
-}
-
-/**
- * Check if an error is an authentication error
- * Works with both GoogleApiError and legacy error formats
- */
-export function isAuthError(error: unknown): boolean {
-  // Check GoogleApiError first
-  if (isGoogleApiError(error)) {
-    return error.code === "UNAUTHORIZED" || error.code === "FORBIDDEN";
-  }
-
-  // Legacy: check for numeric code property
-  if (hasErrorCode(error)) {
-    return error.code === 401 || error.code === 403;
-  }
-
-  // Legacy: check error message
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes("invalid_grant") ||
-      msg.includes("token") ||
-      msg.includes("unauthorized") ||
-      msg.includes("forbidden")
-    );
-  }
-
-  return false;
-}
-
-/**
- * Delay helper for rate limiting
- */
-export function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -868,40 +750,6 @@ export async function fetchCoordinatesFromPlaceId(
     logError("[API Client] Failed to fetch coordinates:", error);
     return null;
   }
-}
-
-/**
- * Parse a Google Business resource name to extract account and location IDs
- * Input: "accounts/123456789/locations/987654321" or "locations/987654321"
- * Output: { accountId: "123456789", locationId: "987654321" } or { accountId: null, locationId: "987654321" }
- */
-export function parseResourceName(resourceName: string): {
-  accountId: string | null;
-  locationId: string | null;
-} {
-  // Handle full resource name: "accounts/123/locations/456"
-  const fullMatch = resourceName.match(/accounts\/([^/]+)\/locations\/([^/]+)/);
-  if (fullMatch) {
-    return {
-      accountId: fullMatch[1],
-      locationId: fullMatch[2],
-    };
-  }
-
-  // Handle location-only format: "locations/456"
-  const locationMatch = resourceName.match(/locations\/([^/]+)/);
-  if (locationMatch) {
-    return {
-      accountId: null,
-      locationId: locationMatch[1],
-    };
-  }
-
-  // If no match, assume it's just the ID
-  return {
-    accountId: null,
-    locationId: resourceName,
-  };
 }
 
 /**
@@ -1087,97 +935,6 @@ interface UploadMediaResponse {
   name?: string | null;
   googleUrl?: string | null;
   thumbnailUrl?: string | null;
-}
-
-/**
- * Upload media to a Google Business Profile location
- * Uses: POST https://mybusiness.googleapis.com/v4/{parent}/media
- */
-export async function uploadLocationMedia(
-  locationResourceName: string,
-  category:
-    | "COVER"
-    | "PROFILE"
-    | "LOGO"
-    | "EXTERIOR"
-    | "INTERIOR"
-    | "PRODUCT"
-    | "ADDITIONAL",
-  base64Data: string,
-  accessToken: string,
-): Promise<{
-  success: boolean;
-  url?: string;
-  error?: string;
-  isRetryable?: boolean;
-}> {
-  // Ensure we have the full resource name
-  if (!locationResourceName.startsWith("accounts/")) {
-    const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
-    logError(`❌ [API Client] ${error}`);
-    return { success: false, error, isRetryable: false };
-  }
-
-  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-  try {
-    const data = await safeGoogleFetch<UploadMediaResponse>(mediaUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        locationAssociation: {
-          category,
-        },
-        mediaFormat: "PHOTO",
-        sourceUrl: `data:image/jpeg;base64,${base64Data}`,
-      }),
-    });
-
-    const uploadedUrl = data.googleUrl ?? data.thumbnailUrl ?? null;
-
-    // Fix the URL with proper size parameters
-    let finalUrl = uploadedUrl;
-    if (hasValue(finalUrl)) {
-      if (category === "LOGO" || category === "PROFILE") {
-        finalUrl = finalUrl.replace(/=s\d+$/, "=s200").replace(/=s0$/, "=s200");
-        if (!finalUrl.includes("=s")) finalUrl += "=s200";
-      } else if (category === "COVER") {
-        finalUrl = finalUrl.replace(/=s\d+$/, "=s800").replace(/=s0$/, "=s800");
-        if (!finalUrl.includes("=s")) finalUrl += "=s800";
-      }
-    } else {
-      finalUrl = null;
-    }
-
-    return { success: true, url: hasValue(finalUrl) ? finalUrl : undefined };
-  } catch (error) {
-    if (isGoogleApiError(error)) {
-      logError(
-        `❌ [API Client] Upload failed (${error.status} ${error.code}):`,
-        {
-          message: error.message,
-          isRetryable: error.isRetryable,
-        },
-      );
-      return {
-        success: false,
-        error: error.toUserMessage(),
-        isRetryable: error.isRetryable,
-      };
-    }
-
-    logError(`❌ [API Client] Upload error:`, {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Upload failed",
-      isRetryable: false,
-    };
-  }
 }
 
 /**

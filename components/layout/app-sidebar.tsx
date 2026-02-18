@@ -63,11 +63,7 @@ interface AppSidebarProps {
   userEmail?: string | null;
 }
 
-export function AppSidebar({
-  isCollapsed,
-  onToggle,
-  userEmail,
-}: AppSidebarProps) {
+function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps) {
   const t = useTranslations("sidebar");
   const tCommon = useTranslations("common");
   const pathname = usePathname();
@@ -230,10 +226,7 @@ interface FloatingSidebarProps {
   userEmail?: string | null;
 }
 
-export function FloatingSidebar({
-  onOpenSidebar,
-  userEmail,
-}: FloatingSidebarProps) {
+function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarProps) {
   const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);

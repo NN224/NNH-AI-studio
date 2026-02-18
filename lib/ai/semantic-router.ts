@@ -55,7 +55,7 @@ export interface IntentDefinition {
  * Intent definitions for each agent type.
  * Examples in both English and Arabic for better coverage.
  */
-export const INTENT_DEFINITIONS: IntentDefinition[] = [
+const INTENT_DEFINITIONS: IntentDefinition[] = [
   {
     agent: "reviews",
     description: "Customer reviews, feedback, replies, ratings, complaints",
@@ -522,7 +522,7 @@ function calculateAverageEmbedding(embeddings: number[][]): number[] {
  * @param currentTab - Optional current tab context (used as hint)
  * @returns RouteResult with agent type and confidence scores
  */
-export async function routeMessage(
+async function routeMessage(
   message: string,
   currentTab?: string,
 ): Promise<RouteResult> {
@@ -737,56 +737,13 @@ function generateReasoning(
 }
 
 // =============================================================================
-// UTILITY FUNCTIONS
-// =============================================================================
-
-/**
- * Check if the embeddings cache is ready
- */
-export function isCacheReady(): boolean {
-  return embeddingsCache.initialized;
-}
-
-/**
- * Get cache statistics
- */
-export function getCacheStats(): {
-  initialized: boolean;
-  intentCount: number;
-  lastUpdated: Date | null;
-} {
-  return {
-    initialized: embeddingsCache.initialized,
-    intentCount: embeddingsCache.intents.size,
-    lastUpdated: embeddingsCache.lastUpdated,
-  };
-}
-
-/**
- * Force refresh of embeddings cache
- */
-export async function refreshCache(): Promise<void> {
-  embeddingsCache.initialized = false;
-  embeddingsCache.intents.clear();
-  embeddingsCache.averages.clear();
-  await initializeIntentEmbeddings();
-}
-
-/**
- * Get the intent definitions (for debugging/admin)
- */
-export function getIntentDefinitions(): IntentDefinition[] {
-  return INTENT_DEFINITIONS;
-}
-
-// =============================================================================
 // TAB-TO-AGENT MAPPING
 // =============================================================================
 
 /**
  * Map UI tab names to agent types
  */
-export const TAB_TO_AGENT: Record<string, AgentType> = {
+const TAB_TO_AGENT: Record<string, AgentType> = {
   overview: "overview",
   reviews: "reviews",
   posts: "posts",
@@ -806,7 +763,7 @@ export const TAB_TO_AGENT: Record<string, AgentType> = {
 /**
  * Get agent type from tab name
  */
-export function getAgentFromTab(tabName: string): AgentType {
+function getAgentFromTab(tabName: string): AgentType {
   return TAB_TO_AGENT[tabName.toLowerCase()] || "overview";
 }
 
@@ -838,7 +795,7 @@ export interface SharedContext {
  * Build shared context from chat history for agent transitions.
  * This ensures the new agent knows what was being discussed.
  */
-export function buildSharedContext(
+function buildSharedContext(
   chatHistory: ChatMessage[],
   previousAgent?: AgentType,
   maxMessages: number = 3,
@@ -899,9 +856,7 @@ export interface ClarificationSuggestion {
  * Generate clarification suggestions when routing confidence is low.
  * Instead of guessing, ask the user what they meant.
  */
-export function generateClarification(
-  route: RouteResult,
-): ClarificationSuggestion {
+function generateClarification(route: RouteResult): ClarificationSuggestion {
   const CLARIFICATION_THRESHOLD = 0.65;
   const CLOSE_SCORE_THRESHOLD = 0.1; // If top 2 are within 10%, ask for clarification
 

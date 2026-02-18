@@ -4659,7 +4659,14 @@
     "seen_all_reviews": "You've seen all {count} reviews",
     "no_reviews_found": "No Reviews Found",
     "adjust_filters": "Try adjusting your search or filter criteria.",
-    "reviews_appear_here": "When customers leave reviews, they'll appear here."
+    "reviews_appear_here": "When customers leave reviews, they'll appear here.",
+    "great_performance": "Great Performance!",
+    "keep_it_up": "Your business is performing well. Keep up the great work!",
+    "achievement_excellent_rating": "Excellent Rating",
+    "achievement_good_rating": "Good Rating",
+    "achievement_high_reply_rate": "High Reply Rate",
+    "achievement_improving": "Improving",
+    "achievement_trusted": "Trusted Business"
   },
   "review_filters": {
     "all": "All",
@@ -6393,9 +6400,12 @@
     "ai_insight": "AI Insight",
     "is_your_biggest_problem": "is your biggest problem.",
     "mentioned_negatively_in": "It's mentioned negatively in {percentage}% of reviews.",
+    "mentioned_in_reviews": "It's mentioned in {count} reviews.",
     "example_complaint": "Example Complaint",
     "get_improvement_plan": "Get Improvement Plan",
-    "no_major_issues": "Great job! No major issues detected in your recent reviews."
+    "no_major_issues": "Great job! No major issues detected in your recent reviews.",
+    "no_issues_detected": "No issues detected!",
+    "keep_up_good_work": "Your customers are happy. Keep up the good work!"
   },
   "legal": {
     "back_to_home": "Back to Home",
