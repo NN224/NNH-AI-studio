@@ -79,7 +79,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   });
 
   // Validate webhook secret is configured
-  if (!WEBHOOK_SECRET) {
+  if ((WEBHOOK_SECRET ?? "").trim() === "") {
     logError("[Stripe Webhook] STRIPE_WEBHOOK_SECRET is not configured");
     return NextResponse.json(
       { error: "Webhook secret not configured" },
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const headersList = await headers();
   const signature = headersList.get("stripe-signature");
 
-  if (!signature) {
+  if ((signature ?? "").trim() === "") {
     logError("[Stripe Webhook] Missing stripe-signature header");
     return NextResponse.json(
       { error: "Missing stripe-signature header" },
@@ -100,10 +100,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // Verify webhook signature
+  // Verify webhook signature (signature and WEBHOOK_SECRET validated above)
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, signature, WEBHOOK_SECRET);
+    event = stripe.webhooks.constructEvent(
+      body,
+      signature as string,
+      WEBHOOK_SECRET as string,
+    );
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
     logError("[Stripe Webhook] Signature verification failed", {
@@ -193,7 +197,9 @@ async function handleCheckoutSessionCompleted(
   const customerId = session.customer;
   const subscriptionId = session.subscription;
 
-  if (!customerEmail) {
+  const emailStr =
+    (customerEmail ?? "").trim() !== "" ? (customerEmail as string) : "";
+  if (emailStr === "") {
     throw new Error("No customer email found in checkout session");
   }
 
@@ -209,7 +215,7 @@ async function handleCheckoutSessionCompleted(
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const subscriptionItem = subscription.items.data[0];
 
-  if (!subscriptionItem) {
+  if (subscriptionItem === undefined || subscriptionItem === null) {
     throw new Error("No subscription items found in subscription");
   }
 
@@ -222,14 +228,14 @@ async function handleCheckoutSessionCompleted(
 
   // Find user by email
   const existingProfile = await db.query.profiles.findFirst({
-    where: eq(profiles.email, customerEmail),
+    where: eq(profiles.email, emailStr),
   });
 
-  if (!existingProfile) {
+  if (existingProfile === undefined || existingProfile === null) {
     logError("[Stripe Webhook] Profile not found for email", {
-      email: customerEmail,
+      email: emailStr,
     });
-    throw new Error(`Profile not found for email: ${customerEmail}`);
+    throw new Error(`Profile not found for email: ${emailStr}`);
   }
 
   // Update profile with Stripe data and set the appropriate tier
@@ -247,7 +253,7 @@ async function handleCheckoutSessionCompleted(
 
   logWarn(`[Stripe Webhook] Profile upgraded to ${planTier}`, {
     profileId: existingProfile.id,
-    email: customerEmail,
+    email: emailStr,
     customerId,
     subscriptionId,
     priceId,
@@ -294,7 +300,7 @@ async function handleInvoicePaymentSucceeded(
     subscriptionIdStr = subscriptionId.id;
   }
 
-  if (!subscriptionIdStr) {
+  if ((subscriptionIdStr ?? "").trim() === "") {
     // This might be a one-time payment, not a subscription
     logWarn("[Stripe Webhook] Invoice is not for a subscription, skipping", {
       invoiceId: invoice.id,
@@ -303,10 +309,12 @@ async function handleInvoicePaymentSucceeded(
   }
 
   // Retrieve subscription to get current period end
-  const subscription = await stripe.subscriptions.retrieve(subscriptionIdStr);
+  const subscription = await stripe.subscriptions.retrieve(
+    subscriptionIdStr as string,
+  );
   const subscriptionItem = subscription.items.data[0];
 
-  if (!subscriptionItem) {
+  if (subscriptionItem === undefined || subscriptionItem === null) {
     throw new Error("No subscription items found in subscription");
   }
 
@@ -322,7 +330,7 @@ async function handleInvoicePaymentSucceeded(
     where: eq(profiles.stripeCustomerId, customerId),
   });
 
-  if (!existingProfile) {
+  if (existingProfile === undefined || existingProfile === null) {
     logError("[Stripe Webhook] Profile not found for customer ID", {
       customerId,
     });
@@ -371,7 +379,7 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
     where: eq(profiles.stripeCustomerId, customerId),
   });
 
-  if (!existingProfile) {
+  if (existingProfile === undefined || existingProfile === null) {
     logError("[Stripe Webhook] Profile not found for customer ID", {
       customerId,
     });

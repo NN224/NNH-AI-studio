@@ -17,7 +17,7 @@ export default function GlobalError({
 }: {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}): React.ReactElement {
   useEffect(() => {
     logError("Global error:", error, {
       errorBoundary: "global",
@@ -29,7 +29,7 @@ export default function GlobalError({
   const safeMessage =
     process.env.NODE_ENV === "production"
       ? "An unexpected error occurred. Please try again."
-      : error.message || "An unexpected error occurred.";
+      : (error.message ?? "An unexpected error occurred.");
 
   return (
     <html lang="en">
@@ -61,7 +61,7 @@ export default function GlobalError({
           <p className="text-gray-400 mb-6">{safeMessage}</p>
 
           {/* Error digest for support reference (safe to show) */}
-          {error.digest && (
+          {(error.digest ?? "").trim() !== "" && (
             <p className="text-xs text-gray-500 mb-6">
               Error ID: {error.digest}
             </p>
@@ -90,7 +90,7 @@ export default function GlobalError({
                 Developer Info
               </summary>
               <pre className="mt-2 p-4 bg-gray-900 rounded-lg text-xs text-red-400 overflow-auto max-h-64">
-                {error.stack || error.message}
+                {error.stack ?? error.message}
               </pre>
             </details>
           )}

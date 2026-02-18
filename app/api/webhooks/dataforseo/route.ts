@@ -87,7 +87,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
 
     // Validate payload structure
-    if (!payload.tasks || payload.tasks.length === 0) {
+    if (
+      payload.tasks === undefined ||
+      payload.tasks === null ||
+      payload.tasks.length === 0
+    ) {
       logError("❌ [DataForSEO Webhook] No tasks in payload", { payload });
       return NextResponse.json(
         { error: "No tasks in payload" },
@@ -180,7 +184,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         .where(eq(locations.id, keyword.locationId))
         .limit(1);
 
-      if (!locationData[0]?.websiteUrl) {
+      if ((locationData[0]?.websiteUrl ?? "").trim() === "") {
         logError("❌ [DataForSEO Webhook] Location has no website URL", {
           keywordId: keyword.id,
           locationId: keyword.locationId,
@@ -197,7 +201,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       // Extract domain from website URL using helper function
       const targetDomain = extractDomain(locationData[0].websiteUrl);
-      if (!targetDomain) {
+      if ((targetDomain ?? "").trim() === "") {
         logError(
           "❌ [DataForSEO Webhook] Failed to extract domain from website URL",
           {
@@ -217,8 +221,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       // Search for our domain in the results
       let myRank: number | null = null;
-      const items = result.items || [];
-      const targetDomainLower = targetDomain.toLowerCase();
+      const items = result.items ?? [];
+      const domain = targetDomain as string;
+      const targetDomainLower = domain.toLowerCase();
 
       const foundItem = items.find((item: DataForSEOWebhookItem) => {
         if (!item.domain) return false;
@@ -296,14 +301,17 @@ export async function GET(): Promise<NextResponse> {
  * Simple domain extractor that handles various URL formats
  */
 function extractDomain(url: string | null | undefined): string | null {
-  if (!url) return null;
+  const urlStr = url ?? "";
+  if (urlStr.trim() === "") return null;
 
   try {
-    const urlObj = new URL(url.startsWith("http") ? url : `https://${url}`);
+    const urlObj = new URL(
+      urlStr.startsWith("http") ? urlStr : `https://${urlStr}`,
+    );
     return urlObj.hostname.replace(/^www\./, "").toLowerCase();
   } catch {
     // If URL parsing fails, try to clean it manually
-    return url
+    return urlStr
       .replace(/^(https?:\/\/)?(www\.)?/, "")
       .split("/")[0]
       .toLowerCase();

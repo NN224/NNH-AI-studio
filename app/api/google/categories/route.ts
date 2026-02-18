@@ -7,7 +7,7 @@ import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+export async function GET(req: NextRequest): Promise<NextResponse> {
   try {
     // Rate limiting by IP (public endpoint)
     const clientIp = getClientIp(req);
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     const regionCode = searchParams.get("regionCode") ?? "AE";
     const languageCode = searchParams.get("languageCode") ?? "en";
 
-    if (!search || search.length < 1) {
+    if ((search ?? "").trim() === "" || (search?.length ?? 0) < 1) {
       return NextResponse.json({ categories: [] });
     }
 

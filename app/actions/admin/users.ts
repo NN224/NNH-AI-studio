@@ -226,9 +226,13 @@ export const suspendUser = createSafeAction(
     }
 
     // Calculate suspension end date if duration provided
-    const suspendedUntil = duration
-      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
-      : null;
+    const suspendedUntil =
+      duration !== undefined &&
+      duration !== null &&
+      typeof duration === "number" &&
+      duration > 0
+        ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+        : null;
 
     // Update user with suspension status
     await db
@@ -258,7 +262,11 @@ export const suspendUser = createSafeAction(
     });
 
     return {
-      message: `User suspended successfully${duration ? ` for ${duration} days` : ""}`,
+      message: `User suspended successfully${
+        duration !== undefined && duration !== null && duration > 0
+          ? ` for ${duration} days`
+          : ""
+      }`,
     };
   },
 );
@@ -437,9 +445,13 @@ export const bulkSuspendUsers = createSafeAction(
     }
 
     const suspendedAt = new Date();
-    const suspendedUntil = duration
-      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
-      : null;
+    const suspendedUntil =
+      duration !== undefined &&
+      duration !== null &&
+      typeof duration === "number" &&
+      duration > 0
+        ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+        : null;
 
     // Suspend all users
     await db

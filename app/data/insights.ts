@@ -166,9 +166,10 @@ export const getLocationInsights = cache(
     try {
       // 1. Verify authentication (cached per request)
       const { userId, isAuthenticated } = await getCachedAuth();
-      if (!isAuthenticated || !userId) {
+      if (isAuthenticated !== true || (userId ?? "").trim() === "") {
         return null;
       }
+      const uid = userId as string;
 
       // 2. Verify ownership via JOIN (Security: Only fetch if location belongs to user's Google account)
       const ownershipCheck = await db
@@ -182,10 +183,7 @@ export const getLocationInsights = cache(
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(
-          and(
-            eq(locations.id, locationId),
-            eq(googleAccounts.profileId, userId),
-          ),
+          and(eq(locations.id, locationId), eq(googleAccounts.profileId, uid)),
         )
         .limit(1);
 
@@ -199,7 +197,10 @@ export const getLocationInsights = cache(
       const mapsUri = locationMetadata?.mapsUri ?? null;
 
       const t = await getTranslations("insights");
-      const normalizedDays = Number.isFinite(days) && days > 0 ? days : 30;
+      const normalizedDays =
+        Number.isFinite(days ?? 0) === true && (days ?? 0) > 0
+          ? (days ?? 30)
+          : 30;
       const endDate = new Date();
       const end = new Date(
         endDate.getFullYear(),
@@ -314,25 +315,29 @@ export const getLocationInsights = cache(
 
       const improved = keywordsData.filter(
         (k) =>
-          k.currentRank &&
-          k.previousRank &&
-          k.currentRank < k.previousRank &&
-          k.currentRank <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
+          (k.currentRank ?? 0) > 0 &&
+          (k.previousRank ?? 0) > 0 &&
+          (k.currentRank ?? 0) < (k.previousRank ?? 0) &&
+          (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
       ).length;
 
       const declined = keywordsData.filter(
         (k) =>
-          k.currentRank &&
-          k.previousRank &&
-          k.currentRank > k.previousRank &&
-          k.currentRank <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
+          (k.currentRank ?? 0) > 0 &&
+          (k.previousRank ?? 0) > 0 &&
+          (k.currentRank ?? 0) > (k.previousRank ?? 0) &&
+          (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
       ).length;
 
       // 9. Get historical metrics (views, actions) from real API
       // Transform performance data to AnalyticsData format
       let analytics: AnalyticsData;
 
-      if (performanceResult.success && performanceResult.data) {
+      if (
+        performanceResult.success === true &&
+        performanceResult.data !== null &&
+        performanceResult.data !== undefined
+      ) {
         const perfData = performanceResult.data;
 
         // Convert daily breakdown to views/searches timeseries
@@ -381,14 +386,14 @@ export const getLocationInsights = cache(
         const declinedKeywords = keywordsData
           .filter(
             (k) =>
-              k.currentRank &&
-              k.previousRank &&
-              k.currentRank > k.previousRank &&
-              k.currentRank <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
+              (k.currentRank ?? 0) > 0 &&
+              (k.previousRank ?? 0) > 0 &&
+              (k.currentRank ?? 0) > (k.previousRank ?? 0) &&
+              (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
           )
           .slice(0, 1)[0];
 
-        if (declinedKeywords) {
+        if (declinedKeywords !== undefined && declinedKeywords !== null) {
           const drop =
             (declinedKeywords.currentRank ?? 0) -
             (declinedKeywords.previousRank ?? 0);
@@ -411,9 +416,9 @@ export const getLocationInsights = cache(
           (k) => k.currentRank === RANKING_THRESHOLDS.FIRST_POSITION,
         );
         if (
-          topKeyword &&
-          topKeyword.previousRank &&
-          topKeyword.previousRank > RANKING_THRESHOLDS.FIRST_POSITION
+          topKeyword !== undefined &&
+          topKeyword !== null &&
+          (topKeyword.previousRank ?? 0) > RANKING_THRESHOLDS.FIRST_POSITION
         ) {
           alerts.push({
             type: "success",
@@ -422,7 +427,7 @@ export const getLocationInsights = cache(
             }),
             description: t("rankingDropped.topRankingDescription", {
               term: topKeyword.term,
-              previousRank: topKeyword.previousRank,
+              previousRank: topKeyword.previousRank ?? 0,
               currentRank: RANKING_THRESHOLDS.FIRST_POSITION,
             }),
           });

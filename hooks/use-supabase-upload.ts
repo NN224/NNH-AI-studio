@@ -47,8 +47,6 @@ type UseSupabaseUploadOptions = {
   upsert?: boolean;
 };
 
-type UseSupabaseUploadReturn = ReturnType<typeof useSupabaseUpload>;
-
 const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const {
     bucketName,
@@ -127,7 +125,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
         // Sanitize filename: remove special chars, add timestamp for uniqueness
-        const ext = file.name.split(".").pop() || "";
+        const ext = file.name.split(".").pop() ?? "";
         const baseName = file.name
           .replace(/\.[^/.]+$/, "") // Remove extension
           .replace(/[^a-zA-Z0-9-_]/g, "_") // Replace special chars with underscore
@@ -135,7 +133,9 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
         const timestamp = Date.now();
         const sanitizedName = `${baseName}_${timestamp}.${ext}`;
 
-        const uploadPath = path ? `${path}/${sanitizedName}` : sanitizedName;
+        const pathStr = (path ?? "").trim();
+        const uploadPath =
+          pathStr !== "" ? `${pathStr}/${sanitizedName}` : sanitizedName;
         logWarn("[Upload] Starting upload", {
           bucket: bucketName,
           path: uploadPath,
@@ -236,8 +236,4 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   };
 };
 
-export {
-  useSupabaseUpload,
-  type UseSupabaseUploadOptions,
-  type UseSupabaseUploadReturn,
-};
+export { useSupabaseUpload, type UseSupabaseUploadOptions };

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export default function FeaturesPage() {
+export default function FeaturesPage(): React.ReactElement {
   const t = useTranslations("features");
 
   const mainFeatures = [

@@ -17,24 +17,25 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const baseUrl = getAppUrl(request.url);
 
   try {
-    if (error) {
+    if ((error ?? "").trim() !== "") {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error)}`,
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error ?? "unknown")}`,
       );
     }
 
-    if (!code) {
+    if ((code ?? "").trim() === "") {
       return NextResponse.redirect(
         `${baseUrl}/dashboard/settings?error=missing_code`,
       );
     }
 
-    // Safe Action expects an object with 'code' property
-    const result = await handleGoogleCallbackAction({ code });
+    // Safe Action expects an object with 'code' property (code validated above)
+    const result = await handleGoogleCallbackAction({ code: code as string });
 
     if (!result.success) {
+      const errMsg = result.error ?? "auth_failed";
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(result.error || "auth_failed")}`,
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(errMsg)}`,
       );
     }
 
@@ -45,12 +46,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       data: { user: authUser },
     } = await supabase.auth.getUser();
 
-    if (authUser?.id) {
+    const uid = authUser?.id;
+    const uidStr = (uid ?? "").trim();
+    if (uidStr !== "") {
       // Reset onboarding status to force the sync flow
       await db
         .update(profiles)
         .set({ onboardingCompleted: false, updatedAt: new Date() })
-        .where(eq(profiles.id, authUser.id));
+        .where(eq(profiles.id, uidStr));
 
       // Always go to onboarding after OAuth - let the sync flow determine next steps
       return NextResponse.redirect(`${baseUrl}/onboarding?connected=1`);

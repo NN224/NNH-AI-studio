@@ -183,19 +183,19 @@ export const getAvailableAttributesAction = createSafeAction(
       const data = (await response.json()) as GoogleAttributeResponse;
 
       const attributes: AttributeMetadata[] = (
-        data.attributeMetadata || []
+        data.attributeMetadata ?? []
       ).map((attr) => {
         // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
-        let attributeId = attr.parent || attr.attributeId || "";
+        let attributeId = attr.parent ?? attr.attributeId ?? "";
         if (attributeId.startsWith("attributes/")) {
           attributeId = attributeId.replace("attributes/", "");
         }
 
         return {
           attributeId,
-          displayName: attr.displayName || "",
-          groupDisplayName: attr.groupDisplayName || "",
-          valueType: attr.valueType || "BOOL",
+          displayName: attr.displayName ?? "",
+          groupDisplayName: attr.groupDisplayName ?? "",
+          valueType: attr.valueType ?? "BOOL",
           valueMetadata: attr.valueMetadata,
           deprecated: attr.deprecated,
         };

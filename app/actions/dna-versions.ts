@@ -134,7 +134,7 @@ export const restoreDnaVersionAction = createSafeAction(
       .where(eq(businessDna.locationId, locationId))
       .limit(1);
 
-    if (!currentDna) {
+    if (currentDna === undefined || currentDna === null) {
       throw new Error("Brand DNA not found for this location");
     }
 
@@ -150,7 +150,7 @@ export const restoreDnaVersionAction = createSafeAction(
       )
       .limit(1);
 
-    if (!targetVersion) {
+    if (targetVersion === undefined || targetVersion === null) {
       throw new Error("Version not found or does not belong to this DNA");
     }
 

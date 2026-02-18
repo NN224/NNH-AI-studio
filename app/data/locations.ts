@@ -129,9 +129,10 @@ export type PaginatedLocationsResult = {
 export const getLocations = cache(async (): Promise<LocationsResult | null> => {
   // 1. Verify authentication (cached per request)
   const { userId, isAuthenticated } = await getCachedAuth();
-  if (!isAuthenticated || !userId) {
+  if (isAuthenticated !== true || (userId ?? "").trim() === "") {
     return null;
   }
+  const uid = userId as string;
 
   // 2. Fetch connected Google accounts (only active accounts)
   const googleUserAccounts = await db
@@ -140,7 +141,7 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
       status: googleAccounts.status,
     })
     .from(googleAccounts)
-    .where(eq(googleAccounts.profileId, userId));
+    .where(eq(googleAccounts.profileId, uid));
 
   if (googleUserAccounts.length === 0) {
     return { locations: [], hasGoogleAccount: false };
@@ -261,15 +262,19 @@ export const getLocationsPaginated = cache(
     const page = Math.max(1, options.page ?? 1);
     const limit = Math.min(100, Math.max(1, options.limit ?? 20));
     const offset = (page - 1) * limit;
-    const search = options.search?.trim() || null;
+    const search =
+      (options.search ?? "").trim() !== ""
+        ? (options.search?.trim() ?? null)
+        : null;
     const sortBy = options.sortBy ?? "name";
     const sortOrder = options.sortOrder ?? "asc";
 
     // 1. Verify authentication (cached per request)
     const { userId, isAuthenticated } = await getCachedAuth();
-    if (!isAuthenticated || !userId) {
+    if (isAuthenticated !== true || (userId ?? "").trim() === "") {
       return null;
     }
+    const uid = userId as string;
 
     // 2. Fetch connected Google accounts
     const googleUserAccounts = await db
@@ -278,7 +283,7 @@ export const getLocationsPaginated = cache(
         status: googleAccounts.status,
       })
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, userId));
+      .where(eq(googleAccounts.profileId, uid));
 
     if (googleUserAccounts.length === 0) {
       return {
@@ -298,12 +303,13 @@ export const getLocationsPaginated = cache(
     const activeAccountIds = googleUserAccounts.map((a) => a.id);
 
     // 3. Build base query conditions
-    const baseConditions = search
-      ? and(
-          inArray(locations.accountId, activeAccountIds),
-          ilike(locations.locationName, `%${search}%`),
-        )
-      : inArray(locations.accountId, activeAccountIds);
+    const baseConditions =
+      (search ?? "").trim() !== ""
+        ? and(
+            inArray(locations.accountId, activeAccountIds),
+            ilike(locations.locationName, `%${(search ?? "").trim()}%`),
+          )
+        : inArray(locations.accountId, activeAccountIds);
 
     // 4. Get total count for pagination
     const totalResult = await db
@@ -315,7 +321,11 @@ export const getLocationsPaginated = cache(
     const totalPages = Math.ceil(total / limit);
 
     // 5. Determine sort column and order
-    const getSortColumn = () => {
+    const getSortColumn = ():
+      | typeof locations.locationName
+      | typeof locations.averageRating
+      | typeof locations.totalReviewCount
+      | typeof locations.lastSyncAt => {
       switch (sortBy) {
         case "rating":
           return locations.averageRating;
@@ -522,9 +532,10 @@ export const getLocation = cache(
 
     // 1. Verify authentication (cached per request)
     const { userId, isAuthenticated } = await getCachedAuth();
-    if (!isAuthenticated || !userId) {
+    if (isAuthenticated !== true || (userId ?? "").trim() === "") {
       return null;
     }
+    const uid = userId as string;
 
     // 2. Fetch location with ownership verification via JOIN
     // Security: Only fetch if the location belongs to a Google account owned by the current user
@@ -564,14 +575,14 @@ export const getLocation = cache(
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(
-        and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+        and(eq(locations.id, locationId), eq(googleAccounts.profileId, uid)),
       )
       .limit(1);
 
     const location = locationData[0];
 
     // 3. Return null if not found (caller should handle with notFound())
-    if (!location) {
+    if (location === undefined || location === null) {
       return null;
     }
 

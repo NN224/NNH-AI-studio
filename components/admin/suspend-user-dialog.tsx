@@ -56,7 +56,7 @@ export function SuspendUserDialog({
         setDuration("");
         window.location.reload();
       } else {
-        toast.error(result.error || "Failed to suspend user");
+        toast.error(result.error ?? "Failed to suspend user");
       }
     } catch {
       toast.error("An error occurred");

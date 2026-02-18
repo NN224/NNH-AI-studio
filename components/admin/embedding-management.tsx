@@ -134,7 +134,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.success(data.message || "Embeddings generated successfully");
         await fetchStats(); // Refresh stats
       } else {
-        toast.error(result.error || "Failed to generate embeddings");
+        toast.error(result.error ?? "Failed to generate embeddings");
       }
     } catch (error) {
       logError("Error generating embeddings:", error);
@@ -153,7 +153,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.success(data.message || "Cache cleaned successfully");
         await fetchStats(); // Refresh stats
       } else {
-        toast.error(result.error || "Failed to cleanup cache");
+        toast.error(result.error ?? "Failed to cleanup cache");
       }
     } catch (error) {
       logError("Error cleaning cache:", error);

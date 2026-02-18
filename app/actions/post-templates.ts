@@ -87,15 +87,16 @@ export const getTemplatesAction = createSafeAction(
     }
 
     // Fetch templates belonging to user (global or location-specific)
-    const whereConditions = input.locationId
-      ? and(
-          eq(postTemplates.profileId, user.id),
-          or(
-            eq(postTemplates.locationId, input.locationId),
-            isNull(postTemplates.locationId),
-          ),
-        )
-      : eq(postTemplates.profileId, user.id);
+    const whereConditions =
+      (input.locationId ?? "").trim() !== ""
+        ? and(
+            eq(postTemplates.profileId, user.id),
+            or(
+              eq(postTemplates.locationId, input.locationId as string),
+              isNull(postTemplates.locationId),
+            ),
+          )
+        : eq(postTemplates.profileId, user.id);
 
     const templates = await db
       .select()
@@ -124,19 +125,19 @@ export const createTemplateAction = createSafeAction(
       .insert(postTemplates)
       .values({
         profileId: user.id,
-        locationId: input.locationId || null,
+        locationId: input.locationId ?? null,
         name: input.name,
         description: input.description,
         icon: input.icon,
         topicType: input.topicType,
         summary: input.summary,
         ctaType: input.ctaType,
-        ctaUrl: input.ctaUrl || null,
+        ctaUrl: input.ctaUrl ?? null,
         eventTitle: input.eventTitle,
         eventDuration: input.eventDuration,
         offerCouponCode: input.offerCouponCode,
         offerTerms: input.offerTerms,
-        offerRedeemUrl: input.offerRedeemUrl || null,
+        offerRedeemUrl: input.offerRedeemUrl ?? null,
         aiTone: input.aiTone,
       })
       .returning();
@@ -175,7 +176,7 @@ export const updateTemplateAction = createSafeAction(
     if (updateData.ctaType !== undefined)
       updateFields.ctaType = updateData.ctaType;
     if (updateData.ctaUrl !== undefined)
-      updateFields.ctaUrl = updateData.ctaUrl || null;
+      updateFields.ctaUrl = updateData.ctaUrl ?? null;
     if (updateData.eventTitle !== undefined)
       updateFields.eventTitle = updateData.eventTitle;
     if (updateData.eventDuration !== undefined)
@@ -197,7 +198,7 @@ export const updateTemplateAction = createSafeAction(
       )
       .returning();
 
-    if (!template) {
+    if (template === undefined || template === null) {
       throw new Error(
         "Template not found or you don't have permission to update it",
       );
@@ -268,7 +269,7 @@ export const incrementTemplateUsageAction = createSafeAction(
       )
       .returning();
 
-    if (!template) {
+    if (template === undefined || template === null) {
       throw new Error(
         "Template not found or you don't have permission to update it",
       );

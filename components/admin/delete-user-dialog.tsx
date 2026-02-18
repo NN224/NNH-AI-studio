@@ -62,7 +62,7 @@ export function DeleteUserDialog({
         onOpenChange(false);
         router.refresh();
       } else {
-        toast.error(result.error || "Failed to delete user");
+        toast.error(result.error ?? "Failed to delete user");
       }
     } catch {
       toast.error("An error occurred while deleting user");

@@ -220,11 +220,11 @@ export const getLocationPosts = cache(
       mediaItems: post.mediaItems,
       state: post.state as PostState,
       searchUrl: post.searchUrl,
-      createTime: post.createdAt?.toISOString() || new Date().toISOString(),
-      updateTime: post.updatedAt?.toISOString() || new Date().toISOString(),
-      scheduledAt: post.scheduledAt?.toISOString() || null,
-      viewCount: post.viewCount || 0,
-      clickCount: post.clickCount || 0,
+      createTime: post.createdAt?.toISOString() ?? new Date().toISOString(),
+      updateTime: post.updatedAt?.toISOString() ?? new Date().toISOString(),
+      scheduledAt: post.scheduledAt?.toISOString() ?? null,
+      viewCount: post.viewCount ?? 0,
+      clickCount: post.clickCount ?? 0,
     }));
 
     // 8. Get stats (from ALL posts, not filtered)
@@ -240,7 +240,7 @@ export const getLocationPosts = cache(
     const scheduledCount = allPosts.filter(
       (p) => p.state === "SCHEDULED",
     ).length;
-    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount ?? 0), 0);
 
     // 9. Determine pagination metadata
     const hasMore = offset + locationPosts.length < filteredCount;

@@ -42,7 +42,7 @@ export function ReactivateUserDialog({
         onOpenChange(false);
         router.refresh();
       } else {
-        toast.error(result.error || "Failed to reactivate user");
+        toast.error(result.error ?? "Failed to reactivate user");
       }
     } catch {
       toast.error("An error occurred while reactivating user");

@@ -4,24 +4,26 @@ import { logError } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 // Google Places API for autocomplete
-export async function GET(request: NextRequest) {
+export async function GET(
+  request: NextRequest,
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get("query");
-    const region = searchParams.get("region") || "AE";
+    const region = searchParams.get("region") ?? "AE";
 
-    if (!query) {
+    if ((query ?? "").trim() === "") {
       return NextResponse.json({ predictions: [] });
     }
 
     const apiKey =
-      process.env.GOOGLE_PLACES_API_KEY ||
+      process.env.GOOGLE_PLACES_API_KEY ??
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-    if (!apiKey) {
+    if ((apiKey ?? "").trim() === "") {
       // Return fallback suggestions if no API key
       return NextResponse.json({
-        predictions: getFallbackSuggestions(query, region),
+        predictions: getFallbackSuggestions(query ?? "", region),
       });
     }
 
@@ -29,8 +31,8 @@ export async function GET(request: NextRequest) {
     const url = new URL(
       "https://maps.googleapis.com/maps/api/place/autocomplete/json",
     );
-    url.searchParams.set("input", query);
-    url.searchParams.set("key", apiKey);
+    url.searchParams.set("input", query ?? "");
+    url.searchParams.set("key", apiKey ?? "");
     url.searchParams.set("types", "(regions)"); // Cities, regions, etc.
     url.searchParams.set("components", `country:${region.toLowerCase()}`);
 
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
     const data = await response.json();
 
     if (data.status === "OK" || data.status === "ZERO_RESULTS") {
-      const predictions = (data.predictions || []).map(
+      const predictions = (data.predictions ?? []).map(
         (p: {
           place_id: string;
           structured_formatting?: {
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest) {
           description?: string;
         }) => ({
           placeId: p.place_id,
-          placeName: p.structured_formatting?.main_text || p.description,
+          placeName: p.structured_formatting?.main_text ?? p.description ?? "",
           description: p.description,
         }),
       );
@@ -57,7 +59,7 @@ export async function GET(request: NextRequest) {
 
     // Fallback on error
     return NextResponse.json({
-      predictions: getFallbackSuggestions(query, region),
+      predictions: getFallbackSuggestions(query ?? "", region),
     });
   } catch (error) {
     logError("Places autocomplete error:", error);
@@ -69,7 +71,10 @@ export async function GET(request: NextRequest) {
 }
 
 // Fallback suggestions when API is not available
-function getFallbackSuggestions(query: string, region: string) {
+function getFallbackSuggestions(
+  query: string,
+  region: string,
+): Array<{ placeId: string; placeName: string; description: string }> {
   const uaeAreas = [
     { placeId: "uae-dubai", placeName: "Dubai", description: "Dubai, UAE" },
     {

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +29,7 @@ const notFoundStrings = {
   link_settings: "Settings",
 };
 
-export default function RootNotFound() {
+export default function RootNotFound(): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="max-w-2xl w-full text-center space-y-8">

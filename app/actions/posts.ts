@@ -243,7 +243,8 @@ export const createPostAction = createSafeAction(
     }
 
     // Determine initial state
-    const initialState = scheduledAt ? "SCHEDULED" : "PROCESSING";
+    const initialState =
+      (scheduledAt ?? "").trim() !== "" ? "SCHEDULED" : "PROCESSING";
 
     // Create the post
     const [newPost] = await db
@@ -252,9 +253,9 @@ export const createPostAction = createSafeAction(
         locationId,
         summary,
         topicType,
-        callToAction: callToAction || null,
-        event: event || null,
-        offer: offer || null,
+        callToAction: callToAction ?? null,
+        event: event ?? null,
+        offer: offer ?? null,
         mediaItems:
           mediaUrls?.map((url) => {
             // Detect video from URL extension
@@ -263,9 +264,12 @@ export const createPostAction = createSafeAction(
               googleUrl: url,
               mediaFormat: isVideo ? "VIDEO" : "PHOTO",
             };
-          }) || [],
+          }) ?? [],
         state: initialState,
-        scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
+        scheduledAt:
+          (scheduledAt ?? "").trim() !== ""
+            ? new Date(scheduledAt as string)
+            : null,
       })
       .returning();
 
@@ -281,13 +285,13 @@ export const createPostAction = createSafeAction(
     }
 
     // For scheduled posts, trigger a delayed event
-    if (initialState === "SCHEDULED" && scheduledAt) {
+    if (initialState === "SCHEDULED" && (scheduledAt ?? "").trim() !== "") {
       await inngest.send({
         name: "resource/post.scheduled",
         data: {
           postId: newPost.id,
           locationId: locationId,
-          scheduledAt: scheduledAt,
+          scheduledAt: scheduledAt as string,
         },
       });
     }
@@ -295,9 +299,9 @@ export const createPostAction = createSafeAction(
     return {
       post: {
         ...newPost,
-        createdAt: newPost.createdAt?.toISOString() || null,
-        updatedAt: newPost.updatedAt?.toISOString() || null,
-        scheduledAt: newPost.scheduledAt?.toISOString() || null,
+        createdAt: newPost.createdAt?.toISOString() ?? null,
+        updatedAt: newPost.updatedAt?.toISOString() ?? null,
+        scheduledAt: newPost.scheduledAt?.toISOString() ?? null,
       },
     };
   },
@@ -377,9 +381,9 @@ export const updatePostAction = createSafeAction(
     return {
       post: {
         ...updatedPost,
-        createdAt: updatedPost.createdAt?.toISOString() || null,
-        updatedAt: updatedPost.updatedAt?.toISOString() || null,
-        scheduledAt: updatedPost.scheduledAt?.toISOString() || null,
+        createdAt: updatedPost.createdAt?.toISOString() ?? null,
+        updatedAt: updatedPost.updatedAt?.toISOString() ?? null,
+        scheduledAt: updatedPost.scheduledAt?.toISOString() ?? null,
       },
     };
   },
@@ -415,13 +419,13 @@ export const deletePostAction = createSafeAction(
     }
 
     // If post is published on Google, trigger deletion there too
-    if (post.googlePostId && post.state === "LIVE") {
+    if ((post.googlePostId ?? "").trim() !== "" && post.state === "LIVE") {
       await inngest.send({
         name: "resource/post.delete",
         data: {
           postId: post.id,
           locationId: locationId,
-          googlePostId: post.googlePostId,
+          googlePostId: post.googlePostId ?? "",
         },
       });
     }
@@ -527,18 +531,18 @@ export const generatePostContentAction = createSafeAction(
         .limit(10);
 
       enhancedDna = {
-        voiceTone: dna.voiceTone || "professional",
-        languageStyle: dna.languageStyle || "clear and concise",
+        voiceTone: dna.voiceTone ?? "professional",
+        languageStyle: dna.languageStyle ?? "clear and concise",
         useEmojis: dna.useEmojis ?? false,
         signature: dna.signature,
-        businessType: dna.businessType || "business",
-        keyServices: (dna.keyServices as string[]) || [],
+        businessType: dna.businessType ?? "business",
+        keyServices: (dna.keyServices as string[]) ?? [],
         keywords: [],
         contactPhone: dna.contactPhone,
         contactEmail: dna.contactEmail,
         refundPolicy: dna.refundPolicy,
         bookingPolicy: dna.bookingPolicy,
-        neverMention: (dna.neverMention as string[]) || [],
+        neverMention: (dna.neverMention as string[]) ?? [],
         allowDiscountOffers: dna.allowDiscountOffers ?? true,
         knowledgeBase: dna.knowledgeBase,
         faq: faqEntries,
@@ -548,10 +552,10 @@ export const generatePostContentAction = createSafeAction(
     // Build context and generate content
     let generatedContent: string;
 
-    if (mode === "improve" && existingContent) {
+    if (mode === "improve" && (existingContent ?? "").trim() !== "") {
       // Improve existing content
       const { system, user: userPrompt } = buildImproveContentPrompt(
-        existingContent,
+        existingContent as string,
         tone,
         enhancedDna,
       );

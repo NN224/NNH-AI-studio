@@ -4,14 +4,22 @@ import { getRevenueByPeriod } from "@/app/actions/admin/revenue";
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/logger";
 
-export async function POST(request: Request) {
+export async function POST(
+  request: Request,
+): Promise<NextResponse<{ error?: string; data?: unknown }>> {
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user?.email || !isOwnerEmail(user.email)) {
+  if (
+    error !== null ||
+    user?.email === null ||
+    user?.email === undefined ||
+    (user?.email ?? "").trim() === "" ||
+    isOwnerEmail(user.email) === false
+  ) {
     return NextResponse.json(
       { error: "Unauthorized - Owner only" },
       { status: 401 },
@@ -22,9 +30,9 @@ export async function POST(request: Request) {
     const body = await request.json();
     const result = await getRevenueByPeriod(body);
 
-    if (!result.success) {
+    if (result.success !== true) {
       return NextResponse.json(
-        { error: result.error || "Failed to fetch revenue data" },
+        { error: result.error ?? "Failed to fetch revenue data" },
         { status: 400 },
       );
     }

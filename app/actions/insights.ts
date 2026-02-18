@@ -211,11 +211,15 @@ export const getInsightsPerformance = createSafeAction(
 
     // Fetch performance data
     const result = await getLocationPerformance(locationId, start, end, {
-      forceRefresh: forceRefresh || false,
+      forceRefresh: forceRefresh ?? false,
     });
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch performance data");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch performance data");
     }
 
     // Return serializable data
@@ -267,8 +271,12 @@ export const getInsightsComparison = createSafeAction(
       previousEnd,
     );
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch comparison data");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch comparison data");
     }
 
     const response: InsightsComparisonResult = {
@@ -314,8 +322,12 @@ export const getInsightsCustomRange = createSafeAction(
       new Date(endDate),
     );
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch performance data");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch performance data");
     }
 
     const response: InsightsPerformanceResult = {
@@ -363,8 +375,12 @@ export const getQuickStats = createSafeAction(
       previousEnd,
     );
 
-    if (!comparison.success || !comparison.data) {
-      throw new Error(comparison.error || "Failed to fetch stats");
+    if (
+      comparison.success !== true ||
+      comparison.data === null ||
+      comparison.data === undefined
+    ) {
+      throw new Error(comparison.error ?? "Failed to fetch stats");
     }
 
     const { currentPeriod, changes } = comparison.data;
@@ -419,7 +435,8 @@ const searchKeywordsSchema = z.object({
 });
 
 // Keep function for backward compatibility, but return cached schema
-const getSearchKeywordsSchema = () => searchKeywordsSchema;
+const getSearchKeywordsSchema = (): typeof searchKeywordsSchema =>
+  searchKeywordsSchema;
 
 /**
  * Result type for search keywords action
@@ -451,8 +468,12 @@ export const getSearchKeywordsAction = createSafeAction(
     // Fetch search keywords from Google API
     const result = await getSearchKeywords(locationId, year, month);
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch search keywords");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch search keywords");
     }
 
     const response: SearchKeywordsActionResult = {

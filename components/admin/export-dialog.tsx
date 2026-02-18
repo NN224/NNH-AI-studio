@@ -109,8 +109,8 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
           downloadFile(blob, `${filename}.csv`);
         } else {
           // Excel file is generated on server, decode from base64
-          if (excelBase64) {
-            const binaryString = atob(excelBase64);
+          if ((excelBase64 ?? "").trim() !== "") {
+            const binaryString = atob(excelBase64 ?? "");
             const bytes = new Uint8Array(binaryString.length);
             for (let i = 0; i < binaryString.length; i++) {
               bytes[i] = binaryString.charCodeAt(i);
@@ -127,7 +127,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
         toast.success(`Successfully exported ${count} user(s)`);
         setOpen(false);
       } else {
-        toast.error(result.error || "Failed to export users");
+        toast.error(result.error ?? "Failed to export users");
       }
     } catch (error) {
       toast.error("An error occurred while exporting");

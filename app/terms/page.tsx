@@ -1,11 +1,12 @@
 "use client";
 
+import type { ReactElement } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export default function TermsPage() {
+export default function TermsPage(): ReactElement {
   const t = useTranslations("legal");
 
   return (

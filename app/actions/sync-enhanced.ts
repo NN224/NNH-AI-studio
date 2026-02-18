@@ -439,8 +439,10 @@ export const getSyncStatus = createSafeAction(
   getSyncStatusSchema,
   async (input, ctx) => {
     const { locationId } = input;
-    if (locationId) {
-      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if ((locationId ?? "").trim() !== "") {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        locationId as string,
+      );
       if ((isOwner ?? false) !== true) {
         throw new Error("Unauthorized: You don't have access to this location");
       }
@@ -449,22 +451,23 @@ export const getSyncStatus = createSafeAction(
     // This would integrate with Inngest's run status API
     // For now, we'll return mock data showing the pattern
 
-    const lastSyncQuery = locationId
-      ? ctx.db
-          .select({
-            updatedAt: locations.updatedAt,
-            lastSyncAt: locations.lastSyncAt,
-          })
-          .from(locations)
-          .where(eq(locations.id, locationId))
-          .limit(1)
-      : ctx.db
-          .select({
-            updatedAt: googleAccounts.updatedAt,
-          })
-          .from(googleAccounts)
-          .where(eq(googleAccounts.profileId, ctx.user.id))
-          .limit(1);
+    const lastSyncQuery =
+      (locationId ?? "").trim() !== ""
+        ? ctx.db
+            .select({
+              updatedAt: locations.updatedAt,
+              lastSyncAt: locations.lastSyncAt,
+            })
+            .from(locations)
+            .where(eq(locations.id, locationId as string))
+            .limit(1)
+        : ctx.db
+            .select({
+              updatedAt: googleAccounts.updatedAt,
+            })
+            .from(googleAccounts)
+            .where(eq(googleAccounts.profileId, ctx.user.id))
+            .limit(1);
 
     const lastSync = await lastSyncQuery;
 
@@ -478,12 +481,15 @@ export const getSyncStatus = createSafeAction(
 
     const lastSyncRecord = lastSync[0];
     const lastSyncedAt =
-      "lastSyncAt" in lastSyncRecord && lastSyncRecord.lastSyncAt
+      "lastSyncAt" in lastSyncRecord &&
+      lastSyncRecord.lastSyncAt !== null &&
+      lastSyncRecord.lastSyncAt !== undefined
         ? lastSyncRecord.lastSyncAt
         : lastSyncRecord.updatedAt;
-    const hoursSinceSync = lastSyncedAt
-      ? (Date.now() - lastSyncedAt.getTime()) / (1000 * 60 * 60)
-      : Infinity;
+    const hoursSinceSync =
+      lastSyncedAt !== null && lastSyncedAt !== undefined
+        ? (Date.now() - lastSyncedAt.getTime()) / (1000 * 60 * 60)
+        : Infinity;
 
     // Determine status based on time since last sync
     let status: "syncing" | "synced" | "pending" | "error" | "never_synced";
@@ -499,9 +505,10 @@ export const getSyncStatus = createSafeAction(
     return {
       status,
       lastSyncedAt,
-      nextSyncAt: lastSyncedAt
-        ? new Date(lastSyncedAt.getTime() + 6 * 60 * 60 * 1000) // 6 hours later
-        : null,
+      nextSyncAt:
+        lastSyncedAt !== null && lastSyncedAt !== undefined
+          ? new Date(lastSyncedAt.getTime() + 6 * 60 * 60 * 1000) // 6 hours later
+          : null,
       hoursSinceSync: Math.round(hoursSinceSync * 10) / 10,
     };
   },

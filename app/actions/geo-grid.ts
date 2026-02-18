@@ -321,11 +321,12 @@ export const getGeoGridResultsAction = createSafeAction(
     }
 
     // Get previous result for comparison
-    const prevResult = result.prevResultId
-      ? await db.query.geoGridResults.findFirst({
-          where: eq(geoGridResults.id, result.prevResultId),
-        })
-      : null;
+    const prevResult =
+      (result.prevResultId ?? "").trim() !== ""
+        ? await db.query.geoGridResults.findFirst({
+            where: eq(geoGridResults.id, result.prevResultId as string),
+          })
+        : null;
 
     const detailedResult: GeoGridDetailedResult = {
       id: result.id,

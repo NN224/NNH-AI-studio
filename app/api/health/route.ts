@@ -3,7 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 
 // Simple health check for Railway - just return 200 OK
 // This ensures the app starts even if external services are temporarily unavailable
-export async function GET(request: Request) {
+export async function GET(
+  request: Request,
+): Promise<NextResponse<Record<string, unknown>>> {
   const { searchParams } = new URL(request.url);
   const detailed = searchParams.get("detailed") === "true";
 
@@ -26,7 +28,9 @@ interface ServiceHealth {
   message?: string;
 }
 
-async function getDetailedHealth() {
+async function getDetailedHealth(): Promise<
+  NextResponse<Record<string, unknown>>
+> {
   try {
     const [database, auth, ai, googleBusiness, backgroundJobs, storage] =
       await Promise.all([
@@ -81,8 +85,8 @@ async function checkSupabase(): Promise<ServiceHealth> {
   const start = Date.now();
   try {
     if (
-      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      !process.env.SUPABASE_SERVICE_ROLE_KEY
+      (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim() === "" ||
+      (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim() === ""
     ) {
       return {
         name: "Database",
@@ -93,8 +97,8 @@ async function checkSupabase(): Promise<ServiceHealth> {
     }
 
     const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+      process.env.SUPABASE_SERVICE_ROLE_KEY as string,
     );
 
     const { error } = await supabase.from("profiles").select("id").limit(1);
@@ -231,9 +235,12 @@ async function checkInngest(): Promise<ServiceHealth> {
       const responseTime = Date.now() - start;
       return {
         name: "Background Jobs",
-        status: response?.ok ? "operational" : "degraded",
+        status: (response?.ok ?? false) === true ? "operational" : "degraded",
         responseTime,
-        message: response?.ok ? undefined : "Dev server not running",
+        message:
+          (response?.ok ?? false) === true
+            ? undefined
+            : "Dev server not running",
       };
     }
 

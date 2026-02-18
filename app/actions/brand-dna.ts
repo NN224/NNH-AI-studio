@@ -217,7 +217,7 @@ export const saveBrandDnaAction = createSafeAction(
     let dna;
     let versionNumber: number | undefined;
 
-    if (existingDna) {
+    if (existingDna !== undefined && existingDna !== null) {
       // Snapshot current state before updating (for version history)
       const currentSnapshot: DnaChanges = {
         voiceTone: existingDna.voiceTone ?? undefined,

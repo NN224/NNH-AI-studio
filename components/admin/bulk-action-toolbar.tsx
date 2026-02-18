@@ -68,7 +68,7 @@ export function BulkActionToolbar({
         onClearSelection();
         onComplete();
       } else {
-        toast.error(result.error || "Failed to suspend users");
+        toast.error(result.error ?? "Failed to suspend users");
       }
     } catch {
       toast.error("An error occurred while suspending users");
@@ -104,7 +104,7 @@ export function BulkActionToolbar({
         onClearSelection();
         onComplete();
       } else {
-        toast.error(result.error || "Failed to delete users");
+        toast.error(result.error ?? "Failed to delete users");
       }
     } catch {
       toast.error("An error occurred while deleting users");

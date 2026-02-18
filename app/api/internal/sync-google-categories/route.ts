@@ -15,7 +15,9 @@ interface Category {
 
 // Internal API to sync Google categories to database
 // Can be called manually or via cron job
-export async function POST(request: NextRequest) {
+export async function POST(
+  request: NextRequest,
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     // Check for API key or admin auth
     const authHeader = request.headers.get("authorization");
@@ -25,11 +27,12 @@ export async function POST(request: NextRequest) {
     let accessToken: string | null = null;
 
     const expectedAuth = `Bearer ${apiKey}`;
+    const authHeaderVal = authHeader ?? "";
     const isValidApiKey =
-      apiKey &&
-      authHeader &&
-      authHeader.length === expectedAuth.length &&
-      timingSafeEqual(Buffer.from(authHeader), Buffer.from(expectedAuth));
+      (apiKey ?? "").trim() !== "" &&
+      authHeaderVal.trim() !== "" &&
+      authHeaderVal.length === expectedAuth.length &&
+      timingSafeEqual(Buffer.from(authHeaderVal), Buffer.from(expectedAuth));
 
     if (isValidApiKey) {
       // Use service account or first available Google account
@@ -44,7 +47,7 @@ export async function POST(request: NextRequest) {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) {
+      if (user === null || user === undefined) {
         return NextResponse.json(
           { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
           { status: 401 },
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       return NextResponse.json(
         { error: "No valid Google token", code: "AUTH_UNAUTHORIZED" },
         { status: 401 },
@@ -71,8 +74,8 @@ export async function POST(request: NextRequest) {
 
     // Get params
     const body = await request.json().catch(() => ({}));
-    const regionCode = body.regionCode || "AE";
-    const languageCode = body.languageCode || "en";
+    const regionCode = body.regionCode ?? "AE";
+    const languageCode = body.languageCode ?? "en";
 
     // Fetch all categories from Google v1 API (no filter, get all)
     const allCategories: Category[] = [];
@@ -86,7 +89,8 @@ export async function POST(request: NextRequest) {
       url.searchParams.set("languageCode", languageCode);
       url.searchParams.set("pageSize", "100");
       url.searchParams.set("view", "BASIC");
-      if (pageToken) url.searchParams.set("pageToken", pageToken);
+      if ((pageToken ?? "").trim() !== "")
+        url.searchParams.set("pageToken", pageToken as string);
 
       const res = await fetch(url.toString(), {
         headers: {
@@ -106,15 +110,15 @@ export async function POST(request: NextRequest) {
 
       const pageCategories = (data.categories ?? []).map(
         (c: { name?: string; displayName?: string }) => ({
-          name: c.name || "",
-          displayName: c.displayName || "",
+          name: c.name ?? "",
+          displayName: c.displayName ?? "",
         }),
       );
 
       allCategories.push(...pageCategories);
 
       pageToken = data.nextPageToken;
-    } while (pageToken);
+    } while ((pageToken ?? "").trim() !== "");
 
     // Upsert to database in batches
     const batchSize = 100;
@@ -122,7 +126,7 @@ export async function POST(request: NextRequest) {
       const batch = allCategories.slice(i, i + batchSize);
 
       const values = batch
-        .filter((cat) => cat.name)
+        .filter((cat) => (cat.name ?? "").trim() !== "")
         .map((cat) => ({
           name: cat.name,
           displayName: cat.displayName,

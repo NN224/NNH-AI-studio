@@ -104,7 +104,7 @@ export const submitHandoffRequestAction = createPublicAction(
           </div>
 
           ${
-            conversationSummary
+            (conversationSummary ?? "").trim() !== ""
               ? `
           <h3>Conversation Summary:</h3>
           <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
@@ -115,7 +115,7 @@ export const submitHandoffRequestAction = createPublicAction(
           }
 
           ${
-            unresolvedQuery
+            (unresolvedQuery ?? "").trim() !== ""
               ? `
           <h3>Last Question:</h3>
           <div style="background: #fff3e0; padding: 16px; border-radius: 8px;">

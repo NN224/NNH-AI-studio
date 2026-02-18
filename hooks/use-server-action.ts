@@ -197,7 +197,8 @@ export function useServerAction<TInput, TOutput>(
             const message =
               typeof successMessageRef.current === "function"
                 ? successMessageRef.current(result.data)
-                : successMessageRef.current || "Action completed successfully!";
+                : (successMessageRef.current ??
+                  "Action completed successfully!");
 
             toast.success(message);
           }
@@ -208,7 +209,7 @@ export function useServerAction<TInput, TOutput>(
           }
         } else {
           // ❌ Error path
-          const errorMsg = result.error || "An unexpected error occurred.";
+          const errorMsg = result.error ?? "An unexpected error occurred.";
           setError(errorMsg);
           setFieldErrors(result.fieldErrors);
           setData(undefined);
@@ -218,7 +219,7 @@ export function useServerAction<TInput, TOutput>(
             const message =
               typeof errorMessageRef.current === "function"
                 ? errorMessageRef.current(errorMsg)
-                : errorMessageRef.current || errorMsg;
+                : (errorMessageRef.current ?? errorMsg);
 
             toast.error(message);
           }

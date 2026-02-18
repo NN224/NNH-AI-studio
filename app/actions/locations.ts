@@ -670,7 +670,7 @@ export const syncLocationToGoogle = createSafeAction(
         hasValue(primaryCategoryId) ||
         (additionalCategories && additionalCategories.length > 0)
       ) {
-        const categories: Record<string, any> = {};
+        const categories: Record<string, unknown> = {};
 
         if (hasValue(primaryCategoryId)) {
           categories.primaryCategory = {

@@ -217,7 +217,7 @@ export async function getDailyBriefData(
 
   // 1. Verify authentication (cached per request)
   const { userId, isAuthenticated } = await getCachedAuth();
-  if (!isAuthenticated || !userId) {
+  if (isAuthenticated !== true || (userId ?? "").trim() === "") {
     logger.debug({
       action: "getDailyBriefData",
       error: "No authenticated user",
@@ -225,22 +225,21 @@ export async function getDailyBriefData(
     });
     return null;
   }
+  const uid = userId as string;
 
   // 2. Verify ownership (user owns this location through google_accounts)
   const ownershipCheck = await db
     .select({ id: locations.id })
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
+    .where(and(eq(locations.id, locationId), eq(googleAccounts.profileId, uid)))
     .limit(1);
 
   if (ownershipCheck.length === 0) {
     logger.warn({
       action: "getDailyBriefData",
       error: "Unauthorized access attempt",
-      userId,
+      userId: uid,
       locationId,
     });
     return null;
@@ -418,20 +417,21 @@ export async function getDailyBriefData(
 export async function getAiLearningStats(): Promise<AiLearningStats | null> {
   // 1. Verify authentication (cached per request)
   const { userId, isAuthenticated } = await getCachedAuth();
-  if (!isAuthenticated || !userId) {
+  if (isAuthenticated !== true || (userId ?? "").trim() === "") {
     logger.debug({
       action: "getAiLearningStats",
       error: "No authenticated user",
     });
     return null;
   }
+  const uid = userId as string;
 
   // 2. Get all locations for this user
   const userLocations = await db
     .select({ id: locations.id })
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(eq(googleAccounts.profileId, userId));
+    .where(eq(googleAccounts.profileId, uid));
 
   if (userLocations.length === 0) {
     return {

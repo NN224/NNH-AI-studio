@@ -87,7 +87,7 @@ export function SubscriptionActions({
       } else {
         toast({
           title: "Error",
-          description: result.error || "Failed to update subscription",
+          description: result.error ?? "Failed to update subscription",
           variant: "destructive",
         });
       }
@@ -131,7 +131,7 @@ export function SubscriptionActions({
       } else {
         toast({
           title: "Error",
-          description: result.error || "Failed to cancel subscription",
+          description: result.error ?? "Failed to cancel subscription",
           variant: "destructive",
         });
       }

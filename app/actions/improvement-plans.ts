@@ -95,7 +95,7 @@ export const updateImprovementPlanAction = createSafeAction(
       )
       .limit(1);
 
-    if (existingPlan) {
+    if (existingPlan !== undefined && existingPlan !== null) {
       // Update existing plan
       await db
         .update(improvementPlans)

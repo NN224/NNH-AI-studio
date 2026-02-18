@@ -214,7 +214,10 @@ const searchPlacesSchema = z.object({
 });
 
 // Fallback suggestions when API is not available
-function getFallbackSuggestions(query: string, region: string) {
+function getFallbackSuggestions(
+  query: string,
+  region: string,
+): Array<{ placeId: string; placeName: string; description: string }> {
   const uaeAreas = [
     { placeId: "uae-dubai", placeName: "Dubai", description: "Dubai, UAE" },
     {
@@ -349,11 +352,11 @@ export const searchPlacesAction = createPublicAction(
     }
 
     const apiKey =
-      process.env.GOOGLE_PLACES_API_KEY ||
+      process.env.GOOGLE_PLACES_API_KEY ??
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
     if ((apiKey ?? "").trim() === "") {
-      return { predictions: getFallbackSuggestions(query, region) };
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     }
 
     try {
@@ -385,9 +388,9 @@ export const searchPlacesAction = createPublicAction(
         return { predictions };
       }
 
-      return { predictions: getFallbackSuggestions(query, region) };
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     } catch {
-      return { predictions: getFallbackSuggestions(query, region) };
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     }
   },
 );

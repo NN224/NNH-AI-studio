@@ -60,10 +60,11 @@ export const createCheckoutSession = createSafeAction(
 
     // Get the origin from headers for redirect URLs
     const headersList = await headers();
+    const originHeader = headersList.get("origin") ?? "";
     const origin =
-      headersList.get("origin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
+      originHeader.trim() !== ""
+        ? originHeader
+        : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
 
     try {
       // Create Stripe checkout session
@@ -132,7 +133,12 @@ export async function createCheckoutAndRedirect(
 ): Promise<ActionState<never>> {
   const result = await createCheckoutSession({ priceId });
 
-  if (result.success && result.data?.url) {
+  if (
+    result.success === true &&
+    result.data !== null &&
+    result.data !== undefined &&
+    (result.data.url ?? "").trim() !== ""
+  ) {
     redirect(result.data.url);
   }
 
@@ -236,7 +242,12 @@ export async function openCustomerPortal(
 ): Promise<ActionState<never>> {
   const result = await createPortalSession({ returnUrl });
 
-  if (result.success && result.data?.url) {
+  if (
+    result.success === true &&
+    result.data !== null &&
+    result.data !== undefined &&
+    (result.data.url ?? "").trim() !== ""
+  ) {
     redirect(result.data.url);
   }
 

@@ -26,7 +26,7 @@ async function getRevenueStatsHandler(
   data: GetRevenueStatsInput,
   ctx: ActionContext,
 ): Promise<RevenueStats> {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -62,7 +62,7 @@ async function getRevenueStatsHandler(
 
   // Calculate MRR (Monthly Recurring Revenue)
   const mrr = activeSubscriptions.reduce((sum, sub) => {
-    return sum + (sub.amount || 0);
+    return sum + (sub.amount ?? 0);
   }, 0);
 
   // ARR = MRR * 12
@@ -97,7 +97,7 @@ async function getRevenueStatsHandler(
       total: sql<number>`COALESCE(SUM(${subscriptions.amount}), 0)`,
     })
     .from(subscriptions)
-    .then((result) => result[0]?.total || 0);
+    .then((result) => result[0]?.total ?? 0);
 
   // Calculate growth rate (compare with previous period)
   const previousPeriodStart = new Date(startDate);
@@ -117,7 +117,7 @@ async function getRevenueStatsHandler(
     );
 
   const previousMrr = previousPeriodSubs.reduce((sum, sub) => {
-    return sum + (sub.amount || 0);
+    return sum + (sub.amount ?? 0);
   }, 0);
 
   const growthRate =
@@ -203,11 +203,11 @@ export async function getTopCustomers(limit = 10): Promise<TopCustomer[]> {
 
   return result.map((item) => ({
     profileId: item.profileId,
-    email: item.email || "",
+    email: item.email ?? "",
     fullName: item.fullName,
     tier: item.tier,
-    mrr: item.mrr || 0,
-    subscriptionStart: item.subscriptionStart || new Date(),
+    mrr: item.mrr ?? 0,
+    subscriptionStart: item.subscriptionStart ?? new Date(),
     status: item.status,
   }));
 }
@@ -219,7 +219,7 @@ async function listSubscriptionsHandler(
   data: ListSubscriptionsInput,
   ctx: ActionContext,
 ) {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -237,7 +237,7 @@ async function listSubscriptionsHandler(
     conditions.push(eq(subscriptions.tier, tier));
   }
 
-  if (search) {
+  if ((search ?? "").trim() !== "") {
     conditions.push(
       or(
         ilike(profiles.email, `%${search}%`),
@@ -256,7 +256,7 @@ async function listSubscriptionsHandler(
     .innerJoin(profiles, eq(subscriptions.profileId, profiles.id))
     .where(whereClause);
 
-  const total = Number(totalResult[0]?.count || 0);
+  const total = Number(totalResult[0]?.count ?? 0);
 
   // Get paginated results
   const result = await db
@@ -306,7 +306,7 @@ async function getRevenueByPeriodHandler(
   data: GetRevenueByPeriodInput,
   ctx: ActionContext,
 ) {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -330,10 +330,11 @@ async function getRevenueByPeriodHandler(
     ORDER BY date ASC
   `);
 
-  return result.map((row) => ({
-    date: row.date,
-    subscriptions: Number(row.subscriptions),
-    revenue: Number(row.revenue),
+  const rows = result as unknown as Array<Record<string, unknown>>;
+  return rows.map((row) => ({
+    date: row.date as Date,
+    subscriptions: Number(row.subscriptions ?? 0),
+    revenue: Number(row.revenue ?? 0),
   }));
 }
 
@@ -359,7 +360,7 @@ async function getSubscriptionHandler(
   data: GetSubscriptionInput,
   ctx: ActionContext,
 ) {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -411,7 +412,7 @@ async function updateSubscriptionHandler(
   data: UpdateSubscriptionInput,
   ctx: ActionContext,
 ) {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -427,9 +428,10 @@ async function updateSubscriptionHandler(
     updatedAt: new Date(),
   };
 
-  if (tier) updates.tier = tier;
-  if (amount) updates.amount = amount;
-  if (status) updates.status = status;
+  if ((tier ?? "").trim() !== "")
+    updates.tier = tier as "free" | "starter" | "pro" | "agency";
+  if (typeof amount === "number") updates.amount = amount;
+  if ((status ?? "").trim() !== "") updates.status = status;
 
   // Update subscription
   await db
@@ -452,7 +454,7 @@ async function updateSubscriptionHandler(
   // Log activity
   await logAdminActivity({
     adminId: ctx.user.id,
-    adminEmail: ctx.user.email || "",
+    adminEmail: ctx.user.email ?? "",
     action: "update_subscription",
     resourceType: "subscription",
     resourceId: subscriptionId,
@@ -482,7 +484,7 @@ async function cancelSubscriptionHandler(
   data: CancelSubscriptionInput,
   ctx: ActionContext,
 ) {
-  if (!isOwnerEmail(ctx.user.email || "")) {
+  if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
 
@@ -527,7 +529,7 @@ async function cancelSubscriptionHandler(
   // Log activity
   await logAdminActivity({
     adminId: ctx.user.id,
-    adminEmail: ctx.user.email || "",
+    adminEmail: ctx.user.email ?? "",
     action: "cancel_subscription",
     resourceType: "subscription",
     resourceId: subscriptionId,

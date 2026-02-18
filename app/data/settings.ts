@@ -159,30 +159,31 @@ export const getLocationSettings = cache(
     const result = data[0];
 
     // 3. Format DNA data (null if not exists due to leftJoin)
-    const dnaData: BusinessDnaData = result.dnaId
-      ? {
-          id: result.dnaId,
-          locationId: result.locationId,
-          voiceTone: result.dnaVoiceTone ?? "friendly",
-          languageStyle: result.dnaLanguageStyle ?? "modern",
-          useEmojis: result.dnaUseEmojis ?? true,
-          signature: result.dnaSignature,
-          businessType: result.dnaBusinessType ?? "",
-          keyServices: (result.dnaKeyServices as string[]) || [],
-          contactPhone: result.dnaContactPhone,
-          contactEmail: result.dnaContactEmail,
-          refundPolicy: result.dnaRefundPolicy,
-          bookingPolicy: result.dnaBookingPolicy,
-          neverMention: (result.dnaNeverMention as string[]) || [],
-          allowDiscountOffers: result.dnaAllowDiscountOffers ?? false,
-          knowledgeBase: result.dnaKnowledgeBase,
-          isActive: result.dnaIsActive ?? true,
-          version: result.dnaVersion ?? 1,
-          lastOptimizedAt: result.dnaLastOptimizedAt,
-          createdAt: result.dnaCreatedAt!,
-          updatedAt: result.dnaUpdatedAt!,
-        }
-      : null;
+    const dnaData: BusinessDnaData =
+      result.dnaId !== null && result.dnaId !== undefined
+        ? {
+            id: result.dnaId,
+            locationId: result.locationId,
+            voiceTone: result.dnaVoiceTone ?? "friendly",
+            languageStyle: result.dnaLanguageStyle ?? "modern",
+            useEmojis: result.dnaUseEmojis ?? true,
+            signature: result.dnaSignature,
+            businessType: result.dnaBusinessType ?? "",
+            keyServices: (result.dnaKeyServices as string[]) ?? [],
+            contactPhone: result.dnaContactPhone,
+            contactEmail: result.dnaContactEmail,
+            refundPolicy: result.dnaRefundPolicy,
+            bookingPolicy: result.dnaBookingPolicy,
+            neverMention: (result.dnaNeverMention as string[]) ?? [],
+            allowDiscountOffers: result.dnaAllowDiscountOffers ?? false,
+            knowledgeBase: result.dnaKnowledgeBase,
+            isActive: result.dnaIsActive ?? true,
+            version: result.dnaVersion ?? 1,
+            lastOptimizedAt: result.dnaLastOptimizedAt,
+            createdAt: result.dnaCreatedAt!,
+            updatedAt: result.dnaUpdatedAt!,
+          }
+        : null;
 
     // 4. Return formatted result
     return {

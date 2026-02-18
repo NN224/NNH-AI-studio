@@ -386,11 +386,13 @@ export const getReviewsPageAction = createSafeAction(
       conditions.push(lt(reviews.starRating, 3));
     }
 
-    if (search?.trim()) {
+    const searchTrimmed = (search ?? "").trim();
+    if (searchTrimmed !== "") {
+      const searchPattern = `%${searchTrimmed}%`;
       conditions.push(
         or(
-          ilike(reviews.reviewerName, `%${search.trim()}%`),
-          ilike(reviews.comment, `%${search.trim()}%`),
+          ilike(reviews.reviewerName, searchPattern),
+          ilike(reviews.comment, searchPattern),
         )!,
       );
     }
@@ -451,9 +453,10 @@ export const getReviewsPageAction = createSafeAction(
       .where(eq(locations.id, locationId))
       .limit(1);
 
-    const averageRating = locationData?.averageRating
-      ? parseFloat(locationData.averageRating)
-      : 0;
+    const averageRating =
+      (locationData?.averageRating ?? "").trim() !== ""
+        ? parseFloat(locationData.averageRating as string)
+        : 0;
 
     // Determine if there are more pages
     const hasMore = offset + reviewsData.length < Number(filteredCount);
