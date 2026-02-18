@@ -4607,7 +4607,9 @@
     "skip_unreplied": "New Only",
     "reply_to_all": "Reply to All",
     "batch_reply_started": "Generating replies for {count} reviews...",
-    "batch_reply_failed": "Failed to start batch reply"
+    "batch_reply_failed": "Failed to start batch reply",
+    "check_unreplied": "Check Unreplied",
+    "done": "Done"
   },
   "auto_reply_card": {
     "title": "AI Auto-Reply",
@@ -4666,7 +4668,13 @@
     "achievement_good_rating": "Good Rating",
     "achievement_high_reply_rate": "High Reply Rate",
     "achievement_improving": "Improving",
-    "achievement_trusted": "Trusted Business"
+    "achievement_trusted": "Trusted Business",
+    "auto_reply_title": "Auto-Reply",
+    "auto_reply_enabled_desc": "AI will automatically reply to new reviews",
+    "auto_reply_disabled_desc": "Enable to automatically reply to new reviews with AI",
+    "scope_all": "All Reviews",
+    "scope_positive": "4-5 Stars",
+    "scope_negative": "1-3 Stars"
   },
   "review_filters": {
     "all": "All",
@@ -6403,6 +6411,7 @@
     "mentioned_in_reviews": "It's mentioned in {count} reviews.",
     "example_complaint": "Example Complaint",
     "get_improvement_plan": "Get Improvement Plan",
+    "get_plan": "Get Plan",
     "no_major_issues": "Great job! No major issues detected in your recent reviews.",
     "no_issues_detected": "No issues detected!",
     "keep_up_good_work": "Your customers are happy. Keep up the good work!"

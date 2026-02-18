@@ -10,6 +10,8 @@ import {
   RefreshCw,
   AlertCircle,
   QrCode,
+  Zap,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -17,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
@@ -30,7 +33,7 @@ import {
   generateRecoveryActions,
 } from "@/components/reviews/recovery-actions";
 import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
-import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
+import { useAutoReplyState } from "@/components/reviews/auto-reply-settings-dialog";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
@@ -49,7 +52,6 @@ import { logError } from "@/lib/logger";
 
 // New insight components
 import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
-import { AIInsightCard } from "@/components/reviews/ai-insight-card";
 import { PositivePerformanceCard } from "@/components/reviews/positive-performance-card";
 
 // ============================================================================
@@ -320,6 +322,9 @@ export default function LocationReviewsPage(): React.ReactElement {
 
   // AI access based on subscription plan
   const [canUseAI, setCanUseAI] = useState(false);
+
+  // Auto-reply state (integrated in hero)
+  const autoReplyState = useAutoReplyState(locationId);
 
   // Local state for selected reviews (moved from agent-store)
   const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
@@ -739,39 +744,6 @@ export default function LocationReviewsPage(): React.ReactElement {
       .slice(0, 5);
   }, [hurtingTopics]);
 
-  // Calculate biggest issue for AI Insight
-  const biggestIssue = useMemo(() => {
-    if (unaddressedComplaints.length === 0 && hurtingTopics.length === 0) {
-      return null;
-    }
-
-    const topComplaint =
-      unaddressedComplaints.length > 0 ? unaddressedComplaints[0] : null;
-
-    const topHurting = hurtingTopics[0];
-    const total = stats?.totalCount ?? 1;
-
-    if (topComplaint !== undefined && topComplaint !== null) {
-      return {
-        topic: topComplaint.displayName,
-        percentage: (topComplaint.occurrenceCount / total) * 100,
-        mentionCount: topComplaint.occurrenceCount,
-        exampleQuote: null, // TODO: Get from review content
-      };
-    }
-
-    if (topHurting !== undefined && topHurting !== null) {
-      return {
-        topic: topHurting.name,
-        percentage: (topHurting.count / total) * 100,
-        mentionCount: topHurting.count,
-        exampleQuote: null,
-      };
-    }
-
-    return null;
-  }, [unaddressedComplaints, hurtingTopics, stats]);
-
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
@@ -780,22 +752,15 @@ export default function LocationReviewsPage(): React.ReactElement {
             TOP ROW: RATING HERO + AUTO-REPLY CARD
         ═══════════════════════════════════════════════════════ */}
       <div className="flex gap-4 flex-col lg:flex-row lg:items-start">
-        {/* Rating Hero - Takes most space */}
-        <div className="flex-1 min-w-0">
-          <RatingRecoveryHero
-            currentRating={stats?.averageRating ?? 0}
-            totalReviews={stats?.totalCount ?? 0}
-            replyRate={replyRate}
-            ratingChange={ratingChangeThisMonth}
-            ratingDistribution={ratingDistribution}
-            patternSummary={patternSummary}
-          />
-        </div>
-
-        {/* Auto-Reply Settings - Fixed width on desktop */}
-        <div className="lg:w-80 flex-shrink-0">
-          <AutoReplySettingsPanel locationId={locationId} />
-        </div>
+        {/* Rating Hero */}
+        <RatingRecoveryHero
+          currentRating={stats?.averageRating ?? 0}
+          totalReviews={stats?.totalCount ?? 0}
+          replyRate={replyRate}
+          ratingChange={ratingChangeThisMonth}
+          ratingDistribution={ratingDistribution}
+          patternSummary={patternSummary}
+        />
       </div>
 
       {/* ═══════════════════════════════════════════════════════
@@ -837,14 +802,22 @@ export default function LocationReviewsPage(): React.ReactElement {
       )}
 
       {/* ═══════════════════════════════════════════════════════
-            INSIGHTS GRID (Topics + AI Insight)
+            INSIGHTS GRID (What's Hurting + What's Helping)
         ═══════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* What's Hurting You */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* What's Hurting You - with Get Plan button */}
         <TopicsCard
           topics={negativeTopic}
           isLoading={isLoadingTopics}
           variant="negative"
+          onGetPlan={(topic) => {
+            setSelectedIssue({
+              topic: topic.name,
+              count: topic.count,
+              impact: (topic.count / (stats?.totalCount ?? 1)) * 100,
+            });
+            setViewPlanDialogOpen(true);
+          }}
         />
 
         {/* What's Helping You */}
@@ -853,27 +826,116 @@ export default function LocationReviewsPage(): React.ReactElement {
           isLoading={isLoadingTopics}
           variant="positive"
         />
+      </div>
 
-        {/* AI Insight */}
-        <AIInsightCard
-          topic={biggestIssue?.topic ?? ""}
-          percentage={biggestIssue?.percentage ?? 0}
-          mentionCount={biggestIssue?.mentionCount}
-          exampleQuote={biggestIssue?.exampleQuote}
-          isLoading={isLoadingTopics}
-          onGetPlan={
-            biggestIssue !== undefined && biggestIssue !== null
-              ? (): void => {
-                  setSelectedIssue({
-                    topic: biggestIssue.topic,
-                    count: 1,
-                    impact: biggestIssue.percentage,
-                  });
-                  setViewPlanDialogOpen(true);
-                }
-              : undefined
-          }
-        />
+      {/* ═══════════════════════════════════════════════════════
+            AUTO-REPLY SETTINGS (Always Visible)
+        ═══════════════════════════════════════════════════════ */}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4 p-4 rounded-xl border transition-colors",
+          autoReplyState.enabled
+            ? "bg-emerald-500/10 border-emerald-500/30"
+            : "bg-zinc-900/30 border-white/10",
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center",
+              autoReplyState.enabled
+                ? "bg-emerald-500/20 text-emerald-400"
+                : "bg-zinc-700 text-zinc-400",
+            )}
+          >
+            <Zap className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-white">
+              {t("auto_reply_title")}
+            </p>
+            <p className="text-xs text-zinc-400">
+              {autoReplyState.enabled
+                ? t("auto_reply_enabled_desc")
+                : t("auto_reply_disabled_desc")}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4">
+          {/* Scope Options - Always visible when enabled */}
+          {autoReplyState.enabled && (
+            <div className="flex items-center gap-1 bg-zinc-800/50 rounded-lg p-1">
+              <button
+                onClick={() => void autoReplyState.changeScope("all")}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                  autoReplyState.scope === "all"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "text-zinc-400 hover:text-white",
+                )}
+              >
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className="w-2 h-2 fill-amber-400 text-amber-400"
+                    />
+                  ))}
+                </div>
+                {t("scope_all")}
+              </button>
+              <button
+                onClick={() => void autoReplyState.changeScope("positive_only")}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                  autoReplyState.scope === "positive_only" ||
+                    !autoReplyState.scope
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "text-zinc-400 hover:text-white",
+                )}
+              >
+                <div className="flex gap-0.5">
+                  {[4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className="w-2 h-2 fill-emerald-400 text-emerald-400"
+                    />
+                  ))}
+                </div>
+                {t("scope_positive")}
+              </button>
+              <button
+                onClick={() => void autoReplyState.changeScope("negative_only")}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                  autoReplyState.scope === "negative_only"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "text-zinc-400 hover:text-white",
+                )}
+              >
+                <div className="flex gap-0.5">
+                  {[1, 2, 3].map((s) => (
+                    <Star
+                      key={s}
+                      className="w-2 h-2 fill-red-400 text-red-400"
+                    />
+                  ))}
+                </div>
+                {t("scope_negative")}
+              </button>
+            </div>
+          )}
+
+          {/* Toggle */}
+          <Switch
+            checked={autoReplyState.enabled}
+            onCheckedChange={(enabled) =>
+              void autoReplyState.toggleEnabled(enabled)
+            }
+            disabled={autoReplyState.isLoading || autoReplyState.isSaving}
+          />
+        </div>
       </div>
 
       {/* ═══════════════════════════════════════════════════════

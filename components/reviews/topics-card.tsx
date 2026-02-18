@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export interface TopicItem {
   name: string;
@@ -17,6 +18,8 @@ interface TopicsCardProps {
   onViewAll?: () => void;
   /** Card variant: positive shows "What's Helping", negative shows "What's Hurting" */
   variant?: "positive" | "negative" | "mixed";
+  /** Called when user clicks "Get Plan" on a negative topic */
+  onGetPlan?: (topic: TopicItem) => void;
 }
 
 export function TopicsCard({
@@ -24,6 +27,7 @@ export function TopicsCard({
   isLoading,
   onViewAll,
   variant = "mixed",
+  onGetPlan,
 }: TopicsCardProps) {
   const t = useTranslations("review_insights");
 
@@ -153,8 +157,23 @@ export function TopicsCard({
       {/* Topics List */}
       {topics.length === 0 ? (
         <div className="text-center py-6">
-          <p className="text-zinc-500 text-xs mb-1">{t("no_topics_yet")}</p>
-          <p className="text-zinc-600 text-[10px]">{t("topics_will_appear")}</p>
+          {variant === "negative" ? (
+            <>
+              <p className="text-emerald-400 text-xs mb-1">
+                {t("no_issues_detected")}
+              </p>
+              <p className="text-zinc-500 text-[10px]">
+                {t("keep_up_good_work")}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-zinc-500 text-xs mb-1">{t("no_topics_yet")}</p>
+              <p className="text-zinc-600 text-[10px]">
+                {t("topics_will_appear")}
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -165,14 +184,28 @@ export function TopicsCard({
                   {topic.emoji && <span>{topic.emoji}</span>}
                   {topic.name}
                 </span>
-                <span
-                  className={cn(
-                    "text-[10px] font-medium",
-                    getSentimentTextColor(topic.sentiment),
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "text-[10px] font-medium",
+                      getSentimentTextColor(topic.sentiment),
+                    )}
+                  >
+                    {topic.count} {getSentimentLabel(topic.sentiment)}
+                  </span>
+                  {/* Show Get Plan button for top negative topic */}
+                  {variant === "negative" && index === 0 && onGetPlan && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onGetPlan(topic)}
+                      className="h-5 px-1.5 text-[10px] text-primary hover:text-primary/80 hover:bg-primary/10"
+                    >
+                      <Sparkles className="w-3 h-3 mr-0.5" />
+                      {t("get_plan")}
+                    </Button>
                   )}
-                >
-                  {topic.count} {getSentimentLabel(topic.sentiment)}
-                </span>
+                </div>
               </div>
               <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
                 <div

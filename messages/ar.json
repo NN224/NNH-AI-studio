@@ -4607,7 +4607,9 @@
     "skip_unreplied": "الجديدة فقط",
     "reply_to_all": "الرد على الكل",
     "batch_reply_started": "جاري توليد ردود لـ {count} تقييم...",
-    "batch_reply_failed": "فشل في بدء توليد الردود"
+    "batch_reply_failed": "فشل في بدء توليد الردود",
+    "check_unreplied": "فحص غير المُرد عليها",
+    "done": "تم"
   },
   "auto_reply_card": {
     "title": "الرد التلقائي بالذكاء الاصطناعي",
@@ -4666,7 +4668,13 @@
     "achievement_good_rating": "تقييم جيد",
     "achievement_high_reply_rate": "معدل رد عالي",
     "achievement_improving": "في تحسن",
-    "achievement_trusted": "نشاط موثوق"
+    "achievement_trusted": "نشاط موثوق",
+    "auto_reply_title": "الرد التلقائي",
+    "auto_reply_enabled_desc": "سيرد الذكاء الاصطناعي تلقائياً على المراجعات الجديدة",
+    "auto_reply_disabled_desc": "فعّل للرد تلقائياً على المراجعات الجديدة بالذكاء الاصطناعي",
+    "scope_all": "كل المراجعات",
+    "scope_positive": "4-5 نجوم",
+    "scope_negative": "1-3 نجوم"
   },
   "review_filters": {
     "all": "الكل",
@@ -6402,6 +6410,7 @@
     "mentioned_in_reviews": "تم ذكرها في {count} تقييمات.",
     "example_complaint": "مثال على شكوى",
     "get_improvement_plan": "احصل على خطة تحسين",
+    "get_plan": "خطة",
     "no_major_issues": "عمل رائع! لم يتم اكتشاف مشاكل كبيرة في تقييماتك الأخيرة.",
     "no_issues_detected": "لم يتم اكتشاف مشاكل!",
     "keep_up_good_work": "عملاؤك سعداء. استمر في العمل الجيد!"
