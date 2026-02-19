@@ -3,7 +3,7 @@
 // components/agent/tool-message-renderer.tsx
 // Renders AI messages with Generative UI for tool results
 
-import { memo, useMemo } from "react";
+import React, { memo, useMemo } from "react";
 import { z } from "zod";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
@@ -218,7 +218,7 @@ interface ToolResultRendererProps {
 const toolResultPropsEqual = (
   prev: ToolResultRendererProps,
   next: ToolResultRendererProps,
-) =>
+): boolean =>
   prev.toolName === next.toolName &&
   prev.locationId === next.locationId &&
   prev.result === next.result &&
@@ -258,22 +258,28 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     toolName === "generate_multi_strategy_reply"
   ) {
     // Check if we have a generated reply
-    if (data?.reply || data?.strategies) {
+    if (
+      (data?.reply !== undefined && data?.reply !== null) ||
+      (data?.strategies !== undefined && data?.strategies !== null)
+    ) {
       const reply =
-        (data.reply as string) ||
-        (data.strategies as Array<{ reply: string }>)?.[0]?.reply ||
-        "";
-      const reviewId = (data.reviewId as string) || "";
+        ((data.reply as string) ?? "") !== ""
+          ? (data.reply as string)
+          : ((data.strategies as Array<{ reply: string }>)?.[0]?.reply ?? "");
+      const reviewId = (data.reviewId as string) ?? "";
 
-      if (reply && reviewId) {
+      if (reply !== "" && reviewId !== "") {
         return (
           <ReplyApprovalCard
             reviewId={reviewId}
             replyText={reply}
             usedDNA={{
-              tone: (data.tone as string) || "friendly",
-              emojis: (data.usedEmojis as boolean) || false,
-              discount: (data.offeredDiscount as boolean) || false,
+              tone:
+                ((data.tone as string) ?? "") !== ""
+                  ? (data.tone as string)
+                  : "friendly",
+              emojis: (data.usedEmojis as boolean) ?? false,
+              discount: (data.offeredDiscount as boolean) ?? false,
             }}
             onApprove={onApproveReply}
           />
@@ -284,8 +290,12 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
 
   // Handle post creation
   if (toolName === "create_post") {
-    if (data?.content) {
-      if (locationId) {
+    if (data?.content !== undefined && data?.content !== null) {
+      if (
+        locationId !== undefined &&
+        locationId !== null &&
+        locationId !== ""
+      ) {
         return (
           <PostPreviewCard
             locationId={locationId}
@@ -323,7 +333,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     toolName === "get_activity_summary" ||
     toolName === "get_business_stats"
   ) {
-    if (data?.summary) {
+    if (data?.summary !== undefined && data?.summary !== null) {
       // Runtime validation with Zod
       const summaryResult = BusinessStatsSummarySchema.safeParse(data.summary);
       const insightsResult = InsightsSchema.safeParse(data.insights);
@@ -349,7 +359,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
         <BusinessStatsCard
           summary={summaryResult.data}
           insights={insightsResult.success ? insightsResult.data : []}
-          greeting={(data.greeting as string) || ""}
+          greeting={(data.greeting as string) ?? ""}
         />
       );
     }
@@ -357,12 +367,12 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
 
   // Handle location health
   if (toolName === "get_location_health") {
-    if (data?.health) {
+    if (data?.health !== undefined && data?.health !== null) {
       return (
         <LocationHealthCard
           health={data.health as LocationHealthSummary}
-          urgentIssues={(data.urgentIssues as UrgentIssueItem[]) || []}
-          message={(data.message as string) || ""}
+          urgentIssues={(data.urgentIssues as UrgentIssueItem[]) ?? []}
+          message={(data.message as string) ?? ""}
         />
       );
     }
@@ -373,7 +383,11 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     toolName === "get_pending_actions" ||
     toolName === "get_pending_agent_actions"
   ) {
-    if (data?.actions && Array.isArray(data.actions)) {
+    if (
+      data?.actions !== undefined &&
+      data?.actions !== null &&
+      Array.isArray(data.actions)
+    ) {
       return (
         <ActionListCard
           actions={
@@ -430,9 +444,13 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
 // Pending Tool Card (Loading State)
 // ============================================================================
 
-function PendingToolCard({ toolName }: { toolName: string }) {
+function PendingToolCard({
+  toolName,
+}: {
+  toolName: string;
+}): React.JSX.Element {
   const t = useTranslations("agent");
-  const Icon = TOOL_ICONS[toolName] || Wrench;
+  const Icon = TOOL_ICONS[toolName] ?? Wrench;
   const labelKey = TOOL_LABEL_KEYS[toolName];
   const label = labelKey
     ? t(labelKey)
@@ -462,7 +480,7 @@ function ToolMessageRendererComponent({
   onApproveReply,
   onPublishPost,
   onActionClick,
-}: ToolMessageRendererProps) {
+}: ToolMessageRendererProps): React.JSX.Element | null {
   const t = useTranslations("agent");
   // Parse message into text and tool parts
   const { textContent, toolInvocations } = useMemo(() => {
@@ -470,12 +488,20 @@ function ToolMessageRendererComponent({
     const tools: ToolInvocation[] = [];
 
     // Handle simple content string
-    if (message.content && typeof message.content === "string") {
+    if (
+      message.content !== undefined &&
+      message.content !== null &&
+      typeof message.content === "string"
+    ) {
       text = message.content;
     }
 
     // Handle parts array
-    if (message.parts && Array.isArray(message.parts)) {
+    if (
+      message.parts !== undefined &&
+      message.parts !== null &&
+      Array.isArray(message.parts)
+    ) {
       for (const part of message.parts) {
         if (part.type === "text" && "text" in part) {
           text += (part as TextPart).text;

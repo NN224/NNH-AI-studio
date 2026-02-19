@@ -29,7 +29,7 @@ interface DropzoneContextValue {
 
 const DropzoneContext = React.createContext<DropzoneContextValue | null>(null);
 
-function useDropzoneContext() {
+function useDropzoneContext(): DropzoneContextValue {
   const context = React.useContext(DropzoneContext);
   if (!context) {
     throw new Error("Dropzone components must be used within a Dropzone");
@@ -56,7 +56,7 @@ export function Dropzone({
   errors = [],
   successes = [],
   ...dropzoneOptions
-}: DropzoneProps) {
+}: DropzoneProps): React.ReactElement {
   const onDrop = React.useCallback(
     (acceptedFiles: File[]) => {
       const newFiles = acceptedFiles.map((file) =>
@@ -84,7 +84,7 @@ export function Dropzone({
       setFiles((prev) => {
         const newFiles = [...prev];
         const removed = newFiles.splice(index, 1)[0];
-        if (removed.preview) {
+        if (removed.preview !== undefined && removed.preview !== "") {
           URL.revokeObjectURL(removed.preview);
         }
         return newFiles;
@@ -95,9 +95,9 @@ export function Dropzone({
 
   // Cleanup previews on unmount
   React.useEffect(() => {
-    return () => {
+    return (): void => {
       files.forEach((file) => {
-        if (file.preview) {
+        if (file.preview !== undefined && file.preview !== "") {
           URL.revokeObjectURL(file.preview);
         }
       });
@@ -136,7 +136,7 @@ export function Dropzone({
   );
 }
 
-export function DropzoneEmptyState() {
+export function DropzoneEmptyState(): React.ReactElement | null {
   const { isDragActive, files } = useDropzoneContext();
 
   if (files.length > 0) return null;
@@ -176,7 +176,7 @@ export function DropzoneEmptyState() {
   );
 }
 
-export function DropzoneContent() {
+export function DropzoneContent(): React.ReactElement | null {
   const { files, removeFile, isUploading, successes } = useDropzoneContext();
 
   if (files.length === 0) return null;
@@ -194,7 +194,7 @@ export function DropzoneContent() {
               key={`${file.name}-${index}`}
               className="relative group aspect-square rounded-lg overflow-hidden bg-zinc-800 border border-white/10"
             >
-              {isImage && file.preview ? (
+              {isImage && file.preview !== undefined && file.preview !== "" ? (
                 <Image
                   src={file.preview}
                   alt={file.name}
@@ -202,7 +202,9 @@ export function DropzoneContent() {
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className="object-cover"
                 />
-              ) : isVideo && file.preview ? (
+              ) : isVideo &&
+                file.preview !== undefined &&
+                file.preview !== "" ? (
                 <video
                   src={file.preview}
                   className="w-full h-full object-cover"
@@ -276,5 +278,3 @@ export function DropzoneContent() {
     </div>
   );
 }
-
-

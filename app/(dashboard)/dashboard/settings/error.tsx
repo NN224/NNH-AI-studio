@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { logError } from "@/lib/logger";
 
 export default function SettingsError({
   error,
@@ -10,9 +11,9 @@ export default function SettingsError({
 }: {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
-  useEffect(() => {
-    console.error("[Settings Error]", error);
+}): React.ReactElement {
+  useEffect((): void => {
+    logError("[Settings Error]", error);
   }, [error]);
 
   return (

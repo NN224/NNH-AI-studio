@@ -9,14 +9,12 @@ import { db } from "@/lib/db";
 import {
   notifications,
   notificationPreferences,
-  profiles,
   locations,
   googleAccounts,
   type Notification,
   type NotificationPreference,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
-import { logError } from "@/lib/logger";
 
 // Types
 export type NotificationPriority =
@@ -140,7 +138,7 @@ export async function updatePreferences(
 /**
  * Check if current time is within quiet hours
  */
-function isQuietHours(prefs: NotificationPreference): boolean {
+function _isQuietHours(prefs: NotificationPreference): boolean {
   if (!prefs.quietHoursEnabled) return false;
 
   const now = new Date();
@@ -169,7 +167,7 @@ function isQuietHours(prefs: NotificationPreference): boolean {
 /**
  * Check if notification should be sent based on priority preferences
  */
-function shouldSendForPriority(
+function _shouldSendForPriority(
   prefs: NotificationPreference,
   priority: NotificationPriority,
 ): boolean {
@@ -190,7 +188,7 @@ function shouldSendForPriority(
 /**
  * Get profile ID for a location
  */
-async function getProfileIdForLocation(
+async function _getProfileIdForLocation(
   locationId: string,
 ): Promise<string | null> {
   const [result] = await db
@@ -201,122 +199,6 @@ async function getProfileIdForLocation(
     .limit(1);
 
   return result?.profileId ?? null;
-}
-
-/**
- * Send a notification
- */
-export async function sendNotification(
-  input: SendNotificationInput,
-): Promise<NotificationResult> {
-  const {
-    locationId,
-    title,
-    body,
-    priority,
-    category,
-    actionUrl,
-    relatedReviewId,
-    relatedActionId,
-    metadata,
-  } = input;
-
-  // Get profile ID for the location
-  const profileId = await getProfileIdForLocation(locationId);
-
-  if (profileId === undefined || profileId === null || profileId === "") {
-    return {
-      success: false,
-      sentVia: { inApp: false, email: false },
-      skippedReason: "No profile found for location",
-    };
-  }
-
-  // Get user preferences
-  const prefs = await getOrCreatePreferences(profileId, locationId);
-
-  // Check if notification should be sent based on priority
-  if (!shouldSendForPriority(prefs, priority)) {
-    return {
-      success: false,
-      sentVia: { inApp: false, email: false },
-      skippedReason: `User has disabled ${priority} notifications`,
-    };
-  }
-
-  // Determine channels
-  const sendInApp = prefs.inAppEnabled;
-  const sendEmail = prefs.emailEnabled && !isQuietHours(prefs);
-
-  // Create notification record
-  const [notification] = await db
-    .insert(notifications)
-    .values({
-      profileId,
-      locationId,
-      title,
-      body,
-      priority,
-      category,
-      actionUrl,
-      relatedReviewId: relatedReviewId ?? null,
-      relatedActionId: relatedActionId ?? null,
-      sentViaInApp: sendInApp,
-      sentViaEmail: false, // Will be updated after email is sent
-      metadata,
-    })
-    .returning();
-
-  // Send via In-App (just record, frontend will fetch)
-  // The notification is already in the database, frontend polls or uses websocket
-
-  // Send via Email if enabled
-  if (sendEmail) {
-    try {
-      const { sendNotificationEmail } = await import("./channels/email");
-
-      // Get user email
-      const [profile] = await db
-        .select({ email: profiles.email })
-        .from(profiles)
-        .where(eq(profiles.id, profileId))
-        .limit(1);
-
-      if (profile?.email) {
-        await sendNotificationEmail({
-          to: profile.email,
-          notification: {
-            title,
-            body,
-            priority,
-            category,
-            actionUrl,
-          },
-        });
-
-        // Update notification record
-        await db
-          .update(notifications)
-          .set({
-            sentViaEmail: true,
-            emailSentAt: new Date(),
-          })
-          .where(eq(notifications.id, notification.id));
-      }
-    } catch (error) {
-      logError("[Notifications] Email send failed:", error);
-      // Don't fail the whole notification, just log the error
-    }
-  }
-
-  return {
-    success: true,
-    notificationId: notification.id,
-    sentVia: {
-      inApp: sendInApp,
-      email: sendEmail,
-    },
-  };
 }
 
 // ==========================================
@@ -412,44 +294,4 @@ export async function markAllAsRead(
     .where(and(...conditions));
 
   return 1; // Drizzle doesn't return count easily, return success
-}
-
-/**
- * Delete old notifications (cleanup)
- */
-export async function deleteOldNotifications(
-  daysOld: number = 30,
-): Promise<number> {
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - daysOld);
-
-  await db
-    .delete(notifications)
-    .where(sql`${notifications.createdAt} < ${cutoff}`);
-
-  return 1;
-}
-
-/**
- * Get unread count for a user
- */
-export async function getUnreadCount(
-  profileId: string,
-  locationId?: string,
-): Promise<number> {
-  const conditions = [
-    eq(notifications.profileId, profileId),
-    eq(notifications.isRead, false),
-  ];
-
-  if (locationId !== undefined && locationId !== null && locationId !== "") {
-    conditions.push(eq(notifications.locationId, locationId));
-  }
-
-  const [result] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(notifications)
-    .where(and(...conditions));
-
-  return result?.count ?? 0;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
   TrendingDown,
   TrendingUp,
@@ -25,6 +26,15 @@ interface PatternSummary {
   topPraises: string[];
 }
 
+interface UnaddressedComplaint {
+  id: string;
+  topic: string;
+  emoji: string;
+  displayName: string;
+  occurrenceCount: number;
+  severity: string | null;
+}
+
 interface RatingRecoveryHeroProps {
   currentRating: number;
   totalReviews: number;
@@ -32,6 +42,7 @@ interface RatingRecoveryHeroProps {
   ratingChange?: number;
   ratingDistribution?: RatingDistribution;
   patternSummary?: PatternSummary | null;
+  unaddressedComplaints?: UnaddressedComplaint[];
 }
 
 export function RatingRecoveryHero({
@@ -41,7 +52,8 @@ export function RatingRecoveryHero({
   ratingChange = 0,
   ratingDistribution,
   patternSummary,
-}: RatingRecoveryHeroProps) {
+  unaddressedComplaints = [],
+}: RatingRecoveryHeroProps): React.JSX.Element {
   const t = useTranslations("rating_recovery");
   const tInsights = useTranslations("review_insights");
   const industryAverage = 4.0;
@@ -54,7 +66,7 @@ export function RatingRecoveryHero({
   const strokeOffset = circumference - (progressPercent / 100) * circumference;
 
   // Get status badge
-  const getStatus = () => {
+  const getStatus = (): { label: string; color: string } => {
     if (currentRating >= 4.5)
       return { label: t("excellent"), color: "emerald" };
     if (currentRating >= 4.0) return { label: t("good"), color: "emerald" };
@@ -71,14 +83,17 @@ export function RatingRecoveryHero({
     : 1;
 
   return (
-    <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-5">
-      <div className="flex items-start gap-6 flex-wrap">
+    <div className="bg-zinc-900/30 border rounded-xl p-4">
+      <div className="flex items-start gap-4 flex-wrap">
         {/* Left: Rating Circle + Info */}
-        <div className="flex items-center gap-5 flex-1 min-w-[300px]">
+        <div className="flex items-center gap-4 flex-1 min-w-[300px]">
           {/* Rating Circle */}
           <div className="relative flex-shrink-0">
-            <div className="relative w-24 h-24">
-              <svg className="w-24 h-24 transform -rotate-90">
+            <div className="relative w-20 h-20">
+              <svg
+                className="w-20 h-20 transform -rotate-90"
+                viewBox="0 0 96 96"
+              >
                 <circle
                   cx="48"
                   cy="48"
@@ -107,7 +122,7 @@ export function RatingRecoveryHero({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-bold text-white">
+                <span className="text-2xl font-bold text-white">
                   {currentRating.toFixed(1)}
                 </span>
                 <div className="flex gap-0.5 mt-0.5">
@@ -152,7 +167,7 @@ export function RatingRecoveryHero({
               </span>
             </div>
 
-            <p className="text-zinc-400 text-sm mb-3">
+            <p className="text-zinc-400 text-sm mb-2">
               {isAboveAverage
                 ? t("above_average_desc", { stars: ratingDiff.toFixed(1) })
                 : t("below_average_desc", { stars: ratingDiff.toFixed(1) })}
@@ -198,7 +213,7 @@ export function RatingRecoveryHero({
 
         {/* Middle: Rating Distribution */}
         {ratingDistribution && (
-          <div className="flex-shrink-0 w-40">
+          <div className="flex-shrink-0 w-36">
             <p className="text-zinc-500 text-xs font-medium uppercase tracking-wider mb-2">
               {t("rating_distribution")}
             </p>
@@ -238,7 +253,7 @@ export function RatingRecoveryHero({
 
         {/* Right: Pattern Analysis */}
         {patternSummary && (
-          <div className="flex-shrink-0 w-40">
+          <div className="flex-shrink-0 w-36">
             <p className="text-zinc-500 text-xs font-medium uppercase tracking-wider mb-2">
               {tInsights("pattern_analysis")}
             </p>
@@ -261,14 +276,34 @@ export function RatingRecoveryHero({
                   </span>
                 </div>
                 {patternSummary.unaddressedComplaints > 0 && (
-                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                    <span className="text-amber-400 text-xs flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" />
-                      {tInsights("needs_attention")}
-                    </span>
-                    <span className="text-amber-400 text-xs font-bold">
-                      {patternSummary.unaddressedComplaints}
-                    </span>
+                  <div className="mt-2 p-2 rounded-lg bg-amber-500/15 border border-amber-500/30">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-amber-400 text-xs font-semibold flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        {tInsights("needs_attention")}
+                      </span>
+                      <span className="bg-amber-500 text-black text-xs font-bold px-2 py-0.5 rounded-full">
+                        {patternSummary.unaddressedComplaints}
+                      </span>
+                    </div>
+                    {unaddressedComplaints.length > 0 && (
+                      <div className="space-y-1">
+                        {unaddressedComplaints.slice(0, 3).map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between"
+                          >
+                            <span className="text-zinc-300 text-[10px] flex items-center gap-1">
+                              <span>{c.emoji}</span>
+                              {c.displayName}
+                            </span>
+                            <span className="text-red-400 text-[10px]">
+                              {c.occurrenceCount}x
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

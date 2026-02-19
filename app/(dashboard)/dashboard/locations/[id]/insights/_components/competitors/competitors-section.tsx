@@ -78,7 +78,7 @@ export function CompetitorsSection({
         .then((result) => {
           const payload = result.data?.data;
           if (result.success && payload !== null && payload !== undefined) {
-            setData(payload);
+            setData(payload as CompetitorComparisonData);
           } else {
             setData(null);
             setError(result.error ?? t("competitors_load_failed"));

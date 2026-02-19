@@ -58,7 +58,9 @@ interface EmbeddingManagementProps {
   locationId: string;
 }
 
-export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
+export function EmbeddingManagement({
+  locationId,
+}: EmbeddingManagementProps): React.JSX.Element {
   const [stats, setStats] = useState<EmbeddingStats>(defaultStats);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState<
@@ -66,11 +68,11 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
   >(null);
   const [isCleaning, setIsCleaning] = useState(false);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
       const result = await getEmbeddingStatsAction({ locationId });
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         // Safely extract stats with defaults
         const data = result.data as {
           reviews?: {
@@ -116,7 +118,9 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
     }
   }, [locationId]);
 
-  const generateEmbeddings = async (type: "reviews" | "knowledge-base") => {
+  const generateEmbeddings = async (
+    type: "reviews" | "knowledge-base",
+  ): Promise<void> => {
     setIsGenerating(type);
     try {
       const action =
@@ -129,12 +133,16 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         batchSize: 10,
       });
 
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         const data = result.data as { message?: string; processed?: number };
-        toast.success(data.message || "Embeddings generated successfully");
+        toast.success(
+          (data.message ?? "") !== ""
+            ? (data.message ?? "")
+            : "Embeddings generated successfully",
+        );
         await fetchStats(); // Refresh stats
       } else {
-        toast.error(result.error || "Failed to generate embeddings");
+        toast.error(result.error ?? "Failed to generate embeddings");
       }
     } catch (error) {
       logError("Error generating embeddings:", error);
@@ -144,16 +152,20 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
     }
   };
 
-  const cleanupCache = async () => {
+  const cleanupCache = async (): Promise<void> => {
     setIsCleaning(true);
     try {
       const result = await cleanupSearchCacheAction({});
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         const data = result.data as { message?: string };
-        toast.success(data.message || "Cache cleaned successfully");
+        toast.success(
+          (data.message ?? "") !== ""
+            ? (data.message ?? "")
+            : "Cache cleaned successfully",
+        );
         await fetchStats(); // Refresh stats
       } else {
-        toast.error(result.error || "Failed to cleanup cache");
+        toast.error(result.error ?? "Failed to cleanup cache");
       }
     } catch (error) {
       logError("Error cleaning cache:", error);
@@ -164,22 +176,22 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
   };
 
   useEffect(() => {
-    if (locationId) {
+    if (locationId !== "") {
       void fetchStats();
     }
   }, [locationId, fetchStats]);
 
-  const getProgressPercentage = (withValue: number, total: number) => {
+  const getProgressPercentage = (withValue: number, total: number): number => {
     return total > 0 ? Math.round((withValue / total) * 100) : 0;
   };
 
-  const getStatusColor = (percentage: number) => {
+  const getStatusColor = (percentage: number): string => {
     if (percentage === 100) return "text-green-600";
     if (percentage >= 50) return "text-yellow-600";
     return "text-red-600";
   };
 
-  const getStatusIcon = (percentage: number) => {
+  const getStatusIcon = (percentage: number): React.JSX.Element => {
     if (percentage === 100) return <CheckCircle className="w-4 h-4" />;
     return <AlertCircle className="w-4 h-4" />;
   };

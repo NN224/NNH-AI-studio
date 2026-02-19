@@ -74,7 +74,7 @@ export default function Error({
 }: {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}): React.ReactElement {
   useEffect(() => {
     // Always log the full error for debugging (goes to Sentry in production)
     logError("Application error", error);
@@ -142,12 +142,12 @@ export default function Error({
               </div>
             )}
             {/* Generic error message */}
-            {displayMessage !== null && displayMessage !== "" && (
+            {(displayMessage ?? "").trim() !== "" && (
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
                 <p className="text-sm text-destructive font-medium">
                   {displayMessage}
                 </p>
-                {error.digest && (
+                {(error.digest ?? "").trim() !== "" && (
                   <p className="text-xs text-muted-foreground mt-1">
                     Error ID: {error.digest}
                   </p>

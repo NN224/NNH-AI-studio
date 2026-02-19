@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { X, Star, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -18,14 +19,14 @@ export function SelectedReviewsBar({
   onRemove,
   onClearAll,
   className,
-}: SelectedReviewsBarProps) {
+}: SelectedReviewsBarProps): React.JSX.Element | null {
   const t = useTranslations("selected_reviews");
   if (selectedReviews.length === 0) return null;
 
   return (
     <div
       className={cn(
-        "flex items-center gap-2 p-2 bg-zinc-900/50 border border-white/10 rounded-xl",
+        "flex items-center gap-2 p-2 bg-zinc-900/50 border border-orange-500 rounded-xl",
         className,
       )}
     >

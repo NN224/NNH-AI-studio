@@ -231,7 +231,7 @@ function GridStats({
 function GeoGridSkeleton(): React.JSX.Element {
   return (
     <Card className="border-indigo-500/20">
-      <CardHeader className="border-b border-zinc-800">
+      <CardHeader className="border-b border-orange-500">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Skeleton className="w-12 h-12 rounded-xl" />
@@ -463,7 +463,7 @@ export function GeoGridCard({
   if (result === null) {
     return (
       <Card className="border-indigo-500/20">
-        <CardHeader className="border-b border-zinc-800">
+        <CardHeader className="border-b border-orange-500">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500">
@@ -523,7 +523,7 @@ export function GeoGridCard({
   return (
     <Card className="border-indigo-500/20 overflow-hidden">
       {/* Header */}
-      <CardHeader className="border-b border-zinc-800">
+      <CardHeader className="border-b border-orange-500">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500">

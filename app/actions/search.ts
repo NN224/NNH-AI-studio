@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
-import { ilike, and, eq, or, ne, sql } from "drizzle-orm";
+import { ilike, and, eq, or, sql } from "drizzle-orm";
 import { createPublicAction } from "@/lib/safe-action";
 
 // =============================================================================
@@ -214,7 +214,10 @@ const searchPlacesSchema = z.object({
 });
 
 // Fallback suggestions when API is not available
-function getFallbackSuggestions(query: string, region: string) {
+function getFallbackSuggestions(
+  query: string,
+  region: string,
+): Array<{ placeId: string; placeName: string; description: string }> {
   const uaeAreas = [
     { placeId: "uae-dubai", placeName: "Dubai", description: "Dubai, UAE" },
     {
@@ -344,24 +347,24 @@ export const searchPlacesAction = createPublicAction(
   async (input) => {
     const { query, region } = input;
 
-    if (!query) {
+    if ((query ?? "").trim() === "") {
       return { predictions: [] };
     }
 
     const apiKey =
-      process.env.GOOGLE_PLACES_API_KEY ||
+      process.env.GOOGLE_PLACES_API_KEY ??
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-    if (!apiKey) {
-      return { predictions: getFallbackSuggestions(query, region) };
+    if ((apiKey ?? "").trim() === "") {
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     }
 
     try {
       const url = new URL(
         "https://maps.googleapis.com/maps/api/place/autocomplete/json",
       );
-      url.searchParams.set("input", query);
-      url.searchParams.set("key", apiKey);
+      url.searchParams.set("input", (query ?? "").trim());
+      url.searchParams.set("key", apiKey ?? "");
       url.searchParams.set("types", "(regions)");
       url.searchParams.set("components", `country:${region.toLowerCase()}`);
 
@@ -369,14 +372,15 @@ export const searchPlacesAction = createPublicAction(
       const data = await response.json();
 
       if (data.status === "OK" || data.status === "ZERO_RESULTS") {
-        const predictions = (data.predictions || []).map(
+        const predictions = (data.predictions ?? []).map(
           (p: {
             place_id: string;
             structured_formatting?: { main_text?: string };
             description?: string;
           }) => ({
             placeId: p.place_id,
-            placeName: p.structured_formatting?.main_text || p.description,
+            placeName:
+              p.structured_formatting?.main_text ?? p.description ?? "",
             description: p.description,
           }),
         );
@@ -384,9 +388,9 @@ export const searchPlacesAction = createPublicAction(
         return { predictions };
       }
 
-      return { predictions: getFallbackSuggestions(query, region) };
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     } catch {
-      return { predictions: getFallbackSuggestions(query, region) };
+      return { predictions: getFallbackSuggestions(query ?? "", region) };
     }
   },
 );

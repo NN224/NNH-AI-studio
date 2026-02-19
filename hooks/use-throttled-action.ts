@@ -87,7 +87,7 @@ export function useThrottledAction<Args extends unknown[], R>(
   }, [action]);
 
   // Cleanup timeout on unmount to prevent memory leaks
-  useEffect(() => {
+  useEffect((): (() => void) => {
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -116,7 +116,7 @@ export function useThrottledAction<Args extends unknown[], R>(
         if (timeSinceLastCall < delay) {
           return new Promise<R>((resolve, reject) => {
             timeoutRef.current = setTimeout(() => {
-              void (async () => {
+              void (async (): Promise<void> => {
                 lastCallRef.current = Date.now();
                 try {
                   const result = await actionRef.current(...args);

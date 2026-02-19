@@ -358,7 +358,7 @@ export function LocationSection({
                   <button
                     key={result.placeId}
                     onClick={() => handleAddPlace(result)}
-                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-zinc-700 hover:border-primary/50 hover:bg-zinc-800 transition-colors text-left"
+                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-orange-500 hover:border-primary/50 hover:bg-zinc-800 transition-colors text-left"
                   >
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
                     <div className="min-w-0">
@@ -424,7 +424,7 @@ export function LocationSection({
                 })}
               </div>
             ) : (
-              <div className="text-center py-4 border border-dashed border-zinc-700 rounded-lg">
+              <div className="text-center py-4 border border-dashed border-orange-500 rounded-lg">
                 <MapPin className="h-5 w-5 text-zinc-600 mx-auto mb-1" />
                 <p className="text-[10px] text-zinc-500">
                   {t("no_service_areas_selected")}

@@ -386,7 +386,7 @@ export function GeoGridSetup({
             <Label className="text-sm font-medium">
               {t("center_location")}
             </Label>
-            <div className="p-3 bg-zinc-800/50 rounded-lg border border-zinc-700">
+            <div className="p-3 bg-zinc-800/50 rounded-lg border border-orange-500">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-zinc-500">{t("latitude")}</span>
                 <span className="font-mono">

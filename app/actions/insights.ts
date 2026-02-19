@@ -108,22 +108,6 @@ const getInsightsPerformanceSchema = z.object({
   // Use client-side cancellation or a separate cancel endpoint instead
 });
 
-const getInsightsComparisonSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  period: z.enum(["7d", "30d", "90d"]).default("30d"),
-});
-
-const customDateRangeSchema = z
-  .object({
-    locationId: z.string().uuid("Invalid location ID"),
-    startDate: z.string().datetime("Invalid start date format"),
-    endDate: z.string().datetime("Invalid end date format"),
-  })
-  .refine((data) => new Date(data.endDate) > new Date(data.startDate), {
-    message: "End date must be after start date",
-    path: ["endDate"],
-  });
-
 const quickStatsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
 });
@@ -211,113 +195,18 @@ export const getInsightsPerformance = createSafeAction(
 
     // Fetch performance data
     const result = await getLocationPerformance(locationId, start, end, {
-      forceRefresh: forceRefresh || false,
+      forceRefresh: forceRefresh ?? false,
     });
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch performance data");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch performance data");
     }
 
     // Return serializable data
-    const response: InsightsPerformanceResult = {
-      periodStart: result.data.periodStart.toISOString(),
-      periodEnd: result.data.periodEnd.toISOString(),
-      views: result.data.views,
-      actions: result.data.actions,
-      dailyBreakdown: result.data.dailyBreakdown,
-      cached: result.cached,
-    };
-
-    return response;
-  },
-);
-
-/**
- * Get performance comparison between current period and previous period
- */
-export const getInsightsComparison = createSafeAction(
-  getInsightsComparisonSchema,
-  async (input, ctx) => {
-    const { locationId, period } = input;
-    const { db, user } = ctx;
-
-    // Verify user owns this location
-    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
-
-    if (!isOwner) {
-      throw new Error("Location not found or unauthorized");
-    }
-
-    // Calculate date ranges
-    const { start: currentStart, end: currentEnd } = getDateRange(period);
-
-    // Calculate previous period
-    const periodDays = period === "7d" ? 7 : period === "30d" ? 30 : 90;
-    const previousEnd = new Date(currentStart.getTime() - 24 * 60 * 60 * 1000);
-    const previousStart = new Date(
-      previousEnd.getTime() - periodDays * 24 * 60 * 60 * 1000,
-    );
-
-    // Fetch comparison
-    const result = await getPerformanceComparison(
-      locationId,
-      currentStart,
-      currentEnd,
-      previousStart,
-      previousEnd,
-    );
-
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch comparison data");
-    }
-
-    const response: InsightsComparisonResult = {
-      current: {
-        periodStart: result.data.currentPeriod.periodStart.toISOString(),
-        periodEnd: result.data.currentPeriod.periodEnd.toISOString(),
-        views: result.data.currentPeriod.views,
-        actions: result.data.currentPeriod.actions,
-      },
-      previous: {
-        periodStart: result.data.previousPeriod.periodStart.toISOString(),
-        periodEnd: result.data.previousPeriod.periodEnd.toISOString(),
-        views: result.data.previousPeriod.views,
-        actions: result.data.previousPeriod.actions,
-      },
-      changes: result.data.changes,
-      trend: result.data.trend,
-    };
-
-    return response;
-  },
-);
-
-/**
- * Get performance for a custom date range
- */
-export const getInsightsCustomRange = createSafeAction(
-  customDateRangeSchema,
-  async (input, ctx) => {
-    const { locationId, startDate, endDate } = input;
-    const { db, user } = ctx;
-
-    // Verify user owns this location
-    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
-
-    if (!isOwner) {
-      throw new Error("Location not found or unauthorized");
-    }
-
-    const result = await getLocationPerformance(
-      locationId,
-      new Date(startDate),
-      new Date(endDate),
-    );
-
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch performance data");
-    }
-
     const response: InsightsPerformanceResult = {
       periodStart: result.data.periodStart.toISOString(),
       periodEnd: result.data.periodEnd.toISOString(),
@@ -363,8 +252,12 @@ export const getQuickStats = createSafeAction(
       previousEnd,
     );
 
-    if (!comparison.success || !comparison.data) {
-      throw new Error(comparison.error || "Failed to fetch stats");
+    if (
+      comparison.success !== true ||
+      comparison.data === null ||
+      comparison.data === undefined
+    ) {
+      throw new Error(comparison.error ?? "Failed to fetch stats");
     }
 
     const { currentPeriod, changes } = comparison.data;
@@ -419,7 +312,8 @@ const searchKeywordsSchema = z.object({
 });
 
 // Keep function for backward compatibility, but return cached schema
-const getSearchKeywordsSchema = () => searchKeywordsSchema;
+const getSearchKeywordsSchema = (): typeof searchKeywordsSchema =>
+  searchKeywordsSchema;
 
 /**
  * Result type for search keywords action
@@ -451,8 +345,12 @@ export const getSearchKeywordsAction = createSafeAction(
     // Fetch search keywords from Google API
     const result = await getSearchKeywords(locationId, year, month);
 
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to fetch search keywords");
+    if (
+      result.success !== true ||
+      result.data === null ||
+      result.data === undefined
+    ) {
+      throw new Error(result.error ?? "Failed to fetch search keywords");
     }
 
     const response: SearchKeywordsActionResult = {

@@ -1667,7 +1667,10 @@
     "tip_follow_up": "تابع مع العملاء الذين واجهوا مشاكل",
     "tip_use_feedback": "استخدم هذه الملاحظات لتحسين خدمتك",
     "click_to_complete": "انقر على الخطوات لتحديدها كمكتملة",
-    "got_it": "فهمت"
+    "got_it": "فهمت",
+    "no_issues": "لا توجد مشاكل للمعالجة",
+    "great_job": "عمل رائع! مراجعاتك تبدو جيدة.",
+    "view_all_steps": "عرض جميع الخطوات ({count})"
   },
   "knowledgeBase": {
     "title": "قاعدة المعرفة",
@@ -4607,7 +4610,17 @@
     "skip_unreplied": "الجديدة فقط",
     "reply_to_all": "الرد على الكل",
     "batch_reply_started": "جاري توليد ردود لـ {count} تقييم...",
-    "batch_reply_failed": "فشل في بدء توليد الردود"
+    "batch_reply_failed": "فشل في بدء توليد الردود",
+    "check_unreplied": "فحص غير المُرد عليها",
+    "done": "تم",
+    "preview_label": "معاينة الرد",
+    "sample_review": "تقييم نموذجي",
+    "sample_review_text": "طعام رائع وخدمة ممتازة!",
+    "sample_reply_text": "شكراً جزيلاً على كلماتك الطيبة! نحن سعداء أنك استمتعت بالطعام والخدمة. نتطلع لاستقبالك مرة أخرى قريباً! 🙏",
+    "preview_note": "* الردود الفعلية مخصصة بناءً على إعدادات هوية نشاطك التجاري",
+    "positive_auto_posts": "يُنشر تلقائياً بدون موافقة",
+    "sent_today": "أُرسلت اليوم",
+    "pending_approval": "بانتظار الموافقة"
   },
   "auto_reply_card": {
     "title": "الرد التلقائي بالذكاء الاصطناعي",
@@ -4659,7 +4672,25 @@
     "seen_all_reviews": "لقد شاهدت جميع المراجعات البالغ عددها {count}",
     "no_reviews_found": "لم يتم العثور على مراجعات",
     "adjust_filters": "حاول تعديل معايير البحث أو الفلتر.",
-    "reviews_appear_here": "عندما يترك العملاء مراجعات، ستظهر هنا."
+    "reviews_appear_here": "عندما يترك العملاء مراجعات، ستظهر هنا.",
+    "great_performance": "أداء ممتاز!",
+    "keep_it_up": "نشاطك التجاري يحقق أداءً رائعاً. استمر في العمل الجيد!",
+    "achievement_excellent_rating": "تقييم ممتاز",
+    "achievement_good_rating": "تقييم جيد",
+    "achievement_high_reply_rate": "معدل رد عالي",
+    "achievement_improving": "في تحسن",
+    "achievement_trusted": "نشاط موثوق",
+    "auto_reply_title": "الرد التلقائي",
+    "auto_reply_enabled_desc": "سيرد الذكاء الاصطناعي تلقائياً على المراجعات الجديدة",
+    "auto_reply_disabled_desc": "فعّل للرد تلقائياً على المراجعات الجديدة بالذكاء الاصطناعي",
+    "scope_all": "كل المراجعات",
+    "scope_positive": "4-5 نجوم",
+    "scope_negative": "1-3 نجوم",
+    "get_more_reviews": "احصل على المزيد من التقييمات",
+    "share_qr_link": "شارك رمز QR أو الرابط مع العملاء",
+    "total_reviews_label": "إجمالي التقييمات",
+    "reply_rate_label": "نسبة الرد",
+    "avg_rating_label": "متوسط التقييم"
   },
   "review_filters": {
     "all": "الكل",
@@ -6392,9 +6423,13 @@
     "ai_insight": "رؤية الذكاء الاصطناعي",
     "is_your_biggest_problem": "هي أكبر مشكلة لديك.",
     "mentioned_negatively_in": "تم ذكرها سلبياً في {percentage}% من التقييمات.",
+    "mentioned_in_reviews": "تم ذكرها في {count} تقييمات.",
     "example_complaint": "مثال على شكوى",
     "get_improvement_plan": "احصل على خطة تحسين",
-    "no_major_issues": "عمل رائع! لم يتم اكتشاف مشاكل كبيرة في تقييماتك الأخيرة."
+    "get_plan": "خطة",
+    "no_major_issues": "عمل رائع! لم يتم اكتشاف مشاكل كبيرة في تقييماتك الأخيرة.",
+    "no_issues_detected": "لم يتم اكتشاف مشاكل!",
+    "keep_up_good_work": "عملاؤك سعداء. استمر في العمل الجيد!"
   },
   "legal": {
     "back_to_home": "العودة للرئيسية",

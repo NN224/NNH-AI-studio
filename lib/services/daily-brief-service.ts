@@ -38,8 +38,18 @@ async function generateReplyDraft(
   },
 ): Promise<{ reply: string; confidence: number } | null> {
   try {
-    const rating = review.starRating || 3;
-    const comment = review.comment || "No comment provided";
+    const rating =
+      review.starRating !== null &&
+      review.starRating !== undefined &&
+      !Number.isNaN(review.starRating)
+        ? review.starRating
+        : 3;
+    const comment =
+      review.comment !== null &&
+      review.comment !== undefined &&
+      review.comment !== ""
+        ? review.comment
+        : "No comment provided";
 
     const prompt = `You are a professional business owner responding to a Google review.
 
@@ -49,17 +59,17 @@ async function generateReplyDraft(
 - Comment: "${comment}"
 
 **Business DNA:**
-- Voice Tone: ${dna.voiceTone || "Professional"}
-- Language Style: ${dna.languageStyle || "Formal"}
-- Use Emojis: ${dna.useEmojis ? "Yes" : "No"}
-- Key Services: ${dna.keyServices?.join(", ") || "N/A"}
+- Voice Tone: ${(dna.voiceTone ?? "") !== "" ? dna.voiceTone : "Professional"}
+- Language Style: ${(dna.languageStyle ?? "") !== "" ? dna.languageStyle : "Formal"}
+- Use Emojis: ${dna.useEmojis === true ? "Yes" : "No"}
+- Key Services: ${dna.keyServices !== null && dna.keyServices !== undefined && Array.isArray(dna.keyServices) && dna.keyServices.length > 0 ? dna.keyServices.join(", ") : "N/A"}
 
 Generate a reply that:
 1. Thanks the reviewer
 2. Addresses their specific feedback
 3. Matches the business voice and tone
 4. Is concise (2-3 sentences)
-5. ${dna.useEmojis ? "Includes appropriate emojis" : "No emojis"}
+5. ${dna.useEmojis === true ? "Includes appropriate emojis" : "No emojis"}
 
 Reply:`;
 
@@ -147,11 +157,14 @@ export async function generatePostSuggestion(
     const keywordBlock =
       ctx.seoKeywords.length > 0
         ? `**Target SEO Keywords (weave 2-3 naturally into the post):**\n${ctx.seoKeywords.map((k) => `- "${k}"`).join("\n")}`
-        : `**SEO Guidance:** Use variations of "${ctx.locationName}" + "${ctx.primaryCategory || "services"}" + "${ctx.city || "your area"}" naturally.`;
+        : `**SEO Guidance:** Use variations of "${ctx.locationName}" + "${(ctx.primaryCategory ?? "") !== "" ? ctx.primaryCategory : "services"}" + "${(ctx.city ?? "") !== "" ? ctx.city : "your area"}" naturally.`;
 
     // Build avoidance rules
     const avoidBlock =
-      ctx.dna.neverMention && ctx.dna.neverMention.length > 0
+      ctx.dna.neverMention !== null &&
+      ctx.dna.neverMention !== undefined &&
+      Array.isArray(ctx.dna.neverMention) &&
+      ctx.dna.neverMention.length > 0
         ? `\n**NEVER mention:** ${ctx.dna.neverMention.join(", ")}`
         : "";
 
@@ -173,17 +186,17 @@ export async function generatePostSuggestion(
 **Today's Content Angle:** ${todaysTopic.replace(/_/g, " ")}
 
 **Business Context:**
-- Business type: ${ctx.dna.businessType || ctx.primaryCategory || "Local business"}
-- Category: ${ctx.primaryCategory || "N/A"}
-- City/Area: ${ctx.city || "N/A"}
-- Key services: ${ctx.dna.keyServices?.join(", ") || "N/A"}
-- Business description: ${ctx.description || "N/A"}
-${ctx.dna.knowledgeBase ? `- Extra knowledge: ${ctx.dna.knowledgeBase.slice(0, 500)}` : ""}
+- Business type: ${(ctx.dna.businessType ?? "") !== "" ? ctx.dna.businessType : (ctx.primaryCategory ?? "") !== "" ? ctx.primaryCategory : "Local business"}
+- Category: ${(ctx.primaryCategory ?? "") !== "" ? ctx.primaryCategory : "N/A"}
+- City/Area: ${(ctx.city ?? "") !== "" ? ctx.city : "N/A"}
+- Key services: ${ctx.dna.keyServices !== null && ctx.dna.keyServices !== undefined && Array.isArray(ctx.dna.keyServices) && ctx.dna.keyServices.length > 0 ? ctx.dna.keyServices.join(", ") : "N/A"}
+- Business description: ${(ctx.description ?? "") !== "" ? ctx.description : "N/A"}
+${ctx.dna.knowledgeBase !== null && ctx.dna.knowledgeBase !== undefined && ctx.dna.knowledgeBase !== "" ? `- Extra knowledge: ${ctx.dna.knowledgeBase.slice(0, 500)}` : ""}
 
 **Voice & Style:**
-- Tone: ${ctx.dna.voiceTone || "Professional"}
-- Style: ${ctx.dna.languageStyle || "Modern"}
-- Emojis: ${ctx.dna.useEmojis ? "Yes, use 2-4 relevant emojis" : "No emojis"}
+- Tone: ${(ctx.dna.voiceTone ?? "") !== "" ? ctx.dna.voiceTone : "Professional"}
+- Style: ${(ctx.dna.languageStyle ?? "") !== "" ? ctx.dna.languageStyle : "Modern"}
+- Emojis: ${ctx.dna.useEmojis === true ? "Yes, use 2-4 relevant emojis" : "No emojis"}
 
 ${keywordBlock}
 ${avoidBlock}
@@ -257,22 +270,25 @@ export async function generateDailyBrief(
       .where(eq(locations.id, locationId))
       .limit(1);
 
-    if (!locationData) {
+    if (locationData === null || locationData === undefined) {
       return {
         success: false,
         error: "Location not found",
       };
     }
 
-    const dna = locationData.dna || {
-      voiceTone: "Professional",
-      languageStyle: "Formal",
-      useEmojis: false,
-      keyServices: null,
-      businessType: null,
-      knowledgeBase: null,
-      neverMention: null,
-    };
+    const dna =
+      locationData.dna !== null && locationData.dna !== undefined
+        ? locationData.dna
+        : {
+            voiceTone: "Professional",
+            languageStyle: "Formal",
+            useEmojis: false,
+            keyServices: null,
+            businessType: null,
+            knowledgeBase: null,
+            neverMention: null,
+          };
 
     // 2. Find unreplied reviews from last 30 days
     const thirtyDaysAgo = new Date();
@@ -324,14 +340,17 @@ export async function generateDailyBrief(
       const aiReply = await generateReplyDraft(
         {
           id: review.id,
-          reviewerName: review.reviewerName || "Customer",
+          reviewerName:
+            (review.reviewerName ?? "") !== ""
+              ? review.reviewerName
+              : "Customer",
           starRating: review.starRating,
           comment: review.comment,
         },
         dna,
       );
 
-      if (!aiReply) {
+      if (aiReply === null || aiReply === undefined) {
         draftsSkipped++;
         continue;
       }
@@ -378,16 +397,26 @@ export async function generateDailyBrief(
       .limit(5);
 
     const recentPostTopics = recentPosts
-      .map((p) => (p.content ? p.content.slice(0, 60) + "..." : ""))
-      .filter(Boolean);
+      .map((p) =>
+        p.content !== null && p.content !== undefined && p.content !== ""
+          ? p.content.slice(0, 60) + "..."
+          : "",
+      )
+      .filter((s) => s !== "");
 
     // 4c. Extract city from address JSON
     const addressObj = locationData.address as Record<string, string> | null;
+    const locality = addressObj?.locality ?? null;
+    const cityVal = addressObj?.city ?? null;
+    const adminArea = addressObj?.administrativeArea ?? null;
     const city =
-      addressObj?.locality ||
-      addressObj?.city ||
-      addressObj?.administrativeArea ||
-      null;
+      locality !== null && locality !== undefined && locality !== ""
+        ? locality
+        : cityVal !== null && cityVal !== undefined && cityVal !== ""
+          ? cityVal
+          : adminArea !== null && adminArea !== undefined && adminArea !== ""
+            ? adminArea
+            : null;
 
     let postsCreated = 0;
     const postContent = await generatePostSuggestion({
@@ -408,7 +437,11 @@ export async function generateDailyBrief(
       },
     });
 
-    if (postContent) {
+    if (
+      postContent !== null &&
+      postContent !== undefined &&
+      postContent !== ""
+    ) {
       // Calculate suggested schedule (tomorrow at 10 AM)
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);

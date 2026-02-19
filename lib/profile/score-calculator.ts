@@ -494,20 +494,6 @@ export function calculateProfileScore(
   };
 }
 
-export function getScoreColor(percentage: number): string {
-  if (percentage >= 90) return "text-success";
-  if (percentage >= 70) return "text-primary";
-  if (percentage >= 50) return "text-warning";
-  return "text-destructive";
-}
-
-export function getScoreBgColor(percentage: number): string {
-  if (percentage >= 90) return "bg-success";
-  if (percentage >= 70) return "bg-primary";
-  if (percentage >= 50) return "bg-warning";
-  return "bg-destructive";
-}
-
 export function getStatusLabel(status: ProfileScoreResult["status"]): string {
   switch (status) {
     case "excellent":

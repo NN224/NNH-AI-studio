@@ -18,7 +18,6 @@ import { createServiceRoleClient } from "./server";
 import { logError } from "@/lib/logger";
 
 const BUCKET_NAME = "location-media";
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 interface UploadResult {
   success: boolean;
@@ -179,7 +178,7 @@ export async function uploadCoverToStorage(
 /**
  * Upload a gallery media item to Supabase Storage
  */
-export async function uploadMediaToStorage(
+async function uploadMediaToStorage(
   locationId: string,
   mediaId: string,
   googleUrl: string,
@@ -272,36 +271,4 @@ export async function batchUploadMediaToStorage(
   }
 
   return results;
-}
-
-/**
- * Delete media from storage (cleanup orphaned files)
- */
-export async function deleteMediaFromStorage(
-  locationId: string,
-  mediaId: string,
-): Promise<boolean> {
-  try {
-    const supabase = createServiceRoleClient();
-    const sanitizedMediaId = mediaId.replace(/[^a-zA-Z0-9-_]/g, "_");
-
-    // Try common extensions
-    const extensions = ["jpg", "png", "gif", "webp"];
-    for (const ext of extensions) {
-      const filePath = `${locationId}/gallery/${sanitizedMediaId}.${ext}`;
-      await supabase.storage.from(BUCKET_NAME).remove([filePath]);
-    }
-
-    return true;
-  } catch (error) {
-    logError("Error deleting media from storage:", error);
-    return false;
-  }
-}
-
-/**
- * Get the public URL for a stored media item
- */
-export function getStoragePublicUrl(path: string): string {
-  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${path}`;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import React, { useRef, useEffect } from "react";
 import { Send, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function ChatInput({
   onSend,
   isLoading,
   locale,
-}: ChatInputProps) {
+}: ChatInputProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isRTL = locale === "ar";
@@ -34,7 +34,7 @@ export function ChatInput({
   }, [value]);
 
   // Handle submit
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault();
     if (value.trim() && !isLoading) {
       void onSend();
@@ -42,7 +42,7 @@ export function ChatInput({
   };
 
   // Handle key press
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent): void => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSubmit(e);

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Check, Sparkles, Building2, Zap, ArrowRight } from "lucide-react";
@@ -71,7 +72,7 @@ const PLAN_DISPLAY_CONFIG: Record<
   },
 };
 
-export function Pricing() {
+export function Pricing(): React.ReactElement {
   const t = useTranslations("landing");
 
   // Build plans from the single source of truth
@@ -99,7 +100,12 @@ export function Pricing() {
         ? "/contact?inquiry=enterprise"
         : `/signup?plan=${planId}`,
       highlighted: displayConfig.highlighted,
-      badge: displayConfig.badge ? t(displayConfig.badge) : undefined,
+      badge:
+        displayConfig.badge !== null &&
+        displayConfig.badge !== undefined &&
+        displayConfig.badge !== ""
+          ? t(displayConfig.badge)
+          : undefined,
     };
   });
 
@@ -147,13 +153,15 @@ export function Pricing() {
               } transition-all duration-300`}
             >
               {/* Badge */}
-              {plan.badge && (
+              {plan.badge !== null &&
+              plan.badge !== undefined &&
+              plan.badge !== "" ? (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <span className="px-3 py-1 rounded-full bg-primary text-white text-[10px] font-bold uppercase tracking-wider">
                     {plan.badge}
                   </span>
                 </div>
-              )}
+              ) : null}
 
               {/* Icon */}
               <div
@@ -175,7 +183,11 @@ export function Pricing() {
               {/* Price */}
               <div className="mb-6">
                 <span className="text-4xl font-bold text-white">
-                  {plan.price === t("pricing_custom") ? "" : "$"}
+                  {plan.price !== null &&
+                  plan.price !== undefined &&
+                  plan.price === t("pricing_custom")
+                    ? ""
+                    : "$"}
                   {plan.price}
                 </span>
                 <span className="text-zinc-500 text-sm">{plan.period}</span>

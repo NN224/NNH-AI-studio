@@ -9,7 +9,6 @@ import {
   Loader2,
   Trash2,
   AlertTriangle,
-  Bot,
   Bell,
   Mail,
   Clock,
@@ -32,13 +31,6 @@ import {
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
 import { syncLocationAction } from "@/app/actions/sync-enhanced";
-import {
-  Select,
-  CustomSelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -99,11 +91,11 @@ function SettingsSection({
   children,
   collapsible = false,
   defaultOpen = true,
-}: SettingsSectionProps) {
+}: SettingsSectionProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-zinc-900/30 overflow-hidden">
+    <div className="rounded-xl border border-orange-500 bg-zinc-900/30 overflow-hidden">
       <div
         className={cn(
           "flex items-center justify-between p-4",
@@ -118,21 +110,23 @@ function SettingsSection({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-medium text-white">{title}</h3>
-              {badge && (
-                <span
-                  className={cn(
-                    "px-2 py-0.5 text-[10px] font-medium rounded-full",
-                    badgeVariant === "success" &&
-                      "bg-emerald-500/10 text-emerald-400",
-                    badgeVariant === "warning" &&
-                      "bg-amber-500/10 text-amber-400",
-                    badgeVariant === "default" &&
-                      "bg-zinc-500/10 text-zinc-400",
-                  )}
-                >
-                  {badge}
-                </span>
-              )}
+              {badge !== null &&
+                badge !== undefined &&
+                (badge ?? "") !== "" && (
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 text-[10px] font-medium rounded-full",
+                      badgeVariant === "success" &&
+                        "bg-emerald-500/10 text-emerald-400",
+                      badgeVariant === "warning" &&
+                        "bg-amber-500/10 text-amber-400",
+                      badgeVariant === "default" &&
+                        "bg-zinc-500/10 text-zinc-400",
+                    )}
+                  >
+                    {badge}
+                  </span>
+                )}
             </div>
             <p className="text-xs text-zinc-500">{description}</p>
           </div>
@@ -169,7 +163,7 @@ export function SettingsClient({
   initialSettings,
   initialDna,
   lastSyncAt: initialLastSyncAt,
-}: SettingsClientProps) {
+}: SettingsClientProps): React.ReactElement | null {
   const router = useRouter();
   const t = useTranslations("settings");
 
@@ -207,7 +201,7 @@ export function SettingsClient({
 
   // Fetch notification preferences (still needed as it's not part of DAL yet)
   useEffect(() => {
-    async function fetchNotificationPreferences() {
+    async function fetchNotificationPreferences(): Promise<void> {
       try {
         const notifResult = await getNotificationPreferencesAction({
           locationId,
@@ -235,7 +229,7 @@ export function SettingsClient({
   }, [locationId]);
 
   // Save notification preferences using Server Action
-  const handleSaveNotifications = async () => {
+  const handleSaveNotifications = async (): Promise<void> => {
     setIsSaving(true);
     try {
       const result = await updateNotificationPreferencesAction({
@@ -243,7 +237,12 @@ export function SettingsClient({
         ...notificationPrefs,
       });
 
-      if (!result.success) throw new Error(result.error || t("failed_to_save"));
+      if (result.success !== true)
+        throw new Error(
+          (result.error ?? "") !== ""
+            ? (result.error ?? "")
+            : t("failed_to_save"),
+        );
       toast.success(t("notifications_saved"));
     } catch {
       toast.error(t("failed_to_save"));
@@ -253,11 +252,14 @@ export function SettingsClient({
   };
 
   // Handle sync
-  const handleSync = async () => {
+  const handleSync = async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await syncLocationAction({ locationId });
-      if (!result.success) throw new Error(result.error || t("sync_failed"));
+      if (result.success !== true)
+        throw new Error(
+          (result.error ?? "") !== "" ? (result.error ?? "") : t("sync_failed"),
+        );
       toast.success(t("sync_completed"));
       // Refresh the page to get updated data from Server Component
       // This ensures we have the latest data after sync
@@ -270,12 +272,16 @@ export function SettingsClient({
   };
 
   // Handle remove location using Server Action
-  const handleRemoveLocation = async () => {
+  const handleRemoveLocation = async (): Promise<void> => {
     setIsDeleting(true);
     try {
       const result = await deleteLocationAction({ locationId });
-      if (!result.success)
-        throw new Error(result.error || t("failed_to_remove"));
+      if (result.success !== true)
+        throw new Error(
+          (result.error ?? "") !== ""
+            ? (result.error ?? "")
+            : t("failed_to_remove"),
+        );
       toast.success(t("location_removed"));
       router.push("/dashboard/locations");
     } catch {
@@ -285,8 +291,8 @@ export function SettingsClient({
     }
   };
 
-  if (isLoading) return <PageSkeleton />;
-  if (!location) return null;
+  if (isLoading === true) return <PageSkeleton />;
+  if (location === null || location === undefined) return null;
 
   return (
     <div className="p-6 space-y-6 max-w-3xl mx-auto">
@@ -535,7 +541,9 @@ export function SettingsClient({
         icon={RefreshCw}
         title={t("sync")}
         description={
-          location.lastSyncAt
+          location.lastSyncAt !== null &&
+          location.lastSyncAt !== undefined &&
+          (location.lastSyncAt ?? "") !== ""
             ? t("last_sync", {
                 date: new Date(location.lastSyncAt).toLocaleDateString(
                   "en-US",
@@ -590,7 +598,7 @@ export function SettingsClient({
               {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+          <AlertDialogContent className="bg-zinc-900 border-orange-500">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-white">
                 <AlertTriangle className="h-5 w-5 text-red-400" />

@@ -8,7 +8,12 @@ export function formatTimeAgo(
   t: TranslateFn,
   locale?: string,
 ): string {
-  if (!date || isNaN(date.getTime())) {
+  if (
+    date === null ||
+    date === undefined ||
+    typeof date !== "object" ||
+    Number.isNaN(date.getTime())
+  ) {
     return t("never");
   }
 

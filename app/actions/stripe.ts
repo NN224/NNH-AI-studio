@@ -1,11 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { redirect } from "next/navigation";
-import { createSafeAction, type ActionState } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Checkout Actions
@@ -45,13 +44,13 @@ export const createCheckoutSession = createSafeAction(
     const { user, requestId } = ctx;
 
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(user.id)) {
+    if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
 
-    console.warn("💳 [Stripe Checkout] Starting", {
+    logWarn("💳 [Stripe Checkout] Starting", {
       requestId,
       userId: user.id,
       priceId,
@@ -60,10 +59,11 @@ export const createCheckoutSession = createSafeAction(
 
     // Get the origin from headers for redirect URLs
     const headersList = await headers();
+    const originHeader = headersList.get("origin") ?? "";
     const origin =
-      headersList.get("origin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
+      originHeader.trim() !== ""
+        ? originHeader
+        : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
 
     try {
       // Create Stripe checkout session
@@ -98,18 +98,18 @@ export const createCheckoutSession = createSafeAction(
         },
       });
 
-      if (!session.url) {
+      if ((session.url ?? "").trim() === "") {
         throw new Error("Failed to create checkout session");
       }
 
-      console.warn("✅ [Stripe Checkout] Session created", {
+      logWarn("✅ [Stripe Checkout] Session created", {
         requestId,
         userId: user.id,
         sessionId: session.id,
         duration: `${Date.now() - startTime}ms`,
       });
 
-      return { url: session.url };
+      return { url: session.url as string };
     } catch (error) {
       logError("❌ [Stripe Checkout] Failed", {
         requestId,
@@ -122,25 +122,6 @@ export const createCheckoutSession = createSafeAction(
     }
   },
 );
-
-/**
- * Wrapper function that creates checkout and redirects
- * Use this when you want automatic redirect after session creation
- */
-export async function createCheckoutAndRedirect(
-  priceId: string,
-): Promise<ActionState<never>> {
-  const result = await createCheckoutSession({ priceId });
-
-  if (result.success && result.data?.url) {
-    redirect(result.data.url);
-  }
-
-  return {
-    success: false,
-    error: result.error || "Failed to create checkout session",
-  };
-}
 
 // Schema for customer portal session
 const createPortalSessionSchema = z.object({
@@ -157,13 +138,13 @@ export const createPortalSession = createSafeAction(
     const { user, db, requestId } = ctx;
 
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(user.id)) {
+    if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
 
-    console.warn("💳 [Stripe Portal] Starting", {
+    logWarn("💳 [Stripe Portal] Starting", {
       requestId,
       userId: user.id,
       timestamp: new Date().toISOString(),
@@ -178,33 +159,41 @@ export const createPortalSession = createSafeAction(
         where: eq(profiles.id, user.id),
       });
 
-      if (!profile?.stripeCustomerId) {
+      if (!profile || (profile.stripeCustomerId ?? "").trim() === "") {
         throw new Error(
           "No active subscription found. Please subscribe first.",
         );
       }
 
+      const customerId = profile.stripeCustomerId as string;
+
       // Get origin for return URL
       const headersList = await headers();
+      const originHeader = headersList.get("origin") ?? "";
       const origin =
-        headersList.get("origin") ||
-        process.env.NEXT_PUBLIC_APP_URL ||
-        "http://localhost:3000";
-      const returnUrl = input.returnUrl || `${origin}/dashboard/settings`;
+        originHeader.trim() !== ""
+          ? originHeader
+          : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+      const returnUrl =
+        (input.returnUrl ?? "").trim() !== ""
+          ? (input.returnUrl as string)
+          : `${origin}/dashboard/settings`;
 
       // Create portal session
       const session = await stripe.billingPortal.sessions.create({
-        customer: profile.stripeCustomerId,
+        customer: customerId,
         return_url: returnUrl,
       });
 
-      console.warn("✅ [Stripe Portal] Session created", {
+      logWarn("✅ [Stripe Portal] Session created", {
         requestId,
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,
       });
 
-      return { url: session.url };
+      return {
+        url: (session.url ?? "").trim() !== "" ? (session.url as string) : "",
+      };
     } catch (error) {
       logError("❌ [Stripe Portal] Failed", {
         requestId,
@@ -216,21 +205,3 @@ export const createPortalSession = createSafeAction(
     }
   },
 );
-
-/**
- * Wrapper function that creates portal session and redirects
- */
-export async function openCustomerPortal(
-  returnUrl?: string,
-): Promise<ActionState<never>> {
-  const result = await createPortalSession({ returnUrl });
-
-  if (result.success && result.data?.url) {
-    redirect(result.data.url);
-  }
-
-  return {
-    success: false,
-    error: result.error || "Failed to open customer portal",
-  };
-}

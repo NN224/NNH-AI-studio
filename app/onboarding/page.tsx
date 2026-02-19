@@ -1,8 +1,8 @@
-import { Suspense } from "react";
+import React, { Suspense } from "react";
 import { OnboardingClient } from "./onboarding-client";
 
 // Loading skeleton matching the onboarding layout
-function OnboardingLoading() {
+function OnboardingLoading(): React.JSX.Element {
   return (
     <div className="min-h-screen bg-black flex">
       {/* Left Panel Skeleton */}
@@ -75,7 +75,7 @@ function OnboardingLoading() {
   );
 }
 
-export default function OnboardingPage() {
+export default function OnboardingPage(): React.JSX.Element {
   return (
     <Suspense fallback={<OnboardingLoading />}>
       <OnboardingClient />

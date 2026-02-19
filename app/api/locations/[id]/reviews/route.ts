@@ -8,14 +8,14 @@ import { logError } from "@/lib/logger";
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     const { id: locationId } = await params;
     const { searchParams } = new URL(request.url);
 
     // Pagination params
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const pageSize = parseInt(searchParams.get("pageSize") || "20", 10);
+    const page = parseInt(searchParams.get("page") ?? "1", 10);
+    const pageSize = parseInt(searchParams.get("pageSize") ?? "20", 10);
     const offset = (page - 1) * pageSize;
 
     // Filter params
@@ -29,7 +29,7 @@ export async function GET(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError !== null || user === null || user === undefined) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -81,8 +81,8 @@ export async function GET(
     }
 
     // Add search condition
-    if (search && search.trim()) {
-      const searchPattern = `%${search}%`;
+    if ((search ?? "").trim() !== "") {
+      const searchPattern = `%${(search ?? "").trim()}%`;
       conditions.push(
         or(
           ilike(reviews.reviewerName, searchPattern),
@@ -132,26 +132,21 @@ export async function GET(
 
     // Calculate stats
     const pendingCount = Number(totalCount) - Number(repliedCount);
-    const averageRating = location[0].averageRating
-      ? parseFloat(location[0].averageRating)
-      : 0;
+    const averageRating =
+      (location[0]?.averageRating ?? "").trim() !== ""
+        ? parseFloat(location[0].averageRating as string)
+        : 0;
 
     // Transform reviews to match frontend interface
     const transformedReviews = locationReviews.map((review) => ({
       id: review.id,
-      reviewerName: review.reviewerName || "Anonymous",
+      reviewerName: review.reviewerName ?? "Anonymous",
       reviewerPhotoUrl: review.reviewerPhotoUrl,
-      starRating: review.starRating || 5,
+      starRating: review.starRating ?? 5,
       comment: review.comment,
-      createTime: review.reviewDate?.toISOString() || new Date().toISOString(),
-      updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
-      reply: review.reply
-        ? {
-            comment: review.reply,
-            updateTime:
-              review.createdAt?.toISOString() || new Date().toISOString(),
-          }
-        : null,
+      createTime: review.reviewDate?.toISOString() ?? new Date().toISOString(),
+      updateTime: review.createdAt?.toISOString() ?? new Date().toISOString(),
+      reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
     }));
 
     return NextResponse.json({

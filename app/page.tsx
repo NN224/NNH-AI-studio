@@ -1,3 +1,4 @@
+import type React from "react";
 import {
   SiteHeader,
   HeroSection,
@@ -12,7 +13,7 @@ import {
   SiteFooter,
 } from "@/components/marketing";
 
-export default function HomePage() {
+export default function HomePage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
       {/* Ambient Background Glows */}

@@ -192,7 +192,7 @@ export const approveReviewDraft = createSafeAction(
 export const approveReviewDraftsBatch = createSafeAction(
   approveReviewDraftsBatchSchema,
   async (input, ctx) => {
-    const { user, db, requestId } = ctx;
+    const { user: _user, db, requestId } = ctx;
 
     try {
       const isOwner = await ctx.helpers.verifyLocationOwnership(

@@ -21,15 +21,16 @@ export const checkSystemHealth = createSafeAction(
     const { user } = ctx;
     const startTime = Date.now();
 
-    console.warn("\n🏥 [Health Check] Starting", { userId: user.id });
+    const { logWarn } = await import("@/lib/logger");
+    logWarn("🏥 [Health Check] Starting", { userId: user.id });
 
     // Verify owner
-    if (!isOwnerEmail(user.email)) {
+    if (isOwnerEmail(user.email ?? "") === false) {
       throw new Error("Unauthorized: Owner access required");
     }
 
     const checks: HealthCheckResult[] = [];
-    const checkTypes = input.checkTypes || [
+    const checkTypes = input.checkTypes ?? [
       "database",
       "google_api",
       "ai",
@@ -120,7 +121,7 @@ export const checkSystemHealth = createSafeAction(
       timestamp: new Date(),
     };
 
-    console.warn("✅ [Health Check] Complete", {
+    logWarn("✅ [Health Check] Complete", {
       duration: `${Date.now() - startTime}ms`,
       overall,
       score,
@@ -194,7 +195,11 @@ async function checkAI(): Promise<HealthCheckResult> {
   const start = Date.now();
   try {
     const { GoogleGenerativeAI } = await import("@google/generative-ai");
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+    const genAI = new GoogleGenerativeAI(
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY ??
+        process.env.GEMINI_API_KEY ??
+        "",
+    );
     const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
 
     // Simple test prompt
@@ -225,7 +230,7 @@ async function checkInngest(): Promise<HealthCheckResult> {
     const inngestKey = process.env.INNGEST_EVENT_KEY;
     const inngestUrl = process.env.INNGEST_SIGNING_KEY;
 
-    if (!inngestKey || !inngestUrl) {
+    if ((inngestKey ?? "").trim() === "" || (inngestUrl ?? "").trim() === "") {
       return {
         component: "Inngest",
         status: "warning",

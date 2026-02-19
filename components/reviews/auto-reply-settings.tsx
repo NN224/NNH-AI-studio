@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback, type JSX } from "react";
 import {
   Zap,
   ZapOff,
-  ChevronDown,
-  ChevronUp,
   Loader2,
   ShieldCheck,
   Star,
   Info,
   MessageSquarePlus,
+  Eye,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -32,6 +32,7 @@ import {
   updateAutoReplyPreferences,
   getAutoReplyPreferences,
   getUnrepliedReviewsForAutoReply,
+  getAutoReplyStatsAction,
 } from "@/app/actions/auto-reply";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
 
@@ -59,13 +60,19 @@ export function AutoReplySettingsPanel({
 }: AutoReplySettingsPanelProps): JSX.Element {
   const t = useTranslations("auto_reply_settings");
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<AutoReplyState>({
     enabled: false,
     scope: "positive_only",
   });
+
+  // Auto-reply stats
+  const [autoReplyStats, setAutoReplyStats] = useState<{
+    repliesSentToday: number;
+    pendingApproval: number;
+  } | null>(null);
 
   // Unreplied reviews dialog state
   const [showUnrepliedDialog, setShowUnrepliedDialog] = useState(false);
@@ -79,6 +86,13 @@ export function AutoReplySettingsPanel({
   const [pendingEnableState, setPendingEnableState] = useState<{
     scope: AutoReplyScope;
   } | null>(null);
+
+  // Auto-expand when enabled
+  useEffect(() => {
+    if (state.enabled) {
+      setIsExpanded(true);
+    }
+  }, [state.enabled]);
 
   // Load current settings
   useEffect(() => {
@@ -102,6 +116,25 @@ export function AutoReplySettingsPanel({
     };
     void load();
   }, [locationId]);
+
+  // Load auto-reply stats when enabled
+  useEffect(() => {
+    if (!state.enabled) {
+      setAutoReplyStats(null);
+      return;
+    }
+    const loadStats = async (): Promise<void> => {
+      try {
+        const result = await getAutoReplyStatsAction({ locationId });
+        if (result.success === true && result.data !== undefined) {
+          setAutoReplyStats(result.data);
+        }
+      } catch {
+        // Silently fail
+      }
+    };
+    void loadStats();
+  }, [locationId, state.enabled]);
 
   // Save auto-reply preferences (used after dialog decision)
   const saveAutoReplyPreferences = useCallback(
@@ -267,7 +300,7 @@ export function AutoReplySettingsPanel({
 
   if (isLoading) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
+      <div className="bg-zinc-900/30 border rounded-xl p-4">
         <div className="flex items-center gap-3">
           <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
           <span className="text-sm text-zinc-400">{t("loading")}</span>
@@ -280,17 +313,19 @@ export function AutoReplySettingsPanel({
     <div
       className={cn(
         "bg-zinc-900/30 border rounded-xl overflow-hidden transition-colors",
-        state.enabled
-          ? "border-emerald-500/30 bg-emerald-500/5"
-          : "border-white/10",
+        state.enabled ? "bg-emerald-500/5" : "",
       )}
     >
       {/* Header Row — Always visible */}
       <div className="px-3 py-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="flex items-center gap-2 flex-1 min-w-0 text-left"
+          onClick={() => setIsExpanded((prev) => !prev)}
+        >
           <div
             className={cn(
-              "w-7 h-7 rounded-lg flex items-center justify-center",
+              "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0",
               state.enabled
                 ? "bg-emerald-500/20 text-emerald-400"
                 : "bg-zinc-800 text-zinc-400",
@@ -303,7 +338,7 @@ export function AutoReplySettingsPanel({
             )}
           </div>
 
-          <div>
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-medium text-white">
                 {t("title")}
@@ -323,32 +358,22 @@ export function AutoReplySettingsPanel({
                 : t("subtitle_off")}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <Switch
-            checked={state.enabled}
-            onCheckedChange={(checked) => void handleToggle(checked)}
-            disabled={isSaving}
-            aria-label={t("toggle_label")}
+          <ChevronDown
+            className={cn(
+              "w-4 h-4 text-zinc-500 transition-transform flex-shrink-0",
+              isExpanded && "rotate-180",
+            )}
           />
+        </button>
 
-          {state.enabled && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="text-zinc-400 hover:text-white h-8 w-8 p-0"
-              aria-label={isExpanded ? t("collapse") : t("expand")}
-            >
-              {isExpanded ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </Button>
-          )}
-        </div>
+        <Switch
+          checked={state.enabled}
+          onCheckedChange={(checked) => void handleToggle(checked)}
+          disabled={isSaving}
+          aria-label={t("toggle_label")}
+          className="ml-2"
+        />
       </div>
 
       {/* Expanded Settings */}
@@ -485,6 +510,68 @@ export function AutoReplySettingsPanel({
             </RadioGroup>
           </div>
 
+          {/* Sample Reply Preview */}
+          {state.enabled && (
+            <div className="space-y-1.5">
+              <Label className="text-[11px] text-zinc-300 flex items-center gap-1.5">
+                <Eye className="w-3 h-3" />
+                {t("preview_label")}
+              </Label>
+              <div className="bg-zinc-900/50 border border-orange-500 rounded-lg p-2.5">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span className="text-zinc-500 text-[10px] ml-1">
+                    {t("sample_review")}
+                  </span>
+                </div>
+                <p className="text-zinc-500 text-[10px] italic mb-2">
+                  &quot;{t("sample_review_text")}&quot;
+                </p>
+                <div className="border-l-2 border-emerald-500/50 pl-2">
+                  <p className="text-zinc-400 text-[10px] leading-relaxed">
+                    {t("sample_reply_text")}
+                  </p>
+                </div>
+                <p className="text-zinc-600 text-[9px] mt-1.5">
+                  {t("preview_note")}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Auto-Reply Stats */}
+          {autoReplyStats && state.enabled && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-zinc-900/50 rounded-lg p-2 text-center">
+                <span className="text-emerald-400 text-lg font-bold block">
+                  {autoReplyStats.repliesSentToday}
+                </span>
+                <span className="text-zinc-500 text-[10px]">
+                  {t("sent_today")}
+                </span>
+              </div>
+              <div className="bg-zinc-900/50 rounded-lg p-2 text-center">
+                <span
+                  className={cn(
+                    "text-lg font-bold block",
+                    autoReplyStats.pendingApproval > 0
+                      ? "text-amber-400"
+                      : "text-zinc-400",
+                  )}
+                >
+                  {autoReplyStats.pendingApproval}
+                </span>
+                <span className="text-zinc-500 text-[10px]">
+                  {t("pending_approval")}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Info callout */}
           <div className="flex items-start gap-1.5 p-2 rounded-lg bg-blue-500/5 border border-blue-500/20">
             <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
@@ -497,7 +584,7 @@ export function AutoReplySettingsPanel({
 
       {/* Unreplied Reviews Dialog */}
       <Dialog open={showUnrepliedDialog} onOpenChange={setShowUnrepliedDialog}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-zinc-800">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-white">
               <MessageSquarePlus className="w-5 h-5 text-emerald-400" />
@@ -570,14 +657,18 @@ export function AutoReplySettingsPanel({
           <DialogFooter className="flex gap-2 sm:gap-2">
             <Button
               variant="outline"
-              onClick={handleSkipUnreplied}
+              onClick={() => {
+                void handleSkipUnreplied();
+              }}
               disabled={isProcessingUnreplied}
               className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
             >
               {t("skip_unreplied")}
             </Button>
             <Button
-              onClick={handleReplyToUnreplied}
+              onClick={() => {
+                void handleReplyToUnreplied();
+              }}
               disabled={isProcessingUnreplied}
               className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
             >

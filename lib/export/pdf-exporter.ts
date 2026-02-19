@@ -41,10 +41,10 @@ export async function exportElementToPDF(
   // Header
   pdf.setFontSize(18);
   pdf.text(options.title, 10, 10);
-  if (options.subtitle) {
+  if ((options.subtitle ?? "") !== "") {
     pdf.setFontSize(12);
     pdf.setTextColor(100);
-    pdf.text(options.subtitle, 10, 16);
+    pdf.text(options.subtitle ?? "", 10, 16);
   }
 
   const imgWidth = pdfWidth - 20;

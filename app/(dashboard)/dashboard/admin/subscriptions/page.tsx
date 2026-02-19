@@ -339,7 +339,7 @@ export async function SubscriptionsPage({
                         >
                           {sub.status.replace("_", " ")}
                         </Badge>
-                        {sub.cancelAtPeriodEnd && (
+                        {sub.cancelAtPeriodEnd === true && (
                           <Badge variant="outline" className="ml-2">
                             Canceling
                           </Badge>

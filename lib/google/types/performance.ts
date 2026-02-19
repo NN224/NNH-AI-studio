@@ -94,23 +94,6 @@ export type GoogleMetricType =
   | "BUSINESS_FOOD_ORDERS"
   | "BUSINESS_FOOD_MENU_CLICKS";
 
-/**
- * Mapping of Google metric names to our internal names
- */
-export const METRIC_NAME_MAP: Record<GoogleMetricType, string> = {
-  BUSINESS_IMPRESSIONS_DESKTOP_MAPS: "views.maps_desktop",
-  BUSINESS_IMPRESSIONS_MOBILE_MAPS: "views.maps_mobile",
-  BUSINESS_IMPRESSIONS_DESKTOP_SEARCH: "views.search_desktop",
-  BUSINESS_IMPRESSIONS_MOBILE_SEARCH: "views.search_mobile",
-  CALL_CLICKS: "actions.calls",
-  WEBSITE_CLICKS: "actions.website",
-  BUSINESS_DIRECTION_REQUESTS: "actions.directions",
-  BUSINESS_BOOKINGS: "actions.bookings",
-  BUSINESS_CONVERSATIONS: "actions.conversations",
-  BUSINESS_FOOD_ORDERS: "actions.food_orders",
-  BUSINESS_FOOD_MENU_CLICKS: "actions.menu_clicks",
-};
-
 // ============================================================================
 // PROCESSED/NORMALIZED TYPES (for internal use)
 // ============================================================================
@@ -288,17 +271,6 @@ export function googleDateToDate(gDate: GoogleDate): Date {
 }
 
 /**
- * Convert JS Date to Google date format (UTC)
- */
-export function dateToGoogleDate(date: Date): GoogleDate {
-  return {
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth() + 1,
-    day: date.getUTCDate(),
-  };
-}
-
-/**
  * Format date as YYYY-MM-DD using UTC date components.
  * Note: Uses UTC to avoid timezone issues with Google's date format.
  */
@@ -313,7 +285,7 @@ export function formatDateString(date: Date): string {
  * Parse Google metric value (handles string numbers)
  */
 export function parseMetricValue(value: string | undefined): number {
-  if (!value) return 0;
+  if (value === null || value === undefined || (value ?? "") === "") return 0;
   const parsed = parseInt(value, 10);
   return isNaN(parsed) ? 0 : parsed;
 }
@@ -336,11 +308,6 @@ export const DEFAULT_METRICS: GoogleMetricType[] = [
  * Cache duration in hours (default: 6 hours)
  */
 export const CACHE_DURATION_HOURS = 6;
-
-/**
- * Maximum date range for a single API request (18 months per Google docs)
- */
-export const MAX_DATE_RANGE_DAYS = 540;
 
 // ============================================================================
 // SEARCH KEYWORDS TYPES

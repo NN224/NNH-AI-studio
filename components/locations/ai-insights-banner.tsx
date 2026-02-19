@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, MessageSquare, Clock, Newspaper, X } from "lucide-react";
@@ -29,7 +30,7 @@ export function AIInsightsBanner({
   lastPostDays = 0,
   hoursNeedUpdate = false,
   className,
-}: AIInsightsBannerProps) {
+}: AIInsightsBannerProps): React.JSX.Element | null {
   const t = useTranslations("aiInsights");
   const [dismissed, setDismissed] = useState(false);
 
@@ -42,7 +43,10 @@ export function AIInsightsBanner({
       label: t("reviews_need_reply", { count: pendingReviews }),
       icon: "reviews",
       color: "amber",
-      href: locationId ? `/dashboard/locations/${locationId}/reviews` : "#",
+      href:
+        locationId !== null && locationId !== undefined && locationId !== ""
+          ? `/dashboard/locations/${locationId}/reviews`
+          : "#",
     });
   }
 
@@ -52,7 +56,10 @@ export function AIInsightsBanner({
       label: t("update_hours"),
       icon: "hours",
       color: "blue",
-      href: locationId ? `/dashboard/locations/${locationId}/hours` : "#",
+      href:
+        locationId !== null && locationId !== undefined && locationId !== ""
+          ? `/dashboard/locations/${locationId}/hours`
+          : "#",
     });
   }
 
@@ -62,14 +69,17 @@ export function AIInsightsBanner({
       label: t("post_weekend_offer"),
       icon: "post",
       color: "emerald",
-      href: locationId ? `/dashboard/locations/${locationId}/posts` : "#",
+      href:
+        locationId !== null && locationId !== undefined && locationId !== ""
+          ? `/dashboard/locations/${locationId}/posts`
+          : "#",
     });
   }
 
   // Don't render if dismissed or no actions
   if (dismissed || actions.length === 0) return null;
 
-  const getIcon = (icon: InsightAction["icon"]) => {
+  const getIcon = (icon: InsightAction["icon"]): React.JSX.Element => {
     switch (icon) {
       case "reviews":
         return <MessageSquare className="w-3.5 h-3.5" />;
@@ -80,7 +90,7 @@ export function AIInsightsBanner({
     }
   };
 
-  const getColorClasses = (color: InsightAction["color"]) => {
+  const getColorClasses = (color: InsightAction["color"]): string => {
     switch (color) {
       case "amber":
         return "bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/30 text-amber-400";

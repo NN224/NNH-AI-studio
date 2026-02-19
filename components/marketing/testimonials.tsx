@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import { Star, Quote } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -20,7 +21,7 @@ const staggerContainer = {
   },
 };
 
-export function Testimonials() {
+export function Testimonials(): React.ReactElement {
   const t = useTranslations("landing");
 
   const testimonials = [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,7 +15,9 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton, type TranslateFn } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-function createForgotPasswordSchema(t: TranslateFn) {
+function createForgotPasswordSchema(
+  t: TranslateFn,
+): z.ZodObject<{ email: z.ZodString }> {
   return z.object({
     email: z.string().email(t("validation_email_invalid")),
   });
@@ -25,7 +27,7 @@ type ForgotPasswordFormData = z.infer<
   ReturnType<typeof createForgotPasswordSchema>
 >;
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm(): React.JSX.Element {
   const t = useTranslations("auth");
   const [emailSent, setEmailSent] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState("");
@@ -53,7 +55,7 @@ export function ForgotPasswordForm() {
     mode: "onBlur",
   });
 
-  const onSubmit = async (data: ForgotPasswordFormData) => {
+  const onSubmit = async (data: ForgotPasswordFormData): Promise<void> => {
     setSubmittedEmail(data.email);
     await execute(data);
   };
@@ -120,7 +122,7 @@ function ForgotPasswordFormContent({
   actionError: string | null | undefined;
   isPending: boolean;
   t: TranslateFn;
-}) {
+}): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -136,15 +138,17 @@ function ForgotPasswordFormContent({
       </div>
 
       {/* Error Message */}
-      {actionError && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
-        >
-          {actionError}
-        </motion.div>
-      )}
+      {actionError !== null &&
+        actionError !== undefined &&
+        actionError !== "" && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+          >
+            {actionError}
+          </motion.div>
+        )}
 
       {/* Form */}
       <form
@@ -190,7 +194,13 @@ function ForgotPasswordFormContent({
   );
 }
 
-function EmailSentSuccess({ email, t }: { email: string; t: TranslateFn }) {
+function EmailSentSuccess({
+  email,
+  t,
+}: {
+  email: string;
+  t: TranslateFn;
+}): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

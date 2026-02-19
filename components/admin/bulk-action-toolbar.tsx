@@ -32,7 +32,7 @@ export function BulkActionToolbar({
   selectedUserIds,
   onClearSelection,
   onComplete,
-}: BulkActionToolbarProps) {
+}: BulkActionToolbarProps): React.JSX.Element | null {
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
@@ -42,7 +42,7 @@ export function BulkActionToolbar({
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const handleBulkSuspend = async () => {
+  const handleBulkSuspend = async (): Promise<void> => {
     if (suspendReason.trim().length < 10) {
       toast.error("Reason must be at least 10 characters");
       return;
@@ -55,12 +55,13 @@ export function BulkActionToolbar({
       const result = await bulkSuspendUsers({
         userIds: selectedUserIds,
         reason: suspendReason.trim(),
-        duration: suspendDuration ? parseInt(suspendDuration) : undefined,
+        duration:
+          suspendDuration !== "" ? parseInt(suspendDuration) : undefined,
       });
 
       setProgress(100);
 
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         toast.success(result.data.message);
         setSuspendDialogOpen(false);
         setSuspendReason("");
@@ -68,7 +69,7 @@ export function BulkActionToolbar({
         onClearSelection();
         onComplete();
       } else {
-        toast.error(result.error || "Failed to suspend users");
+        toast.error(result.error ?? "Failed to suspend users");
       }
     } catch {
       toast.error("An error occurred while suspending users");
@@ -78,7 +79,7 @@ export function BulkActionToolbar({
     }
   };
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = async (): Promise<void> => {
     if (deleteReason.trim().length < 10) {
       toast.error("Reason must be at least 10 characters");
       return;
@@ -96,7 +97,7 @@ export function BulkActionToolbar({
 
       setProgress(100);
 
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         toast.success(result.data.message);
         setDeleteDialogOpen(false);
         setDeleteReason("");
@@ -104,7 +105,7 @@ export function BulkActionToolbar({
         onClearSelection();
         onComplete();
       } else {
-        toast.error(result.error || "Failed to delete users");
+        toast.error(result.error ?? "Failed to delete users");
       }
     } catch {
       toast.error("An error occurred while deleting users");

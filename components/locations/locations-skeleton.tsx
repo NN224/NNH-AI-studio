@@ -1,10 +1,12 @@
-export function LocationsSkeleton() {
+import type React from "react";
+
+export function LocationsSkeleton(): React.ReactElement {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
-          className="relative overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 p-5"
+          className="relative overflow-hidden rounded-xl border border-orange-500 bg-zinc-900/50 p-5"
         >
           {/* Status indicator skeleton */}
           <div className="absolute right-4 top-4 flex items-center gap-2">

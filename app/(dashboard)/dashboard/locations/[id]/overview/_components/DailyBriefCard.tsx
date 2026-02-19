@@ -151,7 +151,7 @@ export function DailyBriefCard({
     setApprovedDraftIds((prev) => new Set([...prev, ...draftIds]));
 
     // Notify parent for optimistic update
-    onBatchApprove?.(draftIds);
+    void onBatchApprove?.(draftIds);
 
     toast.promise(
       new Promise((resolve, reject) => {

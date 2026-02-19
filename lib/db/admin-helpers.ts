@@ -4,7 +4,6 @@ import {
   systemAlerts,
   adminActivityLogs,
 } from "@/lib/db/schema";
-import { desc, isNull } from "drizzle-orm";
 import { logError } from "@/lib/logger";
 
 /**
@@ -16,7 +15,7 @@ export async function logHealthCheck(data: {
   responseTime?: number;
   details?: Record<string, unknown>;
   errorMessage?: string;
-}) {
+}): Promise<void> {
   try {
     await db.insert(systemHealthLogs).values({
       checkType: data.checkType,
@@ -39,7 +38,7 @@ export async function createAlert(data: {
   component: string;
   message: string;
   details?: Record<string, unknown>;
-}) {
+}): Promise<typeof systemAlerts.$inferSelect | null> {
   try {
     const [alert] = await db
       .insert(systemAlerts)
@@ -60,28 +59,6 @@ export async function createAlert(data: {
 }
 
 /**
- * Get recent health logs
- */
-export async function getRecentHealthLogs(limit = 50) {
-  return await db
-    .select()
-    .from(systemHealthLogs)
-    .orderBy(desc(systemHealthLogs.checkedAt))
-    .limit(limit);
-}
-
-/**
- * Get unresolved alerts
- */
-export async function getUnresolvedAlerts() {
-  return await db
-    .select()
-    .from(systemAlerts)
-    .where(isNull(systemAlerts.resolved))
-    .orderBy(desc(systemAlerts.createdAt));
-}
-
-/**
  * Log admin activity
  */
 export async function logAdminActivity(data: {
@@ -93,7 +70,7 @@ export async function logAdminActivity(data: {
   details?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
-}) {
+}): Promise<void> {
   try {
     await db.insert(adminActivityLogs).values({
       ...data,

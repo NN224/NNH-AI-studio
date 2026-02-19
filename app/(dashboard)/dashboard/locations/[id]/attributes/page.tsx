@@ -304,7 +304,7 @@ function AttributeGroupCard({
   ).length;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-zinc-900/50 overflow-hidden">
+    <div className="rounded-2xl border border-orange-500 bg-zinc-900/50 overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
@@ -650,7 +650,7 @@ export default function AttributesPage(): React.JSX.Element {
       {/* Stats Cards */}
       {stats.total > 0 && (
         <div className="grid grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl border border-white/10 bg-zinc-900/50">
+          <div className="p-4 rounded-xl border border-orange-500 bg-zinc-900/50">
             <p className="text-2xl font-bold text-white">{stats.total}</p>
             <p className="text-xs text-zinc-500">{t("total_attributes")}</p>
           </div>
@@ -681,7 +681,7 @@ export default function AttributesPage(): React.JSX.Element {
           </div>
 
           {/* Filter Tabs */}
-          <div className="flex gap-1 p-1 bg-zinc-900/50 border border-white/10 rounded-lg">
+          <div className="flex gap-1 p-1 bg-zinc-900/50 border border-orange-500 rounded-lg">
             {[
               { key: "all", label: t("all"), count: stats.total },
               { key: "set", label: t("set"), count: stats.set },

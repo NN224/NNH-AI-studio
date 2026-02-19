@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, Check } from "lucide-react";
@@ -35,14 +36,14 @@ function LanguageSwitcher({
   size = "default",
   showLabel = false,
   className,
-}: LanguageSwitcherProps) {
+}: LanguageSwitcherProps): React.ReactElement {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
     getBestLocale(),
   );
 
-  const handleLocaleChange = (newLocale: Locale) => {
+  const handleLocaleChange = (newLocale: Locale): void => {
     if (newLocale === currentLocale) return;
 
     // Update cookie
@@ -121,21 +122,25 @@ function LanguageSwitcher({
 /**
  * Compact language switcher for headers
  */
-export function LanguageSwitcherCompact({ className }: { className?: string }) {
+export function LanguageSwitcherCompact({
+  className,
+}: {
+  className?: string;
+}): React.ReactElement {
   return <LanguageSwitcher variant="minimal" size="sm" className={className} />;
 }
 
 /**
  * Language switcher menu item for dropdown menus
  */
-export function LanguageSwitcherMenuItem() {
+export function LanguageSwitcherMenuItem(): React.ReactElement {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
     getBestLocale(),
   );
 
-  const handleToggle = () => {
+  const handleToggle = (): void => {
     const newLocale = currentLocale === "en" ? "ar" : "en";
     setLocaleCookie(newLocale);
     setCurrentLocale(newLocale);

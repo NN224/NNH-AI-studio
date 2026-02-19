@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity } from "lucide-react";
 
-export async function ActivityFeed() {
+export async function ActivityFeed(): Promise<React.JSX.Element> {
   // TODO: Implement actual activity feed from admin_activity_logs
   return (
     <Card>

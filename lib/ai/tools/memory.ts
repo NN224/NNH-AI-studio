@@ -31,7 +31,9 @@ export const memoryTools = {
       const { locationId, preferenceKey, preferenceValue, customKey } = input;
       try {
         const key =
-          preferenceKey === "custom" && customKey ? customKey : preferenceKey;
+          preferenceKey === "custom" && (customKey ?? "") !== ""
+            ? (customKey ?? "")
+            : preferenceKey;
         const memory = await setPreference(
           locationId,
           key,
@@ -64,9 +66,10 @@ export const memoryTools = {
     execute: async (input) => {
       const { locationId, query, limit = 10 } = input;
       try {
-        const memories = query
-          ? await getRelevantMemories(locationId, query, { limit })
-          : await getAllMemories(locationId);
+        const memories =
+          (query ?? "") !== ""
+            ? await getRelevantMemories(locationId, query ?? "", { limit })
+            : await getAllMemories(locationId);
         return {
           success: true,
           locationId,

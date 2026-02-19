@@ -14,13 +14,13 @@ import { logError } from "@/lib/logger";
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+): Promise<NextResponse> {
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
+    if (user === null || user === undefined) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -35,7 +35,7 @@ export async function PATCH(
       )
       .limit(1);
 
-    if (!notification) {
+    if (notification === undefined || notification === null) {
       return NextResponse.json(
         { error: "Notification not found" },
         { status: 404 },

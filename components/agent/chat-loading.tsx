@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Bot } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useTranslations } from "next-intl";
@@ -7,7 +8,7 @@ import { useTranslations } from "next-intl";
 /**
  * Typing Indicator - Shows when AI is generating a response
  */
-export function ChatLoading() {
+export function ChatLoading(): React.JSX.Element {
   const t = useTranslations("overview_page");
 
   return (

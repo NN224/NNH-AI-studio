@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -15,20 +16,20 @@ export function SentimentAnalysisCard({
   neutralCount,
   negativeCount,
   isLoading,
-}: SentimentAnalysisCardProps) {
+}: SentimentAnalysisCardProps): React.JSX.Element {
   const t = useTranslations("review_insights");
   const total = positiveCount + neutralCount + negativeCount;
 
-  const getBarHeight = (count: number) => {
+  const getBarHeight = (count: number): number => {
     if (total === 0) return 20; // Minimum height
     const percentage = (count / total) * 100;
     // Scale to a reasonable height range (20-120px)
     return Math.max(20, Math.min(120, percentage * 1.2));
   };
 
-  if (isLoading) {
+  if (isLoading === true) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
         <div className="flex items-center justify-between mb-4">
           <div className="h-4 w-32 bg-zinc-700 rounded animate-pulse" />
           <div className="h-3 w-16 bg-zinc-700 rounded animate-pulse" />
@@ -49,7 +50,7 @@ export function SentimentAnalysisCard({
   }
 
   return (
-    <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+    <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h4 className="text-white text-sm font-semibold">

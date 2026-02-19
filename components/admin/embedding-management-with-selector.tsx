@@ -12,10 +12,14 @@ interface EmbeddingManagementWithSelectorProps {
   locations: Location[];
 }
 
-export function EmbeddingManagementWithSelector({ locations }: EmbeddingManagementWithSelectorProps) {
+export function EmbeddingManagementWithSelector({
+  locations,
+}: EmbeddingManagementWithSelectorProps): React.JSX.Element {
   return (
     <LocationSelectorWrapper locations={locations} triggerWidth="350px">
-      {(locationId) => <EmbeddingManagement key={locationId} locationId={locationId} />}
+      {(locationId) => (
+        <EmbeddingManagement key={locationId} locationId={locationId} />
+      )}
     </LocationSelectorWrapper>
   );
 }

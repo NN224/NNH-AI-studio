@@ -240,7 +240,7 @@ export function CreatePostModal({
   useEffect(() => {
     const extractFrames = async (): Promise<void> => {
       // Find video files
-      const videoFile = uploadProps.files.find((f) =>
+      const videoFile = uploadProps.files.find((f: File) =>
         f.type.startsWith("video/"),
       );
 
@@ -395,7 +395,7 @@ export function CreatePostModal({
       let mediaUrls: string[] = [];
 
       // Check if we have a video with selected frame - use frame instead
-      const hasVideo = uploadProps.files.some((f) =>
+      const hasVideo = uploadProps.files.some((f: File) =>
         f.type.startsWith("video/"),
       );
 
@@ -404,7 +404,7 @@ export function CreatePostModal({
         logWarn("[Post] Video detected, uploading selected frame instead");
 
         // Find the video file to get its name
-        const videoFile = uploadProps.files.find((f) =>
+        const videoFile = uploadProps.files.find((f: File) =>
           f.type.startsWith("video/"),
         );
         const videoFileName = videoFile?.name ?? "video.mp4";
@@ -412,14 +412,14 @@ export function CreatePostModal({
 
         // Get other non-video files (photos)
         const photoFiles = uploadProps.files.filter(
-          (f) => !f.type.startsWith("video/"),
+          (f: File) => !f.type.startsWith("video/"),
         );
 
         // Create a temporary files array with frame + photos
         const filesToUpload = [frameFile, ...photoFiles];
 
         // Upload using the same bucket path
-        const uploadPromises = filesToUpload.map(async (file) => {
+        const uploadPromises = filesToUpload.map(async (file: File) => {
           const ext = file.name.split(".").pop() ?? "jpg";
           const baseName = file.name
             .replace(/\.[^/.]+$/, "")
@@ -448,7 +448,7 @@ export function CreatePostModal({
         logWarn("[Post] Frame upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
-          (name) =>
+          (name: string) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
         logWarn("[Post] Media URLs (from frame)", { mediaUrls });
@@ -461,7 +461,7 @@ export function CreatePostModal({
         logWarn("[Post] Upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
-          (name) =>
+          (name: string) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
         logWarn("[Post] Media URLs", { mediaUrls });
@@ -559,7 +559,7 @@ export function CreatePostModal({
         )}
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-zinc-800">
+      <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-orange-500">
         {/* Header */}
         <DialogHeader className="px-6 py-4 border-b border-zinc-800 shrink-0">
           <DialogTitle>{t("create_new_post")}</DialogTitle>

@@ -13,7 +13,7 @@ interface AlertsCardProps {
   alerts: SystemAlert[];
 }
 
-export function AlertsCard({ alerts }: AlertsCardProps) {
+export function AlertsCard({ alerts }: AlertsCardProps): React.JSX.Element {
   const router = useRouter();
   const { execute: resolve, isPending } = useServerAction(resolveAlert, {
     successMessage: "Alert resolved",

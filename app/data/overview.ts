@@ -6,12 +6,11 @@ import { db } from "@/lib/db";
 import {
   reviewDrafts,
   suggestedPosts,
-  businessMemory,
   locations,
   googleAccounts,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, gte, count, avg } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
@@ -31,33 +30,29 @@ export const PREFERENCES_FOR_MASTERY = AI_LEARNING_CONFIG.EDITS_FOR_MASTERY;
 
 /**
  * Maximum pending review drafts to fetch for the daily brief
- * Limits UI clutter while showing most recent items
  */
-export const MAX_PENDING_DRAFTS = 20;
+const MAX_PENDING_DRAFTS = 20;
 
 /**
  * Maximum pending suggested posts to fetch for the daily brief
- * Keeps the posts section manageable
  */
-export const MAX_PENDING_POSTS = 10;
+const MAX_PENDING_POSTS = 10;
 
 /**
  * Number of hours to look back for quick stats
- * Used for "new reviews in last 24h" calculations
  */
-export const STATS_LOOKBACK_HOURS = 24;
+const STATS_LOOKBACK_HOURS = 24;
 
 /**
  * Maximum number of learned preferences to display in the UI
- * Shows the most recent preferences for readability
  */
-export const MAX_DISPLAYED_PREFERENCES = 10;
+const _MAX_DISPLAYED_PREFERENCES = 10;
 
 /**
  * Maximum number of memories to fetch from DB for AI learning stats
  * Limits query size for performance while still providing accurate stats
  */
-const MAX_MEMORIES_QUERY = 200;
+const _MAX_MEMORIES_QUERY = 200;
 
 // ============================================================================
 // Types
@@ -217,7 +212,7 @@ export async function getDailyBriefData(
 
   // 1. Verify authentication (cached per request)
   const { userId, isAuthenticated } = await getCachedAuth();
-  if (!isAuthenticated || !userId) {
+  if (isAuthenticated !== true || (userId ?? "").trim() === "") {
     logger.debug({
       action: "getDailyBriefData",
       error: "No authenticated user",
@@ -225,22 +220,21 @@ export async function getDailyBriefData(
     });
     return null;
   }
+  const uid = userId as string;
 
   // 2. Verify ownership (user owns this location through google_accounts)
   const ownershipCheck = await db
     .select({ id: locations.id })
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
+    .where(and(eq(locations.id, locationId), eq(googleAccounts.profileId, uid)))
     .limit(1);
 
   if (ownershipCheck.length === 0) {
     logger.warn({
       action: "getDailyBriefData",
       error: "Unauthorized access attempt",
-      userId,
+      userId: uid,
       locationId,
     });
     return null;
@@ -394,108 +388,6 @@ export async function getDailyBriefData(
     reviewDrafts: reviewDraftsFormatted,
     suggestedPosts: suggestedPostsFormatted,
     quickStats,
-  };
-}
-
-/**
- * Get AI Learning Statistics for the current user
- *
- * Fetches learned preferences and calculates learning progress.
- * Shows how the AI is adapting to the user's editing patterns.
- * NOTE: No React cache() - each request re-validates auth to prevent cross-tenant leakage.
- *
- * @returns {Promise<AiLearningStats | null>} Learning stats or null if not authenticated
- *
- * @example
- * ```tsx
- * // In a Server Component
- * const stats = await getAiLearningStats();
- * if (stats) {
- *   console.log(`AI learned from ${stats.totalEdits} edits`);
- * }
- * ```
- */
-export async function getAiLearningStats(): Promise<AiLearningStats | null> {
-  // 1. Verify authentication (cached per request)
-  const { userId, isAuthenticated } = await getCachedAuth();
-  if (!isAuthenticated || !userId) {
-    logger.debug({
-      action: "getAiLearningStats",
-      error: "No authenticated user",
-    });
-    return null;
-  }
-
-  // 2. Get all locations for this user
-  const userLocations = await db
-    .select({ id: locations.id })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(eq(googleAccounts.profileId, userId));
-
-  if (userLocations.length === 0) {
-    return {
-      accuracyScore: 0,
-      totalEdits: 0,
-      totalPreferences: 0,
-      learnedPreferences: [],
-      learningProgress: 0,
-    };
-  }
-
-  const locationIds = userLocations.map((l) => l.id);
-
-  // 3. Fetch learned preferences from business_memory (per location, aggregated)
-  // Limit query size for performance - fetch most recent memories
-  const memories = await db
-    .select({
-      key: businessMemory.key,
-      value: businessMemory.value,
-      confidence: businessMemory.confidence,
-      usageCount: businessMemory.usageCount,
-      updatedAt: businessMemory.updatedAt,
-    })
-    .from(businessMemory)
-    .where(
-      and(
-        inArray(businessMemory.locationId, locationIds),
-        eq(businessMemory.memoryType, "preference"),
-      ),
-    )
-    .orderBy(desc(businessMemory.updatedAt))
-    .limit(MAX_MEMORIES_QUERY);
-
-  // 4. Calculate stats (based on fetched sample, sufficient for display)
-  const { totalPreferences, totalEdits, accuracyScore, learningProgress } =
-    calculateLearningStats(memories);
-
-  const isObservationValue = (
-    value: unknown,
-  ): value is { observation?: string; value?: string } => {
-    if (value === null || value === undefined || typeof value !== "object")
-      return false;
-    return "observation" in value || "value" in value;
-  };
-
-  // Transform preferences for display (most recent first)
-  const learnedPreferences = memories
-    .slice(0, MAX_DISPLAYED_PREFERENCES)
-    .map((m) => {
-      const value = isObservationValue(m.value) ? m.value : null;
-      const observation = value?.observation ?? value?.value ?? "";
-      return {
-        category: m.key.replace("learned_", "").replace("edit_", ""),
-        observation,
-        confidence: m.confidence ?? 0,
-      };
-    });
-
-  return {
-    accuracyScore,
-    totalEdits,
-    totalPreferences,
-    learnedPreferences,
-    learningProgress,
   };
 }
 

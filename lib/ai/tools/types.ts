@@ -23,14 +23,14 @@ export const GetLocationHealthSchema = z.object({
     .describe("The UUID of the location to get health metrics for"),
 });
 
-export const AuditProfileSchema = z.object({
+const _AuditProfileSchema = z.object({
   locationId: z
     .string()
     .uuid()
     .describe("The UUID of the location to audit for SEO and completeness"),
 });
 
-export const BusinessHoursPeriodSchema = z.object({
+const BusinessHoursPeriodSchema = z.object({
   openDay: z
     .enum([
       "MONDAY",
@@ -63,7 +63,7 @@ export const BusinessHoursPeriodSchema = z.object({
     .describe("Closing time in 24-hour format (e.g., '17:00')"),
 });
 
-export const RegularHoursSchema = z.object({
+const RegularHoursSchema = z.object({
   periods: z
     .array(BusinessHoursPeriodSchema)
     .min(1)
@@ -216,7 +216,6 @@ export type SearchReviewsSemanticallyInput = z.infer<
 export type GetActivitySummaryInput = z.infer<typeof GetActivitySummarySchema>;
 export type GetUrgentAlertsInput = z.infer<typeof GetUrgentAlertsSchema>;
 export type GetPendingActionsInput = z.infer<typeof GetPendingActionsSchema>;
-export type RegularHours = z.infer<typeof RegularHoursSchema>;
 
 // ==================== TOOL RESULT TYPES ====================
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Wand2, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { Loader2, Wand2, CheckCircle2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CategorySearch } from "@/components/locations/category-search";
@@ -73,33 +73,50 @@ export function QuickFixDialog({
 
   // Initialize state based on improvement type
   useEffect(() => {
-    if (!improvement) return;
+    if (improvement === null || improvement === undefined) return;
 
     switch (improvement.field) {
       case "phone":
-        setTextValue(data.phone || "");
+        setTextValue((data.phone ?? "") !== "" ? (data.phone ?? "") : "");
         break;
       case "websiteUrl":
-        setTextValue(data.websiteUrl || "");
+        setTextValue(
+          (data.websiteUrl ?? "") !== "" ? (data.websiteUrl ?? "") : "",
+        );
         break;
       case "description":
-        setTextValue(data.description || "");
+        setTextValue(
+          (data.description ?? "") !== "" ? (data.description ?? "") : "",
+        );
         break;
       case "primaryCategory":
-        if (data.primaryCategory && data.primaryCategoryId) {
+        if (
+          (data.primaryCategory ?? "") !== "" &&
+          (data.primaryCategoryId ?? "") !== ""
+        ) {
           setCategoryValue({
-            displayName: data.primaryCategory,
-            categoryId: data.primaryCategoryId,
+            displayName: data.primaryCategory ?? "",
+            categoryId: data.primaryCategoryId ?? "",
           });
         } else {
           setCategoryValue(null);
         }
         break;
       case "additionalCategories":
-        setAdditionalCategoriesValue(data.additionalCategories || []);
+        setAdditionalCategoriesValue(
+          Array.isArray(data.additionalCategories)
+            ? data.additionalCategories
+            : [],
+        );
         break;
       case "socialProfiles":
-        setSocialProfilesValue(data.socialProfiles || {});
+        setSocialProfilesValue(
+          data.socialProfiles !== null &&
+            data.socialProfiles !== undefined &&
+            typeof data.socialProfiles === "object"
+            ? data.socialProfiles
+            : {},
+        );
         break;
       default:
         setTextValue("");
@@ -111,24 +128,41 @@ export function QuickFixDialog({
 
   // Fetch suggested categories when editing additional categories
   useEffect(() => {
-    const fetchSuggestions = async () => {
+    const fetchSuggestions = async (): Promise<void> => {
       if (
         improvement?.field === "additionalCategories" &&
-        data.primaryCategoryId
+        (data.primaryCategoryId ?? "") !== ""
       ) {
         try {
           const result = await suggestRelatedCategoriesAction({
-            primaryCategoryId: data.primaryCategoryId,
-            primaryCategoryDisplayName: data.primaryCategory || "",
-            regionCode: data.address?.regionCode || "AE",
-            languageCode: data.address?.languageCode || "en",
+            primaryCategoryId: data.primaryCategoryId ?? "",
+            primaryCategoryDisplayName:
+              (data.primaryCategory ?? "") !== ""
+                ? (data.primaryCategory ?? "")
+                : "",
+            regionCode:
+              (data.address?.regionCode ?? "") !== ""
+                ? (data.address?.regionCode ?? "")
+                : "AE",
+            languageCode:
+              (data.address?.languageCode ?? "") !== ""
+                ? (data.address?.languageCode ?? "")
+                : "en",
             excludeCategoryIds: additionalCategoriesValue.map(
               (c) => c.categoryId,
             ),
           });
 
-          if (result.success && result.data) {
-            setSuggestedCategories(result.data.categories || []);
+          if (
+            result.success === true &&
+            result.data !== null &&
+            result.data !== undefined
+          ) {
+            setSuggestedCategories(
+              Array.isArray(result.data.categories)
+                ? result.data.categories
+                : [],
+            );
           }
         } catch (error) {
           logError("Failed to fetch suggested categories", error);
@@ -148,9 +182,9 @@ export function QuickFixDialog({
     additionalCategoriesValue,
   ]);
 
-  if (!improvement) return null;
+  if (improvement === null || improvement === undefined) return null;
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     setIsSubmitting(true);
     try {
       let success = false;
@@ -167,7 +201,7 @@ export function QuickFixDialog({
           updates.description = textValue;
           break;
         case "primaryCategory":
-          if (categoryValue) {
+          if (categoryValue !== null && categoryValue !== undefined) {
             updates.primaryCategory = categoryValue.displayName;
             updates.primaryCategoryId = categoryValue.categoryId;
           }
@@ -201,17 +235,26 @@ export function QuickFixDialog({
 
   const handleGenerateDescription = async (
     tone: "professional" | "friendly" | "luxury",
-  ) => {
+  ): Promise<void> => {
     setIsGenerating(true);
     try {
       const result = await generateDescription({ locationId, tone });
-      if (result.success && result.data?.description) {
+      if (
+        result.success === true &&
+        result.data !== null &&
+        result.data !== undefined &&
+        (result.data.description ?? "") !== ""
+      ) {
         setTextValue(result.data.description);
         toast.success(t("description_generated"));
       } else {
-        toast.error(result.error || t("failed_to_generate"));
+        toast.error(
+          (result.error ?? "") !== ""
+            ? (result.error ?? "")
+            : t("failed_to_generate"),
+        );
       }
-    } catch (e) {
+    } catch {
       toast.error(t("failed_to_generate"));
     } finally {
       setIsGenerating(false);
@@ -219,7 +262,7 @@ export function QuickFixDialog({
   };
 
   // Render content based on improvement type
-  const renderContent = () => {
+  const renderContent = (): ReactNode => {
     switch (improvement.field) {
       case "phone":
         return (
@@ -262,7 +305,11 @@ export function QuickFixDialog({
               <CategorySearch
                 value={categoryValue}
                 onChange={setCategoryValue}
-                regionCode={data.address?.regionCode || "US"}
+                regionCode={
+                  (data.address?.regionCode ?? "").trim() !== ""
+                    ? (data.address?.regionCode as string)
+                    : "US"
+                }
               />
               <p className="text-xs text-muted-foreground">
                 {t("category_help_text")}
@@ -291,7 +338,11 @@ export function QuickFixDialog({
                     ]);
                   }
                 }}
-                regionCode={data.address?.regionCode || "AE"}
+                regionCode={
+                  (data.address?.regionCode ?? "").trim() !== ""
+                    ? (data.address?.regionCode as string)
+                    : "AE"
+                }
                 suggestedCategories={suggestedCategories}
               />
               <p className="text-xs text-muted-foreground">
@@ -344,7 +395,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("professional")}
+                onClick={() => void handleGenerateDescription("professional")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -354,7 +405,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("friendly")}
+                onClick={() => void handleGenerateDescription("friendly")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -364,7 +415,7 @@ export function QuickFixDialog({
                 variant="outline"
                 size="sm"
                 disabled={isGenerating}
-                onClick={() => handleGenerateDescription("luxury")}
+                onClick={() => void handleGenerateDescription("luxury")}
                 className="text-xs"
               >
                 <Wand2 className="w-3 h-3 mr-1" />
@@ -399,7 +450,7 @@ export function QuickFixDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(_open) => !isSubmitting && onClose()}>
       <DialogContent className="sm:max-w-lg overflow-hidden">
         <DialogHeader>
           <DialogTitle>{improvement.title}</DialogTitle>
@@ -414,7 +465,7 @@ export function QuickFixDialog({
           </Button>
           {improvement.field !== "unknown" && (
             <Button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={isSubmitting || isGenerating}
             >
               {isSubmitting ? (

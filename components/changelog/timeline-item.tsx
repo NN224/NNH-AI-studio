@@ -9,7 +9,11 @@ interface TimelineItemProps {
   isLast: boolean;
 }
 
-export function TimelineItem({ entry, index, isLast }: TimelineItemProps) {
+export function TimelineItem({
+  entry,
+  index,
+  isLast,
+}: TimelineItemProps): React.JSX.Element {
   const t = useTranslations("changelog");
   const stats = {
     new: entry.changes.filter((c) => c.type === "new").length,
@@ -20,7 +24,7 @@ export function TimelineItem({ entry, index, isLast }: TimelineItemProps) {
   return (
     <>
       {/* Terminal Window for Latest Version */}
-      {entry.isCurrent && index === 0 && (
+      {entry.isCurrent === true && index === 0 && (
         <div className="terminal-window mb-10">
           <div className="terminal-header">
             <span className="terminal-dot red"></span>
@@ -64,7 +68,7 @@ export function TimelineItem({ entry, index, isLast }: TimelineItemProps) {
         <div className="version-header">
           <span className="version-tag">{entry.version}</span>
           <span className="version-codename"># {entry.codename}</span>
-          {entry.isCurrent && (
+          {entry.isCurrent === true && (
             <span className="current-indicator">{t("current")}</span>
           )}
           <span className="version-date">{entry.date}</span>
@@ -84,7 +88,8 @@ export function TimelineItem({ entry, index, isLast }: TimelineItemProps) {
               </div>
               <div className="change-content">
                 <h4>{change.title}</h4>
-                {change.description && <p>{change.description}</p>}
+                {change.description !== undefined &&
+                  change.description !== "" && <p>{change.description}</p>}
               </div>
             </div>
           ))}

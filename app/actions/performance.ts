@@ -52,7 +52,16 @@ export interface PerformanceMetrics {
 // Helpers
 // ============================================================================
 
-function getDateRange(daysBack: number) {
+function getDateRange(daysBack: number): {
+  current: {
+    startDate: { year: number; month: number; day: number };
+    endDate: { year: number; month: number; day: number };
+  };
+  previous: {
+    startDate: { year: number; month: number; day: number };
+    endDate: { year: number; month: number; day: number };
+  };
+} {
   const endDate = new Date();
   const startDate = new Date();
   startDate.setDate(endDate.getDate() - daysBack);
@@ -94,9 +103,14 @@ function getDateRange(daysBack: number) {
 function sumMetricValues(
   timeSeries: DailyMetricTimeSeries | undefined,
 ): number {
-  if (!timeSeries?.timeSeries?.datedValues) return 0;
+  if (
+    timeSeries?.timeSeries?.datedValues === undefined ||
+    timeSeries?.timeSeries?.datedValues === null
+  )
+    return 0;
   return timeSeries.timeSeries.datedValues.reduce((sum, dv) => {
-    return sum + (parseInt(dv.value, 10) || 0);
+    const parsed = parseInt(dv.value, 10);
+    return sum + (Number.isNaN(parsed) ? 0 : parsed);
   }, 0);
 }
 
@@ -119,7 +133,9 @@ export const getPerformanceMetrics = createSafeAction(
   getPerformanceMetricsSchema,
   async (input, ctx) => {
     // Verify ownership
-    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+    if (
+      (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+    ) {
       throw new Error("You don't have permission to view this location");
     }
 
@@ -128,7 +144,7 @@ export const getPerformanceMetrics = createSafeAction(
       input.locationId,
       input.daysBack,
     );
-    if (cached) {
+    if (cached !== undefined && cached !== null) {
       logger.info({
         action: "performance-cache-hit",
         locationId: input.locationId,
@@ -156,7 +172,7 @@ export const getPerformanceMetrics = createSafeAction(
 
     // Get Google account with tokens
     const account = await ctx.helpers.getFullGoogleAccount();
-    if (!account) {
+    if (account === undefined || account === null) {
       throw new Error("No Google account connected");
     }
 
@@ -168,12 +184,12 @@ export const getPerformanceMetrics = createSafeAction(
       tokenExpiresAt: account.tokenExpiresAt,
     });
 
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       throw new Error("Failed to get valid access token");
     }
 
     // Create performance client
-    const performanceClient = createPerformanceClient(accessToken);
+    const performanceClient = createPerformanceClient(accessToken as string);
     const dateRanges = getDateRange(input.daysBack);
 
     // Metrics to fetch

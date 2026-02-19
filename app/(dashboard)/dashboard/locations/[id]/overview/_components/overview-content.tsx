@@ -48,9 +48,10 @@ export function OverviewContent({
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
   const comparison = performanceData?.comparison ?? null;
-  const averageRating = location.averageRating
-    ? parseFloat(location.averageRating)
-    : 0;
+  const averageRating =
+    (location.averageRating ?? "") !== ""
+      ? parseFloat(location.averageRating ?? "0")
+      : 0;
 
   const handleBatchApproveDraftsSafe = useCallback(
     async (ids: string[]): Promise<void> => {
@@ -101,7 +102,7 @@ export function OverviewContent({
       {/* 5. AI Assistant CTA */}
       <Link
         href={`/dashboard/locations/${locationId}/assistant`}
-        className="group flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-zinc-900/30 hover:border-brand/30 hover:bg-brand/5 transition-all duration-300"
+        className="group flex items-center gap-4 p-4 rounded-xl border border-orange-500 bg-zinc-900/30 hover:border-brand/30 hover:bg-brand/5 transition-all duration-300"
       >
         <div className="p-3 rounded-xl bg-brand/10 group-hover:bg-brand/20 transition-colors">
           <Bot className="h-6 w-6 text-brand" />

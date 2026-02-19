@@ -21,7 +21,7 @@ const isDefined = <T>(value: T | null | undefined): value is T =>
 /**
  * Extract business type from Google primary category
  */
-export function extractBusinessType(primaryCategory?: string | null): string {
+function extractBusinessType(primaryCategory?: string | null): string {
   if (!hasValue(primaryCategory)) return "business";
 
   const categoryLower = primaryCategory.toLowerCase();
@@ -141,7 +141,7 @@ export function extractBusinessType(primaryCategory?: string | null): string {
  * Extract key services from description using simple keyword matching
  * Also provides default services based on business category
  */
-export function extractKeyServices(
+function extractKeyServices(
   description?: string | null,
   category?: string | null,
 ): string[] {
@@ -358,76 +358,6 @@ export function extractKeywords(
 
   // Remove duplicates and limit
   return [...new Set(keywords)].slice(0, 10);
-}
-
-/**
- * Infer appropriate voice tone based on business type and description
- */
-export function inferVoiceTone(
-  businessType: string,
-  description?: string | null,
-): "formal" | "casual" | "friendly" | "witty" | "empathetic" {
-  const descLower = (description ?? "").toLowerCase();
-
-  // Professional/Formal businesses
-  if (
-    [
-      "medical_general",
-      "professional_services",
-      "lawyer",
-      "accountant",
-    ].includes(businessType)
-  ) {
-    return "empathetic";
-  }
-
-  // Healthcare & Aesthetics (specialized tones)
-  if (businessType === "plastic_surgery") {
-    return "formal"; // جراح تجميل = وقار واحترافية
-  }
-  if (businessType === "aesthetic_clinic") {
-    return "empathetic"; // عيادة تجميل = تفهم ودعم نفسي
-  }
-  if (businessType === "dental_clinic") {
-    return "friendly"; // أسنان = كسر حاجز الخوف
-  }
-
-  // Casual/Fun businesses
-  if (["nightclub", "bar", "lounge", "entertainment"].includes(businessType)) {
-    // Check for luxury indicators
-    if (
-      descLower.includes("luxury") ||
-      descLower.includes("exclusive") ||
-      descLower.includes("vip")
-    ) {
-      return "formal";
-    }
-    return "witty";
-  }
-
-  // Wellness/Beauty
-  if (["spa", "beauty_salon", "fitness"].includes(businessType)) {
-    return "friendly";
-  }
-
-  // Default: friendly
-  return "friendly";
-}
-
-/**
- * Determine if emojis should be used based on business type
- */
-export function shouldUseEmojis(businessType: string): boolean {
-  // جراحة التجميل والطب العام = لا إيموجي (احترافية عالية)
-  // عيادات الأسنان والتجميل = إيموجي خفيف مسموح
-  const noEmojiTypes = [
-    "medical_general",
-    "plastic_surgery",
-    "professional_services",
-    "lawyer",
-    "accountant",
-  ];
-  return !noEmojiTypes.includes(businessType);
 }
 
 /**
@@ -1109,7 +1039,8 @@ export function createInitialKnowledgeBase(
     : "Please contact us for our website information.";
 
   // Normalize category name: replace underscores with spaces and capitalize words
-  const primaryCategoryName = googleData.categories?.primaryCategory?.displayName;
+  const primaryCategoryName =
+    googleData.categories?.primaryCategory?.displayName;
   const rawCategoryName = hasValue(primaryCategoryName)
     ? primaryCategoryName
     : "business";
@@ -1524,16 +1455,14 @@ const RECOMMENDED_SETTINGS: Record<string, RecommendedSettings> = {
 /**
  * Get recommended settings for a business type
  */
-export function getRecommendedSettings(
-  businessType: string,
-): RecommendedSettings {
+function getRecommendedSettings(businessType: string): RecommendedSettings {
   return RECOMMENDED_SETTINGS[businessType] ?? RECOMMENDED_SETTINGS.default;
 }
 
 /**
  * Generate a default signature based on business name and type
  */
-export function generateDefaultSignature(
+function generateDefaultSignature(
   businessName: string,
   businessType?: string,
 ): string {
@@ -1577,7 +1506,8 @@ export function generateDefaultSignature(
   };
 
   const signatureKey = hasValue(businessType) ? businessType : "default";
-  const templates = signatureTemplates[signatureKey] ?? signatureTemplates.default;
+  const templates =
+    signatureTemplates[signatureKey] ?? signatureTemplates.default;
   return templates[0]; // Use first template as default
 }
 
@@ -1641,9 +1571,14 @@ export function createSmartDefaultDNA(
   googleData: GoogleLocation,
   preferredBusinessType?: string | null,
 ): SmartDefaultDNA {
-  const primaryCategoryName = googleData.categories?.primaryCategory?.displayName;
-  const businessTitle = hasValue(googleData.title) ? googleData.title : "Business";
-  const titleForExtraction = hasValue(googleData.title) ? googleData.title : null;
+  const primaryCategoryName =
+    googleData.categories?.primaryCategory?.displayName;
+  const businessTitle = hasValue(googleData.title)
+    ? googleData.title
+    : "Business";
+  const titleForExtraction = hasValue(googleData.title)
+    ? googleData.title
+    : null;
   const primaryCategory = hasValue(primaryCategoryName)
     ? primaryCategoryName
     : businessTitle;

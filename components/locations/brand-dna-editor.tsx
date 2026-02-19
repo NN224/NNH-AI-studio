@@ -265,7 +265,7 @@ export function BrandDNAEditor({
     }
   };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues): Promise<void> => {
     // Check if businessType changed and this is an update (not new)
     if (!isNew && hasBusinessTypeChanged(data.businessType)) {
       // Store form data and show confirmation dialog

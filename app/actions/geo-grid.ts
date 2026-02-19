@@ -17,7 +17,6 @@ import {
 import {
   runGeoGridCheck,
   setupGeoGrid,
-  getGeoGridHistory,
   generateGridPoints,
   type GridPointResult,
 } from "@/lib/seo/geo-grid-service";
@@ -75,11 +74,6 @@ const getGeoGridResultsSchema = z.object({
   keywordId: z.string().uuid("Invalid keyword ID"),
 });
 
-const getGeoGridHistorySchema = z.object({
-  keywordId: z.string().uuid("Invalid keyword ID"),
-  limit: z.number().min(1).max(50).default(10),
-});
-
 const previewGridSchema = z.object({
   centerLat: z.number().min(-90).max(90),
   centerLng: z.number().min(-180).max(180),
@@ -88,14 +82,6 @@ const previewGridSchema = z.object({
     .refine((n) => [3, 5, 7].includes(n), "Grid size must be 3, 5, or 7")
     .default(5),
   radiusKm: z.number().min(1).max(50).default(5),
-});
-
-const getGeoGridConfigSchema = z.object({
-  keywordId: z.string().uuid("Invalid keyword ID"),
-});
-
-const deleteGeoGridConfigSchema = z.object({
-  configId: z.string().uuid("Invalid config ID"),
 });
 
 // ============================================================================
@@ -176,7 +162,12 @@ export const setupGeoGridAction = createSafeAction(
       input.keywordId,
     );
 
-    if (!isOwner || !locationId) {
+    if (
+      isOwner !== true ||
+      locationId === null ||
+      locationId === undefined ||
+      locationId === ""
+    ) {
       throw new Error("Keyword not found or access denied");
     }
 
@@ -200,7 +191,10 @@ export const setupGeoGridAction = createSafeAction(
       centerLng: Number(config.centerLng),
       checkFrequency: config.checkFrequency,
       isActive: config.isActive,
-      nextCheckAt: config.nextCheckAt?.toISOString() || null,
+      nextCheckAt:
+        config.nextCheckAt !== null && config.nextCheckAt !== undefined
+          ? config.nextCheckAt.toISOString()
+          : null,
       createdAt: config.createdAt.toISOString(),
       updatedAt: config.updatedAt.toISOString(),
     } as GeoGridConfig;
@@ -242,8 +236,12 @@ export const runGeoGridCheckAction = createSafeAction(
     // Run the check
     const result = await runGeoGridCheck(input.configId);
 
-    if (!result.success) {
-      throw new Error(result.error || "Failed to run geo-grid check");
+    if (result.success !== true) {
+      throw new Error(
+        (result.error ?? "") !== ""
+          ? result.error
+          : "Failed to run geo-grid check",
+      );
     }
 
     revalidatePath(`/dashboard/locations/${config[0].locationId}/insights`);
@@ -267,7 +265,7 @@ export const getGeoGridResultsAction = createSafeAction(
       input.keywordId,
     );
 
-    if (!isOwner) {
+    if (isOwner !== true) {
       throw new Error("Keyword not found or access denied");
     }
 
@@ -276,7 +274,7 @@ export const getGeoGridResultsAction = createSafeAction(
       where: eq(geoGridConfigs.keywordId, input.keywordId),
     });
 
-    if (!config) {
+    if (config === null || config === undefined) {
       return null; // No geo-grid configured yet
     }
 
@@ -286,7 +284,7 @@ export const getGeoGridResultsAction = createSafeAction(
       orderBy: desc(geoGridResults.checkedAt),
     });
 
-    if (!result) {
+    if (result === null || result === undefined) {
       return {
         config: {
           id: config.id,
@@ -297,7 +295,10 @@ export const getGeoGridResultsAction = createSafeAction(
           centerLng: Number(config.centerLng),
           checkFrequency: config.checkFrequency,
           isActive: config.isActive,
-          nextCheckAt: config.nextCheckAt?.toISOString() || null,
+          nextCheckAt:
+            config.nextCheckAt !== null && config.nextCheckAt !== undefined
+              ? config.nextCheckAt.toISOString()
+              : null,
           createdAt: config.createdAt.toISOString(),
           updatedAt: config.updatedAt.toISOString(),
         } as GeoGridConfig,
@@ -306,11 +307,12 @@ export const getGeoGridResultsAction = createSafeAction(
     }
 
     // Get previous result for comparison
-    const prevResult = result.prevResultId
-      ? await db.query.geoGridResults.findFirst({
-          where: eq(geoGridResults.id, result.prevResultId),
-        })
-      : null;
+    const prevResult =
+      (result.prevResultId ?? "").trim() !== ""
+        ? await db.query.geoGridResults.findFirst({
+            where: eq(geoGridResults.id, result.prevResultId as string),
+          })
+        : null;
 
     const detailedResult: GeoGridDetailedResult = {
       id: result.id,
@@ -319,32 +321,85 @@ export const getGeoGridResultsAction = createSafeAction(
       totalPoints: result.totalPoints,
       points: result.points as GridPointResult[],
       stats: {
-        avgRank: result.avgRank ? Number(result.avgRank) : null,
-        medianRank: result.medianRank ? Number(result.medianRank) : null,
+        avgRank:
+          result.avgRank !== null && result.avgRank !== undefined
+            ? Number(result.avgRank)
+            : null,
+        medianRank:
+          result.medianRank !== null && result.medianRank !== undefined
+            ? Number(result.medianRank)
+            : null,
         bestRank: result.bestRank,
         worstRank: result.worstRank,
-        top3Count: result.top3Count || 0,
-        top3Percentage: result.top3Percentage
-          ? Number(result.top3Percentage)
-          : 0,
-        top10Count: result.top10Count || 0,
-        top10Percentage: result.top10Percentage
-          ? Number(result.top10Percentage)
-          : 0,
-        notRankingCount: result.notRankingCount || 0,
-        coverageScore: result.coverageScore || 0,
+        top3Count:
+          result.top3Count !== null &&
+          result.top3Count !== undefined &&
+          !Number.isNaN(result.top3Count)
+            ? result.top3Count
+            : 0,
+        top3Percentage:
+          result.top3Percentage !== null &&
+          result.top3Percentage !== undefined &&
+          !Number.isNaN(result.top3Percentage)
+            ? Number(result.top3Percentage)
+            : 0,
+        top10Count:
+          result.top10Count !== null &&
+          result.top10Count !== undefined &&
+          !Number.isNaN(result.top10Count)
+            ? result.top10Count
+            : 0,
+        top10Percentage:
+          result.top10Percentage !== null &&
+          result.top10Percentage !== undefined &&
+          !Number.isNaN(result.top10Percentage)
+            ? Number(result.top10Percentage)
+            : 0,
+        notRankingCount:
+          result.notRankingCount !== null &&
+          result.notRankingCount !== undefined &&
+          !Number.isNaN(result.notRankingCount)
+            ? result.notRankingCount
+            : 0,
+        coverageScore:
+          result.coverageScore !== null &&
+          result.coverageScore !== undefined &&
+          !Number.isNaN(result.coverageScore)
+            ? result.coverageScore
+            : 0,
       },
-      comparison: prevResult
-        ? {
-            prevCoverageScore: prevResult.coverageScore || 0,
-            coverageChange: result.coverageChange
-              ? Number(result.coverageChange)
-              : 0,
-            rankImprovedCount: result.rankImprovedCount || 0,
-            rankDeclinedCount: result.rankDeclinedCount || 0,
-          }
-        : null,
-      checkedAt: result.checkedAt?.toISOString() || new Date().toISOString(),
+      comparison:
+        prevResult !== null && prevResult !== undefined
+          ? {
+              prevCoverageScore:
+                prevResult.coverageScore !== null &&
+                prevResult.coverageScore !== undefined &&
+                !Number.isNaN(prevResult.coverageScore)
+                  ? prevResult.coverageScore
+                  : 0,
+              coverageChange:
+                result.coverageChange !== null &&
+                result.coverageChange !== undefined
+                  ? Number(result.coverageChange)
+                  : 0,
+              rankImprovedCount:
+                result.rankImprovedCount !== null &&
+                result.rankImprovedCount !== undefined &&
+                !Number.isNaN(result.rankImprovedCount)
+                  ? result.rankImprovedCount
+                  : 0,
+              rankDeclinedCount:
+                result.rankDeclinedCount !== null &&
+                result.rankDeclinedCount !== undefined &&
+                !Number.isNaN(result.rankDeclinedCount)
+                  ? result.rankDeclinedCount
+                  : 0,
+            }
+          : null,
+      checkedAt:
+        result.checkedAt !== null && result.checkedAt !== undefined
+          ? result.checkedAt.toISOString()
+          : new Date().toISOString(),
     };
 
     return {
@@ -357,49 +412,15 @@ export const getGeoGridResultsAction = createSafeAction(
         centerLng: Number(config.centerLng),
         checkFrequency: config.checkFrequency,
         isActive: config.isActive,
-        nextCheckAt: config.nextCheckAt?.toISOString() || null,
+        nextCheckAt:
+          config.nextCheckAt !== null && config.nextCheckAt !== undefined
+            ? config.nextCheckAt.toISOString()
+            : null,
         createdAt: config.createdAt.toISOString(),
         updatedAt: config.updatedAt.toISOString(),
       } as GeoGridConfig,
       result: detailedResult,
     };
-  },
-);
-
-/**
- * Get geo-grid check history for a keyword
- */
-export const getGeoGridHistoryAction = createSafeAction(
-  getGeoGridHistorySchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    // Verify ownership
-    const { isOwner } = await verifyLocationOwnership(
-      db,
-      user.id,
-      input.keywordId,
-    );
-
-    if (!isOwner) {
-      throw new Error("Keyword not found or access denied");
-    }
-
-    // Get history
-    const history = await getGeoGridHistory(input.keywordId, input.limit);
-
-    return history.map((r) => ({
-      id: r.id,
-      configId: r.configId,
-      gridSize: r.gridSize,
-      totalPoints: r.totalPoints,
-      coverageScore: r.coverageScore || 0,
-      avgRank: r.avgRank ? Number(r.avgRank) : null,
-      top3Percentage: r.top3Percentage ? Number(r.top3Percentage) : 0,
-      top10Percentage: r.top10Percentage ? Number(r.top10Percentage) : 0,
-      coverageChange: r.coverageChange ? Number(r.coverageChange) : null,
-      checkedAt: r.checkedAt?.toISOString() || new Date().toISOString(),
-    })) as GeoGridResultSummary[];
   },
 );
 
@@ -429,89 +450,5 @@ export const previewGridAction = createSafeAction(
         west: Math.min(...points.map((p) => p.lng)),
       },
     };
-  },
-);
-
-/**
- * Get geo-grid config for a keyword
- */
-export const getGeoGridConfigAction = createSafeAction(
-  getGeoGridConfigSchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    // Verify ownership
-    const { isOwner } = await verifyLocationOwnership(
-      db,
-      user.id,
-      input.keywordId,
-    );
-
-    if (!isOwner) {
-      throw new Error("Keyword not found or access denied");
-    }
-
-    const config = await db.query.geoGridConfigs.findFirst({
-      where: eq(geoGridConfigs.keywordId, input.keywordId),
-    });
-
-    if (!config) {
-      return null;
-    }
-
-    return {
-      id: config.id,
-      keywordId: config.keywordId,
-      gridSize: config.gridSize,
-      radiusKm: Number(config.radiusKm),
-      centerLat: Number(config.centerLat),
-      centerLng: Number(config.centerLng),
-      checkFrequency: config.checkFrequency,
-      isActive: config.isActive,
-      nextCheckAt: config.nextCheckAt?.toISOString() || null,
-      createdAt: config.createdAt.toISOString(),
-      updatedAt: config.updatedAt.toISOString(),
-    } as GeoGridConfig;
-  },
-);
-
-/**
- * Delete geo-grid config and all results
- */
-export const deleteGeoGridConfigAction = createSafeAction(
-  deleteGeoGridConfigSchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    // Verify ownership
-    const config = await db
-      .select({
-        configId: geoGridConfigs.id,
-        locationId: keywords.locationId,
-      })
-      .from(geoGridConfigs)
-      .innerJoin(keywords, eq(geoGridConfigs.keywordId, keywords.id))
-      .innerJoin(locations, eq(keywords.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(geoGridConfigs.id, input.configId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
-
-    if (!config.length) {
-      throw new Error("Config not found or access denied");
-    }
-
-    // Delete config (cascade will delete results)
-    await db
-      .delete(geoGridConfigs)
-      .where(eq(geoGridConfigs.id, input.configId));
-
-    revalidatePath(`/dashboard/locations/${config[0].locationId}/insights`);
-
-    return { success: true };
   },
 );

@@ -239,7 +239,7 @@ function StatsCards({
       {stats.map((stat) => (
         <div
           key={stat.labelKey}
-          className="bg-zinc-900/50 border border-white/10 rounded-xl p-4"
+          className="bg-zinc-900/50 border border-orange-500 rounded-xl p-4"
         >
           <div className="flex items-center gap-3">
             <div className={cn("p-2 rounded-lg", stat.bgColor)}>
@@ -303,7 +303,7 @@ function PostCard({
   return (
     <div
       className={cn(
-        "bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden group hover:border-primary/30 transition-colors",
+        "bg-zinc-900/50 border border-orange-500 rounded-xl overflow-hidden group hover:border-primary/30 transition-colors",
         isExpired && "opacity-60",
       )}
     >
@@ -786,7 +786,7 @@ export function PostsClient({
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden"
+              className="bg-zinc-900/50 border border-orange-500 rounded-xl overflow-hidden"
             >
               <Skeleton className="aspect-video w-full bg-zinc-800" />
               <div className="p-4 space-y-3">

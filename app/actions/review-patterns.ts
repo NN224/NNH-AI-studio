@@ -9,7 +9,7 @@ import {
 } from "@/lib/ai/review-analysis/pattern-detector";
 import { db } from "@/lib/db";
 import { reviewPatterns, reviews } from "@/lib/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, gte, sql, count } from "drizzle-orm";
 
 // =============================================================================
 // EMOJI MAPPING (internal use only - cannot export objects from "use server")
@@ -76,13 +76,35 @@ function getTopicEmoji(topic: string): string {
 }
 
 /**
+ * Display names for normalized topics
+ */
+const TOPIC_DISPLAY_NAMES: Record<string, string> = {
+  food_quality: "Food Quality",
+  service_quality: "Service Quality",
+  staff_attitude: "Staff Attitude",
+  ambiance: "Ambiance",
+  noise_level: "Noise Level",
+  cleanliness: "Cleanliness",
+  pricing: "Pricing & Value",
+  reservation_problems: "Reservations",
+  wait_time: "Wait Time",
+  parking_issues: "Parking",
+  small_portions: "Portion Size",
+  billing_issues: "Billing",
+};
+
+/**
  * Format topic name for display (e.g., "slow_service" -> "Slow Service")
  */
 function formatTopicName(topic: string): string {
-  return topic
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(" ");
+  const normalized = topic.toLowerCase().replace(/\s+/g, "_");
+  return (
+    TOPIC_DISPLAY_NAMES[normalized] ||
+    topic
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ")
+  );
 }
 
 // =============================================================================
@@ -268,5 +290,296 @@ export const getSentimentFromRatingsAction = createSafeAction(
       neutralCount,
       negativeCount,
     };
+  },
+);
+
+// =============================================================================
+// TOPIC NORMALIZATION MIGRATION
+// =============================================================================
+
+/**
+ * Topic aliases for normalization (must match pattern-detector.ts)
+ */
+const TOPIC_ALIASES: Record<string, string> = {
+  food: "food_quality",
+  great_food: "food_quality",
+  taste: "food_quality",
+  cold_food: "food_quality",
+  stale_food: "food_quality",
+  fresh_ingredients: "food_quality",
+  food_taste: "food_quality",
+  delicious_food: "food_quality",
+  poor_food: "food_quality",
+  service: "service_quality",
+  fast_service: "service_quality",
+  slow_service: "service_quality",
+  quick_service: "service_quality",
+  excellent_service: "service_quality",
+  poor_service: "service_quality",
+  friendly_staff: "staff_attitude",
+  rude_staff: "staff_attitude",
+  staff: "staff_attitude",
+  helpful_staff: "staff_attitude",
+  atmosphere: "ambiance",
+  nice_ambiance: "ambiance",
+  vibe: "ambiance",
+  music_dj: "ambiance",
+  music: "ambiance",
+  clean_environment: "cleanliness",
+  dirty_tables: "cleanliness",
+  dirty_bathroom: "cleanliness",
+  hygiene: "cleanliness",
+  overpriced: "pricing",
+  high_prices: "pricing",
+  good_value: "pricing",
+  expensive: "pricing",
+  prices: "pricing",
+  value: "pricing",
+  long_waiting_time: "wait_time",
+  waiting_time: "wait_time",
+  long_wait: "wait_time",
+};
+
+function normalizeTopicName(topic: string): string {
+  const normalized = topic.toLowerCase().replace(/\s+/g, "_");
+  return TOPIC_ALIASES[normalized] || normalized;
+}
+
+const normalizeExistingPatternsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Normalize existing patterns in the database
+ * Merges duplicate topics (e.g., "food" + "food_quality" -> "food_quality")
+ */
+export const normalizeExistingPatternsAction = createSafeAction(
+  normalizeExistingPatternsSchema,
+  async (input, ctx) => {
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("You don't have access to this location");
+    }
+
+    // Get all patterns for this location
+    const patterns = await db
+      .select()
+      .from(reviewPatterns)
+      .where(eq(reviewPatterns.locationId, input.locationId));
+
+    // Group patterns by normalized topic + patternType
+    const patternGroups = new Map<string, Array<(typeof patterns)[0]>>();
+
+    for (const pattern of patterns) {
+      const normalizedTopic = normalizeTopicName(pattern.topic);
+      const key = `${normalizedTopic}:${pattern.patternType}`;
+
+      if (!patternGroups.has(key)) {
+        patternGroups.set(key, []);
+      }
+      patternGroups.get(key)!.push(pattern);
+    }
+
+    let mergedCount = 0;
+    let updatedCount = 0;
+
+    // Process each group
+    for (const [key, group] of patternGroups) {
+      const [normalizedTopic] = key.split(":");
+
+      if (group.length === 1) {
+        // Single pattern - just update topic name if needed
+        const pattern = group[0];
+        if (pattern.topic !== normalizedTopic) {
+          await db
+            .update(reviewPatterns)
+            .set({
+              topic: normalizedTopic,
+              updatedAt: new Date(),
+            })
+            .where(eq(reviewPatterns.id, pattern.id));
+          updatedCount++;
+        }
+      } else {
+        // Multiple patterns need merging
+        // Keep the one with highest occurrence count, merge others into it
+        const sorted = group.sort(
+          (a, b) => b.occurrenceCount - a.occurrenceCount,
+        );
+        const primary = sorted[0];
+        const toMerge = sorted.slice(1);
+
+        // Collect all review IDs and quotes
+        const allReviewIds = new Set<string>(
+          Array.isArray(primary.reviewIds)
+            ? (primary.reviewIds as string[])
+            : [],
+        );
+        const allQuotes = new Set<string>(
+          Array.isArray(primary.sampleQuotes)
+            ? (primary.sampleQuotes as string[])
+            : [],
+        );
+
+        for (const pattern of toMerge) {
+          const reviewIds = Array.isArray(pattern.reviewIds)
+            ? (pattern.reviewIds as string[])
+            : [];
+          const quotes = Array.isArray(pattern.sampleQuotes)
+            ? (pattern.sampleQuotes as string[])
+            : [];
+
+          reviewIds.forEach((id) => allReviewIds.add(id));
+          quotes.forEach((q) => allQuotes.add(q));
+        }
+
+        // Update primary pattern
+        await db
+          .update(reviewPatterns)
+          .set({
+            topic: normalizedTopic,
+            occurrenceCount: allReviewIds.size,
+            reviewIds: Array.from(allReviewIds),
+            sampleQuotes: Array.from(allQuotes).slice(0, 5),
+            updatedAt: new Date(),
+          })
+          .where(eq(reviewPatterns.id, primary.id));
+
+        // Delete merged patterns
+        for (const pattern of toMerge) {
+          await db
+            .delete(reviewPatterns)
+            .where(eq(reviewPatterns.id, pattern.id));
+        }
+
+        mergedCount += toMerge.length;
+        updatedCount++;
+      }
+    }
+
+    return {
+      success: true,
+      mergedCount,
+      updatedCount,
+      totalPatterns: patterns.length,
+    };
+  },
+);
+
+// =============================================================================
+// RATING DISTRIBUTION (from database, not loaded reviews)
+// =============================================================================
+
+const getRatingDistributionSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Get rating distribution by counting all reviews in the database
+ * This returns accurate counts for all reviews, not just loaded ones
+ */
+export const getRatingDistributionAction = createSafeAction(
+  getRatingDistributionSchema,
+  async (input, ctx) => {
+    // Verify location ownership
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("You don't have access to this location");
+    }
+
+    const results = await db
+      .select({
+        starRating: reviews.starRating,
+        count: count(),
+      })
+      .from(reviews)
+      .where(eq(reviews.locationId, input.locationId))
+      .groupBy(reviews.starRating);
+
+    const distribution: Record<1 | 2 | 3 | 4 | 5, number> = {
+      5: 0,
+      4: 0,
+      3: 0,
+      2: 0,
+      1: 0,
+    };
+
+    results.forEach((r) => {
+      const rating = r.starRating ?? 0;
+      if (rating >= 1 && rating <= 5) {
+        distribution[rating as 1 | 2 | 3 | 4 | 5] = Number(r.count);
+      }
+    });
+
+    return distribution;
+  },
+);
+
+// =============================================================================
+// RATING TREND (month-over-month comparison from database)
+// =============================================================================
+
+const getRatingTrendSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Get rating trend comparing this month vs last month
+ * Calculates from all reviews in the database, not just loaded ones
+ */
+export const getRatingTrendAction = createSafeAction(
+  getRatingTrendSchema,
+  async (input, ctx) => {
+    // Verify location ownership
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("You don't have access to this location");
+    }
+
+    const now = new Date();
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+    // This month average
+    const [thisMonth] = await db
+      .select({
+        avg: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
+        count: count(),
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, input.locationId),
+          gte(reviews.reviewDate, startOfThisMonth),
+        ),
+      );
+
+    // Last month average
+    const [lastMonth] = await db
+      .select({
+        avg: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
+        count: count(),
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, input.locationId),
+          gte(reviews.reviewDate, startOfLastMonth),
+          sql`${reviews.reviewDate} <= ${endOfLastMonth}`,
+        ),
+      );
+
+    const thisMonthAvg =
+      Number(thisMonth?.count) > 0 ? Number(thisMonth.avg) : null;
+    const lastMonthAvg =
+      Number(lastMonth?.count) > 0 ? Number(lastMonth.avg) : null;
+
+    const change =
+      thisMonthAvg !== null && lastMonthAvg !== null
+        ? Number((thisMonthAvg - lastMonthAvg).toFixed(1))
+        : 0;
+
+    return { ratingChange: change, thisMonthAvg, lastMonthAvg };
   },
 );

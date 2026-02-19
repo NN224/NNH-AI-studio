@@ -427,7 +427,7 @@ export const syncLocationToGoogle = createSafeAction(
         tokenExpiresAt: account.tokenExpiresAt,
       });
 
-      if (!accessToken) {
+      if ((accessToken ?? "").trim() === "") {
         throw new Error(
           "Invalid access token. Please reconnect your Google account.",
         );
@@ -670,7 +670,7 @@ export const syncLocationToGoogle = createSafeAction(
         hasValue(primaryCategoryId) ||
         (additionalCategories && additionalCategories.length > 0)
       ) {
-        const categories: Record<string, any> = {};
+        const categories: Record<string, unknown> = {};
 
         if (hasValue(primaryCategoryId)) {
           categories.primaryCategory = {
@@ -951,71 +951,4 @@ export const getLocationAction = createSafeAction(
 // ==================== SAVE AUTONOMOUS SETTINGS ACTION ====================
 // NOTE: syncLocationAction has been moved to sync-enhanced.ts to avoid duplication
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// DELETE LOCATION
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * Delete Location Schema
- */
-const deleteLocationSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-/**
- * Delete a location
- * Verifies ownership before deletion
- */
-export const deleteLocationAction = createSafeAction(
-  deleteLocationSchema,
-  async (input, ctx) => {
-    const { db, helpers, requestId, user } = ctx;
-    const startTime = Date.now();
-
-    logger.info({
-      action: "deleteLocation",
-      requestId,
-      userId: user.id,
-      locationId: input.locationId,
-      status: "starting",
-    });
-
-    try {
-      // Verify ownership
-      const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-      if (!isOwner) {
-        throw new Error(
-          "Location not found or you don't have permission to delete it",
-        );
-      }
-
-      // Delete the location (cascade will handle related records)
-      await db.delete(locations).where(eq(locations.id, input.locationId));
-
-      // Revalidate locations page
-      revalidatePath("/dashboard/locations");
-
-      logger.info({
-        action: "deleteLocation",
-        requestId,
-        userId: user.id,
-        locationId: input.locationId,
-        status: "success",
-        duration: Date.now() - startTime,
-      });
-
-      return { success: true, message: "Location deleted successfully" };
-    } catch (error) {
-      logger.error({
-        action: "deleteLocation",
-        requestId,
-        userId: user.id,
-        locationId: input.locationId,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: Date.now() - startTime,
-      });
-      throw error;
-    }
-  },
-);
+// NOTE: deleteLocationAction has been moved to location-settings.ts

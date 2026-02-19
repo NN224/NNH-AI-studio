@@ -3,7 +3,6 @@ import {
   getDailyBriefData,
   getOverviewPerformance,
   type DailyBriefData,
-  type OverviewPerformanceData,
 } from "@/app/data/overview";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";

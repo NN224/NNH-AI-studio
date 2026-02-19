@@ -61,7 +61,9 @@ const defaultMonitors = [
 ];
 
 // Map UptimeRobot status to our status
-function mapStatus(status: number): "operational" | "degraded" | "down" | "maintenance" {
+function mapStatus(
+  status: number,
+): "operational" | "degraded" | "down" | "maintenance" {
   switch (status) {
     case 2:
       return "operational";
@@ -76,12 +78,12 @@ function mapStatus(status: number): "operational" | "degraded" | "down" | "maint
   }
 }
 
-export async function GET() {
+export async function GET(): Promise<NextResponse> {
   try {
     const apiKey = process.env.UPTIME_ROBOT_API_KEY;
 
     // If no API key, return default operational status
-    if (!apiKey) {
+    if ((apiKey ?? "").trim() === "") {
       return NextResponse.json({
         status: "operational",
         lastUpdated: new Date().toISOString(),
@@ -131,7 +133,7 @@ export async function GET() {
     const data: UptimeRobotResponse = await response.json();
 
     // If API returns error or no monitors, use defaults
-    if (data.stat !== "ok" || !data.monitors || data.monitors.length === 0) {
+    if (data.stat !== "ok" || (data.monitors ?? []).length === 0) {
       return NextResponse.json({
         status: "operational",
         lastUpdated: new Date().toISOString(),
@@ -145,29 +147,38 @@ export async function GET() {
       });
     }
 
-    // Transform the data
-    const monitors = data.monitors.map((monitor) => {
-      const uptimeRanges = monitor.custom_uptime_ranges?.split("-") || [];
-      
+    // Transform the data (data.monitors is defined here due to check above)
+    const monitors = (data.monitors ?? []).map((monitor) => {
+      const uptimeRanges = monitor.custom_uptime_ranges?.split("-") ?? [];
+
       return {
         id: monitor.id,
         name: monitor.friendly_name,
         status: mapStatus(monitor.status),
         uptime: {
-          day: parseFloat(uptimeRanges[0] || monitor.all_time_uptime_ratio).toFixed(2),
-          week: parseFloat(uptimeRanges[1] || monitor.all_time_uptime_ratio).toFixed(2),
-          month: parseFloat(uptimeRanges[2] || monitor.all_time_uptime_ratio).toFixed(2),
-          allTime: parseFloat(uptimeRanges[3] || monitor.all_time_uptime_ratio).toFixed(2),
+          day: parseFloat(
+            uptimeRanges[0] || monitor.all_time_uptime_ratio,
+          ).toFixed(2),
+          week: parseFloat(
+            uptimeRanges[1] || monitor.all_time_uptime_ratio,
+          ).toFixed(2),
+          month: parseFloat(
+            uptimeRanges[2] || monitor.all_time_uptime_ratio,
+          ).toFixed(2),
+          allTime: parseFloat(
+            uptimeRanges[3] || monitor.all_time_uptime_ratio,
+          ).toFixed(2),
         },
-        responseTime: parseInt(monitor.average_response_time) || 0,
-        incidents: monitor.logs
-          ?.filter((log) => log.type === 1) // Type 1 = down
-          .slice(0, 5)
-          .map((log) => ({
-            datetime: new Date(log.datetime * 1000).toISOString(),
-            duration: log.duration,
-            reason: log.reason?.detail || "Unknown",
-          })) || [],
+        responseTime: Number(monitor.average_response_time ?? 0) || 0,
+        incidents:
+          monitor.logs
+            ?.filter((log) => log.type === 1) // Type 1 = down
+            .slice(0, 5)
+            .map((log) => ({
+              datetime: new Date(log.datetime * 1000).toISOString(),
+              duration: log.duration,
+              reason: log.reason?.detail ?? "Unknown",
+            })) || [],
       };
     });
 
@@ -179,14 +190,14 @@ export async function GET() {
     const overallStatus = hasDown
       ? "down"
       : hasDegraded
-      ? "degraded"
-      : allOperational
-      ? "operational"
-      : "degraded";
+        ? "degraded"
+        : allOperational
+          ? "operational"
+          : "degraded";
 
     // Calculate average response time
     const avgResponseTime = Math.round(
-      monitors.reduce((acc, m) => acc + m.responseTime, 0) / monitors.length
+      monitors.reduce((acc, m) => acc + m.responseTime, 0) / monitors.length,
     );
 
     // Calculate average uptime (90 days)
@@ -203,7 +214,7 @@ export async function GET() {
           const now = new Date();
           return now.getTime() - incidentDate.getTime() < 24 * 60 * 60 * 1000;
         }).length,
-      0
+      0,
     );
 
     return NextResponse.json({

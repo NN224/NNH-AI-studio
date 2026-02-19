@@ -24,7 +24,9 @@ interface TopCustomersTableProps {
   customers: TopCustomer[];
 }
 
-export function TopCustomersTable({ customers }: TopCustomersTableProps) {
+export function TopCustomersTable({
+  customers,
+}: TopCustomersTableProps): React.JSX.Element {
   if (customers.length === 0) {
     return (
       <div className="text-center py-8">
@@ -33,7 +35,7 @@ export function TopCustomersTable({ customers }: TopCustomersTableProps) {
     );
   }
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -42,7 +44,7 @@ export function TopCustomersTable({ customers }: TopCustomersTableProps) {
     }).format(amount);
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (date: Date): string => {
     return new Date(date).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -50,7 +52,7 @@ export function TopCustomersTable({ customers }: TopCustomersTableProps) {
     });
   };
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: string): string => {
     switch (tier.toLowerCase()) {
       case "agency":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300";
@@ -80,7 +82,7 @@ export function TopCustomersTable({ customers }: TopCustomersTableProps) {
             <TableCell>
               <div>
                 <div className="font-medium">
-                  {customer.fullName || "No name"}
+                  {customer.fullName ?? "No name"}
                 </div>
                 <div className="text-sm text-muted-foreground">
                   {customer.email}

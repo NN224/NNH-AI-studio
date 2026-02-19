@@ -54,10 +54,14 @@ const ACTION_CONFIG = {
 
 export async function UserActivityTimeline({
   userId,
-}: UserActivityTimelineProps) {
+}: UserActivityTimelineProps): Promise<React.JSX.Element> {
   const result = await getUserActivityLogs({ userId, limit: 20 });
 
-  if (!result.success || !result.data) {
+  if (
+    result.success !== true ||
+    result.data === null ||
+    result.data === undefined
+  ) {
     return (
       <Card>
         <CardHeader>
@@ -98,7 +102,7 @@ export async function UserActivityTimeline({
           <div className="space-y-4">
             {logs.map((log, index) => {
               const config =
-                ACTION_CONFIG[log.action as keyof typeof ACTION_CONFIG] ||
+                ACTION_CONFIG[log.action as keyof typeof ACTION_CONFIG] ??
                 ACTION_CONFIG.user_viewed;
               const Icon = config.icon;
               const color = config.color;
@@ -127,7 +131,8 @@ export async function UserActivityTimeline({
                     <p className="text-xs text-muted-foreground">
                       By: {log.adminEmail}
                     </p>
-                    {log.details &&
+                    {log.details !== null &&
+                    log.details !== undefined &&
                     typeof log.details === "object" &&
                     "reason" in log.details ? (
                       <p className="text-xs text-muted-foreground mt-1">

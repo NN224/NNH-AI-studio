@@ -262,14 +262,14 @@ export const getLocationInsightsAction = createSafeAction(
       }) as VolumeAnomaly[];
 
       // Parse negative clusters
-      const negativeClusters = (clustersResult.rows || []).map((r) => {
+      const negativeClusters = (clustersResult.rows ?? []).map((r) => {
         const row = r as Record<string, unknown>;
         return {
           clusterStart: new Date(row.cluster_start as string),
           clusterEnd: new Date(row.cluster_end as string),
           negativeCount: Number(row.negative_count) || 0,
           avgSentiment: Number(row.avg_sentiment) || 0,
-          reviewIds: (row.review_ids as string[]) || [],
+          reviewIds: (row.review_ids as string[]) ?? [],
         };
       }) as NegativeCluster[];
 

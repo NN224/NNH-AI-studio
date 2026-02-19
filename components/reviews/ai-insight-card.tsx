@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Sparkles, Quote, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ interface AIInsightCardProps {
   topic: string;
   /** Percentage of reviews mentioning this issue negatively */
   percentage: number;
+  /** Number of times this issue was mentioned */
+  mentionCount?: number;
   /** Example complaint quote from a review */
   exampleQuote?: string | null;
   /** Called when user clicks "Get Improvement Plan" */
@@ -21,15 +24,16 @@ interface AIInsightCardProps {
 export function AIInsightCard({
   topic,
   percentage,
+  mentionCount,
   exampleQuote,
   onGetPlan,
   isLoading,
-}: AIInsightCardProps) {
+}: AIInsightCardProps): React.JSX.Element {
   const t = useTranslations("review_insights");
 
-  if (isLoading) {
+  if (isLoading === true) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 bg-zinc-700 rounded-lg animate-pulse" />
           <div className="h-4 w-20 bg-zinc-700 rounded animate-pulse" />
@@ -47,10 +51,11 @@ export function AIInsightCard({
     );
   }
 
-  // If no significant issue found
-  if (!topic || percentage < 5) {
+  // If no issue found at all
+  // Show insight if there's ANY topic, regardless of percentage
+  if ((topic ?? "") === "" || Number.isNaN(percentage)) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
             <Lightbulb className="w-4 h-4 text-emerald-400" />
@@ -65,7 +70,7 @@ export function AIInsightCard({
   }
 
   return (
-    <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full flex flex-col">
+    <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
         <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">
@@ -78,11 +83,14 @@ export function AIInsightCard({
       <p className="text-zinc-300 text-sm mb-4">
         <span className="text-red-400 font-semibold">&quot;{topic}&quot;</span>{" "}
         {t("is_your_biggest_problem")}{" "}
-        {t("mentioned_negatively_in", { percentage: percentage.toFixed(0) })}
+        {/* Show count when percentage is too small, otherwise show percentage */}
+        {percentage < 1 && mentionCount !== undefined && mentionCount > 0
+          ? t("mentioned_in_reviews", { count: mentionCount })
+          : t("mentioned_negatively_in", { percentage: percentage.toFixed(0) })}
       </p>
 
       {/* Example Quote */}
-      {exampleQuote && (
+      {(exampleQuote ?? "") !== "" && (
         <div className="bg-zinc-800/50 rounded-lg p-3 mb-4 flex-1">
           <div className="flex items-start gap-2">
             <Quote className="w-3.5 h-3.5 text-zinc-500 mt-0.5 flex-shrink-0" />
@@ -99,7 +107,7 @@ export function AIInsightCard({
       )}
 
       {/* Action Button */}
-      {onGetPlan && (
+      {onGetPlan !== undefined && onGetPlan !== null && (
         <Button
           onClick={onGetPlan}
           className={cn(

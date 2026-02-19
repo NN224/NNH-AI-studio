@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ export function InfiniteList({
   threshold = 200,
   loadingIndicator,
   endMessage,
-}: InfiniteListProps) {
+}: InfiniteListProps): React.ReactElement {
   const t = useTranslations("common");
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +61,7 @@ export function InfiniteList({
       observer.observe(currentRef);
     }
 
-    return () => {
+    return (): void => {
       if (currentRef) {
         observer.unobserve(currentRef);
       }
@@ -77,7 +78,9 @@ export function InfiniteList({
       {/* Loading indicator */}
       {isFetching && (
         <div className="flex justify-center py-4">
-          {loadingIndicator || (
+          {loadingIndicator !== undefined && loadingIndicator !== null ? (
+            loadingIndicator
+          ) : (
             <div className="flex items-center gap-2 text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm">{t("loading_more")}</span>
@@ -87,11 +90,14 @@ export function InfiniteList({
       )}
 
       {/* End of list message */}
-      {!hasMore && !isFetching && endMessage && (
-        <div className="flex justify-center py-4 text-zinc-500 text-sm">
-          {endMessage}
-        </div>
-      )}
+      {!hasMore &&
+        !isFetching &&
+        endMessage !== undefined &&
+        endMessage !== null && (
+          <div className="flex justify-center py-4 text-zinc-500 text-sm">
+            {endMessage}
+          </div>
+        )}
     </div>
   );
 }

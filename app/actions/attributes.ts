@@ -71,20 +71,22 @@ async function getValidAccessToken(
       oauth2Client.setCredentials({ refresh_token: account.refreshToken });
       const { credentials } = await oauth2Client.refreshAccessToken();
 
-      if (!credentials.access_token) return null;
+      if ((credentials.access_token ?? "").trim() === "") return null;
 
       await db
         .update(googleAccounts)
         .set({
-          accessToken: credentials.access_token,
-          tokenExpiresAt: credentials.expiry_date
-            ? new Date(credentials.expiry_date)
-            : null,
+          accessToken: credentials.access_token as string,
+          tokenExpiresAt:
+            credentials.expiry_date !== undefined &&
+            credentials.expiry_date !== null
+              ? new Date(credentials.expiry_date)
+              : null,
           updatedAt: new Date(),
         })
         .where(eq(googleAccounts.id, account.id));
 
-      return credentials.access_token;
+      return credentials.access_token as string;
     } catch {
       return null;
     }
@@ -118,7 +120,7 @@ const getAvailableAttributesSchema = z.object({
   languageCode: z.string().default("en"),
 });
 
-export const getAvailableAttributesAction = createSafeAction(
+const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
@@ -143,13 +145,10 @@ export const getAvailableAttributesAction = createSafeAction(
       const account = googleAccount[0];
       const accessToken = await getValidAccessToken(ctx.db, account);
 
-      if (!accessToken) {
+      if ((accessToken ?? "").trim() === "") {
         throw new Error("Failed to get access token");
       }
 
-      // Call Google API to get available attributes
-      // GET https://mybusinessbusinessinformation.googleapis.com/v1/attributes
-      // categoryName should be in format: "categories/gcid:night_club" or full path
       const categoryName = categoryId.startsWith("categories/")
         ? categoryId
         : `categories/${categoryId}`;
@@ -181,19 +180,18 @@ export const getAvailableAttributesAction = createSafeAction(
       const data = (await response.json()) as GoogleAttributeResponse;
 
       const attributes: AttributeMetadata[] = (
-        data.attributeMetadata || []
+        data.attributeMetadata ?? []
       ).map((attr) => {
-        // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
-        let attributeId = attr.parent || attr.attributeId || "";
+        let attributeId = attr.parent ?? attr.attributeId ?? "";
         if (attributeId.startsWith("attributes/")) {
           attributeId = attributeId.replace("attributes/", "");
         }
 
         return {
           attributeId,
-          displayName: attr.displayName || "",
-          groupDisplayName: attr.groupDisplayName || "",
-          valueType: attr.valueType || "BOOL",
+          displayName: attr.displayName ?? "",
+          groupDisplayName: attr.groupDisplayName ?? "",
+          valueType: attr.valueType ?? "BOOL",
           valueMetadata: attr.valueMetadata,
           deprecated: attr.deprecated,
         };
@@ -236,7 +234,9 @@ export const getLocationAttributesAction = createSafeAction(
 
     try {
       // Verify ownership
-      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+      if (
+        (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+      ) {
         throw new Error(
           "Location not found or you don't have permission to access it.",
         );
@@ -277,7 +277,7 @@ export const getLocationAttributesAction = createSafeAction(
       const account = googleAccount[0];
       const accessToken = await getValidAccessToken(ctx.db, account);
 
-      if (!accessToken) {
+      if ((accessToken ?? "").trim() === "") {
         throw new Error("Failed to get access token");
       }
 
@@ -351,7 +351,9 @@ export const getGroupedAttributes = createSafeAction(
   getGroupedAttributesSchema,
   async (input, ctx) => {
     // Ensure user owns the location before proceeding
-    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+    if (
+      (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+    ) {
       throw new Error(
         "Location not found or you don't have permission to access it.",
       );
@@ -367,20 +369,27 @@ export const getGroupedAttributes = createSafeAction(
       getLocationAttributesAction({ locationId: input.locationId }),
     ]);
 
-    if (!availableResult.success || !availableResult.data?.attributes) {
+    if (
+      availableResult.success !== true ||
+      availableResult.data?.attributes === undefined
+    ) {
       throw new Error(
-        availableResult.error || "Failed to fetch available attributes",
+        (availableResult.error ?? "").trim() !== ""
+          ? (availableResult.error as string)
+          : "Failed to fetch available attributes",
       );
     }
 
-    if (!locationResult.success) {
+    if (locationResult.success !== true) {
       throw new Error(
-        locationResult.error || "Failed to fetch location attributes",
+        (locationResult.error ?? "").trim() !== ""
+          ? (locationResult.error as string)
+          : "Failed to fetch location attributes",
       );
     }
 
     const availableAttributes = availableResult.data.attributes;
-    const locationAttributes = locationResult.data?.attributes || [];
+    const locationAttributes = locationResult.data?.attributes ?? [];
 
     // Create a map of location attributes by ID
     const locationAttrMap = new Map<string, LocationAttribute>();
@@ -398,11 +407,14 @@ export const getGroupedAttributes = createSafeAction(
     const groupsMap = new Map<string, AttributeGroup>();
 
     for (const metadata of availableAttributes) {
-      if (metadata.deprecated) continue;
+      if ((metadata.deprecated ?? false) === true) continue;
 
-      const groupName = metadata.groupDisplayName || "Other";
+      const groupName =
+        (metadata.groupDisplayName ?? "").trim() !== ""
+          ? (metadata.groupDisplayName ?? "Other")
+          : "Other";
 
-      if (!groupsMap.has(groupName)) {
+      if (groupsMap.has(groupName) !== true) {
         groupsMap.set(groupName, {
           groupName,
           attributes: [],
@@ -410,9 +422,10 @@ export const getGroupedAttributes = createSafeAction(
       }
 
       const group = groupsMap.get(groupName);
-      if (!group) continue;
+      if (group === undefined || group === null) continue;
 
-      const matchedValue = locationAttrMap.get(metadata.attributeId) || null;
+      const matchedValue =
+        locationAttrMap.get(metadata.attributeId ?? "") ?? null;
       group.attributes.push({
         metadata,
         value: matchedValue,
@@ -536,7 +549,7 @@ export const updateLocationAttributes = createSafeAction(
     // Step 3: Get valid access token
     const accessToken = await getValidAccessToken(ctx.db, account);
 
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       throw new Error(
         "Invalid access token. Please reconnect your Google account.",
       );
@@ -553,7 +566,7 @@ export const updateLocationAttributes = createSafeAction(
       // - "locations/{anyId}/attributes/pay_credit_card_types_accepted"
       let attrId = attr.name;
       if (attrId.includes("/attributes/")) {
-        attrId = attrId.split("/attributes/").pop() || attrId;
+        attrId = attrId.split("/attributes/").pop() ?? attrId;
       } else if (attrId.startsWith("attributes/")) {
         attrId = attrId.replace("attributes/", "");
       }

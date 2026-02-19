@@ -36,7 +36,7 @@ export const searchForCompetitors = createSafeAction(
     const { locationId, query } = input;
     const { db, helpers } = ctx;
 
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
+    if ((await helpers.verifyLocationOwnership(locationId)) !== true) {
       throw new Error("Access denied");
     }
 
@@ -45,18 +45,23 @@ export const searchForCompetitors = createSafeAction(
       where: eq(locations.id, locationId),
     });
 
-    if (!location?.latitude || !location?.longitude) {
+    if (
+      location === undefined ||
+      location === null ||
+      (location.latitude ?? "").toString().trim() === "" ||
+      (location.longitude ?? "").toString().trim() === ""
+    ) {
       throw new Error("Location coordinates not available");
     }
 
     const results = await searchCompetitors(query, {
-      lat: parseFloat(location.latitude),
-      lng: parseFloat(location.longitude),
+      lat: parseFloat(location.latitude as string),
+      lng: parseFloat(location.longitude as string),
     });
 
     // Filter out your own business
     const filtered = results.filter(
-      (place) => place.id !== location.googleLocationId,
+      (place) => place.id !== (location.googleLocationId ?? ""),
     );
 
     return {
@@ -75,7 +80,7 @@ export const addCompetitor = createSafeAction(
     const { locationId, placeId, name } = input;
     const { db, helpers } = ctx;
 
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
+    if ((await helpers.verifyLocationOwnership(locationId)) !== true) {
       throw new Error("Access denied");
     }
 
@@ -115,8 +120,11 @@ export const addCompetitor = createSafeAction(
         locationId,
         competitorPlaceId: placeId,
         competitorName: name,
-        currentRating: details?.rating?.toString() || null,
-        currentReviewCount: details?.userRatingCount || 0,
+        currentRating:
+          details?.rating !== undefined && details?.rating !== null
+            ? details.rating.toString()
+            : null,
+        currentReviewCount: details?.userRatingCount ?? 0,
         lastCheckedAt: new Date(),
       })
       .returning();
@@ -139,7 +147,7 @@ export const removeCompetitor = createSafeAction(
     const { trackingId, locationId } = input;
     const { db, helpers } = ctx;
 
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
+    if ((await helpers.verifyLocationOwnership(locationId)) !== true) {
       throw new Error("Access denied");
     }
 

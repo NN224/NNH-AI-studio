@@ -77,7 +77,7 @@ export function BrandingSection({
             !hasLogo && "border border-dashed border-warning/30",
           )}
         >
-          <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
+          <div className="w-16 h-16 rounded-xl overflow-hidden border border-orange-500 bg-muted flex items-center justify-center shrink-0">
             {hasLogo ? (
               <Image
                 src={logoUrl}
@@ -129,7 +129,7 @@ export function BrandingSection({
             !hasCover && "border border-dashed border-warning/30",
           )}
         >
-          <div className="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
+          <div className="w-24 h-16 rounded-lg overflow-hidden border border-orange-500 bg-muted flex items-center justify-center shrink-0">
             {hasCover ? (
               <Image
                 src={coverUrl}

@@ -34,7 +34,7 @@ async function handleMediaSyncFailure(
     error: (msg: string, data?: unknown) => void;
     info: (msg: string) => void;
   },
-) {
+): Promise<void> {
   logger.error(
     `🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`,
     {
@@ -159,14 +159,21 @@ export const syncLocationMedia = inngest.createFunction(
     const accessToken = await step.run("get-valid-token", async () => {
       const accountWithDate = {
         ...data.account,
-        tokenExpiresAt: data.account.tokenExpiresAt
-          ? new Date(data.account.tokenExpiresAt)
-          : null,
+        tokenExpiresAt:
+          data.account.tokenExpiresAt !== null &&
+          data.account.tokenExpiresAt !== undefined &&
+          data.account.tokenExpiresAt !== ""
+            ? new Date(data.account.tokenExpiresAt)
+            : null,
       };
 
       const token = await getValidAccessToken(accountWithDate);
 
-      if (!token) {
+      if (
+        token === null ||
+        token === undefined ||
+        (typeof token === "string" && token === "")
+      ) {
         // Mark account as expired
         await db
           .update(googleAccounts)
@@ -187,7 +194,7 @@ export const syncLocationMedia = inngest.createFunction(
       const googleAccountId = data.account.googleAccountId;
       const googleLocationId = data.location.googleLocationId;
 
-      if (!googleAccountId || !googleLocationId) {
+      if ((googleAccountId ?? "") === "" || (googleLocationId ?? "") === "") {
         throw new NonRetriableError(
           "Missing Google Account ID or Location ID. Location may not be fully synced.",
         );
@@ -204,14 +211,15 @@ export const syncLocationMedia = inngest.createFunction(
 
     // Step 4: Update database with media URLs and items (Google URLs first)
     const updateResult = await step.run("update-db", async () => {
-      const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
+      const hasLogoOrCover =
+        (mediaData.logoUrl ?? "") !== "" || (mediaData.coverUrl ?? "") !== "";
       const hasMediaItems = mediaData.mediaItems.length > 0;
 
       // Update logo and cover URLs on the location (and always mark sync as success)
       await db
         .update(locations)
         .set({
-          ...(hasLogoOrCover && {
+          ...(hasLogoOrCover === true && {
             logoUrl: mediaData.logoUrl,
             coverUrl: mediaData.coverUrl,
           }),
@@ -221,7 +229,7 @@ export const syncLocationMedia = inngest.createFunction(
         })
         .where(eq(locations.id, locationId));
 
-      if (hasLogoOrCover) {
+      if (hasLogoOrCover === true) {
         logger.info(
           `Updated location ${locationId}: logo=${Boolean(mediaData.logoUrl)}, cover=${Boolean(mediaData.coverUrl)}`,
         );
@@ -229,7 +237,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       // Store all media items in the media table
       const newMediaIds: string[] = [];
-      if (hasMediaItems) {
+      if (hasMediaItems === true) {
         // Get existing media IDs to avoid duplicates
         const existingMedia = await db
           .select({ googleMediaId: mediaTable.googleMediaId })
@@ -241,15 +249,28 @@ export const syncLocationMedia = inngest.createFunction(
         // Prepare new media items for insertion (filter out items without URL)
         const newMediaItems = mediaData.mediaItems
           .filter((item: MediaItem) => {
-            const hasUrl = item.googleUrl || item.thumbnailUrl;
-            return item.name && !existingIds.has(item.name) && hasUrl;
+            const hasUrl =
+              (item.googleUrl ?? "") !== "" || (item.thumbnailUrl ?? "") !== "";
+            return (
+              (item.name ?? "") !== "" &&
+              !existingIds.has(item.name ?? "") &&
+              hasUrl === true
+            );
           })
           .map((item: MediaItem) => ({
             locationId,
             googleMediaId: item.name!,
-            googleUrl: item.googleUrl || item.thumbnailUrl || "",
-            category: item.locationAssociation?.category || null,
-            mediaFormat: item.mediaFormat || "PHOTO",
+            googleUrl:
+              (item.googleUrl ?? "") !== ""
+                ? (item.googleUrl ?? "")
+                : (item.thumbnailUrl ?? "") !== ""
+                  ? (item.thumbnailUrl ?? "")
+                  : "",
+            category: item.locationAssociation?.category ?? null,
+            mediaFormat:
+              (item.mediaFormat ?? "") !== ""
+                ? (item.mediaFormat ?? "")
+                : "PHOTO",
             description: null,
             sourceUrl: null,
           }));
@@ -267,8 +288,11 @@ export const syncLocationMedia = inngest.createFunction(
 
         // Remove media items that no longer exist in Google
         const currentGoogleIds = mediaData.mediaItems
-          .filter((item: MediaItem) => item.name)
-          .map((item: MediaItem) => item.name!);
+          .filter(
+            (item: MediaItem) =>
+              item.name !== null && item.name !== undefined && item.name !== "",
+          )
+          .map((item: MediaItem) => item.name as string);
 
         const orphanedIds = [...existingIds].filter(
           (id) => !currentGoogleIds.includes(id),
@@ -307,7 +331,11 @@ export const syncLocationMedia = inngest.createFunction(
       };
 
       // Upload logo if exists
-      if (mediaData.logoUrl) {
+      if (
+        mediaData.logoUrl !== null &&
+        mediaData.logoUrl !== undefined &&
+        mediaData.logoUrl !== ""
+      ) {
         logger.info(
           `Uploading logo to Supabase Storage for location ${locationId}`,
         );
@@ -315,8 +343,8 @@ export const syncLocationMedia = inngest.createFunction(
           locationId,
           mediaData.logoUrl,
         );
-        if (logoResult.success && logoResult.url) {
-          results.logoUrl = logoResult.url;
+        if (logoResult.success === true && (logoResult.url ?? "") !== "") {
+          results.logoUrl = logoResult.url ?? null;
           logger.info(`Logo uploaded successfully: ${logoResult.url}`);
         } else {
           logger.error(`Failed to upload logo: ${logoResult.error}`);
@@ -324,7 +352,11 @@ export const syncLocationMedia = inngest.createFunction(
       }
 
       // Upload cover if exists
-      if (mediaData.coverUrl) {
+      if (
+        mediaData.coverUrl !== null &&
+        mediaData.coverUrl !== undefined &&
+        mediaData.coverUrl !== ""
+      ) {
         logger.info(
           `Uploading cover to Supabase Storage for location ${locationId}`,
         );
@@ -332,8 +364,8 @@ export const syncLocationMedia = inngest.createFunction(
           locationId,
           mediaData.coverUrl,
         );
-        if (coverResult.success && coverResult.url) {
-          results.coverUrl = coverResult.url;
+        if (coverResult.success === true && (coverResult.url ?? "") !== "") {
+          results.coverUrl = coverResult.url ?? null;
           logger.info(`Cover uploaded successfully: ${coverResult.url}`);
         } else {
           logger.error(`Failed to upload cover: ${coverResult.error}`);
@@ -351,7 +383,11 @@ export const syncLocationMedia = inngest.createFunction(
         .where(eq(mediaTable.locationId, locationId));
 
       const itemsNeedingUpload = mediaToUpload.filter(
-        (m) => !m.supabaseUrl && m.googleUrl,
+        (m) =>
+          (m.supabaseUrl ?? "") === "" &&
+          m.googleUrl !== null &&
+          m.googleUrl !== undefined &&
+          m.googleUrl !== "",
       );
 
       if (itemsNeedingUpload.length > 0) {
@@ -390,16 +426,18 @@ export const syncLocationMedia = inngest.createFunction(
     });
 
     // Step 6: Update location with Supabase URLs for logo and cover
-    if (supabaseUrls.logoUrl || supabaseUrls.coverUrl) {
+    const hasLogo = (supabaseUrls.logoUrl ?? "") !== "";
+    const hasCover = (supabaseUrls.coverUrl ?? "") !== "";
+    if (hasLogo || hasCover) {
       await step.run("update-supabase-urls", async () => {
         await db
           .update(locations)
           .set({
-            ...(supabaseUrls.logoUrl && {
-              supabaseLogoUrl: supabaseUrls.logoUrl,
+            ...(hasLogo && {
+              supabaseLogoUrl: supabaseUrls.logoUrl ?? undefined,
             }),
-            ...(supabaseUrls.coverUrl && {
-              supabaseCoverUrl: supabaseUrls.coverUrl,
+            ...(hasCover && {
+              supabaseCoverUrl: supabaseUrls.coverUrl ?? undefined,
             }),
             updatedAt: new Date(),
           })

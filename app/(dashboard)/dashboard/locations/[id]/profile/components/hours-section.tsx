@@ -474,8 +474,10 @@ export function HoursSection({
     const periods = scheduleToPeriods(schedule);
     const special = internalToSpecialHours(specialDays);
     const success = await onUpdate({
-      regularHours: periods && periods.length > 0 ? { periods } : null,
-      specialHours: special && special.length > 0 ? special : null,
+      regularHours:
+        Array.isArray(periods) && periods.length > 0 ? { periods } : null,
+      specialHours:
+        Array.isArray(special) && special.length > 0 ? special : null,
     });
     if (success) {
       setIsEditing(false);
@@ -548,8 +550,8 @@ export function HoursSection({
                   className={cn(
                     "rounded-lg border p-2 transition-colors",
                     daySchedule.isOpen
-                      ? "bg-zinc-800/50 border-zinc-700/50"
-                      : "bg-zinc-900/50 border-zinc-800/50",
+                      ? "bg-zinc-800/50 border-orange-500"
+                      : "bg-zinc-900/50 border-orange-500",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -654,7 +656,7 @@ export function HoursSection({
               {specialDays.map((sd) => (
                 <div
                   key={sd.id}
-                  className="p-2 bg-zinc-800/30 border border-zinc-700/50 rounded-lg space-y-2"
+                  className="p-2 bg-zinc-800/30 border border-orange-500 rounded-lg space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <Input

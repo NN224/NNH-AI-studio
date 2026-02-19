@@ -59,18 +59,19 @@ async function runESLint(): Promise<CodeIssue[]> {
     );
 
     if (stdout.trim()) {
-      const results = JSON.parse(stdout);
+      const results = JSON.parse(stdout) as Array<Record<string, unknown>>;
       for (const file of results) {
-        for (const msg of file.messages || []) {
+        for (const msg of (file.messages as Array<Record<string, unknown>>) ??
+          []) {
           issues.push({
-            id: `eslint-${file.filePath}-${msg.line}-${msg.column}`,
-            file: file.filePath.replace(PROJECT_ROOT + "/", ""),
-            line: msg.line || 0,
-            column: msg.column,
+            id: `eslint-${file.filePath as string}-${msg.line as number}-${msg.column as number}`,
+            file: (file.filePath as string).replace(PROJECT_ROOT + "/", ""),
+            line: (msg.line as number) ?? 0,
+            column: msg.column as number,
             severity: msg.severity === 2 ? "error" : "warning",
             category: "eslint",
-            message: msg.message,
-            rule: msg.ruleId,
+            message: msg.message as string,
+            rule: msg.ruleId as string,
           });
         }
       }
@@ -281,10 +282,10 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
     );
 
     if (stdout.trim()) {
-      const result = JSON.parse(stdout);
+      const result = JSON.parse(stdout) as Record<string, unknown>;
 
       // Unused dependencies
-      for (const dep of result.dependencies || []) {
+      for (const dep of (result.dependencies as string[]) ?? []) {
         issues.push({
           id: `dep-unused-${dep}`,
           file: "package.json",
@@ -297,10 +298,12 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
       }
 
       // Missing dependencies
-      for (const [dep, files] of Object.entries(result.missing || {})) {
+      for (const [dep, files] of Object.entries(
+        (result.missing as Record<string, string[]>) ?? {},
+      )) {
         issues.push({
           id: `dep-missing-${dep}`,
-          file: (files as string[])[0] || "unknown",
+          file: (files as string[])[0] ?? "unknown",
           line: 0,
           severity: "error",
           category: "dependency",

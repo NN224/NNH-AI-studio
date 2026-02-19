@@ -9,21 +9,23 @@ import { createClient } from "@/lib/supabase/server";
 import { getNotifications, markAllAsRead } from "@/lib/notifications";
 import { logError } from "@/lib/logger";
 
-export async function GET(request: NextRequest) {
+export async function GET(
+  request: NextRequest,
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
+    if (user === null || user === undefined) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const locationId = searchParams.get("locationId") || undefined;
+    const locationId = searchParams.get("locationId") ?? undefined;
     const unreadOnly = searchParams.get("unreadOnly") === "true";
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
-    const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const limit = parseInt(searchParams.get("limit") ?? "50", 10);
+    const offset = parseInt(searchParams.get("offset") ?? "0", 10);
 
     const { notifications, unreadCount } = await getNotifications(user.id, {
       unreadOnly,
@@ -58,13 +60,15 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(
+  request: NextRequest,
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
+    if (user === null || user === undefined) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

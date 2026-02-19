@@ -150,7 +150,7 @@ function StatCardPlaceholder({
   hint: string;
 }): React.JSX.Element {
   return (
-    <Card className="relative overflow-hidden border-dashed border-white/10 bg-white/5">
+    <Card className="relative overflow-hidden border-dashed border-orange-500 bg-white/5">
       <CardContent className="pt-6">
         <div className="flex items-start justify-between mb-4">
           <div className="p-2.5 rounded-lg bg-white/5">

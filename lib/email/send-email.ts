@@ -1,7 +1,11 @@
 import { Resend } from "resend";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
-const resend = new Resend(process.env.RESEND_API_KEY || "re_dev_placeholder");
+const resend = new Resend(
+  (process.env.RESEND_API_KEY ?? "") !== ""
+    ? (process.env.RESEND_API_KEY ?? "")
+    : "re_dev_placeholder",
+);
 
 interface SendEmailAttachment {
   filename: string;
@@ -20,10 +24,18 @@ export async function sendEmail({
   subject,
   html,
   attachments,
-}: SendEmailParams) {
+}: SendEmailParams): Promise<{
+  success: boolean;
+  id?: string;
+  error?: unknown;
+}> {
   // Skip email sending in development if no API key
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[sendEmail] Skipping (no API key):", { to, subject });
+  if (
+    process.env.RESEND_API_KEY === null ||
+    process.env.RESEND_API_KEY === undefined ||
+    (process.env.RESEND_API_KEY ?? "") === ""
+  ) {
+    logWarn("[sendEmail] Skipping (no API key)", { to, subject });
     return { success: true, id: "dev-skip" };
   }
 
@@ -41,7 +53,7 @@ export async function sendEmail({
       return { success: false, error };
     }
 
-    console.warn("[sendEmail] Success:", data?.id);
+    logWarn("[sendEmail] Success", { id: data?.id });
     return { success: true, id: data?.id };
   } catch (error) {
     logError("[sendEmail] Exception:", error);

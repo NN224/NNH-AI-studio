@@ -50,7 +50,7 @@ export function MediaUploader({
   aspectRatio = "auto",
   minWidth = 250,
   minHeight = 250,
-}: MediaUploaderProps) {
+}: MediaUploaderProps): React.ReactElement {
   const t = useTranslations("mediaUploader");
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -62,10 +62,10 @@ export function MediaUploader({
     setError(null);
     const selectedFile = acceptedFiles[0];
 
-    if (!selectedFile) return;
+    if (selectedFile === undefined) return;
 
     // Validate file type
-    if (!selectedFile.type.startsWith("image/")) {
+    if (selectedFile.type.startsWith("image/") === false) {
       setError("Please upload an image file (JPG, PNG)");
       return;
     }
@@ -78,7 +78,7 @@ export function MediaUploader({
 
     // Create preview
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = (): void => {
       setPreview(reader.result as string);
     };
     reader.readAsDataURL(selectedFile);
@@ -95,8 +95,14 @@ export function MediaUploader({
     multiple: false,
   });
 
-  const handleUpload = async () => {
-    if (!file || !preview) return;
+  const handleUpload = async (): Promise<void> => {
+    if (
+      file === null ||
+      file === undefined ||
+      preview === null ||
+      preview === undefined
+    )
+      return;
 
     setIsUploading(true);
     setError(null);
@@ -111,14 +117,19 @@ export function MediaUploader({
         base64Data,
       });
 
-      if (!result.success) {
-        throw new Error(result.error || "Upload failed");
+      if ((result.success ?? false) !== true) {
+        throw new Error(
+          (result.error ?? "").trim() !== ""
+            ? (result.error as string)
+            : "Upload failed",
+        );
       }
 
       toast.success("Image uploaded!", {
         description:
-          result.data?.message ||
-          "It may take 24-48 hours to appear on Google.",
+          (result.data?.message ?? "").trim() !== ""
+            ? (result.data?.message as string)
+            : "It may take 24-48 hours to appear on Google.",
       });
 
       setIsOpen(false);
@@ -140,7 +151,7 @@ export function MediaUploader({
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = (): void => {
     setPreview(null);
     setFile(null);
     setError(null);
@@ -149,7 +160,9 @@ export function MediaUploader({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger !== undefined && trigger !== null ? (
+          trigger
+        ) : (
           <Button variant="ghost" size="icon" className="h-7 w-7">
             <Camera className="h-4 w-4" />
           </Button>
@@ -162,27 +175,28 @@ export function MediaUploader({
 
         <div className="space-y-4">
           {/* Current Image */}
-          {currentImageUrl && !preview && (
-            <div className="space-y-2">
-              <p className="text-sm text-zinc-500">{t("current_image")}</p>
-              <div
-                className={cn(
-                  "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
-                  aspectRatio === "square" && "aspect-square max-w-[200px]",
-                  aspectRatio === "video" && "aspect-video",
-                )}
-              >
-                <img
-                  src={currentImageUrl}
-                  alt="Current"
-                  className="h-full w-full object-cover"
-                />
+          {(currentImageUrl ?? "").trim() !== "" &&
+            (preview === null || preview === undefined) && (
+              <div className="space-y-2">
+                <p className="text-sm text-zinc-500">{t("current_image")}</p>
+                <div
+                  className={cn(
+                    "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
+                    aspectRatio === "square" && "aspect-square max-w-[200px]",
+                    aspectRatio === "video" && "aspect-video",
+                  )}
+                >
+                  <img
+                    src={currentImageUrl ?? ""}
+                    alt="Current"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* Upload Area */}
-          {!preview ? (
+          {preview === null || preview === undefined ? (
             <div
               {...getRootProps()}
               className={cn(
@@ -231,7 +245,7 @@ export function MediaUploader({
                 </button>
               </div>
 
-              {file && (
+              {file !== null && file !== undefined && (
                 <p className="text-sm text-zinc-400 truncate">
                   {file.name} ({(file.size / 1024).toFixed(0)} KB)
                 </p>
@@ -240,7 +254,7 @@ export function MediaUploader({
           )}
 
           {/* Error */}
-          {error && (
+          {(error ?? "").trim() !== "" && (
             <div className="flex items-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {error}
@@ -260,7 +274,9 @@ export function MediaUploader({
             <Button
               className="flex-1 gap-2"
               onClick={() => void handleUpload()}
-              disabled={!preview || isUploading}
+              disabled={
+                preview === null || preview === undefined || isUploading
+              }
             >
               {isUploading ? (
                 <>

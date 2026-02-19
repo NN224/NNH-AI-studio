@@ -227,21 +227,28 @@ export const batchAnalyzeReviews = inngest.createFunction(
               })
               .where(eq(reviews.id, reviewId));
 
-            // Store pattern
-            if (analysis.issues.length > 0) {
+            // Store pattern (for both issues AND positive sentiment aspects)
+            if (
+              analysis.issues.length > 0 ||
+              analysis.sentiment.aspects.length > 0
+            ) {
               const patternType = detectPatternType(
                 review.starRating,
                 analysis.sentiment,
                 analysis.issues,
               );
               const topic = extractTopic(analysis.issues, analysis.sentiment);
+              const severity =
+                analysis.issues.length > 0
+                  ? analysis.issues[0].severity
+                  : undefined;
               await upsertPattern(
                 locationId,
                 reviewId,
                 topic,
                 patternType,
                 review.comment?.slice(0, 200) ?? null,
-                analysis.issues[0]?.severity,
+                severity,
               );
             }
 

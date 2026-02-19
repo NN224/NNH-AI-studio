@@ -9,11 +9,11 @@ import { logError } from "@/lib/logger";
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+): Promise<NextResponse<Record<string, unknown>>> {
   try {
     const { id: locationId } = await params;
     // Validate locationId is a valid UUID
-    if (!isValidUUID(locationId)) {
+    if (isValidUUID(locationId) !== true) {
       return NextResponse.json(
         { error: "Invalid location ID format", code: "INVALID_UUID" },
         { status: 400 },
@@ -22,8 +22,8 @@ export async function GET(
     const { searchParams } = new URL(request.url);
 
     // Pagination params
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const pageSize = parseInt(searchParams.get("pageSize") || "20", 10);
+    const page = parseInt(searchParams.get("page") ?? "1", 10);
+    const pageSize = parseInt(searchParams.get("pageSize") ?? "20", 10);
     const offset = (page - 1) * pageSize;
 
     // Filter params
@@ -36,7 +36,7 @@ export async function GET(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError !== null || user === null || user === undefined) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -81,8 +81,8 @@ export async function GET(
     const conditions = [eq(media.locationId, locationId)];
 
     // Add category filter
-    if (category && category !== "all") {
-      conditions.push(eq(media.category, category));
+    if ((category ?? "").trim() !== "" && category !== "all") {
+      conditions.push(eq(media.category, category as string));
     }
 
     // Get total count

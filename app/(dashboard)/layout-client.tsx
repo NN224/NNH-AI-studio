@@ -17,7 +17,7 @@ interface DashboardLayoutClientProps {
 export function DashboardLayoutClient({
   children,
   user,
-}: DashboardLayoutClientProps) {
+}: DashboardLayoutClientProps): React.ReactElement {
   const pathname = usePathname();
 
   // Check if we're on a location detail page (has /locations/[id] pattern)

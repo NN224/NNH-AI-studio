@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Search, FileText, Database, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,9 @@ interface SemanticSearchProps {
   locationId: string;
 }
 
-export function SemanticSearch({ locationId }: SemanticSearchProps) {
+export function SemanticSearch({
+  locationId,
+}: SemanticSearchProps): React.JSX.Element {
   const t = useTranslations("semanticSearch");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
@@ -91,7 +93,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Search failed");
+        throw new Error(data.error ?? "Search failed");
       }
 
       setResults(data.data);
@@ -109,7 +111,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
       const result = await getEmbeddingStatsAction({ locationId });
 
       if (!result.success) {
-        throw new Error(result.error || "Failed to fetch stats");
+        throw new Error(result.error ?? "Failed to fetch stats");
       }
 
       if (result.data) {
@@ -140,7 +142,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.error || "Failed to generate embeddings");
+          throw new Error(data.error ?? "Failed to generate embeddings");
         }
 
         toast.success(data.message);
@@ -165,7 +167,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     void fetchStats();
   }, [fetchStats]);
 
-  const renderStars = (rating: number) => {
+  const renderStars = (rating: number): React.JSX.Element[] => {
     return Array.from({ length: 5 }, (_, i) => (
       <span
         key={i}
@@ -176,7 +178,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     ));
   };
 
-  const renderResult = (result: SemanticSearchResult) => {
+  const renderResult = (result: SemanticSearchResult): React.JSX.Element => {
     if (searchType === "reviews") {
       return (
         <Card key={result.id} className="mb-4">
@@ -185,7 +187,9 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="font-medium">{result.reviewerName}</span>
-                  {result.rating && renderStars(result.rating)}
+                  {result.rating !== undefined &&
+                    result.rating !== null &&
+                    renderStars(result.rating)}
                   <Badge variant="secondary">
                     {t("percent_match", {
                       score: (result.similarityScore * 100).toFixed(1),
@@ -193,11 +197,12 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                   </Badge>
                 </div>
                 <p className="text-sm text-gray-600 mb-2">{result.text}</p>
-                {result.reviewDate && (
-                  <p className="text-xs text-gray-500">
-                    {new Date(result.reviewDate).toLocaleDateString()}
-                  </p>
-                )}
+                {result.reviewDate !== undefined &&
+                  result.reviewDate !== "" && (
+                    <p className="text-xs text-gray-500">
+                      {new Date(result.reviewDate).toLocaleDateString()}
+                    </p>
+                  )}
               </div>
             </div>
           </CardContent>
@@ -216,11 +221,13 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                       score: (result.similarityScore * 100).toFixed(1),
                     })}
                   </Badge>
-                  {result.usageCount && (
-                    <Badge variant="outline">
-                      {t("used_times", { count: result.usageCount })}
-                    </Badge>
-                  )}
+                  {result.usageCount !== undefined &&
+                    result.usageCount !== null &&
+                    result.usageCount > 0 && (
+                      <Badge variant="outline">
+                        {t("used_times", { count: result.usageCount })}
+                      </Badge>
+                    )}
                 </div>
                 <h4 className="font-medium mb-2">{result.question}</h4>
                 <p className="text-sm text-gray-600">{result.answer}</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { RefreshCw, X, CheckCircle, AlertCircle } from "lucide-react";
@@ -21,7 +22,7 @@ interface SyncProgressBarProps {
 export function SyncProgressBar({
   isSyncing,
   onComplete,
-}: SyncProgressBarProps) {
+}: SyncProgressBarProps): React.ReactElement | null {
   const t = useTranslations("locations");
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [percentage, setPercentage] = useState(0);
@@ -29,22 +30,35 @@ export function SyncProgressBar({
 
   // Poll for progress while syncing
   useEffect(() => {
-    if (!isSyncing || dismissed) {
+    if (isSyncing !== true || dismissed === true) {
       return;
     }
 
-    const pollProgress = async () => {
+    const pollProgress = async (): Promise<void> => {
       try {
         const result = await getSyncProgress();
-        if (result.success && result.data?.progress) {
+        if (
+          result.success === true &&
+          result.data?.progress !== null &&
+          result.data?.progress !== undefined
+        ) {
           setProgress(result.data.progress);
-          setPercentage(result.data.progress.percentage || 0);
+          setPercentage(
+            result.data.progress.percentage !== null &&
+              result.data.progress.percentage !== undefined
+              ? result.data.progress.percentage
+              : 0,
+          );
 
           // Check if complete
           if (result.data.progress.status === "completed") {
             onComplete?.();
           }
-        } else if (result.success && !result.data?.hasActiveSync) {
+        } else if (
+          result.success === true &&
+          (result.data?.hasActiveSync === false ||
+            result.data?.hasActiveSync === undefined)
+        ) {
           // Sync finished
           setProgress(null);
           setPercentage(0);
@@ -60,7 +74,9 @@ export function SyncProgressBar({
     }, 2000);
     void pollProgress(); // Initial check
 
-    return () => clearInterval(intervalId);
+    return (): void => {
+      clearInterval(intervalId);
+    };
   }, [isSyncing, dismissed, onComplete]);
 
   // Handle dismiss
@@ -75,18 +91,24 @@ export function SyncProgressBar({
 
   // Reset dismissed state when isSyncing changes to true
   useEffect(() => {
-    if (isSyncing) {
+    if (isSyncing === true) {
       setDismissed(false);
     }
   }, [isSyncing]);
 
   // Don't show if dismissed or not syncing with no progress
-  if (dismissed || (!isSyncing && !progress)) {
+  if (
+    dismissed === true ||
+    (isSyncing !== true && (progress === null || progress === undefined))
+  ) {
     return null;
   }
 
   const isComplete = progress?.status === "completed";
-  const hasErrors = progress?.errors && progress.errors.length > 0;
+  const hasErrors =
+    progress?.errors !== null &&
+    progress?.errors !== undefined &&
+    progress.errors.length > 0;
 
   return (
     <AnimatePresence>
@@ -179,25 +201,36 @@ export function SyncProgressBar({
             {/* Details */}
             <div className="flex items-center justify-between mt-2 text-xs text-zinc-500">
               <span>
-                {progress?.currentLocation ||
-                  (isComplete
-                    ? `${progress?.syncedLocations || 0} ${t("locations_synced") || "locations synced"}`
-                    : t("preparing_sync") || "Preparing sync...")}
+                {progress?.currentLocation !== null &&
+                progress?.currentLocation !== undefined &&
+                progress.currentLocation !== ""
+                  ? progress.currentLocation
+                  : isComplete === true
+                    ? `${progress?.syncedLocations !== null && progress?.syncedLocations !== undefined ? progress.syncedLocations : 0} ${(t("locations_synced") ?? "") !== "" ? t("locations_synced") : "locations synced"}`
+                    : (t("preparing_sync") ?? "") !== ""
+                      ? t("preparing_sync")
+                      : "Preparing sync..."}
               </span>
-              {progress && !isComplete && (
+              {progress !== null &&
+              progress !== undefined &&
+              isComplete !== true ? (
                 <span>
                   {progress.syncedLocations} / {progress.totalLocations}
                 </span>
-              )}
+              ) : null}
             </div>
 
             {/* Error Summary */}
-            {hasErrors && progress?.errors && (
+            {hasErrors === true &&
+            progress?.errors !== null &&
+            progress?.errors !== undefined ? (
               <div className="mt-2 text-xs text-amber-400">
                 {progress.errors.length}{" "}
-                {t("locations_failed") || "location(s) failed to sync"}
+                {t("locations_failed") !== ""
+                  ? t("locations_failed")
+                  : "location(s) failed to sync"}
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       </motion.div>

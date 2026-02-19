@@ -8,14 +8,13 @@ import { cn } from "@/lib/utils";
 
 function Select({
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+}: React.ComponentProps<typeof SelectPrimitive.Root>): React.ReactElement {
   return <SelectPrimitive.Root data-slot="select" {...props} />;
 }
 
-
 function SelectValue({
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Value>) {
+}: React.ComponentProps<typeof SelectPrimitive.Value>): React.ReactElement {
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
@@ -41,7 +40,6 @@ const SelectTrigger = React.forwardRef<
     </SelectPrimitive.Trigger>
   );
 });
-
 
 // Styled dropdown wrapper (Portal + Content + Viewport + scroll buttons); preserves Radix Content API
 const SelectContent = React.forwardRef<
@@ -81,8 +79,6 @@ const SelectContent = React.forwardRef<
   );
 });
 
-
-
 /**
  * SelectItemProps type definition
  *
@@ -94,7 +90,11 @@ type SelectItemProps = Omit<
   "children"
 > & { children?: React.ReactNode };
 
-function SelectItem({ className, children, ...props }: SelectItemProps) {
+function SelectItem({
+  className,
+  children,
+  ...props
+}: SelectItemProps): React.ReactElement {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -114,11 +114,12 @@ function SelectItem({ className, children, ...props }: SelectItemProps) {
   );
 }
 
-
 function SelectScrollUpButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
+}: React.ComponentProps<
+  typeof SelectPrimitive.ScrollUpButton
+>): React.ReactElement {
   return (
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
@@ -136,7 +137,9 @@ function SelectScrollUpButton({
 function SelectScrollDownButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
+}: React.ComponentProps<
+  typeof SelectPrimitive.ScrollDownButton
+>): React.ReactElement {
   return (
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"

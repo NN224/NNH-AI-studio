@@ -98,7 +98,7 @@ export default async function InsightsPage({
     // 1. Check if user is authenticated (cached per request)
     const { userId, isAuthenticated } = await getCachedAuth();
 
-    if (!isAuthenticated || !userId) {
+    if ((isAuthenticated ?? false) !== true || (userId ?? "").trim() === "") {
       // Not authenticated → redirect to login with return URL
       redirect(`/login?redirect=/dashboard/locations/${locationId}/insights`);
     }
@@ -111,7 +111,9 @@ export default async function InsightsPage({
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
-      .where(and(eq(locations.id, locationId), eq(profiles.id, userId)))
+      .where(
+        and(eq(locations.id, locationId), eq(profiles.id, userId as string)),
+      )
       .limit(1)
       .then((rows) => rows[0] ?? null);
 

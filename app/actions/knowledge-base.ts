@@ -192,7 +192,7 @@ export const addKnowledgeEntry = createSafeAction(
           dnaId,
           question,
           answer,
-          category: category || null,
+          category: (category ?? "").trim() !== "" ? category : null,
           usageCount: 0,
           confidenceScore: 1.0,
         })
@@ -261,7 +261,7 @@ export const updateKnowledgeEntry = createSafeAction(
         .set({
           question,
           answer,
-          category: category || null,
+          category: (category ?? "").trim() !== "" ? category : null,
           updatedAt: new Date(),
         })
         .where(eq(knowledgeBase.id, entryId))
@@ -1150,12 +1150,20 @@ const FAQ_TEMPLATES: Record<
  * Format hours from Google Business Profile format
  */
 function formatHours(regularHours: unknown): string {
-  if (!regularHours || typeof regularHours !== "object") {
+  if (
+    regularHours === undefined ||
+    regularHours === null ||
+    typeof regularHours !== "object"
+  ) {
     return "Please contact us for our opening hours.";
   }
 
   const hours = regularHours as { periods?: unknown[] };
-  if (!hours.periods || !Array.isArray(hours.periods)) {
+  if (
+    hours.periods === undefined ||
+    hours.periods === null ||
+    Array.isArray(hours.periods) !== true
+  ) {
     return "Please contact us for our opening hours.";
   }
 
@@ -1171,7 +1179,7 @@ function formatHours(regularHours: unknown): string {
 
   // Helper to format time from various formats
   const formatTime = (time: unknown): string => {
-    if (!time) return "";
+    if (time === undefined || time === null) return "";
     // If it's a string like "0900"
     if (typeof time === "string") {
       return `${time.slice(0, 2)}:${time.slice(2)}`;
@@ -1191,17 +1199,19 @@ function formatHours(regularHours: unknown): string {
       .map((period) => {
         const p = period as Record<string, unknown>;
         const dayIndex = dayNames.indexOf(
-          String(p.openDay || "").toUpperCase(),
+          String(p.openDay ?? "").toUpperCase(),
         );
         const day =
-          dayIndex >= 0 ? dayNames[dayIndex] : String(p.openDay || "");
+          dayIndex >= 0 ? dayNames[dayIndex] : String(p.openDay ?? "");
         const open = formatTime(p.openTime);
         const close = formatTime(p.closeTime);
         return `${day}: ${open} - ${close}`;
       })
       .join(", ");
 
-    return formatted || "Please contact us for our opening hours.";
+    return (formatted ?? "").trim() !== ""
+      ? formatted
+      : "Please contact us for our opening hours.";
   } catch {
     return "Please contact us for our opening hours.";
   }
@@ -1265,7 +1275,10 @@ export const autoGenerateFAQ = createSafeAction(
         .insert(businessDna)
         .values({
           locationId,
-          businessType: location.category || "business",
+          businessType:
+            (location.category ?? "").trim() !== ""
+              ? (location.category ?? "business")
+              : "business",
           voiceTone: "friendly",
           languageStyle: "modern",
           useEmojis: true,
@@ -1279,11 +1292,13 @@ export const autoGenerateFAQ = createSafeAction(
     }
 
     const dnaRecord = dna[0];
-    const businessType = (
-      dnaRecord.businessType ||
-      location.category ||
-      "default"
-    ).toLowerCase();
+    const businessType =
+      ((dnaRecord.businessType ?? "").trim() !== ""
+        ? dnaRecord.businessType
+        : (location.category ?? "").trim() !== ""
+          ? location.category
+          : "default"
+      )?.toLowerCase() ?? "default";
 
     // Find matching template
     let templateKey = "default";
@@ -1294,25 +1309,32 @@ export const autoGenerateFAQ = createSafeAction(
       }
     }
 
-    const templates = FAQ_TEMPLATES[templateKey] || FAQ_TEMPLATES.default;
+    const templates =
+      FAQ_TEMPLATES[templateKey as keyof typeof FAQ_TEMPLATES] ??
+      FAQ_TEMPLATES.default;
 
     // Prepare actual values from Google data
     const hoursAnswer = formatHours(location.hours);
 
     // Format address from jsonb to string
     const formatAddress = (addr: unknown): string => {
-      if (!addr) return "Please contact us for our address.";
+      if (addr === undefined || addr === null)
+        return "Please contact us for our address.";
       if (typeof addr === "string") return addr;
       if (typeof addr === "object" && addr !== null) {
         const a = addr as Record<string, unknown>;
         const parts: string[] = [];
-        if (a.addressLines && Array.isArray(a.addressLines)) {
+        if (Array.isArray(a.addressLines)) {
           parts.push(...a.addressLines.map(String));
         }
-        if (a.locality) parts.push(String(a.locality));
-        if (a.administrativeArea) parts.push(String(a.administrativeArea));
-        if (a.postalCode) parts.push(String(a.postalCode));
-        if (a.regionCode) parts.push(String(a.regionCode));
+        if (a.locality !== undefined && a.locality !== null)
+          parts.push(String(a.locality));
+        if (a.administrativeArea !== undefined && a.administrativeArea !== null)
+          parts.push(String(a.administrativeArea));
+        if (a.postalCode !== undefined && a.postalCode !== null)
+          parts.push(String(a.postalCode));
+        if (a.regionCode !== undefined && a.regionCode !== null)
+          parts.push(String(a.regionCode));
         return parts.length > 0
           ? parts.join(", ")
           : "Please contact us for our address.";
@@ -1322,13 +1344,18 @@ export const autoGenerateFAQ = createSafeAction(
 
     const addressAnswer = formatAddress(location.address);
     const phoneAnswer =
-      location.phone || "Please visit our website for contact information.";
-    const websiteAnswer = location.website
-      ? `Yes, visit us at ${location.website}`
-      : "Please contact us for our website information.";
-    const categoryAnswer = location.category
-      ? `We are a ${location.category}.`
-      : `We are a ${dnaRecord.businessType || "business"}.`;
+      (location.phone ?? "").trim() !== ""
+        ? (location.phone ??
+          "Please visit our website for contact information.")
+        : "Please visit our website for contact information.";
+    const websiteAnswer =
+      (location.website ?? "").trim() !== ""
+        ? `Yes, visit us at ${location.website}`
+        : "Please contact us for our website information.";
+    const categoryAnswer =
+      (location.category ?? "").trim() !== ""
+        ? `We are a ${location.category}.`
+        : `We are a ${(dnaRecord.businessType ?? "").trim() !== "" ? dnaRecord.businessType : "business"}.`;
     const servicesAnswer =
       (dnaRecord.keyServices as string[])?.length > 0
         ? `We offer: ${(dnaRecord.keyServices as string[]).join(", ")}.`

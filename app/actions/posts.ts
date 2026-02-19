@@ -133,11 +133,11 @@ export const getPostsAction = createSafeAction(
       mediaItems: post.mediaItems,
       state: post.state,
       searchUrl: post.searchUrl,
-      createTime: post.createdAt?.toISOString() || new Date().toISOString(),
-      updateTime: post.updatedAt?.toISOString() || new Date().toISOString(),
-      scheduledAt: post.scheduledAt?.toISOString() || null,
-      viewCount: post.viewCount || 0,
-      clickCount: post.clickCount || 0,
+      createTime: post.createdAt?.toISOString() ?? new Date().toISOString(),
+      updateTime: post.updatedAt?.toISOString() ?? new Date().toISOString(),
+      scheduledAt: post.scheduledAt?.toISOString() ?? null,
+      viewCount: post.viewCount ?? 0,
+      clickCount: post.clickCount ?? 0,
     }));
 
     // Get stats (from ALL posts, not filtered)
@@ -153,7 +153,7 @@ export const getPostsAction = createSafeAction(
     const scheduledCount = allPosts.filter(
       (p) => p.state === "SCHEDULED",
     ).length;
-    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount ?? 0), 0);
 
     // Determine if there are more pages
     const hasMore = offset + locationPosts.length < filteredCount;
@@ -243,7 +243,8 @@ export const createPostAction = createSafeAction(
     }
 
     // Determine initial state
-    const initialState = scheduledAt ? "SCHEDULED" : "PROCESSING";
+    const initialState =
+      (scheduledAt ?? "").trim() !== "" ? "SCHEDULED" : "PROCESSING";
 
     // Create the post
     const [newPost] = await db
@@ -252,9 +253,9 @@ export const createPostAction = createSafeAction(
         locationId,
         summary,
         topicType,
-        callToAction: callToAction || null,
-        event: event || null,
-        offer: offer || null,
+        callToAction: callToAction ?? null,
+        event: event ?? null,
+        offer: offer ?? null,
         mediaItems:
           mediaUrls?.map((url) => {
             // Detect video from URL extension
@@ -263,9 +264,12 @@ export const createPostAction = createSafeAction(
               googleUrl: url,
               mediaFormat: isVideo ? "VIDEO" : "PHOTO",
             };
-          }) || [],
+          }) ?? [],
         state: initialState,
-        scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
+        scheduledAt:
+          (scheduledAt ?? "").trim() !== ""
+            ? new Date(scheduledAt as string)
+            : null,
       })
       .returning();
 
@@ -281,13 +285,13 @@ export const createPostAction = createSafeAction(
     }
 
     // For scheduled posts, trigger a delayed event
-    if (initialState === "SCHEDULED" && scheduledAt) {
+    if (initialState === "SCHEDULED" && (scheduledAt ?? "").trim() !== "") {
       await inngest.send({
         name: "resource/post.scheduled",
         data: {
           postId: newPost.id,
           locationId: locationId,
-          scheduledAt: scheduledAt,
+          scheduledAt: scheduledAt as string,
         },
       });
     }
@@ -295,91 +299,9 @@ export const createPostAction = createSafeAction(
     return {
       post: {
         ...newPost,
-        createdAt: newPost.createdAt?.toISOString() || null,
-        updatedAt: newPost.updatedAt?.toISOString() || null,
-        scheduledAt: newPost.scheduledAt?.toISOString() || null,
-      },
-    };
-  },
-);
-
-// ============================================================================
-// UPDATE POST
-// ============================================================================
-
-const updatePostSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  postId: z.string().uuid("Invalid post ID"),
-  data: z.object({
-    summary: z.string().max(1500).optional(),
-    topicType: z.enum(topicTypes).optional(),
-    callToAction: z
-      .object({
-        actionType: z.enum(ctaActionTypes),
-        url: z.string().url().optional(),
-      })
-      .nullable()
-      .optional(),
-    event: z
-      .object({
-        title: z.string(),
-        schedule: z.object({
-          startDate: z.string(),
-          startTime: z.string().optional(),
-          endDate: z.string().optional(),
-          endTime: z.string().optional(),
-        }),
-      })
-      .nullable()
-      .optional(),
-    offer: z
-      .object({
-        couponCode: z.string().optional(),
-        redeemOnlineUrl: z.string().url().optional(),
-        termsConditions: z.string().optional(),
-      })
-      .nullable()
-      .optional(),
-    state: z.enum(postStates).optional(),
-  }),
-});
-
-export const updatePostAction = createSafeAction(
-  updatePostSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-    const { locationId, postId, data } = input;
-
-    // Verify ownership
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
-      throw new Error("Location not found or unauthorized");
-    }
-
-    // Find existing post
-    const existingPost = await db.query.posts.findFirst({
-      where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
-    });
-
-    if (!existingPost) {
-      throw new Error("Post not found");
-    }
-
-    // Update the post
-    const [updatedPost] = await db
-      .update(posts)
-      .set({
-        ...data,
-        updatedAt: new Date(),
-      })
-      .where(eq(posts.id, postId))
-      .returning();
-
-    return {
-      post: {
-        ...updatedPost,
-        createdAt: updatedPost.createdAt?.toISOString() || null,
-        updatedAt: updatedPost.updatedAt?.toISOString() || null,
-        scheduledAt: updatedPost.scheduledAt?.toISOString() || null,
+        createdAt: newPost.createdAt?.toISOString() ?? null,
+        updatedAt: newPost.updatedAt?.toISOString() ?? null,
+        scheduledAt: newPost.scheduledAt?.toISOString() ?? null,
       },
     };
   },
@@ -410,18 +332,18 @@ export const deletePostAction = createSafeAction(
       where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
     });
 
-    if (!post) {
+    if (post === undefined || post === null) {
       throw new Error("Post not found");
     }
 
     // If post is published on Google, trigger deletion there too
-    if (post.googlePostId && post.state === "LIVE") {
+    if ((post.googlePostId ?? "").trim() !== "" && post.state === "LIVE") {
       await inngest.send({
         name: "resource/post.delete",
         data: {
           postId: post.id,
           locationId: locationId,
-          googlePostId: post.googlePostId,
+          googlePostId: post.googlePostId ?? "",
         },
       });
     }
@@ -527,18 +449,18 @@ export const generatePostContentAction = createSafeAction(
         .limit(10);
 
       enhancedDna = {
-        voiceTone: dna.voiceTone || "professional",
-        languageStyle: dna.languageStyle || "clear and concise",
+        voiceTone: dna.voiceTone ?? "professional",
+        languageStyle: dna.languageStyle ?? "clear and concise",
         useEmojis: dna.useEmojis ?? false,
         signature: dna.signature,
-        businessType: dna.businessType || "business",
-        keyServices: (dna.keyServices as string[]) || [],
+        businessType: dna.businessType ?? "business",
+        keyServices: (dna.keyServices as string[]) ?? [],
         keywords: [],
         contactPhone: dna.contactPhone,
         contactEmail: dna.contactEmail,
         refundPolicy: dna.refundPolicy,
         bookingPolicy: dna.bookingPolicy,
-        neverMention: (dna.neverMention as string[]) || [],
+        neverMention: (dna.neverMention as string[]) ?? [],
         allowDiscountOffers: dna.allowDiscountOffers ?? true,
         knowledgeBase: dna.knowledgeBase,
         faq: faqEntries,
@@ -548,10 +470,10 @@ export const generatePostContentAction = createSafeAction(
     // Build context and generate content
     let generatedContent: string;
 
-    if (mode === "improve" && existingContent) {
+    if (mode === "improve" && (existingContent ?? "").trim() !== "") {
       // Improve existing content
       const { system, user: userPrompt } = buildImproveContentPrompt(
-        existingContent,
+        existingContent as string,
         tone,
         enhancedDna,
       );
@@ -596,56 +518,6 @@ export const generatePostContentAction = createSafeAction(
         hasDna: Boolean(enhancedDna),
         model: "gemini-2.0-flash",
       },
-    };
-  },
-);
-
-// ============================================================================
-// SYNC POSTS (Trigger sync from Google)
-// ============================================================================
-
-const syncPostsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-export const syncPostsAction = createSafeAction(
-  syncPostsSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-    const { locationId } = input;
-
-    // Verify ownership
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
-      throw new Error("Location not found or unauthorized");
-    }
-
-    // Get location to verify Google sync status
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, locationId),
-      with: {
-        account: true,
-      },
-    });
-
-    if (!location) {
-      throw new Error("Location not found");
-    }
-
-    if (!location.googleLocationId) {
-      throw new Error("Location is not synced with Google");
-    }
-
-    // Trigger the sync event
-    await inngest.send({
-      name: "resource/posts.sync",
-      data: {
-        locationId,
-      },
-    });
-
-    return {
-      success: true,
-      message: "Sync started. Posts will be imported shortly.",
     };
   },
 );

@@ -12,12 +12,16 @@ const SCOPES = [
 /**
  * Initialize and return the OAuth2 client instance
  */
-export function getOAuth2Client() {
+export function getOAuth2Client(): InstanceType<typeof google.auth.OAuth2> {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
 
-  if (!clientId || !clientSecret || !redirectUri) {
+  if (
+    (clientId ?? "") === "" ||
+    (clientSecret ?? "") === "" ||
+    (redirectUri ?? "") === ""
+  ) {
     throw new Error(
       "Missing required Google OAuth environment variables: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI",
     );
@@ -48,7 +52,12 @@ export function getAuthUrl(): string {
 /**
  * Exchange authorization code for tokens (With Error Handling)
  */
-export async function exchangeCodeForTokens(code: string) {
+export async function exchangeCodeForTokens(code: string): Promise<{
+  access_token?: string | null;
+  refresh_token?: string | null;
+  expiry_date?: number | null;
+  scope?: string;
+}> {
   try {
     const oauth2Client = getOAuth2Client();
     const { tokens } = await oauth2Client.getToken(code);
@@ -64,7 +73,12 @@ export async function exchangeCodeForTokens(code: string) {
 /**
  * Get Google user info using access token (With Error Handling)
  */
-export async function getGoogleUserInfo(accessToken: string) {
+export async function getGoogleUserInfo(accessToken: string): Promise<{
+  id?: string | null;
+  email?: string | null;
+  name?: string | null;
+  picture?: string | null;
+}> {
   try {
     const oauth2Client = getOAuth2Client();
     oauth2Client.setCredentials({ access_token: accessToken });

@@ -1,3 +1,4 @@
+import type React from "react";
 import { getLocationSettings } from "@/app/data/settings"; // DAL
 import { SettingsClient } from "./settings-client"; // Client Component
 import { notFound } from "next/navigation";
@@ -14,7 +15,9 @@ interface SettingsPageProps {
   }>;
 }
 
-export default async function SettingsPage({ params }: SettingsPageProps) {
+export default async function SettingsPage({
+  params,
+}: SettingsPageProps): Promise<React.ReactElement> {
   const { id: locationId } = await params;
 
   // ✅ جلب البيانات عبر DAL (Server Component)

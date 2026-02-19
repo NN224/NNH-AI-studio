@@ -34,7 +34,12 @@ const vector = customType<{
   config: { dimensions: number };
 }>({
   dataType(config) {
-    if (!config?.dimensions) {
+    if (
+      config?.dimensions === undefined ||
+      config?.dimensions === null ||
+      Number.isNaN(config.dimensions) ||
+      config.dimensions === 0
+    ) {
       throw new Error(
         "Vector dimensions must be explicitly specified. Use vector('column_name', { dimensions: 768 }) for Gemini embeddings.",
       );

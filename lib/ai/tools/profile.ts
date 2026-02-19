@@ -46,8 +46,19 @@ export const profileTools = {
         .where(eq(reviews.locationId, locationId));
       return {
         success: true,
-        totalReviews: Number(stats[0]?.count || 0),
-        averageRating: Math.round(Number(stats[0]?.avgRating || 0) * 10) / 10,
+        totalReviews: Number(
+          stats[0]?.count !== null && stats[0]?.count !== undefined
+            ? stats[0].count
+            : 0,
+        ),
+        averageRating:
+          Math.round(
+            Number(
+              stats[0]?.avgRating !== null && stats[0]?.avgRating !== undefined
+                ? stats[0].avgRating
+                : 0,
+            ) * 10,
+          ) / 10,
       };
     },
   }),
@@ -290,36 +301,43 @@ export const profileTools = {
 
         let profileScore = 0;
         const missingFields: string[] = [];
-        if (locationData) {
-          if (
-            locationData.description &&
-            locationData.description.length >= 100
-          )
-            profileScore += 20;
-          else if (locationData.description) {
+        if (locationData !== null && locationData !== undefined) {
+          const desc = locationData.description ?? "";
+          if (desc.length >= 100) profileScore += 20;
+          else if (desc !== "") {
             profileScore += 10;
             missingFields.push("longer_description");
           } else missingFields.push("description");
-          if (locationData.phone) profileScore += 15;
+          if ((locationData.phone ?? "") !== "") profileScore += 15;
           else missingFields.push("phone");
-          if (locationData.websiteUrl) profileScore += 15;
+          if ((locationData.websiteUrl ?? "") !== "") profileScore += 15;
           else missingFields.push("website");
-          if (locationData.regularHours) profileScore += 15;
+          if ((locationData.regularHours ?? "") !== "") profileScore += 15;
           else missingFields.push("business_hours");
-          if (locationData.logoUrl) profileScore += 10;
+          if ((locationData.logoUrl ?? "") !== "") profileScore += 10;
           else missingFields.push("logo");
-          if (locationData.coverUrl) profileScore += 10;
+          if ((locationData.coverUrl ?? "") !== "") profileScore += 10;
           else missingFields.push("cover_photo");
           const categories = locationData.additionalCategories as Array<{
             displayName: string;
           }> | null;
-          if (categories && categories.length >= 2) profileScore += 10;
+          if (
+            categories !== null &&
+            categories !== undefined &&
+            categories.length >= 2
+          )
+            profileScore += 10;
           else missingFields.push("additional_categories");
           const social = locationData.socialProfiles as Record<
             string,
             string
           > | null;
-          if (social && Object.values(social).some((v) => v)) profileScore += 5;
+          if (
+            social !== null &&
+            social !== undefined &&
+            Object.values(social).some((v) => (v ?? "") !== "")
+          )
+            profileScore += 5;
           else missingFields.push("social_links");
         }
 
@@ -343,25 +361,45 @@ export const profileTools = {
             priority: "medium",
             message: `${overallStats?.unrepliedCount} review(s) waiting for reply`,
           });
-        if (daysSincePost === null || daysSincePost > 6)
+        if (
+          daysSincePost === null ||
+          daysSincePost === undefined ||
+          daysSincePost > 6
+        )
           alerts.push({
             type: "no_recent_post",
             priority:
-              daysSincePost === null || daysSincePost > 14 ? "high" : "medium",
-            message: daysSincePost
-              ? `Last post ${daysSincePost} days ago`
-              : "No posts yet",
+              daysSincePost === null ||
+              daysSincePost === undefined ||
+              daysSincePost > 14
+                ? "high"
+                : "medium",
+            message:
+              daysSincePost !== null &&
+              daysSincePost !== undefined &&
+              !Number.isNaN(daysSincePost)
+                ? `Last post ${daysSincePost} days ago`
+                : "No posts yet",
           });
-        if (daysSincePhoto === null || daysSincePhoto > 14)
+        if (
+          daysSincePhoto === null ||
+          daysSincePhoto === undefined ||
+          daysSincePhoto > 14
+        )
           alerts.push({
             type: "no_recent_photo",
             priority:
-              daysSincePhoto === null || daysSincePhoto > 30
+              daysSincePhoto === null ||
+              daysSincePhoto === undefined ||
+              daysSincePhoto > 30
                 ? "high"
                 : "medium",
-            message: daysSincePhoto
-              ? `Last photo ${daysSincePhoto} days ago`
-              : "No photos yet",
+            message:
+              daysSincePhoto !== null &&
+              daysSincePhoto !== undefined &&
+              !Number.isNaN(daysSincePhoto)
+                ? `Last photo ${daysSincePhoto} days ago`
+                : "No photos yet",
           });
         if (profileScore < 70)
           alerts.push({
@@ -548,7 +586,7 @@ export const profileTools = {
             success: false,
             locationId,
             updatedFields: [],
-            message: `Failed: ${result.error || "Unknown error"}`,
+            message: `Failed: ${(result.error ?? "") !== "" ? result.error : "Unknown error"}`,
           };
         revalidatePath(`/dashboard/locations/${locationId}/profile`);
         revalidatePath(`/dashboard/locations/${locationId}`);
@@ -619,7 +657,7 @@ export const profileTools = {
         if (!result.success)
           return {
             success: false,
-            message: `Failed: ${result.error || "Unknown error"}`,
+            message: `Failed: ${(result.error ?? "") !== "" ? result.error : "Unknown error"}`,
           };
         revalidatePath(`/dashboard/locations/${locationId}/profile`);
         return {
@@ -648,47 +686,58 @@ export const profileTools = {
           .select()
           .from(locations)
           .where(eq(locations.id, locationId));
-        if (!locationData)
+        if (locationData === undefined)
           return { success: false, message: "Location not found" };
 
         let score = 0;
         const issues: string[] = [];
         const recommendations: string[] = [];
 
-        if (locationData.description && locationData.description.length >= 100)
+        if (
+          (locationData.description ?? "") !== "" &&
+          (locationData.description ?? "").length >= 100
+        )
           score += 20;
         else {
           issues.push("Description missing or too short");
           recommendations.push("Add a detailed description (100+ chars)");
         }
-        if (locationData.phone) score += 15;
+        if ((locationData.phone ?? "") !== "") score += 15;
         else {
           issues.push("Phone missing");
           recommendations.push("Add phone number");
         }
-        if (locationData.websiteUrl) score += 15;
+        if ((locationData.websiteUrl ?? "") !== "") score += 15;
         else {
           issues.push("Website missing");
           recommendations.push("Add website URL");
         }
-        if (locationData.regularHours) score += 15;
+        if ((locationData.regularHours ?? "") !== "") score += 15;
         else {
           issues.push("Business hours missing");
           recommendations.push("Set business hours");
         }
-        if (locationData.logoUrl) score += 10;
+        if ((locationData.logoUrl ?? "") !== "") score += 10;
         else {
           issues.push("Logo missing");
           recommendations.push("Upload a logo");
         }
-        if (locationData.coverUrl) score += 10;
+        if ((locationData.coverUrl ?? "") !== "") score += 10;
         else {
           issues.push("Cover photo missing");
           recommendations.push("Upload a cover photo");
         }
-        if (locationData.additionalCategories) score += 10;
+        if (
+          locationData.additionalCategories !== null &&
+          locationData.additionalCategories !== undefined
+        )
+          score += 10;
         else recommendations.push("Add additional categories");
-        if (locationData.socialProfiles) score += 5;
+        if (
+          locationData.socialProfiles !== null &&
+          locationData.socialProfiles !== undefined
+        )
+          score += 5;
         else recommendations.push("Add social media links");
 
         return {
@@ -725,7 +774,7 @@ export const profileTools = {
           .select()
           .from(locations)
           .where(eq(locations.id, locationId));
-        if (!locationData)
+        if (locationData === undefined)
           return { success: false, message: "Location not found" };
         return { success: true, locationId, profile: locationData };
       } catch (error) {

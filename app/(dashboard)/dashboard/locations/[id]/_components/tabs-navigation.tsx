@@ -168,9 +168,9 @@ export function TabsNavigation({
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   }, []);
 
-  useEffect(() => {
+  useEffect((): (() => void) | void => {
     const el = navRef.current;
-    if (!el) return;
+    if (el === null || el === undefined) return;
     updateScrollState();
     el.addEventListener("scroll", updateScrollState, { passive: true });
     const ro = new ResizeObserver(updateScrollState);

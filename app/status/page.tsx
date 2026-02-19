@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
@@ -89,7 +89,7 @@ function ServiceRow({
   onToggle?: () => void;
   hasChildren?: boolean;
   t: (key: string) => string;
-}) {
+}): React.JSX.Element {
   const colors = statusColors[status];
   const bars = generateUptimeBars(status);
   const statusLabels = {
@@ -147,7 +147,7 @@ function ServiceRow({
   );
 }
 
-export default function StatusPage() {
+export default function StatusPage(): React.JSX.Element {
   const t = useTranslations("status");
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -168,7 +168,7 @@ export default function StatusPage() {
   };
 
   useEffect(() => {
-    async function fetchStatus() {
+    async function fetchStatus(): Promise<void> {
       try {
         const { getHealthStatusAction } = await import("@/app/actions/search");
         const result = await getHealthStatusAction({});
@@ -197,10 +197,10 @@ export default function StatusPage() {
     const interval = setInterval(() => {
       void fetchStatus();
     }, 60000);
-    return () => clearInterval(interval);
+    return (): void => clearInterval(interval);
   }, []);
 
-  const overallStatus = healthData?.status || "operational";
+  const overallStatus = healthData?.status ?? "operational";
   const config = statusConfig[overallStatus];
 
   return (

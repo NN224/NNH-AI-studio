@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -37,17 +37,6 @@ const triggerLocationSyncSchema = z.object({
   syncMedia: z.boolean().default(false),
 });
 
-const batchSyncLocationsSchema = z.object({
-  locationIds: z.array(z.string().uuid()).min(1).max(50),
-  options: z
-    .object({
-      syncReviews: z.boolean().default(true),
-      syncMedia: z.boolean().default(false),
-      parallelLimit: z.number().min(1).max(10).default(5),
-    })
-    .optional(),
-});
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Initial Sync Action (Simple trigger for empty state)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -68,7 +57,7 @@ export const triggerInitialSync = createSafeAction(
     const { user, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Trigger Initial Sync] Starting", {
+    logWarn("✏️ [Trigger Initial Sync] Starting", {
       requestId,
       userId: user.id,
     });
@@ -77,7 +66,7 @@ export const triggerInitialSync = createSafeAction(
       // Check if user has a connected Google account
       const account = await ctx.helpers.getUserGoogleAccount();
 
-      if (!account) {
+      if (account === undefined || account === null) {
         throw new Error(
           "No Google Business Profile account connected. Please connect your account first.",
         );
@@ -93,7 +82,7 @@ export const triggerInitialSync = createSafeAction(
       // Revalidate locations page to show sync state
       revalidatePath("/dashboard/locations");
 
-      console.warn("✅ [Trigger Initial Sync] Success", {
+      logWarn("✅ [Trigger Initial Sync] Success", {
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,
         requestId,
@@ -130,7 +119,7 @@ export const triggerGlobalSync = createSafeAction(
     // Get user's Google account
     const account = await ctx.helpers.getUserGoogleAccount();
 
-    if (!account) {
+    if (account === undefined || account === null) {
       throw new Error(
         "No Google Business Profile account connected. Please connect your account first.",
       );
@@ -235,105 +224,8 @@ export const triggerLocationSync = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Batch Operations (Multiple locations at once)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * Batch sync multiple locations
- * Useful for selective sync after bulk operations
- */
-export const batchSyncLocations = createSafeAction(
-  batchSyncLocationsSchema,
-  async (input, ctx) => {
-    const results = {
-      total: input.locationIds.length,
-      synced: 0,
-      failed: 0,
-      errors: [] as { locationId: string; error: string }[],
-    };
-
-    // Process in batches to avoid overwhelming the system
-    const batchSize = input.options?.parallelLimit || 5;
-
-    for (let i = 0; i < input.locationIds.length; i += batchSize) {
-      const batch = input.locationIds.slice(i, i + batchSize);
-
-      // Use Promise.allSettled to handle individual failures gracefully
-      const batchResults = await Promise.allSettled(
-        batch.map(async (locationId) => {
-          // Verify ownership for each location
-          if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
-            throw new Error("No permission");
-          }
-
-          // Get location's account ID
-          const location = await ctx.db
-            .select({ accountId: locations.accountId })
-            .from(locations)
-            .where(eq(locations.id, locationId))
-            .limit(1);
-
-          if (location.length === 0) {
-            throw new Error("Not found");
-          }
-
-          // Trigger sync events
-          const shouldSync = input.options?.syncReviews ?? true;
-          if (shouldSync) {
-            await ctx.helpers.triggerEvent("app/sync.location_reviews", {
-              locationId,
-              accountId: location[0].accountId,
-            });
-          }
-
-          const shouldSyncMedia = input.options?.syncMedia ?? false;
-          if (shouldSyncMedia) {
-            await ctx.helpers.triggerEvent("app/sync.location_media", {
-              locationId,
-              accountId: location[0].accountId,
-            });
-          }
-
-          return { locationId, success: true };
-        }),
-      );
-
-      // Process results
-      batchResults.forEach((result, index) => {
-        const locationId = batch[index];
-        if (result.status === "fulfilled") {
-          results.synced++;
-        } else {
-          results.failed++;
-          results.errors.push({
-            locationId,
-            error:
-              result.reason instanceof Error
-                ? result.reason.message
-                : "Unknown error",
-          });
-        }
-      });
-    }
-
-    // Revalidate pages
-    revalidatePath("/dashboard/locations");
-
-    return {
-      summary: `Successfully triggered sync for ${results.synced} out of ${results.total} locations`,
-      results,
-      triggeredAt: new Date(),
-    };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Sync Status Check (Query sync status)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const getSyncStatusSchema = z.object({
-  locationId: z.string().uuid().optional(),
-});
 
 const checkSyncStatusSchema = z.void();
 
@@ -408,7 +300,7 @@ export const checkSyncStatus = createSafeAction(
       media_count: number;
       social_count: number;
     }>;
-    const stats = statsArray[0] || {
+    const stats = statsArray[0] ?? {
       locations_count: 0,
       syncing_count: 0,
       reviews_count: 0,
@@ -418,91 +310,16 @@ export const checkSyncStatus = createSafeAction(
     };
 
     return {
-      locationsCount: Number(stats.locations_count || 0),
-      reviewsCount: Number(stats.reviews_count || 0),
-      businessInfoCount: Number(stats.business_info_count || 0),
-      mediaCount: Number(stats.media_count || 0),
-      socialCount: Number(stats.social_count || 0),
-      isSyncing: Number(stats.syncing_count || 0) > 0,
+      locationsCount: Number(stats.locations_count ?? 0),
+      reviewsCount: Number(stats.reviews_count ?? 0),
+      businessInfoCount: Number(stats.business_info_count ?? 0),
+      mediaCount: Number(stats.media_count ?? 0),
+      socialCount: Number(stats.social_count ?? 0),
+      isSyncing: Number(stats.syncing_count ?? 0) > 0 === true,
       locationNames: locationNamesResult.map((l) => ({
         name: l.name,
         category: l.category,
       })),
-    };
-  },
-);
-
-/**
- * Get current sync status for user's account or specific location
- */
-export const getSyncStatus = createSafeAction(
-  getSyncStatusSchema,
-  async (input, ctx) => {
-    const { locationId } = input;
-    if (locationId) {
-      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
-      if (!isOwner) {
-        throw new Error("Unauthorized: You don't have access to this location");
-      }
-    }
-
-    // This would integrate with Inngest's run status API
-    // For now, we'll return mock data showing the pattern
-
-    const lastSyncQuery = locationId
-      ? ctx.db
-          .select({
-            updatedAt: locations.updatedAt,
-            lastSyncAt: locations.lastSyncAt,
-          })
-          .from(locations)
-          .where(eq(locations.id, locationId))
-          .limit(1)
-      : ctx.db
-          .select({
-            updatedAt: googleAccounts.updatedAt,
-          })
-          .from(googleAccounts)
-          .where(eq(googleAccounts.profileId, ctx.user.id))
-          .limit(1);
-
-    const lastSync = await lastSyncQuery;
-
-    if (lastSync.length === 0) {
-      return {
-        status: "never_synced" as const,
-        lastSyncedAt: null,
-        nextSyncAt: null,
-      };
-    }
-
-    const lastSyncRecord = lastSync[0];
-    const lastSyncedAt =
-      "lastSyncAt" in lastSyncRecord && lastSyncRecord.lastSyncAt
-        ? lastSyncRecord.lastSyncAt
-        : lastSyncRecord.updatedAt;
-    const hoursSinceSync = lastSyncedAt
-      ? (Date.now() - lastSyncedAt.getTime()) / (1000 * 60 * 60)
-      : Infinity;
-
-    // Determine status based on time since last sync
-    let status: "syncing" | "synced" | "pending" | "error" | "never_synced";
-
-    if (hoursSinceSync < 0.1) {
-      status = "syncing"; // Recently triggered, probably still running
-    } else if (hoursSinceSync < 6) {
-      status = "synced"; // Synced within the last 6 hours
-    } else {
-      status = "pending"; // Due for sync
-    }
-
-    return {
-      status,
-      lastSyncedAt,
-      nextSyncAt: lastSyncedAt
-        ? new Date(lastSyncedAt.getTime() + 6 * 60 * 60 * 1000) // 6 hours later
-        : null,
-      hoursSinceSync: Math.round(hoursSinceSync * 10) / 10,
     };
   },
 );
@@ -527,7 +344,7 @@ export const syncLocationAction = createSafeAction(
     const { db, requestId, user } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Location Action] Starting", {
+    logWarn("✏️ [Sync Location Action] Starting", {
       requestId,
       userId: user.id,
       locationId,
@@ -536,7 +353,7 @@ export const syncLocationAction = createSafeAction(
     try {
       // Verify ownership
       const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         throw new Error("Location not found or access denied");
       }
 
@@ -548,7 +365,7 @@ export const syncLocationAction = createSafeAction(
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, locationId));
 
-      console.warn("✅ [Sync Location Action] Success", {
+      logWarn("✅ [Sync Location Action] Success", {
         requestId,
         userId: user.id,
         locationId,
@@ -589,7 +406,7 @@ export const getSyncProgress = createSafeAction(
   async (_input, ctx) => {
     const progress = await syncProgressCache.get(ctx.user.id);
 
-    if (!progress) {
+    if (progress === undefined || progress === null) {
       return {
         hasActiveSync: false,
         progress: null,
@@ -633,8 +450,6 @@ export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
 export type LocationSyncResult = Awaited<
   ReturnType<typeof triggerLocationSync>
 >;
-export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
-export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
 export type SyncProgressResult = Awaited<ReturnType<typeof getSyncProgress>>;
 // Note: Import SyncProgress directly from "@/lib/cache" when needed

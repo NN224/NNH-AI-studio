@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { WidgetProvider } from "./widget-provider";
 import { ChatBubble } from "./chat-bubble";
 import { ChatWindow } from "./chat-window";
@@ -17,7 +18,7 @@ import { ChatWindow } from "./chat-window";
  * - AI-powered responses using Gemini/Claude
  * - Human handoff when AI can't help
  */
-export function ChatWidget() {
+export function ChatWidget(): React.JSX.Element {
   return (
     <WidgetProvider>
       <ChatBubble />

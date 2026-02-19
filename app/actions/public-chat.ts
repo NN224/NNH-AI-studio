@@ -22,13 +22,6 @@ const handoffSchema = z.object({
   unresolvedQuery: z.string().optional(),
 });
 
-const feedbackSchema = z.object({
-  sessionId: z.string().min(1, "Session ID is required"),
-  messageId: z.string().uuid("Valid message ID is required"),
-  rating: z.enum(["helpful", "not_helpful"]),
-  comment: z.string().optional(),
-});
-
 const conversationSummarySchema = z.object({
   sessionId: z.string().min(1, "Session ID is required"),
 });
@@ -56,7 +49,7 @@ export const submitHandoffRequestAction = createPublicAction(
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
-    if (!session) {
+    if (session === undefined || session === null) {
       throw new Error("Session not found");
     }
 
@@ -72,10 +65,14 @@ export const submitHandoffRequestAction = createPublicAction(
       .values({
         sessionId: session.id,
         email,
-        name: name || null,
+        name: (name ?? "").trim() !== "" ? name : null,
         message,
-        conversationSummary: conversationSummary || null,
-        unresolvedQuery: unresolvedQuery || null,
+        conversationSummary:
+          (conversationSummary ?? "").trim() !== ""
+            ? conversationSummary
+            : null,
+        unresolvedQuery:
+          (unresolvedQuery ?? "").trim() !== "" ? unresolvedQuery : null,
         status: "pending",
       })
       .returning();
@@ -83,13 +80,13 @@ export const submitHandoffRequestAction = createPublicAction(
     // Send email notification to support team
     await sendEmail({
       to: "support@nnh.ae",
-      subject: `🎫 New Support Request from ${name || email}`,
+      subject: `🎫 New Support Request from ${(name ?? "").trim() !== "" ? name : email}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #F97316;">New Support Request</h2>
 
           <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
-            <p><strong>From:</strong> ${name || "Not provided"}</p>
+            <p><strong>From:</strong> ${(name ?? "").trim() !== "" ? name : "Not provided"}</p>
             <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
             <p><strong>Ticket ID:</strong> ${request.id}</p>
           </div>
@@ -100,7 +97,7 @@ export const submitHandoffRequestAction = createPublicAction(
           </div>
 
           ${
-            conversationSummary
+            (conversationSummary ?? "").trim() !== ""
               ? `
           <h3>Conversation Summary:</h3>
           <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
@@ -111,7 +108,7 @@ export const submitHandoffRequestAction = createPublicAction(
           }
 
           ${
-            unresolvedQuery
+            (unresolvedQuery ?? "").trim() !== ""
               ? `
           <h3>Last Question:</h3>
           <div style="background: #fff3e0; padding: 16px; border-radius: 8px;">
@@ -134,25 +131,6 @@ export const submitHandoffRequestAction = createPublicAction(
 );
 
 /**
- * Submit feedback for a chat message
- * Public action - no authentication required
- */
-export const submitChatFeedbackAction = createPublicAction(
-  feedbackSchema,
-  async (input, _ctx) => {
-    const { messageId, rating } = input;
-
-    // Update message with feedback
-    await db
-      .update(widgetChatMessages)
-      .set({ feedback: rating })
-      .where(eq(widgetChatMessages.id, messageId));
-
-    return undefined;
-  },
-);
-
-/**
  * Get conversation summary for handoff
  * Public action - no authentication required
  */
@@ -166,7 +144,7 @@ export const getConversationSummaryAction = createPublicAction(
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
-    if (!session) {
+    if (session === undefined || session === null) {
       throw new Error("Session not found");
     }
 
@@ -195,7 +173,7 @@ export const getConversationSummaryAction = createPublicAction(
 
     return {
       summary,
-      lastQuery: lastUserMessage?.content || "",
+      lastQuery: lastUserMessage?.content ?? "",
     };
   },
 );

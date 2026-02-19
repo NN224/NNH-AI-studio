@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { PricingContent } from "./pricing-content";
 
@@ -17,6 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function PricingPage() {
+export default function PricingPage(): React.ReactElement {
   return <PricingContent />;
 }

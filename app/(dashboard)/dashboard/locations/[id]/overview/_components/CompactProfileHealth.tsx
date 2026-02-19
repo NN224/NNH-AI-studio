@@ -49,7 +49,7 @@ export function CompactProfileHealth({
   // ALL COMPLETE → One compact line
   if (allComplete) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 border border-white/10 bg-zinc-900/50 rounded-xl">
+      <div className="flex items-center gap-3 px-4 py-3 border border-orange-500 bg-zinc-900/50 rounded-xl">
         <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
         <span className="text-sm text-zinc-400">{t("title")}</span>
         <div className="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
@@ -67,7 +67,7 @@ export function CompactProfileHealth({
 
   // INCOMPLETE → Expandable
   return (
-    <div className="border border-white/10 bg-zinc-900/50 rounded-xl overflow-hidden">
+    <div className="border border-orange-500 bg-zinc-900/50 rounded-xl overflow-hidden">
       {/* Compact header - always visible */}
       <button
         onClick={() => setExpanded(!expanded)}

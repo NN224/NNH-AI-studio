@@ -96,12 +96,12 @@ const categoryConfig = {
   },
 };
 
-export default function DataIntegrityPage() {
+export default function DataIntegrityPage(): React.ReactElement {
   const [result, setResult] = useState<DataIntegrityResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [fixing, setFixing] = useState<string | null>(null);
 
-  const runCheck = async () => {
+  const runCheck = async (): Promise<void> => {
     setLoading(true);
     try {
       const response = await checkDataIntegrityAction({});
@@ -120,7 +120,7 @@ export default function DataIntegrityPage() {
     void runCheck();
   }, []);
 
-  const handleFix = async (action: string) => {
+  const handleFix = async (action: string): Promise<void> => {
     setFixing(action);
     try {
       const response = await fixDataIntegrityAction({
@@ -143,16 +143,18 @@ export default function DataIntegrityPage() {
     }
   };
 
-  const getHealthColor = (score: number) => {
+  const getHealthColor = (score: number): string => {
     if (score >= 90) return "text-green-500";
     if (score >= 70) return "text-yellow-500";
     return "text-red-500";
   };
 
-  const groupByCategory = (issues: DataIntegrityIssue[]) => {
+  const groupByCategory = (
+    issues: DataIntegrityIssue[],
+  ): Record<string, DataIntegrityIssue[]> => {
     return issues.reduce(
       (acc, issue) => {
-        if (!acc[issue.category]) acc[issue.category] = [];
+        if (acc[issue.category] === undefined) acc[issue.category] = [];
         acc[issue.category].push(issue);
         return acc;
       },
@@ -160,10 +162,12 @@ export default function DataIntegrityPage() {
     );
   };
 
-  const groupBySeverity = (issues: DataIntegrityIssue[]) => {
+  const groupBySeverity = (
+    issues: DataIntegrityIssue[],
+  ): Record<string, DataIntegrityIssue[]> => {
     return issues.reduce(
       (acc, issue) => {
-        if (!acc[issue.severity]) acc[issue.severity] = [];
+        if (acc[issue.severity] === undefined) acc[issue.severity] = [];
         acc[issue.severity].push(issue);
         return acc;
       },
@@ -171,7 +175,7 @@ export default function DataIntegrityPage() {
     );
   };
 
-  if (loading && !result) {
+  if ((loading ?? false) && (result === null || result === undefined)) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">
@@ -182,8 +186,14 @@ export default function DataIntegrityPage() {
     );
   }
 
-  const grouped = result ? groupByCategory(result.issues) : {};
-  const bySeverity = result ? groupBySeverity(result.issues) : {};
+  const grouped =
+    result !== undefined && result !== null
+      ? groupByCategory(result.issues)
+      : {};
+  const bySeverity =
+    result !== undefined && result !== null
+      ? groupBySeverity(result.issues)
+      : {};
 
   return (
     <div className="space-y-6">
@@ -213,14 +223,14 @@ export default function DataIntegrityPage() {
             <div>
               <CardTitle>Data Integrity Score</CardTitle>
               <CardDescription>
-                Based on {result?.issues.length || 0} checks performed
+                Based on {result?.issues?.length ?? 0} checks performed
               </CardDescription>
             </div>
             <Badge
               variant={
-                (result?.score || 0) >= 90
+                (result?.score ?? 0) >= 90
                   ? "default"
-                  : (result?.score || 0) >= 70
+                  : (result?.score ?? 0) >= 70
                     ? "secondary"
                     : "destructive"
               }
@@ -238,11 +248,11 @@ export default function DataIntegrityPage() {
         <CardContent>
           <div className="flex items-center gap-6">
             <div
-              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+              className={`text-6xl font-bold ${getHealthColor(result?.score ?? 0)}`}
             >
-              {result?.score || 0}%
+              {result?.score ?? 0}%
             </div>
-            <Progress value={result?.score || 0} className="flex-1 h-4" />
+            <Progress value={result?.score ?? 0} className="flex-1 h-4" />
           </div>
         </CardContent>
       </Card>
@@ -254,7 +264,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <Users className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalProfiles || 0}
+                {result?.stats?.totalProfiles ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Users</div>
             </div>
@@ -266,7 +276,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <Globe className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalAccounts || 0}
+                {result?.stats?.totalAccounts ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 Google Accounts
@@ -280,7 +290,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <Database className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalLocations || 0}
+                {result?.stats?.totalLocations ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Locations</div>
             </div>
@@ -292,7 +302,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <MessageSquare className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalReviews || 0}
+                {result?.stats?.totalReviews ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Reviews</div>
             </div>
@@ -304,7 +314,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <Shield className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalBrandDna || 0}
+                {result?.stats?.totalBrandDna ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Brand DNA</div>
             </div>
@@ -316,7 +326,7 @@ export default function DataIntegrityPage() {
             <div className="text-center">
               <FileQuestion className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-2xl font-bold">
-                {result?.stats.totalKB || 0}
+                {result?.stats?.totalKB ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">KB Entries</div>
             </div>
@@ -328,7 +338,7 @@ export default function DataIntegrityPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card
           className={
-            (bySeverity["critical"]?.length || 0) > 0 ? "border-red-500/50" : ""
+            (bySeverity["critical"]?.length ?? 0) > 0 ? "border-red-500/50" : ""
           }
         >
           <CardHeader className="pb-2">
@@ -339,7 +349,7 @@ export default function DataIntegrityPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-red-500">
-              {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ||
+              {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ??
                 0}
             </div>
           </CardContent>
@@ -347,7 +357,7 @@ export default function DataIntegrityPage() {
 
         <Card
           className={
-            (bySeverity["high"]?.length || 0) > 0 ? "border-orange-500/50" : ""
+            (bySeverity["high"]?.length ?? 0) > 0 ? "border-orange-500/50" : ""
           }
         >
           <CardHeader className="pb-2">
@@ -358,7 +368,7 @@ export default function DataIntegrityPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-orange-500">
-              {bySeverity["high"]?.reduce((sum, i) => sum + i.count, 0) || 0}
+              {bySeverity["high"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -372,7 +382,7 @@ export default function DataIntegrityPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-yellow-500">
-              {bySeverity["medium"]?.reduce((sum, i) => sum + i.count, 0) || 0}
+              {bySeverity["medium"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -386,7 +396,7 @@ export default function DataIntegrityPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-blue-500">
-              {bySeverity["low"]?.reduce((sum, i) => sum + i.count, 0) || 0}
+              {bySeverity["low"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -410,7 +420,7 @@ export default function DataIntegrityPage() {
       )}
 
       {/* Critical Issues Alert */}
-      {(bySeverity["critical"]?.length || 0) > 0 && (
+      {(bySeverity["critical"]?.length ?? 0) > 0 && (
         <Alert variant="destructive">
           <AlertOctagon className="h-4 w-4" />
           <AlertTitle>Critical Issues Detected</AlertTitle>
@@ -423,81 +433,40 @@ export default function DataIntegrityPage() {
       )}
 
       {/* Issues by Category */}
-      {result && result.totalIssues > 0 && (
-        <Tabs defaultValue="all" className="space-y-4">
-          <TabsList className="flex-wrap h-auto gap-1">
-            <TabsTrigger value="all" className="gap-1">
-              All ({result.issues.length})
-            </TabsTrigger>
-            {Object.entries(grouped).map(([category, issues]) => (
-              <TabsTrigger key={category} value={category} className="gap-1">
-                {categoryConfig[category as keyof typeof categoryConfig]?.icon}
-                {categoryConfig[category as keyof typeof categoryConfig]
-                  ?.label || category}
-                ({issues.length})
+      {result !== undefined &&
+        result !== null &&
+        (result.totalIssues ?? 0) > 0 && (
+          <Tabs defaultValue="all" className="space-y-4">
+            <TabsList className="flex-wrap h-auto gap-1">
+              <TabsTrigger value="all" className="gap-1">
+                All ({result.issues.length})
               </TabsTrigger>
-            ))}
-          </TabsList>
+              {Object.entries(grouped).map(([category, issues]) => (
+                <TabsTrigger key={category} value={category} className="gap-1">
+                  {
+                    categoryConfig[category as keyof typeof categoryConfig]
+                      ?.icon
+                  }
+                  {categoryConfig[category as keyof typeof categoryConfig]
+                    ?.label || category}
+                  ({issues.length})
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-          <TabsContent value="all">
-            <Card>
-              <CardHeader>
-                <CardTitle>All Issues</CardTitle>
-                <CardDescription>
-                  {result.totalIssues} total items across {result.issues.length}{" "}
-                  issue types
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[500px]">
-                  <div className="space-y-3">
-                    {result.issues
-                      .sort((a, b) => {
-                        const order = {
-                          critical: 0,
-                          high: 1,
-                          medium: 2,
-                          low: 3,
-                        };
-                        return order[a.severity] - order[b.severity];
-                      })
-                      .map((issue) => (
-                        <IssueCard
-                          key={issue.id}
-                          issue={issue}
-                          onFix={handleFix}
-                          fixing={fixing}
-                        />
-                      ))}
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {Object.entries(grouped).map(([category, issues]) => (
-            <TabsContent key={category} value={category}>
+            <TabsContent value="all">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    {
-                      categoryConfig[category as keyof typeof categoryConfig]
-                        ?.icon
-                    }
-                    {categoryConfig[category as keyof typeof categoryConfig]
-                      ?.label || category}
-                  </CardTitle>
+                  <CardTitle>All Issues</CardTitle>
                   <CardDescription>
-                    {
-                      categoryConfig[category as keyof typeof categoryConfig]
-                        ?.description
-                    }
+                    {result.totalIssues} total items across{" "}
+                    {result.issues.length} issue types
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-[500px]">
                     <div className="space-y-3">
-                      {issues
+                      {result.issues
                         .sort((a, b) => {
                           const order = {
                             critical: 0,
@@ -520,9 +489,55 @@ export default function DataIntegrityPage() {
                 </CardContent>
               </Card>
             </TabsContent>
-          ))}
-        </Tabs>
-      )}
+
+            {Object.entries(grouped).map(([category, issues]) => (
+              <TabsContent key={category} value={category}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      {
+                        categoryConfig[category as keyof typeof categoryConfig]
+                          ?.icon
+                      }
+                      {categoryConfig[category as keyof typeof categoryConfig]
+                        ?.label || category}
+                    </CardTitle>
+                    <CardDescription>
+                      {
+                        categoryConfig[category as keyof typeof categoryConfig]
+                          ?.description
+                      }
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ScrollArea className="h-[500px]">
+                      <div className="space-y-3">
+                        {issues
+                          .sort((a, b) => {
+                            const order = {
+                              critical: 0,
+                              high: 1,
+                              medium: 2,
+                              low: 3,
+                            };
+                            return order[a.severity] - order[b.severity];
+                          })
+                          .map((issue) => (
+                            <IssueCard
+                              key={issue.id}
+                              issue={issue}
+                              onFix={handleFix}
+                              fixing={fixing}
+                            />
+                          ))}
+                      </div>
+                    </ScrollArea>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            ))}
+          </Tabs>
+        )}
     </div>
   );
 }
@@ -535,7 +550,7 @@ function IssueCard({
   issue: DataIntegrityIssue;
   onFix: (action: string) => Promise<void>;
   fixing: string | null;
-}) {
+}): React.ReactElement {
   const severity = severityConfig[issue.severity];
   const category =
     categoryConfig[issue.category as keyof typeof categoryConfig];
@@ -550,7 +565,9 @@ function IssueCard({
               <span className="ml-1">{issue.severity}</span>
             </Badge>
             <span className="text-xs text-muted-foreground">
-              {category?.label || issue.category}
+              {(category?.label ?? "").trim() !== ""
+                ? category?.label
+                : issue.category}
             </span>
             <Badge variant="outline" className="text-xs">
               {issue.count} items
@@ -561,19 +578,20 @@ function IssueCard({
           <p className="text-xs text-muted-foreground">{issue.description}</p>
         </div>
 
-        {issue.fixable && issue.fixAction && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void onFix(issue.fixAction!)}
-            isLoading={fixing === issue.fixAction}
-            loadingText="Fixing..."
-            className="shrink-0"
-          >
-            <Wrench className="h-4 w-4 mr-1" />
-            Fix
-          </Button>
-        )}
+        {(issue.fixable ?? false) === true &&
+          (issue.fixAction ?? "").trim() !== "" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void onFix(issue.fixAction!)}
+              isLoading={fixing === issue.fixAction}
+              loadingText="Fixing..."
+              className="shrink-0"
+            >
+              <Wrench className="h-4 w-4 mr-1" />
+              Fix
+            </Button>
+          )}
       </div>
     </div>
   );

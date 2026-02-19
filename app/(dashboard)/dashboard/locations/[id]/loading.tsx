@@ -57,7 +57,7 @@ export default function OverviewLoading(): React.JSX.Element {
 
         {/* Chat Interface Skeleton */}
         <Card className="flex-1 min-h-[400px] border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
-          <CardHeader className="border-b border-zinc-800">
+          <CardHeader className="border-b border-orange-500">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-xl" />
               <div className="space-y-2">

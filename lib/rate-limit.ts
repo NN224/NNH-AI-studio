@@ -23,7 +23,7 @@ const isRateLimitEnabled = Boolean(
 /**
  * Rate limit configurations for different API types
  */
-export const rateLimiters = {
+const rateLimiters = {
   // Chat API: 30 requests per minute per user (AI calls are expensive)
   chat: isRateLimitEnabled
     ? new Ratelimit({
@@ -111,7 +111,7 @@ interface RateLimitResult {
  * @param type - Type of rate limit to apply
  * @returns Rate limit result or null if rate limiting is disabled
  */
-export async function checkRateLimit(
+async function checkRateLimit(
   identifier: string,
   type: RateLimitType = "public",
 ): Promise<RateLimitResult | null> {
@@ -191,17 +191,6 @@ export function getClientIp(request: Request): string {
   }
 
   return "anonymous";
-}
-
-/**
- * Create rate limit headers for successful requests
- */
-export function createRateLimitHeaders(result: RateLimitResult): HeadersInit {
-  return {
-    "X-RateLimit-Limit": result.limit.toString(),
-    "X-RateLimit-Remaining": result.remaining.toString(),
-    "X-RateLimit-Reset": result.reset.toString(),
-  };
 }
 
 /**

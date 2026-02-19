@@ -9,7 +9,9 @@ interface ChangelogLayoutProps {
   children: React.ReactNode;
 }
 
-export function ChangelogLayout({ children }: ChangelogLayoutProps) {
+export function ChangelogLayout({
+  children,
+}: ChangelogLayoutProps): React.JSX.Element {
   const t = useTranslations("changelog");
 
   return (

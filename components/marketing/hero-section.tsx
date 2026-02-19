@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -38,14 +39,14 @@ const _staggerContainer = {
   },
 };
 
-export function HeroSection() {
+export function HeroSection(): React.ReactElement {
   const t = useTranslations("landing");
   const router = useRouter();
   const [scanUrl, _setScanUrl] = useState("");
 
-  const handleScan = (e: FormEvent) => {
+  const handleScan = (e: FormEvent): void => {
     e.preventDefault();
-    if (scanUrl.trim()) {
+    if (scanUrl.trim() !== "") {
       router.push(`/onboarding?url=${encodeURIComponent(scanUrl.trim())}`);
     } else {
       router.push("/signup");

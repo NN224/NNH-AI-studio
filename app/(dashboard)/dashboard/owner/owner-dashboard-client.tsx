@@ -51,7 +51,7 @@ interface OwnerDashboardClientProps {
 
 export function OwnerDashboardClient({
   initialStats,
-}: OwnerDashboardClientProps) {
+}: OwnerDashboardClientProps): React.ReactElement {
   const t = useTranslations("owner");
   const [stats, setStats] = useState<DashboardStats>(initialStats);
   const [isPending, startTransition] = useTransition();
@@ -78,11 +78,13 @@ export function OwnerDashboardClient({
     });
   }, []);
 
-  const getOverallHealth = () => {
+  const getOverallHealth = (): number => {
     const scores: number[] = [];
-    if (stats.integrations) scores.push(stats.integrations.score);
-    if (stats.dataIntegrity) scores.push(stats.dataIntegrity.score);
-    if (stats.systemHealth?.dbConnected) scores.push(100);
+    if (stats.integrations !== null && stats.integrations !== undefined)
+      scores.push(stats.integrations.score);
+    if (stats.dataIntegrity !== null && stats.dataIntegrity !== undefined)
+      scores.push(stats.dataIntegrity.score);
+    if (stats.systemHealth?.dbConnected === true) scores.push(100);
 
     if (scores.length === 0) return 0;
     return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
@@ -90,13 +92,18 @@ export function OwnerDashboardClient({
 
   const overallHealth = getOverallHealth();
 
-  const getHealthColor = (score: number) => {
+  const getHealthColor = (score: number): string => {
     if (score >= 90) return "text-green-500";
     if (score >= 70) return "text-yellow-500";
     return "text-red-500";
   };
 
-  const getHealthBadge = (score: number) => {
+  const getHealthBadge = (
+    score: number,
+  ): {
+    variant: "default" | "secondary" | "destructive";
+    textKey: string;
+  } => {
     if (score >= 90) return { variant: "default" as const, textKey: "healthy" };
     if (score >= 70)
       return { variant: "secondary" as const, textKey: "warning" };
@@ -198,17 +205,19 @@ export function OwnerDashboardClient({
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              {stats.systemHealth?.dbConnected ? (
+              {stats.systemHealth?.dbConnected === true ? (
                 <CheckCircle className="h-5 w-5 text-green-500" />
               ) : (
                 <AlertCircle className="h-5 w-5 text-red-500" />
               )}
               <span className="text-2xl font-bold">
-                {stats.systemHealth?.dbConnected ? t("online") : t("offline")}
+                {stats.systemHealth?.dbConnected === true
+                  ? t("online")
+                  : t("offline")}
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {t("db_latency", { ms: stats.systemHealth?.dbLatency || 0 })}
+              {t("db_latency", { ms: stats.systemHealth?.dbLatency ?? 0 })}
             </p>
           </CardContent>
         </Card>
@@ -225,14 +234,14 @@ export function OwnerDashboardClient({
           </CardHeader>
           <CardContent>
             <div
-              className={`text-2xl font-bold ${getHealthColor(stats.integrations?.score || 0)}`}
+              className={`text-2xl font-bold ${getHealthColor(stats.integrations?.score ?? 0)}`}
             >
-              {stats.integrations?.score || 0}%
+              {stats.integrations?.score ?? 0}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {t("integrations_online", {
-                online: stats.integrations?.summary.online || 0,
-                total: stats.integrations?.summary.total || 0,
+                online: stats.integrations?.summary.online ?? 0,
+                total: stats.integrations?.summary.total ?? 0,
               })}
             </p>
           </CardContent>
@@ -248,13 +257,13 @@ export function OwnerDashboardClient({
           </CardHeader>
           <CardContent>
             <div
-              className={`text-2xl font-bold ${getHealthColor(stats.dataIntegrity?.score || 0)}`}
+              className={`text-2xl font-bold ${getHealthColor(stats.dataIntegrity?.score ?? 0)}`}
             >
-              {stats.dataIntegrity?.score || 0}%
+              {stats.dataIntegrity?.score ?? 0}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {t("issues_found", {
-                count: stats.dataIntegrity?.totalIssues || 0,
+                count: stats.dataIntegrity?.totalIssues ?? 0,
               })}
             </p>
           </CardContent>
@@ -272,7 +281,7 @@ export function OwnerDashboardClient({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-primary">
-              {stats.dataIntegrity?.stats.totalReviews || 0}
+              {stats.dataIntegrity?.stats.totalReviews ?? 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {t("total_synced_reviews")}
@@ -339,7 +348,7 @@ export function OwnerDashboardClient({
       </div>
 
       {/* Data Issues Summary */}
-      {(stats.dataIntegrity?.totalIssues || 0) > 0 && (
+      {(stats.dataIntegrity?.totalIssues ?? 0) > 0 && (
         <Card className="border-yellow-500/50">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -353,7 +362,7 @@ export function OwnerDashboardClient({
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 {t("data_integrity_issues", {
-                  count: stats.dataIntegrity?.totalIssues || 0,
+                  count: stats.dataIntegrity?.totalIssues ?? 0,
                 })}
               </p>
               <Link href="/dashboard/owner/data">
@@ -377,14 +386,14 @@ export function OwnerDashboardClient({
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Users className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalProfiles || 0}
+                {stats.dataIntegrity?.stats.totalProfiles ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">{t("users")}</div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Globe className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalAccounts || 0}
+                {stats.dataIntegrity?.stats.totalAccounts ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("google_accounts")}
@@ -393,7 +402,7 @@ export function OwnerDashboardClient({
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Database className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalLocations || 0}
+                {stats.dataIntegrity?.stats.totalLocations ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("locations")}
@@ -402,7 +411,7 @@ export function OwnerDashboardClient({
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <TrendingUp className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalReviews || 0}
+                {stats.dataIntegrity?.stats.totalReviews ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("reviews")}
@@ -411,7 +420,7 @@ export function OwnerDashboardClient({
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Shield className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalBrandDna || 0}
+                {stats.dataIntegrity?.stats.totalBrandDna ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("brand_dna")}
@@ -420,7 +429,7 @@ export function OwnerDashboardClient({
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Code2 className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
               <div className="text-xl font-bold">
-                {stats.dataIntegrity?.stats.totalKB || 0}
+                {stats.dataIntegrity?.stats.totalKB ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("kb_entries")}

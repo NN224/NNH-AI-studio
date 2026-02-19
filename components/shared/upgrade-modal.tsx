@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -78,17 +78,17 @@ export function UpgradeModal({
   featureDescription,
   previewContent,
   recommendedPlan = "starter",
-}: UpgradeModalProps) {
+}: UpgradeModalProps): React.JSX.Element {
   const router = useRouter();
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Reset redirecting state when modal closes
-  const handleClose = () => {
+  const handleClose = (): void => {
     setIsRedirecting(false);
     onClose();
   };
 
-  const handleUpgrade = () => {
+  const handleUpgrade = (): void => {
     setIsRedirecting(true);
     router.push(`/pricing?feature=${encodeURIComponent(featureName)}`);
   };
@@ -143,7 +143,7 @@ export function UpgradeModal({
                 Unlock {featureName}
               </DialogTitle>
               <DialogDescription className="text-gray-400">
-                {featureDescription ||
+                {featureDescription ??
                   "This feature is available on paid plans"}
               </DialogDescription>
             </div>
@@ -151,7 +151,7 @@ export function UpgradeModal({
         </DialogHeader>
 
         {/* Preview Content (Blurred or Locked) */}
-        {previewContent && (
+        {previewContent !== undefined && previewContent !== null && (
           <div className="relative my-4">
             <div className="blur-sm pointer-events-none opacity-60">
               {previewContent}

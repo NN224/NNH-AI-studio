@@ -7,13 +7,13 @@ import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(request.url);
 
     // Pagination params
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const pageSize = parseInt(searchParams.get("pageSize") || "20", 10);
+    const page = parseInt(searchParams.get("page") ?? "1", 10);
+    const pageSize = parseInt(searchParams.get("pageSize") ?? "20", 10);
     const offset = (page - 1) * pageSize;
 
     // Filter params
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError !== null || user === null || user === undefined) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -79,15 +79,15 @@ export async function GET(request: NextRequest) {
     const conditions = [];
 
     // Filter by specific location or all user's locations
-    if (locationId && locationId !== "all") {
+    if ((locationId ?? "").trim() !== "" && locationId !== "all") {
       // Verify user owns this location
-      if (!locationIds.includes(locationId)) {
+      if (!locationIds.includes(locationId as string)) {
         return NextResponse.json(
           { error: "Location not found" },
           { status: 404 },
         );
       }
-      conditions.push(eq(reviews.locationId, locationId));
+      conditions.push(eq(reviews.locationId, locationId as string));
     } else {
       conditions.push(inArray(reviews.locationId, locationIds));
     }
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Add search condition
-    if (search && search.trim()) {
+    if ((search ?? "").trim() !== "") {
       const searchPattern = `%${search}%`;
       conditions.push(
         or(
@@ -114,8 +114,8 @@ export async function GET(request: NextRequest) {
 
     // Get total counts for stats (across all user's locations)
     const baseLocationCondition =
-      locationId && locationId !== "all"
-        ? eq(reviews.locationId, locationId)
+      (locationId ?? "").trim() !== "" && locationId !== "all"
+        ? eq(reviews.locationId, locationId as string)
         : inArray(reviews.locationId, locationIds);
 
     const [{ totalCount }] = await db
@@ -167,13 +167,21 @@ export async function GET(request: NextRequest) {
 
     // Calculate average rating
     let averageRating = 0;
-    if (locationId && locationId !== "all") {
+    if ((locationId ?? "").trim() !== "" && locationId !== "all") {
       const loc = userLocations.find((l) => l.id === locationId);
-      averageRating = loc?.averageRating ? parseFloat(loc.averageRating) : 0;
+      averageRating =
+        loc !== undefined && (loc.averageRating ?? "").trim() !== ""
+          ? parseFloat(loc.averageRating as string)
+          : 0;
     } else {
       // Average across all locations
       const totalRating = userLocations.reduce((sum, loc) => {
-        return sum + (loc.averageRating ? parseFloat(loc.averageRating) : 0);
+        return (
+          sum +
+          ((loc.averageRating ?? "").trim() !== ""
+            ? parseFloat(loc.averageRating as string)
+            : 0)
+        );
       }, 0);
       averageRating =
         userLocations.length > 0 ? totalRating / userLocations.length : 0;
@@ -183,19 +191,13 @@ export async function GET(request: NextRequest) {
     const transformedReviews = reviewsWithLocation.map((review) => ({
       id: review.id,
       googleReviewId: review.googleReviewId,
-      reviewerName: review.reviewerName || "Anonymous",
+      reviewerName: review.reviewerName ?? "Anonymous",
       reviewerPhotoUrl: review.reviewerPhotoUrl,
-      starRating: review.starRating || 5,
+      starRating: review.starRating ?? 5,
       comment: review.comment,
-      createTime: review.reviewDate?.toISOString() || new Date().toISOString(),
-      updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
-      reply: review.reply
-        ? {
-            comment: review.reply,
-            updateTime:
-              review.createdAt?.toISOString() || new Date().toISOString(),
-          }
-        : null,
+      createTime: review.reviewDate?.toISOString() ?? new Date().toISOString(),
+      updateTime: review.createdAt?.toISOString() ?? new Date().toISOString(),
+      reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
       isReplied: review.isReplied ?? false,
       locationId: review.locationId,
       locationName: review.locationName,

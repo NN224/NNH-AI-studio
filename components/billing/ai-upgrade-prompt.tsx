@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Sparkles, Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,11 +35,11 @@ export function AIUpgradePrompt({
   onDismiss,
   feature = "AI features",
   className,
-}: AIUpgradePromptProps) {
+}: AIUpgradePromptProps): React.JSX.Element | null {
   const router = useRouter();
   const t = useTranslations("billing");
 
-  const handleUpgrade = () => {
+  const handleUpgrade = (): void => {
     onUpgrade?.();
     router.push("/pricing");
   };

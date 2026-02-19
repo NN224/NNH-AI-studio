@@ -95,7 +95,7 @@ function detectEmojiUsage(text: string): "always" | "sometimes" | "never" {
 /**
  * Process positive feedback - learn from successful interactions
  */
-export const processPositiveFeedback = inngest.createFunction(
+const processPositiveFeedback = inngest.createFunction(
   {
     id: "process-positive-feedback",
     name: "Memory: Learn from Positive Feedback",

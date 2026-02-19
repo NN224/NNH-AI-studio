@@ -15,12 +15,18 @@ import { googleAccounts, locations } from "@/lib/db/schema";
 async function handleSyncFailure(
   userId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
-) {
-  logger.error(`🚨 [Dead Letter] Sync orchestrator failed permanently for user: ${userId}`, {
-    error: error.message,
-    stack: error.stack,
-  });
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
+): Promise<void> {
+  logger.error(
+    `🚨 [Dead Letter] Sync orchestrator failed permanently for user: ${userId}`,
+    {
+      error: error.message,
+      stack: error.stack,
+    },
+  );
 
   try {
     // Find all accounts for this user
@@ -48,7 +54,7 @@ async function handleSyncFailure(
       .where(inArray(locations.accountId, accountIds));
 
     logger.info(
-      `[Dead Letter] Reset sync state for locations belonging to ${accountIds.length} account(s)`
+      `[Dead Letter] Reset sync state for locations belonging to ${accountIds.length} account(s)`,
     );
   } catch (dbError) {
     // Log but don't throw - we don't want to fail the failure handler
@@ -118,11 +124,18 @@ export const syncOrchestrator = inngest.createFunction(
 
     // Step 1: Log that sync has started
     await step.run("log-sync-start", async () => {
-      const syncType = scopeFilter ? `${scopeFilter.toUpperCase()}-ONLY` : "FULL";
+      const syncType = scopeFilter
+        ? `${scopeFilter.toUpperCase()}-ONLY`
+        : "FULL";
       logger.info(
-        `🚀 Starting ${manual ? "MANUAL" : "AUTOMATED"} ${syncType} sync for user: ${userId}`
+        `🚀 Starting ${manual ? "MANUAL" : "AUTOMATED"} ${syncType} sync for user: ${userId}`,
       );
-      return { userId, manual, scopeFilter, startedAt: new Date().toISOString() };
+      return {
+        userId,
+        manual,
+        scopeFilter,
+        startedAt: new Date().toISOString(),
+      };
     });
 
     // Step 2: Fetch all connected accounts for this user
@@ -140,16 +153,16 @@ export const syncOrchestrator = inngest.createFunction(
 
         // Filter to only connected accounts
         const connectedAccounts = accounts.filter(
-          (account) => account.status === "connected"
+          (account) => account.status === "connected",
         );
 
         logger.info(
-          `Found ${connectedAccounts.length} connected account(s) for user ${userId} (${accounts.length} total)`
+          `Found ${connectedAccounts.length} connected account(s) for user ${userId} (${accounts.length} total)`,
         );
 
         if (connectedAccounts.length === 0) {
           logger.warn(
-            `No connected accounts found for user ${userId}. Sync will not proceed.`
+            `No connected accounts found for user ${userId}. Sync will not proceed.`,
           );
         }
 
@@ -157,7 +170,7 @@ export const syncOrchestrator = inngest.createFunction(
       } catch (error) {
         logger.error(`Failed to fetch accounts for user ${userId}: ${error}`);
         throw new Error(
-          `Database error while fetching user accounts: ${error instanceof Error ? error.message : "Unknown error"}`
+          `Database error while fetching user accounts: ${error instanceof Error ? error.message : "Unknown error"}`,
         );
       }
     });
@@ -179,34 +192,39 @@ export const syncOrchestrator = inngest.createFunction(
     try {
       // Determine effective scope (handle unimplemented scopes)
       let effectiveScope = scopeFilter;
-      
+
       if (scopeFilter === "reviews") {
         logger.info(`📝 Executing Reviews-Only Fan-out...`);
 
         // 1. Fetch all locations for these accounts directly from DB
-        const allLocationIds = await step.run("fetch-all-locations", async () => {
-             const accountIds = userAccounts.map(a => a.id);
-             if (accountIds.length === 0) return [];
+        const allLocationIds = await step.run(
+          "fetch-all-locations",
+          async () => {
+            const accountIds = userAccounts.map((a) => a.id);
+            if (accountIds.length === 0) return [];
 
-             return await db
-               .select({ id: locations.id, accountId: locations.accountId })
-               .from(locations)
-               .where(inArray(locations.accountId, accountIds));
-        });
+            return await db
+              .select({ id: locations.id, accountId: locations.accountId })
+              .from(locations)
+              .where(inArray(locations.accountId, accountIds));
+          },
+        );
 
         // 2. Dispatch Review Sync Events directly
         if (allLocationIds.length > 0) {
-            await step.sendEvent(
-              "fan-out-review-syncs",
-              allLocationIds.map((loc) => ({
-                name: "app/sync.location_reviews",
-                data: {
-                  locationId: loc.id,
-                  accountId: loc.accountId,
-                },
-              }))
-            );
-             logger.info(`✅ Dispatched ${allLocationIds.length} review sync events.`);
+          await step.sendEvent(
+            "fan-out-review-syncs",
+            allLocationIds.map((loc) => ({
+              name: "app/sync.location_reviews",
+              data: {
+                locationId: loc.id,
+                accountId: loc.accountId,
+              },
+            })),
+          );
+          logger.info(
+            `✅ Dispatched ${allLocationIds.length} review sync events.`,
+          );
         }
 
         effectiveScope = "reviews"; // Mark as handled
@@ -217,29 +235,34 @@ export const syncOrchestrator = inngest.createFunction(
         logger.info(`📸 Executing Media-Only Fan-out...`);
 
         // 1. Fetch all locations for these accounts directly from DB
-        const allLocationIds = await step.run("fetch-all-locations-for-media", async () => {
-             const accountIds = userAccounts.map(a => a.id);
-             if (accountIds.length === 0) return [];
+        const allLocationIds = await step.run(
+          "fetch-all-locations-for-media",
+          async () => {
+            const accountIds = userAccounts.map((a) => a.id);
+            if (accountIds.length === 0) return [];
 
-             return await db
-               .select({ id: locations.id, accountId: locations.accountId })
-               .from(locations)
-               .where(inArray(locations.accountId, accountIds));
-        });
+            return await db
+              .select({ id: locations.id, accountId: locations.accountId })
+              .from(locations)
+              .where(inArray(locations.accountId, accountIds));
+          },
+        );
 
         // 2. Dispatch Media Sync Events directly
         if (allLocationIds.length > 0) {
-            await step.sendEvent(
-              "fan-out-media-syncs",
-              allLocationIds.map((loc) => ({
-                name: "app/sync.location_media",
-                data: {
-                  locationId: loc.id,
-                  accountId: loc.accountId,
-                },
-              }))
-            );
-             logger.info(`✅ Dispatched ${allLocationIds.length} media sync events.`);
+          await step.sendEvent(
+            "fan-out-media-syncs",
+            allLocationIds.map((loc) => ({
+              name: "app/sync.location_media",
+              data: {
+                locationId: loc.id,
+                accountId: loc.accountId,
+              },
+            })),
+          );
+          logger.info(
+            `✅ Dispatched ${allLocationIds.length} media sync events.`,
+          );
         }
 
         effectiveScope = "media"; // Mark as handled
@@ -250,28 +273,33 @@ export const syncOrchestrator = inngest.createFunction(
         logger.info(`📝 Executing Posts-Only Fan-out...`);
 
         // 1. Fetch all locations for these accounts directly from DB
-        const allLocationIds = await step.run("fetch-all-locations-for-posts", async () => {
-             const accountIds = userAccounts.map(a => a.id);
-             if (accountIds.length === 0) return [];
+        const allLocationIds = await step.run(
+          "fetch-all-locations-for-posts",
+          async () => {
+            const accountIds = userAccounts.map((a) => a.id);
+            if (accountIds.length === 0) return [];
 
-             return await db
-               .select({ id: locations.id, accountId: locations.accountId })
-               .from(locations)
-               .where(inArray(locations.accountId, accountIds));
-        });
+            return await db
+              .select({ id: locations.id, accountId: locations.accountId })
+              .from(locations)
+              .where(inArray(locations.accountId, accountIds));
+          },
+        );
 
         // 2. Dispatch Posts Sync Events directly
         if (allLocationIds.length > 0) {
-            await step.sendEvent(
-              "fan-out-posts-syncs",
-              allLocationIds.map((loc) => ({
-                name: "resource/posts.sync",
-                data: {
-                  locationId: loc.id,
-                },
-              }))
-            );
-             logger.info(`✅ Dispatched ${allLocationIds.length} posts sync events.`);
+          await step.sendEvent(
+            "fan-out-posts-syncs",
+            allLocationIds.map((loc) => ({
+              name: "resource/posts.sync",
+              data: {
+                locationId: loc.id,
+              },
+            })),
+          );
+          logger.info(
+            `✅ Dispatched ${allLocationIds.length} posts sync events.`,
+          );
         }
 
         effectiveScope = "posts"; // Mark as handled
@@ -286,20 +314,20 @@ export const syncOrchestrator = inngest.createFunction(
             data: {
               accountId: account.id,
             },
-          }))
+          })),
         );
 
         const syncType = effectiveScope === "locations" ? "location" : "full";
         logger.info(
-          `✅ Successfully dispatched ${userAccounts.length} ${syncType} sync event(s) for user ${userId}`
+          `✅ Successfully dispatched ${userAccounts.length} ${syncType} sync event(s) for user ${userId}`,
         );
       }
     } catch (error) {
       logger.error(
-        `Failed to dispatch sync events for user ${userId}: ${error}`
+        `Failed to dispatch sync events for user ${userId}: ${error}`,
       );
       throw new Error(
-        `Failed to fan-out syncs: ${error instanceof Error ? error.message : "Unknown error"}`
+        `Failed to fan-out syncs: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
 
@@ -317,5 +345,5 @@ export const syncOrchestrator = inngest.createFunction(
         googleAccountId: account.googleAccountId,
       })),
     };
-  }
+  },
 );

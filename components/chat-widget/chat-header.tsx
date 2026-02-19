@@ -1,11 +1,12 @@
 "use client";
 
+import React from "react";
 import { X, Sparkles } from "lucide-react";
 import { useWidget } from "./widget-provider";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-export function ChatHeader() {
+export function ChatHeader(): React.JSX.Element {
   const { close } = useWidget();
   const t = useTranslations("chatWidget");
 

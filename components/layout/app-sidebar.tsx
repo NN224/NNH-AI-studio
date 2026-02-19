@@ -67,7 +67,7 @@ export function AppSidebar({
   isCollapsed,
   onToggle,
   userEmail,
-}: AppSidebarProps) {
+}: AppSidebarProps): React.JSX.Element {
   const t = useTranslations("sidebar");
   const tCommon = useTranslations("common");
   const pathname = usePathname();
@@ -233,12 +233,12 @@ interface FloatingSidebarProps {
 export function FloatingSidebar({
   onOpenSidebar,
   userEmail,
-}: FloatingSidebarProps) {
+}: FloatingSidebarProps): React.JSX.Element {
   const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);
 
-  const isActive = (href: string) => {
+  const isActive = (href: string): boolean => {
     if (href === "/dashboard") {
       return pathname === "/dashboard" || pathname === "/dashboard/";
     }
@@ -346,7 +346,7 @@ interface MobileSidebarContentProps {
 export function MobileSidebarContent({
   onNavigate,
   userEmail,
-}: MobileSidebarContentProps) {
+}: MobileSidebarContentProps): React.JSX.Element {
   const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);

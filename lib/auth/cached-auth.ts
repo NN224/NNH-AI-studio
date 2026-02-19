@@ -52,37 +52,3 @@ export const getCachedAuth = cache(async (): Promise<CachedAuthResult> => {
     isAuthenticated: true,
   };
 });
-
-/**
- * Get cached user ID (shorthand for common use case)
- *
- * @returns {Promise<string | null>} User ID or null if not authenticated
- */
-export const getCachedUserId = cache(async (): Promise<string | null> => {
-  const { userId } = await getCachedAuth();
-  return userId;
-});
-
-/**
- * Require authentication - throws if not authenticated
- *
- * Use in data functions that should always require auth.
- *
- * @throws {Error} If user is not authenticated
- * @returns {Promise<User>} Authenticated user
- *
- * @example
- * ```tsx
- * const user = await requireAuth();
- * // user is guaranteed to be defined here
- * ```
- */
-export const requireAuth = cache(async (): Promise<User> => {
-  const { user, isAuthenticated } = await getCachedAuth();
-
-  if (!isAuthenticated || !user) {
-    throw new Error("Authentication required");
-  }
-
-  return user;
-});

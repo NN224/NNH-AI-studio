@@ -296,7 +296,7 @@ export function NotificationSettings({
               </div>
 
               {/* Save Button */}
-              <div className="pt-3 border-t border-zinc-800">
+              <div className="pt-3 border-t border-orange-500">
                 <Button
                   type="submit"
                   disabled={!isDirty || isPending}

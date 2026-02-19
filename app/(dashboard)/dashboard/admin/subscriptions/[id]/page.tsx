@@ -243,7 +243,7 @@ export default async function SubscriptionDetailPage({
               </div>
             </div>
 
-            {sub.cancelAtPeriodEnd && (
+            {sub.cancelAtPeriodEnd === true && (
               <>
                 <Separator />
                 <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
@@ -296,7 +296,7 @@ export default async function SubscriptionDetailPage({
 
             <Separator />
 
-            {sub.trialStart && sub.trialEnd && (
+            {sub.trialStart !== null && sub.trialEnd !== null && (
               <>
                 <div>
                   <div className="text-sm text-muted-foreground">
@@ -311,7 +311,7 @@ export default async function SubscriptionDetailPage({
               </>
             )}
 
-            {sub.canceledAt && (
+            {sub.canceledAt !== null && (
               <>
                 <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
                   <div className="text-sm font-medium text-red-800 dark:text-red-300">

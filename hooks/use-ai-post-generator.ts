@@ -67,7 +67,11 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         });
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || "Failed to generate content");
+          throw new Error(
+            (result.error ?? "").trim() !== ""
+              ? result.error
+              : "Failed to generate content",
+          );
         }
 
         return result.data.content;
@@ -80,7 +84,7 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         setIsGenerating(false);
       }
     },
-    []
+    [],
   );
 
   const improve = useCallback(
@@ -98,7 +102,11 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         });
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || "Failed to improve content");
+          throw new Error(
+            (result.error ?? "").trim() !== ""
+              ? result.error
+              : "Failed to improve content",
+          );
         }
 
         return result.data.content;
@@ -111,7 +119,7 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         setIsGenerating(false);
       }
     },
-    []
+    [],
   );
 
   return {

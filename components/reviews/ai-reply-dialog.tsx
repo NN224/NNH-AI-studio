@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useState, useEffect } from "react";
 import { Sparkles, Send, RefreshCw, X, PenLine } from "lucide-react";
 import {
@@ -44,15 +45,15 @@ export function AIReplyDialog({
   locationId,
   existingReply,
   onSuccess,
-}: AIReplyDialogProps) {
-  const [replyText, setReplyText] = useState(existingReply || "");
+}: AIReplyDialogProps): React.JSX.Element {
+  const [replyText, setReplyText] = useState(existingReply ?? "");
   const [hasGenerated, setHasGenerated] = useState(false);
   const isEditing = Boolean(existingReply);
 
   // Sync replyText when existingReply changes (e.g., editing a different review)
   useEffect(() => {
     if (open) {
-      setReplyText(existingReply || "");
+      setReplyText(existingReply ?? "");
       setHasGenerated(false);
     }
   }, [open, existingReply]);
@@ -66,8 +67,8 @@ export function AIReplyDialog({
     showSuccessToast: false,
     showErrorToast: false, // We handle errors manually for better UX
     onSuccess: (data) => {
-      if (data?.reply) {
-        setReplyText(data.reply);
+      if ((data?.reply ?? "") !== "") {
+        setReplyText(data.reply ?? "");
         setHasGenerated(true);
         toast.success("AI reply generated! You can edit it before sending.");
       }
@@ -89,16 +90,16 @@ export function AIReplyDialog({
     });
 
   // Reset state when dialog opens/closes
-  const handleOpenChange = (newOpen: boolean) => {
+  const handleOpenChange = (newOpen: boolean): void => {
     if (!newOpen) {
       // Reset state when closing
-      setReplyText(existingReply || "");
+      setReplyText(existingReply ?? "");
       setHasGenerated(false);
     }
     onOpenChange(newOpen);
   };
 
-  const handleGenerateAI = async () => {
+  const handleGenerateAI = async (): Promise<void> => {
     await executeGenerate({
       locationId: locationId, // 👈 3. مرره للسيرفر (بدونه لن يعمل الـ DNA)
       reviewerName: review.reviewerName,
@@ -108,7 +109,7 @@ export function AIReplyDialog({
     });
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (): Promise<void> => {
     if (!replyText.trim()) {
       toast.error("Please enter a reply or generate one with AI.");
       return;
@@ -120,7 +121,7 @@ export function AIReplyDialog({
     });
   };
 
-  const handleRegenerate = () => {
+  const handleRegenerate = (): void => {
     setReplyText("");
     setHasGenerated(false);
     void handleGenerateAI();
@@ -152,7 +153,7 @@ export function AIReplyDialog({
               <StarRating rating={review.starRating} size="sm" />
             </div>
             <p className="text-sm text-muted-foreground mt-2 line-clamp-3">
-              {review.comment || "No comment provided"}
+              {review.comment ?? "No comment provided"}
             </p>
           </div>
 
@@ -233,7 +234,7 @@ export function AIReplyDialog({
           </div>
 
           {/* Error Message with Retry */}
-          {generateError && (
+          {(generateError ?? "") !== "" && (
             <Alert variant="destructive">
               <AlertDescription className="flex items-center justify-between">
                 <span>{generateError}</span>

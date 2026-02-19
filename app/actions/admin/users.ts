@@ -44,7 +44,7 @@ export const listUsers = createSafeAction(
       })
       .from(profiles);
 
-    if (search) {
+    if ((search ?? "").trim() !== "") {
       query = query.where(
         or(
           like(profiles.email, `%${search}%`),
@@ -61,7 +61,7 @@ export const listUsers = createSafeAction(
 
     // Get total count
     const totalResult = await db.select({ count: count() }).from(profiles);
-    const total = totalResult[0]?.count || 0;
+    const total = totalResult[0]?.count ?? 0;
 
     // Get real counts for accounts and locations
     const usersWithCounts = await Promise.all(
@@ -71,7 +71,7 @@ export const listUsers = createSafeAction(
           .select({ count: count() })
           .from(googleAccounts)
           .where(eq(googleAccounts.profileId, user.id));
-        const accountsCount = accountsResult[0]?.count || 0;
+        const accountsCount = accountsResult[0]?.count ?? 0;
 
         // Count locations via accounts
         const userAccountIds = await db
@@ -90,7 +90,7 @@ export const listUsers = createSafeAction(
                 userAccountIds.map((a) => a.id),
               ),
             );
-          locationsCount = locationResult[0]?.count || 0;
+          locationsCount = locationResult[0]?.count ?? 0;
         }
 
         return {
@@ -130,7 +130,7 @@ export const getUserDetails = createSafeAction(
       where: eq(profiles.id, userId),
     });
 
-    if (!targetUser) {
+    if (targetUser === undefined || targetUser === null) {
       throw new Error("User not found");
     }
 
@@ -221,14 +221,18 @@ export const suspendUser = createSafeAction(
       where: eq(profiles.id, userId),
     });
 
-    if (!targetUser) {
+    if (targetUser === undefined || targetUser === null) {
       throw new Error("User not found");
     }
 
     // Calculate suspension end date if duration provided
-    const suspendedUntil = duration
-      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
-      : null;
+    const suspendedUntil =
+      duration !== undefined &&
+      duration !== null &&
+      typeof duration === "number" &&
+      duration > 0
+        ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+        : null;
 
     // Update user with suspension status
     await db
@@ -258,7 +262,11 @@ export const suspendUser = createSafeAction(
     });
 
     return {
-      message: `User suspended successfully${duration ? ` for ${duration} days` : ""}`,
+      message: `User suspended successfully${
+        duration !== undefined && duration !== null && duration > 0
+          ? ` for ${duration} days`
+          : ""
+      }`,
     };
   },
 );
@@ -285,7 +293,7 @@ export const reactivateUser = createSafeAction(
       where: eq(profiles.id, userId),
     });
 
-    if (!targetUser) {
+    if (targetUser === undefined || targetUser === null) {
       throw new Error("User not found");
     }
 
@@ -350,7 +358,7 @@ export const deleteUser = createSafeAction(
       where: eq(profiles.id, userId),
     });
 
-    if (!targetUser) {
+    if (targetUser === undefined || targetUser === null) {
       throw new Error("User not found");
     }
 
@@ -437,9 +445,13 @@ export const bulkSuspendUsers = createSafeAction(
     }
 
     const suspendedAt = new Date();
-    const suspendedUntil = duration
-      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
-      : null;
+    const suspendedUntil =
+      duration !== undefined &&
+      duration !== null &&
+      typeof duration === "number" &&
+      duration > 0
+        ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+        : null;
 
     // Suspend all users
     await db
@@ -580,7 +592,7 @@ export const exportUsers = createSafeAction(
       query = query.where(inArray(profiles.id, userIds)) as typeof query;
     } else {
       // Apply search filter if no specific users
-      if (search) {
+      if ((search ?? "").trim() !== "") {
         query = query.where(
           or(
             like(profiles.email, `%${search}%`),
@@ -665,15 +677,18 @@ export const exportUsers = createSafeAction(
 
       // Auto-size columns with max width limit
       worksheet.columns.forEach((column) => {
-        if (column?.header) {
+        if (column?.header !== undefined && column?.header !== null) {
           let maxLength = 10;
           column.eachCell?.({ includeEmpty: false }, (cell) => {
-            const columnLength = cell.value ? String(cell.value).length : 10;
+            const columnLength =
+              cell.value !== undefined && cell.value !== null
+                ? String(cell.value).length
+                : 10;
             if (columnLength > maxLength) {
               maxLength = Math.min(columnLength, 50); // Cap at 50
             }
           });
-          if (column) {
+          if (column !== undefined && column !== null) {
             column.width = maxLength + 2;
           }
         }

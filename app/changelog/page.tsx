@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { ChangelogLayout, TimelineItem } from "@/components/changelog";
 import { changelogData } from "@/config/changelog";
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ChangelogPage() {
+export default function ChangelogPage(): React.ReactElement {
   return (
     <ChangelogLayout>
       {changelogData.map((entry, index) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -33,27 +34,27 @@ interface ProfileScoreHeroProps {
 export function ProfileScoreHero({
   score,
   locationName: _locationName,
-}: ProfileScoreHeroProps) {
+}: ProfileScoreHeroProps): React.ReactElement {
   const t = useTranslations("profileAudit");
   const circumference = 2 * Math.PI * 40; // radius = 40
   const strokeDashoffset =
     circumference - (score.percentage / 100) * circumference;
 
-  const getScoreStrokeColor = () => {
+  const getScoreStrokeColor = (): string => {
     if (score.percentage >= 90) return "#10B981"; // success
     if (score.percentage >= 70) return "#FF6B00"; // primary
     if (score.percentage >= 50) return "#F59E0B"; // warning
     return "#EF4444"; // destructive
   };
 
-  const getHeroGradient = () => {
+  const getHeroGradient = (): string => {
     if (score.percentage >= 90) return "from-success/10 via-card to-card";
     if (score.percentage >= 70) return "from-primary/10 via-card to-card";
     if (score.percentage >= 50) return "from-warning/10 via-card to-card";
     return "from-destructive/10 via-card to-card";
   };
 
-  const getGlowColor = () => {
+  const getGlowColor = (): string => {
     if (score.percentage >= 90) return "bg-success/10";
     if (score.percentage >= 70) return "bg-primary/10";
     if (score.percentage >= 50) return "bg-warning/10";
@@ -63,7 +64,7 @@ export function ProfileScoreHero({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-white/10 p-5 mb-5",
+        "relative overflow-hidden rounded-2xl border border-orange-500 p-5 mb-5",
         `bg-gradient-to-r ${getHeroGradient()}`,
       )}
     >
@@ -194,17 +195,17 @@ function SectionScoreCard({
 }: {
   section: ProfileSection;
   t: (key: string) => string;
-}) {
+}): React.ReactElement {
   const percentage = Math.round((section.score / section.maxScore) * 100);
 
-  const getColor = () => {
+  const getColor = (): string => {
     if (percentage >= 90) return "text-success";
     if (percentage >= 70) return "text-primary";
     if (percentage >= 50) return "text-warning";
     return "text-destructive";
   };
 
-  const getSectionLabel = () => {
+  const getSectionLabel = (): string => {
     switch (section.id) {
       case "basic-info":
         return t("section_basic_info");
@@ -241,7 +242,7 @@ interface ProfileImprovementsProps {
 export function ProfileImprovements({
   improvements,
   onAction,
-}: ProfileImprovementsProps) {
+}: ProfileImprovementsProps): React.ReactElement | null {
   const t = useTranslations("profileAudit");
   if (improvements.length === 0) return null;
 
@@ -284,8 +285,8 @@ function ImprovementCard({
   improvement: ProfileImprovement;
   onAction: (improvement: ProfileImprovement) => void;
   t: (key: string, values?: Record<string, string | number>) => string;
-}) {
-  const getIcon = () => {
+}): React.ReactElement {
+  const getIcon = (): typeof FileText => {
     switch (improvement.field) {
       case "description":
         return FileText;
@@ -301,7 +302,7 @@ function ImprovementCard({
 
   const Icon = getIcon();
 
-  const getPriorityBadge = () => {
+  const getPriorityBadge = (): string => {
     switch (improvement.priority) {
       case "high":
         return "bg-destructive/20 text-destructive";
@@ -309,11 +310,16 @@ function ImprovementCard({
         return "bg-warning/20 text-warning";
       case "low":
         return "bg-muted text-muted-foreground";
+      default:
+        return "bg-muted text-muted-foreground";
     }
   };
 
-  const getProgressPercentage = () => {
-    if (improvement.currentValue && improvement.targetValue) {
+  const getProgressPercentage = (): number => {
+    if (
+      (improvement.currentValue ?? "") !== "" &&
+      (improvement.targetValue ?? "") !== ""
+    ) {
       return Math.min(
         100,
         Math.round(
@@ -359,7 +365,12 @@ function ImprovementCard({
       </p>
 
       <div className="flex items-center justify-between">
-        {improvement.currentValue && improvement.targetValue ? (
+        {improvement.currentValue !== null &&
+        improvement.currentValue !== undefined &&
+        improvement.currentValue !== "" &&
+        improvement.targetValue !== null &&
+        improvement.targetValue !== undefined &&
+        improvement.targetValue !== "" ? (
           <div className="flex items-center gap-2">
             <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
               <div
@@ -399,7 +410,11 @@ interface ProfileAccordionProps {
   ) => React.ReactNode;
 }
 
-function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Reserved for future accordion UI
+function ProfileAccordion({
+  sections,
+  children,
+}: ProfileAccordionProps): React.ReactElement {
   const t = useTranslations("profileAudit");
   // Open sections that need improvement by default
   const [openSections, setOpenSections] = useState<Set<string>>(() => {
@@ -412,7 +427,7 @@ function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
     return initialOpen;
   });
 
-  const toggle = (sectionId: string) => {
+  const toggle = (sectionId: string): void => {
     setOpenSections((prev) => {
       const next = new Set(prev);
       if (next.has(sectionId)) {
@@ -431,7 +446,7 @@ function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
   return (
     <div className="space-y-5">
       {/* Incomplete Sections First */}
-      {incompleteSections.length > 0 && (
+      {incompleteSections.length > 0 ? (
         <div className="space-y-3">
           {incompleteSections.map((section) =>
             children(section.id, openSections.has(section.id), () =>
@@ -439,10 +454,10 @@ function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
             ),
           )}
         </div>
-      )}
+      ) : null}
 
       {/* Complete Sections */}
-      {completeSections.length > 0 && (
+      {completeSections.length > 0 ? (
         <div>
           <div className="flex items-center gap-2 mb-3">
             <div className="w-6 h-6 bg-success/20 rounded-lg flex items-center justify-center">
@@ -463,7 +478,7 @@ function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
             )}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -480,34 +495,35 @@ interface AccordionSectionHeaderProps {
   preview?: React.ReactNode;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Reserved for future accordion UI
 function AccordionSectionHeader({
   section,
   isOpen,
   onToggle,
   subtitle,
   preview,
-}: AccordionSectionHeaderProps) {
+}: AccordionSectionHeaderProps): React.ReactElement {
   const t = useTranslations("profileAudit");
   const percentage = Math.round((section.score / section.maxScore) * 100);
 
-  const getStatusIcon = () => {
+  const getStatusIcon = (): React.ReactElement => {
     if (section.status === "complete") {
       return <CheckCircle2 className="w-4 h-4 text-success" />;
     }
     return <AlertTriangle className="w-4 h-4 text-warning" />;
   };
 
-  const getStatusBg = () => {
+  const getStatusBg = (): string => {
     if (section.status === "complete") return "bg-success/20";
     return "bg-warning/20";
   };
 
-  const getBorderColor = () => {
+  const getBorderColor = (): string => {
     if (section.status === "complete") return "border-white/10";
     return "border-warning/20";
   };
 
-  const getPercentageColor = () => {
+  const getPercentageColor = (): string => {
     if (percentage >= 90) return "text-success";
     if (percentage >= 70) return "text-primary";
     if (percentage >= 50) return "text-warning";
@@ -546,12 +562,13 @@ function AccordionSectionHeader({
                   : "text-warning",
               )}
             >
-              {subtitle ||
-                (section.status === "complete"
+              {(subtitle ?? "") !== ""
+                ? subtitle
+                : section.status === "complete"
                   ? t("all_fields_complete")
                   : t("improvements_suggested", {
                       count: section.improvements.length,
-                    }))}
+                    })}
             </p>
           </div>
         </div>
@@ -564,7 +581,7 @@ function AccordionSectionHeader({
           <ChevronDown
             className={cn(
               "w-4 h-4 text-muted-foreground transition-transform",
-              isOpen && "rotate-180",
+              isOpen === true ? "rotate-180" : undefined,
             )}
           />
         </div>
@@ -582,11 +599,12 @@ interface AccordionSectionContentProps {
   children: React.ReactNode;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Reserved for future accordion UI
 function AccordionSectionContent({
   isOpen,
   children,
-}: AccordionSectionContentProps) {
-  if (!isOpen) return null;
+}: AccordionSectionContentProps): React.ReactElement | null {
+  if (isOpen !== true) return null;
 
   return (
     <div className="px-4 pb-4 border-t border-white/5 animate-accordion-down">

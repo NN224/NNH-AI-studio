@@ -13,7 +13,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -49,7 +49,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   const { user, db, requestId } = ctx;
   const startTime = Date.now();
 
-  console.warn("✏️ [Post Reply] Starting", {
+  logWarn("✏️ [Post Reply] Starting", {
     requestId,
     userId: user.id,
     reviewId: input.reviewId,
@@ -58,7 +58,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   try {
     // Step 1: Verify ownership using centralized helper
     const isOwner = await ctx.helpers.verifyReviewOwnership(input.reviewId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
@@ -135,7 +135,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 6: Get valid access token (refresh if needed)
     const accessToken = await getValidAccessToken(account);
 
-    if (!accessToken) {
+    if ((accessToken ?? "").trim() === "") {
       await db
         .update(googleAccounts)
         .set({ status: "expired", updatedAt: new Date() })
@@ -146,19 +146,21 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error("Token expired. Please reconnect your Google account");
     }
 
-    // Step 7: Post reply to Google API
-    const mybusiness = createMyBusinessClient(accessToken);
+    // Step 7: Post reply to Google API (accessToken validated above)
+    const mybusiness = createMyBusinessClient(accessToken as string);
 
     try {
       // Use the full review name from Google if available, otherwise build it
-      let reviewName = review[0].googleReviewName;
+      let reviewName: string = review[0].googleReviewName ?? "";
 
-      if (!reviewName || reviewName === "") {
+      if (reviewName.trim() === "") {
         // Fallback: Build review name manually
-        const parentName = buildResourceName(
-          account.googleAccountId,
-          location[0].googleLocationId,
-        );
+        const accountId = (account.googleAccountId ?? "").trim();
+        const locationId = (location[0].googleLocationId ?? "").trim();
+        if (accountId === "" || locationId === "") {
+          throw new Error("Location has no Google account or location ID");
+        }
+        const parentName = buildResourceName(accountId, locationId);
         reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
       }
 
@@ -199,7 +201,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
-    console.warn("✅ [Post Reply] Success", {
+    logWarn("✅ [Post Reply] Success", {
       userId: user.id,
       reviewId: input.reviewId,
       duration: `${Date.now() - startTime}ms`,
@@ -230,7 +232,7 @@ export const fetchAndSyncReviews = createSafeAction(
     const { user, db, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Reviews] Starting", {
+    logWarn("✏️ [Sync Reviews] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -241,7 +243,7 @@ export const fetchAndSyncReviews = createSafeAction(
       const isOwner = await ctx.helpers.verifyLocationOwnership(
         input.locationId,
       );
-      if (!isOwner) {
+      if ((isOwner ?? false) !== true) {
         logError("❌ [Sync Reviews] Unauthorized", {
           userId: user.id,
           locationId: input.locationId,
@@ -274,7 +276,7 @@ export const fetchAndSyncReviews = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      console.warn("✅ [Sync Reviews] Triggered", {
+      logWarn("✅ [Sync Reviews] Triggered", {
         userId: user.id,
         locationId: input.locationId,
         duration: `${Date.now() - startTime}ms`,
@@ -319,7 +321,7 @@ export const triggerBatchReplyAction = createSafeAction(
 
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
@@ -384,11 +386,13 @@ export const getReviewsPageAction = createSafeAction(
       conditions.push(lt(reviews.starRating, 3));
     }
 
-    if (search?.trim()) {
+    const searchTrimmed = (search ?? "").trim();
+    if (searchTrimmed !== "") {
+      const searchPattern = `%${searchTrimmed}%`;
       conditions.push(
         or(
-          ilike(reviews.reviewerName, `%${search.trim()}%`),
-          ilike(reviews.comment, `%${search.trim()}%`),
+          ilike(reviews.reviewerName, searchPattern),
+          ilike(reviews.comment, searchPattern),
         )!,
       );
     }
@@ -449,9 +453,10 @@ export const getReviewsPageAction = createSafeAction(
       .where(eq(locations.id, locationId))
       .limit(1);
 
-    const averageRating = locationData?.averageRating
-      ? parseFloat(locationData.averageRating)
-      : 0;
+    const averageRating =
+      (locationData?.averageRating ?? "").trim() !== ""
+        ? parseFloat(locationData.averageRating as string)
+        : 0;
 
     // Determine if there are more pages
     const hasMore = offset + reviewsData.length < Number(filteredCount);

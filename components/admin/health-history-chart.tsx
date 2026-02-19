@@ -7,7 +7,9 @@ interface HealthHistoryChartProps {
   logs: SystemHealthLog[];
 }
 
-export function HealthHistoryChart({ logs }: HealthHistoryChartProps) {
+export function HealthHistoryChart({
+  logs,
+}: HealthHistoryChartProps): React.JSX.Element {
   return (
     <Card>
       <CardHeader>

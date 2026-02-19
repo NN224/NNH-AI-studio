@@ -32,12 +32,7 @@ import {
   getLocationPhotos,
   updateSuggestedPostImage,
 } from "@/app/actions/overview";
-import type {
-  DraftStatus,
-  PostStatus,
-  ReviewDraftData,
-  SuggestedPostData,
-} from "@/app/data/overview";
+import type { ReviewDraftData, SuggestedPostData } from "@/app/data/overview";
 import {
   Dialog,
   DialogContent,
@@ -346,14 +341,20 @@ function PhotoPickerDialog({
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" className="text-xs gap-1.5">
           <RefreshCw className="size-3" />
-          {currentImageUrl
-            ? t("change_photo") || "Change Photo"
-            : t("add_photo") || "Add Photo"}
+          {(currentImageUrl ?? "") !== ""
+            ? (t("change_photo") ?? "") !== ""
+              ? t("change_photo")
+              : "Change Photo"
+            : (t("add_photo") ?? "") !== ""
+              ? t("add_photo")
+              : "Add Photo"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>{t("pick_photo") || "Pick a Photo"}</DialogTitle>
+          <DialogTitle>
+            {(t("pick_photo") ?? "") !== "" ? t("pick_photo") : "Pick a Photo"}
+          </DialogTitle>
         </DialogHeader>
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
@@ -361,8 +362,9 @@ function PhotoPickerDialog({
           </div>
         ) : photos.length === 0 ? (
           <div className="text-center py-8 text-sm text-zinc-500">
-            {t("no_photos_available") ||
-              "No photos available for this location"}
+            {(t("no_photos_available") ?? "") !== ""
+              ? t("no_photos_available")
+              : "No photos available for this location"}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-8 max-h-[700px] overflow-y-auto p-6">
@@ -385,10 +387,10 @@ function PhotoPickerDialog({
                   className="object-cover object-center"
                   sizes="50vw"
                 />
-                {photo.category && (
+                {(photo.category ?? "") !== "" && (
                   <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-3">
                     <span className="block text-white text-sm font-medium px-4">
-                      {photo.category.replace("_", " ")}
+                      {(photo.category ?? "").replace("_", " ")}
                     </span>
                   </div>
                 )}
@@ -396,7 +398,7 @@ function PhotoPickerDialog({
             ))}
           </div>
         )}
-        {currentImageUrl && (
+        {(currentImageUrl ?? "") !== "" && (
           <Button
             variant="ghost"
             size="sm"
@@ -574,7 +576,7 @@ function SuggestedPostCard({
 
         {/* No photo yet — show add button */}
         {!hasImageUrl && locationId !== undefined && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700/50">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-orange-500">
             <ImageIcon className="size-4 text-zinc-500 shrink-0" />
             <span className="text-xs text-zinc-500 flex-1">
               {hasImagePrompt
@@ -593,7 +595,7 @@ function SuggestedPostCard({
 
         {/* Fallback for mock/preview (no locationId) */}
         {!hasImageUrl && locationId === undefined && hasImagePrompt && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-orange-500">
             <ImageIcon className="size-4 text-zinc-500" />
             <span className="text-xs text-zinc-500">{imagePrompt}</span>
           </div>
@@ -604,7 +606,7 @@ function SuggestedPostCard({
       {/* Language & Regenerate Controls */}
       {onRegenerate !== undefined && (
         <div className="flex items-center gap-2 relative z-10">
-          <div className="flex items-center gap-1 rounded-lg border border-white/10 p-0.5">
+          <div className="flex items-center gap-1 rounded-lg border border-orange-500 p-0.5">
             <Button
               size="sm"
               variant={postLanguage === "en" ? "secondary" : "ghost"}

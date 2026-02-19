@@ -41,8 +41,9 @@ export const getNotificationPreferencesAction = createSafeAction(
     const { user } = ctx;
 
     // If locationId is provided, verify user owns it
-    if (input.locationId) {
-      const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if ((input.locationId ?? "").trim() !== "") {
+      const locId = input.locationId as string;
+      const isOwner = await ctx.helpers.verifyLocationOwnership(locId);
       if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this location");
       }
@@ -88,8 +89,9 @@ export const updateNotificationPreferencesAction = createSafeAction(
     const { locationId } = input;
 
     // If locationId is provided, verify user owns it
-    if (locationId) {
-      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if ((locationId ?? "").trim() !== "") {
+      const locId = locationId as string;
+      const isOwner = await ctx.helpers.verifyLocationOwnership(locId);
       if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this location");
       }

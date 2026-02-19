@@ -1,15 +1,13 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import {
   Upload,
-  X,
   Loader2,
   Check,
   AlertCircle,
-  Image as ImageIcon,
   Trash2,
   FileUp,
 } from "lucide-react";
@@ -50,14 +48,14 @@ export function BulkMediaUploader({
   category,
   onUploadComplete,
   trigger,
-}: BulkMediaUploaderProps) {
+}: BulkMediaUploaderProps): React.ReactElement {
   const t = useTranslations("media");
   const tu = useTranslations("mediaUploader");
 
   const [isOpen, setIsOpen] = useState(false);
   const [files, setFiles] = useState<ExtendedFile[]>([]);
   const [isUploadingAll, setIsUploadingAll] = useState(false);
-  const [globalError, setGlobalError] = useState<string | null>(null);
+  const [_globalError, setGlobalError] = useState<string | null>(null);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setGlobalError(null);
@@ -82,7 +80,7 @@ export function BulkMediaUploader({
     multiple: true,
   });
 
-  const removeFile = (id: string) => {
+  const removeFile = (id: string): void => {
     setFiles((prev) => {
       const filtered = prev.filter((f) => f.id !== id);
       const removed = prev.find((f) => f.id === id);
@@ -91,7 +89,7 @@ export function BulkMediaUploader({
     });
   };
 
-  const handleUploadAll = async () => {
+  const handleUploadAll = async (): Promise<void> => {
     const filesToUpload = files.filter(
       (f) => f.status === "idle" || f.status === "error",
     );
@@ -117,9 +115,9 @@ export function BulkMediaUploader({
         // Convert file to base64
         const base64Data = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onload = () => {
+          reader.onload = (): void => {
             const result = reader.result as string;
-            resolve(result.split(",")[1]);
+            resolve(result.split(",")[1] ?? "");
           };
           reader.onerror = reject;
           reader.readAsDataURL(extendedFile.file);
@@ -132,7 +130,7 @@ export function BulkMediaUploader({
         });
 
         if (!result.success) {
-          throw new Error(result.error || "Upload failed");
+          throw new Error(result.error ?? "Upload failed");
         }
 
         setFiles((prev) =>
@@ -176,7 +174,7 @@ export function BulkMediaUploader({
     }
   };
 
-  const clearCompleted = () => {
+  const clearCompleted = (): void => {
     setFiles((prev) => {
       const remaining = prev.filter((f) => f.status !== "success");
       prev
@@ -186,7 +184,7 @@ export function BulkMediaUploader({
     });
   };
 
-  const uploadingCount = files.filter((f) => f.status === "uploading").length;
+  const _uploadingCount = files.filter((f) => f.status === "uploading").length;
   const successCount = files.filter((f) => f.status === "success").length;
   const totalCount = files.length;
   const idleCount = files.filter(
@@ -208,7 +206,7 @@ export function BulkMediaUploader({
       }}
     >
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button variant="outline" className="gap-2">
             <FileUp className="h-4 w-4" />
             {t("bulk_upload")}

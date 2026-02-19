@@ -70,11 +70,6 @@ const deleteChatSchema = z.object({
   chatId: z.string().uuid(),
 });
 
-const updateChatTitleSchema = z.object({
-  chatId: z.string().uuid(),
-  title: z.string().min(1).max(200),
-});
-
 const deleteAllChatsSchema = z.object({
   locationId: z.string().uuid(),
   tabName: z.string().min(1).max(50).optional(),
@@ -386,33 +381,6 @@ export const getOrCreateTabChatAction = createSafeAction(
         requestId,
         locationId: input.locationId,
         tabName: input.tabName,
-        error,
-      });
-      throw error;
-    }
-  },
-);
-
-/**
- * Update chat title
- */
-export const updateChatTitleAction = createSafeAction(
-  updateChatTitleSchema,
-  async (input, ctx) => {
-    const { user, db: database, requestId } = ctx;
-
-    try {
-      const result = await database
-        .update(chats)
-        .set({ title: input.title, updatedAt: new Date() })
-        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
-        .returning({ id: chats.id, title: chats.title });
-
-      return result[0] ?? null;
-    } catch (error) {
-      logError("[updateChatTitleAction] Failed", {
-        requestId,
-        chatId: input.chatId,
         error,
       });
       throw error;

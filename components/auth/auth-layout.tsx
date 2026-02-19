@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import React, { ReactNode, useState } from "react";
 import { motion } from "framer-motion";
 import { Bot, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -9,7 +9,7 @@ interface AuthLayoutProps {
   children: ReactNode;
 }
 
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout({ children }: AuthLayoutProps): React.JSX.Element {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
       {/* Left Side: Forms */}
@@ -30,7 +30,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   );
 }
 
-function RightSideVisuals() {
+function RightSideVisuals(): React.JSX.Element {
   const t = useTranslations("auth");
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
@@ -83,7 +83,7 @@ function StatsCard({
   hoveredDay: number | null;
   setHoveredDay: (day: number | null) => void;
   t: (key: string) => string;
-}) {
+}): React.JSX.Element {
   const days = [
     {
       name: t("day_mon"),
@@ -228,7 +228,7 @@ function StatsCard({
   );
 }
 
-function SocialProof({ t }: { t: (key: string) => string }) {
+function SocialProof({ t }: { t: (key: string) => string }): React.JSX.Element {
   const avatars = [
     "https://i.pravatar.cc/100?img=33",
     "https://i.pravatar.cc/100?img=47",

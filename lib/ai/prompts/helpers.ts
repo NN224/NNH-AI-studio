@@ -9,7 +9,7 @@
  */
 export function getCurrentDateTimeContext(): string {
   const now = new Date();
-  
+
   const options: Intl.DateTimeFormatOptions = {
     weekday: "long",
     year: "numeric",
@@ -31,7 +31,7 @@ export function getCurrentDateTimeContext(): string {
  */
 export function getTimeBasedGreeting(): string {
   const hour = new Date().getHours();
-  
+
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
@@ -40,17 +40,8 @@ export function getTimeBasedGreeting(): string {
 /**
  * Get today's date in ISO format for time references
  */
-export function getTodayISO(): string {
+function getTodayISO(): string {
   return new Date().toISOString().split("T")[0];
-}
-
-/**
- * Calculate days ago from today
- */
-export function getDaysAgoDate(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().split("T")[0];
 }
 
 /**
@@ -58,7 +49,7 @@ export function getDaysAgoDate(days: number): string {
  */
 export function getTimeReferencesContext(): string {
   const today = getTodayISO();
-  
+
   return `<time_references>
 When analyzing reviews or data:
 - "Today" = ${today}

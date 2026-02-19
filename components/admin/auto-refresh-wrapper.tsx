@@ -13,7 +13,7 @@ interface AutoRefreshWrapperProps {
 export function AutoRefreshWrapper({
   children,
   intervalSeconds = 60,
-}: AutoRefreshWrapperProps) {
+}: AutoRefreshWrapperProps): React.JSX.Element {
   const router = useRouter();
   const [_lastRefresh, setLastRefresh] = useState(new Date());
   const [countdown, setCountdown] = useState(intervalSeconds);
@@ -36,7 +36,7 @@ export function AutoRefreshWrapper({
       setCountdown(intervalSeconds);
     }, intervalSeconds * 1000);
 
-    return () => {
+    return (): void => {
       clearInterval(countdownInterval);
       clearInterval(refreshInterval);
     };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +23,9 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { logError } from "@/lib/logger";
 
-function createResetPasswordSchema(t: TranslateFn) {
+function createResetPasswordSchema(
+  t: TranslateFn,
+): z.ZodObject<{ password: z.ZodString; confirmPassword: z.ZodString }> {
   return z
     .object({
       password: z
@@ -43,7 +45,7 @@ type ResetPasswordFormData = z.infer<
   ReturnType<typeof createResetPasswordSchema>
 >;
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm(): React.JSX.Element {
   const t = useTranslations("auth");
   const [passwordReset, setPasswordReset] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
@@ -54,7 +56,7 @@ export function ResetPasswordForm() {
 
   // Handle the password reset token from Supabase
   useEffect(() => {
-    const handlePasswordResetToken = async () => {
+    const handlePasswordResetToken = async (): Promise<void> => {
       const supabase = createClient();
 
       // Check if there's a hash fragment with the recovery token
@@ -62,7 +64,7 @@ export function ResetPasswordForm() {
       const accessToken = hashParams.get("access_token");
       const type = hashParams.get("type");
 
-      if (type === "recovery" && accessToken) {
+      if (type === "recovery" && accessToken !== null && accessToken !== "") {
         // Supabase should automatically handle the session from the hash
         // We just need to verify we have a valid session
         const {
@@ -136,7 +138,7 @@ export function ResetPasswordForm() {
 
   const password = watch("password", "");
 
-  const onSubmit = async (data: ResetPasswordFormData) => {
+  const onSubmit = async (data: ResetPasswordFormData): Promise<void> => {
     await execute({ password: data.password });
   };
 
@@ -160,7 +162,7 @@ export function ResetPasswordForm() {
 
       {isVerifying ? (
         <VerifyingToken t={t} />
-      ) : verificationError ? (
+      ) : verificationError !== null ? (
         <VerificationErrorState error={verificationError} t={t} />
       ) : passwordReset ? (
         <PasswordResetSuccess t={t} />
@@ -212,7 +214,7 @@ function ResetPasswordFormContent({
   isPending: boolean;
   password: string;
   t: TranslateFn;
-}) {
+}): React.JSX.Element {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -231,15 +233,17 @@ function ResetPasswordFormContent({
       </div>
 
       {/* Error Message */}
-      {actionError && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
-        >
-          {actionError}
-        </motion.div>
-      )}
+      {actionError !== null &&
+        actionError !== undefined &&
+        actionError !== "" && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+          >
+            {actionError}
+          </motion.div>
+        )}
 
       {/* Form */}
       <form
@@ -311,7 +315,7 @@ function ResetPasswordFormContent({
               )}
             </button>
           </div>
-          {errors.confirmPassword && (
+          {errors.confirmPassword !== undefined && (
             <p className="text-xs text-red-400">
               {errors.confirmPassword.message}
             </p>
@@ -329,7 +333,7 @@ function ResetPasswordFormContent({
   );
 }
 
-function VerifyingToken({ t }: { t: TranslateFn }) {
+function VerifyingToken({ t }: { t: TranslateFn }): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -355,7 +359,7 @@ function VerificationErrorState({
 }: {
   error: string;
   t: TranslateFn;
-}) {
+}): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -381,7 +385,7 @@ function VerificationErrorState({
   );
 }
 
-function PasswordResetSuccess({ t }: { t: TranslateFn }) {
+function PasswordResetSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

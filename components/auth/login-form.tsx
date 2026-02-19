@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,14 +35,21 @@ import {
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
 
-function createLoginSchema(t: TranslateFn) {
+function createLoginSchema(
+  t: TranslateFn,
+): z.ZodObject<{ email: z.ZodString; password: z.ZodString }> {
   return z.object({
     email: z.string().email(t("validation_email_invalid")),
     password: z.string().min(6, t("validation_password_min_6")),
   });
 }
 
-function createSignupSchema(t: TranslateFn) {
+function createSignupSchema(t: TranslateFn): z.ZodObject<{
+  fullName: z.ZodString;
+  email: z.ZodString;
+  password: z.ZodString;
+  confirmPassword: z.ZodString;
+}> {
   return z
     .object({
       fullName: z.string().min(2, t("validation_name_min_2")),
@@ -68,7 +75,7 @@ export function LoginForm({
   defaultTab = "signin",
 }: {
   defaultTab?: "signin" | "signup";
-}) {
+}): React.JSX.Element {
   const t = useTranslations("auth");
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(defaultTab);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -155,7 +162,7 @@ function SignInForm({
   supabase: SupabaseClient;
   onSwitchToSignup: () => void;
   t: TranslateFn;
-}) {
+}): React.JSX.Element {
   const [showPassword, setShowPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -187,11 +194,11 @@ function SignInForm({
     mode: "onBlur",
   });
 
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = async (data: LoginFormData): Promise<void> => {
     await execute(data);
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (): Promise<void> => {
     setIsGoogleLoading(true);
     try {
       await supabase.auth.signInWithOAuth({
@@ -222,15 +229,17 @@ function SignInForm({
       </div>
 
       {/* Error Message */}
-      {actionError && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
-        >
-          {actionError}
-        </motion.div>
-      )}
+      {actionError !== null &&
+        actionError !== undefined &&
+        actionError !== "" && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+          >
+            {actionError}
+          </motion.div>
+        )}
 
       {/* Google Sign In */}
       <button
@@ -375,7 +384,7 @@ function SignUpForm({
   supabase: SupabaseClient;
   onSwitchToSignin: () => void;
   t: TranslateFn;
-}) {
+}): React.JSX.Element {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -409,7 +418,7 @@ function SignUpForm({
 
   const password = watch("password", "");
 
-  const onSubmit = async (data: SignupFormData) => {
+  const onSubmit = async (data: SignupFormData): Promise<void> => {
     if (!acceptTerms) {
       return;
     }
@@ -420,7 +429,7 @@ function SignUpForm({
     });
   };
 
-  const handleGoogleSignup = async () => {
+  const handleGoogleSignup = async (): Promise<void> => {
     setIsGoogleLoading(true);
     try {
       await supabase.auth.signInWithOAuth({
@@ -451,15 +460,17 @@ function SignUpForm({
       </div>
 
       {/* Error Message */}
-      {actionError && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
-        >
-          {actionError}
-        </motion.div>
-      )}
+      {actionError !== null &&
+        actionError !== undefined &&
+        actionError !== "" && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+          >
+            {actionError}
+          </motion.div>
+        )}
 
       {/* Google Sign Up */}
       <button
@@ -512,7 +523,7 @@ function SignUpForm({
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
-          {errors.fullName && (
+          {errors.fullName !== undefined && (
             <p className="text-xs text-red-400">{errors.fullName.message}</p>
           )}
         </div>
@@ -534,7 +545,7 @@ function SignUpForm({
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
-          {errors.email && (
+          {errors.email !== undefined && (
             <p className="text-xs text-red-400">{errors.email.message}</p>
           )}
         </div>
@@ -601,7 +612,7 @@ function SignUpForm({
               )}
             </button>
           </div>
-          {errors.confirmPassword && (
+          {errors.confirmPassword !== undefined && (
             <p className="text-xs text-red-400">
               {errors.confirmPassword.message}
             </p>
@@ -663,7 +674,7 @@ function SignUpForm({
   );
 }
 
-function SignUpSuccess({ t }: { t: TranslateFn }) {
+function SignUpSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

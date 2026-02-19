@@ -9,7 +9,7 @@ import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
-import { logError } from "@/lib/logger";
+import { logError, logger } from "@/lib/logger";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -183,23 +183,34 @@ export const signupAction = createPublicAction(
     }
 
     // DEV: Log confirmation details for development
-    if (process.env.NODE_ENV === "development" && data?.user) {
-      console.log("\n🔐 SIGNUP SUCCESS - Development Info:");
-      console.log("📧 Email:", input.email);
-      console.log("👤 User ID:", data.user.id);
-      console.log(
-        "✅ Email Confirmed:",
-        data.user.email_confirmed_at ? "Yes" : "No (check email)",
-      );
-      console.log("🔗 Redirect URL:", `${getAppUrl()}/auth/supabase`);
-      if (!data.user.email_confirmed_at) {
-        console.log("\n⚠️  EMAIL CONFIRMATION REQUIRED");
-        console.log("If email doesn't arrive, check Supabase Dashboard:");
-        console.log(
-          "   Authentication → Users → Find the user → Copy confirmation link",
-        );
+    if (
+      process.env.NODE_ENV === "development" &&
+      data !== null &&
+      data !== undefined &&
+      data.user !== null &&
+      data.user !== undefined
+    ) {
+      logger.info({
+        action: "signup_dev_info",
+        email: input.email,
+        userId: data.user.id,
+        emailConfirmed:
+          data.user.email_confirmed_at !== null &&
+          data.user.email_confirmed_at !== undefined
+            ? "Yes"
+            : "No",
+        redirectUrl: `${getAppUrl()}/auth/supabase`,
+      });
+      if (
+        data.user.email_confirmed_at === null ||
+        data.user.email_confirmed_at === undefined
+      ) {
+        logger.warn({
+          action: "signup_email_confirmation_required",
+          message:
+            "Check Supabase Dashboard: Authentication → Users → Copy confirmation link",
+        });
       }
-      console.log("\n");
     }
 
     return {
@@ -207,32 +218,6 @@ export const signupAction = createPublicAction(
       message:
         "Account created! Please check your email to verify your account.",
       email: input.email,
-    };
-  },
-);
-
-/**
- * Sign Out Action (Authenticated)
- *
- * Returns success state - client handles redirect
- */
-const signOutSchema = z.void();
-
-export const signOutAction = createSafeAction(
-  signOutSchema,
-  async (_input, ctx) => {
-    // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
-      throw new Error("Unauthorized");
-    }
-
-    await ctx.supabase.auth.signOut();
-
-    revalidatePath("/", "layout");
-
-    return {
-      success: true,
-      message: "Signed out successfully",
     };
   },
 );
@@ -254,13 +239,14 @@ export const handleGoogleCallbackAction = createSafeAction(
   googleCallbackSchema,
   async (input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
 
-    console.warn("✏️ [Google Callback] Starting", {
+    logger.info({
+      action: "google_callback_start",
       requestId: ctx.requestId,
       userId: ctx.user.id,
     });
@@ -268,20 +254,26 @@ export const handleGoogleCallbackAction = createSafeAction(
     // Exchange code for tokens
     const tokens = await exchangeCodeForTokens(input.code);
 
-    if (!tokens.access_token || !tokens.refresh_token) {
+    if (
+      (tokens.access_token ?? "") === "" ||
+      (tokens.refresh_token ?? "") === ""
+    ) {
       throw new Error("Failed to obtain tokens from Google.");
     }
 
     // Get Google user info
-    const googleUser = await getGoogleUserInfo(tokens.access_token);
+    const googleUser = await getGoogleUserInfo(tokens.access_token!);
 
-    if (!googleUser.id || !googleUser.email) {
+    if ((googleUser.id ?? "") === "" || (googleUser.email ?? "") === "") {
       throw new Error("Failed to retrieve Google user information.");
     }
 
-    const tokenExpiresAt = tokens.expiry_date
-      ? new Date(tokens.expiry_date)
-      : null;
+    const tokenExpiresAt =
+      tokens.expiry_date !== null &&
+      tokens.expiry_date !== undefined &&
+      !Number.isNaN(tokens.expiry_date)
+        ? new Date(tokens.expiry_date)
+        : null;
 
     // Check if account already exists for this user
     const existingAccount = await ctx.db
@@ -295,11 +287,11 @@ export const handleGoogleCallbackAction = createSafeAction(
       await ctx.db
         .update(googleAccounts)
         .set({
-          accessToken: tokens.access_token,
-          refreshToken: tokens.refresh_token,
+          accessToken: tokens.access_token!,
+          refreshToken: tokens.refresh_token!,
           tokenExpiresAt,
-          googleEmail: googleUser.email,
-          googleAccountId: googleUser.id,
+          googleEmail: googleUser.email!,
+          googleAccountId: googleUser.id!,
           status: "connected",
           updatedAt: new Date(),
         })
@@ -308,10 +300,10 @@ export const handleGoogleCallbackAction = createSafeAction(
       // Insert new account
       await ctx.db.insert(googleAccounts).values({
         profileId: ctx.user.id,
-        googleAccountId: googleUser.id,
-        googleEmail: googleUser.email,
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        googleAccountId: googleUser.id!,
+        googleEmail: googleUser.email!,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token!,
         tokenExpiresAt,
         status: "connected",
       });
@@ -321,10 +313,11 @@ export const handleGoogleCallbackAction = createSafeAction(
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
 
-    console.warn("✅ [Google Callback] Success", {
+    logger.info({
+      action: "google_callback_success",
       userId: ctx.user.id,
       googleEmail: googleUser.email,
-      duration: `${Date.now() - startTime}ms`,
+      duration: Date.now() - startTime,
       requestId: ctx.requestId,
     });
 
@@ -347,7 +340,7 @@ export const getGoogleConnectionStatusAction = createSafeAction(
   getConnectionStatusSchema,
   async (_input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
@@ -359,10 +352,13 @@ export const getGoogleConnectionStatusAction = createSafeAction(
 
     const data = account[0];
 
-    if (!data || data.status !== "connected") {
+    if (data === null || data === undefined || data.status !== "connected") {
       return {
         isConnected: false,
-        status: data?.status || "disconnected",
+        status:
+          data?.status !== null && data?.status !== undefined
+            ? data.status
+            : "disconnected",
         email: null,
       };
     }
@@ -387,13 +383,14 @@ export const disconnectGoogleAction = createSafeAction(
   disconnectGoogleSchema,
   async (_input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
 
-    console.warn("✏️ [Disconnect Google] Starting", {
+    logger.info({
+      action: "disconnect_google_start",
       requestId: ctx.requestId,
       userId: ctx.user.id,
     });
@@ -417,9 +414,10 @@ export const disconnectGoogleAction = createSafeAction(
     revalidatePath("/", "layout");
     revalidatePath("/dashboard/settings");
 
-    console.warn("✅ [Disconnect Google] Success", {
+    logger.info({
+      action: "disconnect_google_success",
       userId: ctx.user.id,
-      duration: `${Date.now() - startTime}ms`,
+      duration: Date.now() - startTime,
       requestId: ctx.requestId,
     });
 
@@ -440,7 +438,7 @@ export const completeOnboardingAction = createSafeAction(
   completeOnboardingSchema,
   async (_input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
@@ -488,7 +486,7 @@ export const setBusinessTypeAction = createSafeAction(
   setBusinessTypeSchema,
   async (input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
@@ -503,31 +501,6 @@ export const setBusinessTypeAction = createSafeAction(
     return {
       success: true as const,
       businessType: input.businessType,
-    };
-  },
-);
-
-/**
- * Get user's preferred business type
- * Used to pre-select in onboarding if they return
- */
-export const getBusinessTypeAction = createSafeAction(
-  z.void(),
-  async (_input, ctx) => {
-    // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
-      throw new Error("Unauthorized");
-    }
-
-    const [profile] = await ctx.db
-      .select({ preferredBusinessType: profiles.preferredBusinessType })
-      .from(profiles)
-      .where(eq(profiles.id, ctx.user.id))
-      .limit(1);
-
-    return {
-      success: true as const,
-      businessType: profile?.preferredBusinessType || null,
     };
   },
 );
@@ -548,7 +521,7 @@ export const signInWithGoogleAction = createSafeAction(
   initiateGoogleOAuthSchema,
   async (_input, ctx) => {
     // Verify ownership (user-scoped resource)
-    if (!verifyOwnership(ctx.user.id)) {
+    if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 

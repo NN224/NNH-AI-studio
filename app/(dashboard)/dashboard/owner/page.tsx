@@ -10,7 +10,7 @@ import { OwnerDashboardClient } from "./owner-dashboard-client";
  * Fetches health, integrations, and data-integrity stats on the server.
  * Passes initial data to client component; refresh runs via Server Actions.
  */
-export default async function OwnerDashboardPage() {
+export default async function OwnerDashboardPage(): Promise<React.ReactElement> {
   const [healthRes, integrationsRes, dataRes] = await Promise.all([
     checkSystemHealthAction({}),
     checkIntegrationsAction({}),

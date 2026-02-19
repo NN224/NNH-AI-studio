@@ -92,12 +92,12 @@ const severityConfig = {
   low: { color: "bg-blue-500 text-white", icon: <Code2 className="h-3 w-3" /> },
 };
 
-export default function CodeQualityPage() {
+export default function CodeQualityPage(): React.ReactElement {
   const [result, setResult] = useState<AdvancedCodeAuditResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const runAudit = async () => {
+  const runAudit = async (): Promise<void> => {
     setLoading(true);
     try {
       const response = await advancedCodeAuditAction({});
@@ -116,7 +116,7 @@ export default function CodeQualityPage() {
     void runAudit();
   }, []);
 
-  const copyToClipboard = async (issue: CodeIssue) => {
+  const copyToClipboard = async (issue: CodeIssue): Promise<void> => {
     const prompt = `Fix this code issue:
 
 **File:** ${issue.file}
@@ -130,11 +130,11 @@ ${issue.description}
 
 **Code:**
 \`\`\`
-${issue.code || "N/A"}
+${(issue.code ?? "") !== "" ? issue.code : "N/A"}
 \`\`\`
 
 **Suggested Fix:**
-${issue.fix || "Review and fix the issue"}`;
+${(issue.fix ?? "") !== "" ? issue.fix : "Review and fix the issue"}`;
 
     await navigator.clipboard.writeText(prompt);
     setCopiedId(issue.id);
@@ -142,16 +142,19 @@ ${issue.fix || "Review and fix the issue"}`;
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const getHealthColor = (score: number) => {
+  const getHealthColor = (score: number): string => {
     if (score >= 90) return "text-green-500";
     if (score >= 70) return "text-yellow-500";
     return "text-red-500";
   };
 
-  const groupByCategory = (issues: CodeIssue[]) => {
+  const groupByCategory = (
+    issues: CodeIssue[],
+  ): Record<string, CodeIssue[]> => {
     return issues.reduce(
       (acc, issue) => {
-        if (!acc[issue.category]) acc[issue.category] = [];
+        if (acc[issue.category] === null || acc[issue.category] === undefined)
+          acc[issue.category] = [];
         acc[issue.category].push(issue);
         return acc;
       },
@@ -159,7 +162,7 @@ ${issue.fix || "Review and fix the issue"}`;
     );
   };
 
-  if (loading && !result) {
+  if (loading === true && (result === null || result === undefined)) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">
@@ -170,7 +173,10 @@ ${issue.fix || "Review and fix the issue"}`;
     );
   }
 
-  const grouped = result ? groupByCategory(result.issues) : {};
+  const grouped =
+    result !== null && result !== undefined
+      ? groupByCategory(result.issues)
+      : {};
 
   return (
     <div className="space-y-6">
@@ -201,22 +207,22 @@ ${issue.fix || "Review and fix the issue"}`;
             <div>
               <CardTitle>Code Quality Score</CardTitle>
               <CardDescription>
-                Scanned {result?.summary.filesScanned || 0} files,{" "}
-                {result?.summary.linesScanned?.toLocaleString() || 0} lines
+                Scanned {result?.summary.filesScanned ?? 0} files,{" "}
+                {(result?.summary.linesScanned ?? 0).toLocaleString()} lines
               </CardDescription>
             </div>
             <Badge
               variant={
-                (result?.score || 0) >= 90
+                (result?.score ?? 0) >= 90
                   ? "default"
-                  : (result?.score || 0) >= 70
+                  : (result?.score ?? 0) >= 70
                     ? "secondary"
                     : "destructive"
               }
             >
-              {(result?.score || 0) >= 90
+              {(result?.score ?? 0) >= 90
                 ? "Excellent"
-                : (result?.score || 0) >= 70
+                : (result?.score ?? 0) >= 70
                   ? "Good"
                   : "Needs Work"}
             </Badge>
@@ -225,18 +231,22 @@ ${issue.fix || "Review and fix the issue"}`;
         <CardContent>
           <div className="flex items-center gap-6">
             <div
-              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+              className={`text-6xl font-bold ${getHealthColor(result?.score ?? 0)}`}
             >
-              {result?.score || 0}
+              {result?.score ?? 0}
             </div>
-            <Progress value={result?.score || 0} className="flex-1 h-4" />
+            <Progress value={result?.score ?? 0} className="flex-1 h-4" />
           </div>
         </CardContent>
       </Card>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className={result?.summary.critical ? "border-red-500/50" : ""}>
+        <Card
+          className={
+            (result?.summary.critical ?? 0) > 0 ? "border-red-500/50" : ""
+          }
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               <AlertOctagon className="h-4 w-4 text-red-500" />
@@ -245,12 +255,16 @@ ${issue.fix || "Review and fix the issue"}`;
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-red-500">
-              {result?.summary.critical || 0}
+              {result?.summary.critical ?? 0}
             </div>
           </CardContent>
         </Card>
 
-        <Card className={result?.summary.high ? "border-orange-500/50" : ""}>
+        <Card
+          className={
+            (result?.summary.high ?? 0) > 0 ? "border-orange-500/50" : ""
+          }
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-orange-500" />
@@ -259,7 +273,7 @@ ${issue.fix || "Review and fix the issue"}`;
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-orange-500">
-              {result?.summary.high || 0}
+              {result?.summary.high ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -273,7 +287,7 @@ ${issue.fix || "Review and fix the issue"}`;
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-yellow-500">
-              {result?.summary.medium || 0}
+              {result?.summary.medium ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -287,7 +301,7 @@ ${issue.fix || "Review and fix the issue"}`;
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-blue-500">
-              {result?.summary.low || 0}
+              {result?.summary.low ?? 0}
             </div>
           </CardContent>
         </Card>
@@ -389,7 +403,7 @@ function IssueCard({
   issue: CodeIssue;
   onCopy: (issue: CodeIssue) => Promise<void>;
   copied: boolean;
-}) {
+}): React.ReactElement {
   const severity = severityConfig[issue.severity];
   const category = categoryConfig[issue.category];
 
@@ -403,7 +417,9 @@ function IssueCard({
               <span className="ml-1">{issue.severity}</span>
             </Badge>
             <span className={`text-xs ${category?.color}`}>
-              {category?.label || issue.category}
+              {(category?.label ?? "") !== ""
+                ? (category?.label ?? "")
+                : issue.category}
             </span>
           </div>
 
@@ -416,13 +432,13 @@ function IssueCard({
             {issue.file}:{issue.line}
           </div>
 
-          {issue.code && (
+          {(issue.code ?? "") !== "" && (
             <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
               {issue.code}
             </pre>
           )}
 
-          {issue.fix && (
+          {(issue.fix ?? "") !== "" && (
             <p className="mt-2 text-xs text-green-600">
               <strong>Fix:</strong> {issue.fix}
             </p>

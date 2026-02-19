@@ -23,19 +23,23 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
 
-export default function SystemHealthPage() {
+export default function SystemHealthPage(): React.ReactElement {
   const [result, setResult] = useState<SystemHealthResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingType, setLoadingType] = useState<"quick" | "full" | null>(null);
 
-  const runQuickCheck = async () => {
+  const runQuickCheck = async (): Promise<void> => {
     setLoading(true);
     setLoadingType("quick");
     toast.info("Running quick health check...");
 
     try {
       const response = await runQuickHealthAction({});
-      if (response.success && response.data) {
+      if (
+        response.success === true &&
+        response.data !== undefined &&
+        response.data !== null
+      ) {
         setResult(response.data);
         if (response.data.overall === "healthy") {
           toast.success("All systems healthy!");
@@ -52,14 +56,18 @@ export default function SystemHealthPage() {
     }
   };
 
-  const runFullCheck = async () => {
+  const runFullCheck = async (): Promise<void> => {
     setLoading(true);
     setLoadingType("full");
     toast.info("Running full health check (this may take a minute)...");
 
     try {
       const response = await runSystemHealthAction({ skipBuild: true });
-      if (response.success && response.data) {
+      if (
+        response.success === true &&
+        response.data !== undefined &&
+        response.data !== null
+      ) {
         setResult(response.data);
         if (response.data.overall === "healthy") {
           toast.success("All systems healthy!");
@@ -76,19 +84,28 @@ export default function SystemHealthPage() {
     }
   };
 
-  const copyErrors = async (check: HealthCheck) => {
-    if (!check.errors || check.errors.length === 0) return;
+  const copyErrors = async (check: HealthCheck): Promise<void> => {
+    if (
+      check.errors === undefined ||
+      check.errors === null ||
+      check.errors.length === 0
+    )
+      return;
 
     const errorText = `## ${check.name} Errors\n\n${check.errors.join("\n")}`;
     await navigator.clipboard.writeText(errorText);
     toast.success("Errors copied to clipboard - paste to AI to fix!");
   };
 
-  const copyAllErrors = async () => {
-    if (!result) return;
+  const copyAllErrors = async (): Promise<void> => {
+    if (result === null || result === undefined) return;
 
     const failedChecks = result.checks.filter(
-      (c) => c.status === "fail" && c.errors,
+      (c) =>
+        c.status === "fail" &&
+        c.errors !== undefined &&
+        c.errors !== null &&
+        c.errors.length > 0,
     );
     if (failedChecks.length === 0) {
       toast.info("No errors to copy");
@@ -145,7 +162,7 @@ export default function SystemHealthPage() {
       </div>
 
       {/* Results */}
-      {result && (
+      {result !== null && result !== undefined && (
         <>
           {/* Overall Status */}
           <Card

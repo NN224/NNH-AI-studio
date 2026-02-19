@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Bot } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -7,7 +8,9 @@ interface TypingIndicatorProps {
   locale: "en" | "ar";
 }
 
-export function TypingIndicator({ locale }: TypingIndicatorProps) {
+export function TypingIndicator({
+  locale,
+}: TypingIndicatorProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const isRTL = locale === "ar";
 

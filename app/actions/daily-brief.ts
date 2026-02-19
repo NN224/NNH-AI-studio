@@ -16,7 +16,7 @@ import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -45,8 +45,18 @@ async function generateReplyDraft(
   },
 ): Promise<{ reply: string; confidence: number } | null> {
   try {
-    const rating = review.starRating || 3;
-    const comment = review.comment || "No comment provided";
+    const rating =
+      review.starRating !== null &&
+      review.starRating !== undefined &&
+      !Number.isNaN(review.starRating)
+        ? review.starRating
+        : 3;
+    const comment =
+      review.comment !== null &&
+      review.comment !== undefined &&
+      review.comment !== ""
+        ? review.comment
+        : "No comment provided";
 
     const prompt = `You are a professional business owner responding to a Google review.
 
@@ -56,17 +66,17 @@ async function generateReplyDraft(
 - Comment: "${comment}"
 
 **Business DNA:**
-- Voice Tone: ${dna.voiceTone || "Professional"}
-- Language Style: ${dna.languageStyle || "Formal"}
-- Use Emojis: ${dna.useEmojis ? "Yes" : "No"}
-- Key Services: ${dna.keyServices?.join(", ") || "N/A"}
+- Voice Tone: ${(dna.voiceTone ?? "") !== "" ? dna.voiceTone : "Professional"}
+- Language Style: ${(dna.languageStyle ?? "") !== "" ? dna.languageStyle : "Formal"}
+- Use Emojis: ${dna.useEmojis === true ? "Yes" : "No"}
+- Key Services: ${dna.keyServices !== null && dna.keyServices !== undefined && Array.isArray(dna.keyServices) && dna.keyServices.length > 0 ? dna.keyServices.join(", ") : "N/A"}
 
 Generate a reply that:
 1. Thanks the reviewer
 2. Addresses their specific feedback
 3. Matches the business voice and tone
 4. Is concise (2-3 sentences)
-5. ${dna.useEmojis ? "Includes appropriate emojis" : "No emojis"}
+5. ${dna.useEmojis === true ? "Includes appropriate emojis" : "No emojis"}
 
 Reply:`;
 
@@ -103,16 +113,16 @@ async function generatePostSuggestion(
     const prompt = `You are creating a Google Business Post for "${locationName}".
 
 **Business DNA:**
-- Voice Tone: ${dna.voiceTone || "Professional"}
-- Language Style: ${dna.languageStyle || "Formal"}
-- Use Emojis: ${dna.useEmojis ? "Yes" : "No"}
-- Key Services: ${dna.keyServices?.join(", ") || "N/A"}
+- Voice Tone: ${(dna.voiceTone ?? "") !== "" ? dna.voiceTone : "Professional"}
+- Language Style: ${(dna.languageStyle ?? "") !== "" ? dna.languageStyle : "Formal"}
+- Use Emojis: ${dna.useEmojis === true ? "Yes" : "No"}
+- Key Services: ${dna.keyServices !== null && dna.keyServices !== undefined && Array.isArray(dna.keyServices) && dna.keyServices.length > 0 ? dna.keyServices.join(", ") : "N/A"}
 
 Create an engaging post (100-150 words) that:
 1. Highlights one of the key services or a general benefit
 2. Encourages customer engagement
 3. Matches the business voice and tone
-4. ${dna.useEmojis ? "Includes relevant emojis" : "No emojis"}
+4. ${dna.useEmojis === true ? "Includes relevant emojis" : "No emojis"}
 
 Post:`;
 
@@ -153,7 +163,7 @@ export const triggerDailyBrief = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient, requestId, helpers } = ctx;
 
-    console.warn("🚀 [Daily Brief On-Demand] Starting", {
+    logWarn("🚀 [Daily Brief On-Demand] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -161,7 +171,7 @@ export const triggerDailyBrief = createSafeAction(
 
     // 1. Verify ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
+    if ((isOwner ?? false) !== true) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
@@ -180,11 +190,11 @@ export const triggerDailyBrief = createSafeAction(
       .where(eq(locations.id, input.locationId))
       .limit(1);
 
-    if (!locationData) {
+    if (locationData === undefined || locationData === null) {
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
-    const dna = locationData.dna || {
+    const dna = locationData.dna ?? {
       voiceTone: "Professional",
       languageStyle: "Formal",
       useEmojis: false,
@@ -214,7 +224,7 @@ export const triggerDailyBrief = createSafeAction(
       .orderBy(desc(reviews.reviewDate))
       .limit(5); // Max 5 drafts for onboarding
 
-    console.warn(
+    logWarn(
       `📊 [Daily Brief] Found ${unrepliedReviews.length} unreplied reviews`,
     );
 
@@ -223,7 +233,11 @@ export const triggerDailyBrief = createSafeAction(
     for (const review of unrepliedReviews) {
       const draft = await generateReplyDraft(review, dna);
 
-      if (draft?.reply) {
+      if (
+        draft !== undefined &&
+        draft !== null &&
+        (draft.reply ?? "").trim() !== ""
+      ) {
         await dbClient.insert(reviewDrafts).values({
           reviewId: review.id,
           locationId: input.locationId,
@@ -239,7 +253,7 @@ export const triggerDailyBrief = createSafeAction(
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
-    console.warn(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
+    logWarn(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
 
     // 5. Generate one post suggestion
     let postsCreated = 0;
@@ -248,7 +262,11 @@ export const triggerDailyBrief = createSafeAction(
       dna,
     );
 
-    if (postContent) {
+    if (
+      postContent !== undefined &&
+      postContent !== null &&
+      (postContent ?? "").trim() !== ""
+    ) {
       // Calculate suggested schedule (tomorrow at 10 AM)
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -265,12 +283,12 @@ export const triggerDailyBrief = createSafeAction(
       postsCreated = 1;
     }
 
-    console.warn(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
+    logWarn(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
 
     // 6. Revalidate overview page
     revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-    console.warn("🎉 [Daily Brief On-Demand] Complete", {
+    logWarn("🎉 [Daily Brief On-Demand] Complete", {
       requestId,
       draftsCreated,
       postsCreated,

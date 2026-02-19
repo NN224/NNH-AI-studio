@@ -872,7 +872,7 @@ export function SearchKeywordsCard({
         >
           {/* Stat Cards */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-zinc-700/30">
+            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-orange-500">
               <div className="flex items-center gap-2 mb-1">
                 <Eye className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
@@ -883,7 +883,7 @@ export function SearchKeywordsCard({
                 {data.totalImpressions.toLocaleString()}
               </div>
             </div>
-            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-zinc-700/30">
+            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-orange-500">
               <div className="flex items-center gap-2 mb-1">
                 <Search className="w-3.5 h-3.5 text-purple-400" />
                 <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
@@ -909,7 +909,7 @@ export function SearchKeywordsCard({
                 "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
                 tagFilter === "all" && !showHidden
                   ? "bg-indigo-500/20 border border-indigo-500/30"
-                  : "bg-zinc-800/40 border border-zinc-700/30 hover:bg-zinc-700/40",
+                  : "bg-zinc-800/40 border border-orange-500 hover:bg-zinc-700/40",
               )}
             >
               <Filter className="w-3 h-3 text-zinc-400" />
@@ -1020,8 +1020,8 @@ export function SearchKeywordsCard({
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
                   showHidden
-                    ? "bg-zinc-500/20 border border-zinc-500/30"
-                    : "bg-zinc-800/40 border border-zinc-700/30 hover:bg-zinc-700/40",
+                    ? "bg-zinc-500/20 border border-orange-500"
+                    : "bg-zinc-800/40 border border-orange-500 hover:bg-zinc-700/40",
                 )}
               >
                 <EyeOff className="w-3 h-3 text-zinc-400" />

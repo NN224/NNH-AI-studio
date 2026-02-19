@@ -1,5 +1,10 @@
-
-export function getScoreColors(percentage: number) {
+export function getScoreColors(percentage: number): {
+  text: string;
+  bg: string;
+  border: string;
+  fill: string;
+  hex: string;
+} {
   if (percentage >= 90)
     return {
       text: "text-emerald-400",
@@ -32,9 +37,3 @@ export function getScoreColors(percentage: number) {
     hex: "#EF4444",
   };
 }
-
-
-
-
-
-

@@ -51,7 +51,12 @@ interface UsersTableProps {
   limit: number;
 }
 
-export function UsersTable({ users, total, page, limit }: UsersTableProps) {
+export function UsersTable({
+  users,
+  total,
+  page,
+  limit,
+}: UsersTableProps): React.JSX.Element {
   const router = useRouter();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
@@ -59,7 +64,7 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [reactivateDialogOpen, setReactivateDialogOpen] = useState(false);
 
-  const handleSelectAll = (checked: boolean) => {
+  const handleSelectAll = (checked: boolean): void => {
     if (checked) {
       setSelectedUserIds(users.map((u) => u.id));
     } else {
@@ -67,7 +72,7 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
     }
   };
 
-  const handleSelectUser = (userId: string, checked: boolean) => {
+  const handleSelectUser = (userId: string, checked: boolean): void => {
     if (checked) {
       setSelectedUserIds((prev) => [...prev, userId]);
     } else {
@@ -81,12 +86,14 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
     selectedUserIds.length > 0 && selectedUserIds.length < users.length;
 
   const getUserStatus = (user: User): "active" | "suspended" | "deleted" => {
-    if (user.isDeleted) return "deleted";
-    if (user.isSuspended) return "suspended";
+    if (user.isDeleted === true) return "deleted";
+    if (user.isSuspended === true) return "suspended";
     return "active";
   };
 
-  const getStatusBadge = (status: "active" | "suspended" | "deleted") => {
+  const getStatusBadge = (
+    status: "active" | "suspended" | "deleted",
+  ): React.JSX.Element => {
     const variants = {
       active: {
         variant: "default" as const,
@@ -175,7 +182,7 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
                       />
                     </TableCell>
                     <TableCell className="font-medium">
-                      {user.fullName || "—"}
+                      {user.fullName ?? "—"}
                     </TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{getStatusBadge(status)}</TableCell>
@@ -267,7 +274,7 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
       )}
 
       {/* Dialogs */}
-      {selectedUser && (
+      {selectedUser !== null && (
         <>
           <SuspendUserDialog
             user={selectedUser}

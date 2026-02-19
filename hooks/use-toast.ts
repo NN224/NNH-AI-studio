@@ -144,12 +144,12 @@ function toast({ ...props }: Toast): {
 } {
   const id = genId();
 
-  const update = (updateProps: Partial<ToasterToast>) =>
+  const update = (updateProps: Partial<ToasterToast>): void =>
     dispatch({
       type: "UPDATE_TOAST",
       toast: { ...updateProps, id },
     });
-  const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
+  const dismiss = (): void => dispatch({ type: "DISMISS_TOAST", toastId: id });
 
   dispatch({
     type: "ADD_TOAST",
@@ -177,9 +177,9 @@ function useToast(): {
 } {
   const [state, setState] = React.useState<State>(memoryState);
 
-  React.useEffect(() => {
+  React.useEffect((): (() => void) => {
     listeners.push(setState);
-    return () => {
+    return (): void => {
       const index = listeners.indexOf(setState);
       if (index > -1) {
         listeners.splice(index, 1);
@@ -190,7 +190,8 @@ function useToast(): {
   return {
     ...state,
     toast,
-    dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
+    dismiss: (toastId?: string): void =>
+      dispatch({ type: "DISMISS_TOAST", toastId }),
   };
 }
 

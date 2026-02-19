@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import {
   RefreshCw,
@@ -34,7 +34,7 @@ interface ConnectionStatus {
   lastSyncAt: Date | null;
 }
 
-function GoogleIcon({ className }: { className?: string }) {
+function GoogleIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg className={className} viewBox="0 0 24 24">
       <path
@@ -63,7 +63,7 @@ function StatusBadge({
 }: {
   status: ConnectionStatus["status"];
   t: (key: string) => string;
-}) {
+}): React.JSX.Element {
   if (status === "connected") {
     return (
       <Badge
@@ -95,7 +95,7 @@ function StatusBadge({
   );
 }
 
-export function GoogleConnectionCard() {
+export function GoogleConnectionCard(): React.JSX.Element {
   const t = useTranslations("googleConnection");
   const locale = useLocale();
   const [isLoading, setIsLoading] = useState(true);
@@ -154,12 +154,16 @@ export function GoogleConnectionCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
 
-  const handleConnect = async () => {
+  const handleConnect = async (): Promise<void> => {
     setIsConnecting(true);
     try {
       const result = await signInWithGoogleAction();
 
-      if (result.success && result.data?.authUrl) {
+      if (
+        result.success &&
+        result.data?.authUrl !== undefined &&
+        result.data.authUrl !== ""
+      ) {
         // Force navigation to Google OAuth page
         window.location.href = result.data.authUrl;
       } else {
@@ -172,17 +176,21 @@ export function GoogleConnectionCard() {
     }
   };
 
-  const handleDisconnect = async () => {
+  const handleDisconnect = async (): Promise<void> => {
     // ✅ FIXED: Call with no arguments (z.void() schema)
     await executeDisconnect();
   };
 
-  const handleReconnect = async () => {
+  const handleReconnect = async (): Promise<void> => {
     setIsConnecting(true);
     try {
       const result = await signInWithGoogleAction();
 
-      if (result.success && result.data?.authUrl) {
+      if (
+        result.success &&
+        result.data?.authUrl !== undefined &&
+        result.data.authUrl !== ""
+      ) {
         // Force navigation to Google OAuth page
         window.location.href = result.data.authUrl;
       } else {
@@ -195,7 +203,7 @@ export function GoogleConnectionCard() {
     }
   };
 
-  const formatDate = (date: Date | null) => {
+  const formatDate = (date: Date | null): string => {
     if (!date) return t("never");
     return new Date(date).toLocaleDateString(
       locale === "ar" ? "ar-SA" : "en-US",

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Locations | NNH AI Studio",
 };
 
-export default async function LocationsPage() {
+export default async function LocationsPage(): Promise<React.ReactElement> {
   // Direct database call using DAL (cached via React cache)
   // DAL now returns properly typed JSONB fields
   const data = await getLocations();

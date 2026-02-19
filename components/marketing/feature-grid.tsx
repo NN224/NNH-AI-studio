@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import {
@@ -30,7 +31,7 @@ const staggerContainer = {
   },
 };
 
-export function FeatureGrid() {
+export function FeatureGrid(): React.ReactElement {
   const t = useTranslations("landing");
 
   return (

@@ -179,7 +179,7 @@ function MediaCard({
     <div
       className={cn(
         "group relative aspect-square overflow-hidden rounded-xl cursor-pointer",
-        "bg-zinc-900/50 border border-white/10",
+        "bg-zinc-900/50 border border-orange-500",
         "hover:border-primary/50 hover:shadow-[0_0_20px_rgba(255,107,0,0.15)]",
         "transition-all duration-300",
       )}
@@ -219,7 +219,7 @@ function MediaCard({
       {/* Category Badge */}
       {hasCategory && (
         <div className="absolute top-3 left-3 z-10">
-          <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10">
+          <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-orange-500">
             <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
               {item.category?.replace(/_/g, " ")}
             </span>
@@ -230,7 +230,7 @@ function MediaCard({
       {/* Video Badge */}
       {isVideo && (
         <div className="absolute top-3 right-3 z-10">
-          <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 flex items-center gap-1.5">
+          <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-orange-500 flex items-center gap-1.5">
             <Play className="w-3 h-3 text-white fill-white" />
             <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
               VIDEO
