@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
@@ -26,11 +26,11 @@ interface LocationSyncButtonProps {
 export function LocationSyncButton({
   locationId,
   locationName,
-}: LocationSyncButtonProps) {
+}: LocationSyncButtonProps): React.JSX.Element {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
 
-  const handleSync = async () => {
+  const handleSync = async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await triggerLocationSync({
@@ -40,10 +40,14 @@ export function LocationSyncButton({
       });
 
       if (result.success) {
-        toast.success(`Syncing ${result.data?.locationName || "location"}...`);
+        toast.success(
+          `Syncing ${(result.data?.locationName ?? "").trim() !== "" ? result.data?.locationName : "location"}...`,
+        );
         setLastSyncTime(new Date());
       } else {
-        toast.error(result.error || "Sync failed");
+        toast.error(
+          (result.error ?? "").trim() !== "" ? result.error! : "Sync failed",
+        );
       }
     } catch (err) {
       logError("Sync failed:", err);
@@ -53,7 +57,7 @@ export function LocationSyncButton({
     }
   };
 
-  const getLastSyncText = () => {
+  const getLastSyncText = (): string => {
     if (!lastSyncTime) return "Click to sync this location";
     const minutes = Math.floor((Date.now() - lastSyncTime.getTime()) / 60000);
     if (minutes < 1) return "Synced just now";
@@ -85,7 +89,10 @@ export function LocationSyncButton({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          <p className="font-medium">Sync {locationName || "Location"}</p>
+          <p className="font-medium">
+            Sync{" "}
+            {(locationName ?? "").trim() !== "" ? locationName : "Location"}
+          </p>
           <p className="text-xs text-muted-foreground">{getLastSyncText()}</p>
         </TooltipContent>
       </Tooltip>

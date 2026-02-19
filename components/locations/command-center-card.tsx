@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useEffect } from "react";
 import type { ReactElement } from "react";
 import { useTranslations } from "next-intl";
@@ -39,7 +40,12 @@ function getOpenStatus(
   regularHours: LocationData["regularHours"],
   t: (key: string) => string,
 ): { isOpen: boolean; text: string } | null {
-  if (!regularHours?.periods?.length) return null;
+  if (
+    regularHours?.periods === null ||
+    regularHours?.periods === undefined ||
+    regularHours.periods.length === 0
+  )
+    return null;
 
   const now = new Date();
   const days = [
@@ -129,7 +135,7 @@ function getStatusBadge(
 // Helper to format address
 function formatAddress(address: LocationData["address"]): string {
   if (!address) return "No address";
-  return address.locality || address.addressLines?.[0] || "No address";
+  return address.locality ?? address.addressLines?.[0] ?? "No address";
 }
 
 // Helper to render rating stars
@@ -163,38 +169,46 @@ function StatCard({
   readonly trend?: "up" | "down" | "neutral";
   readonly trendValue?: string;
   readonly children?: React.ReactNode;
-}) {
+}): React.JSX.Element {
   return (
     <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
       <div className="flex items-center justify-between mb-2">
         <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
           {label}
         </span>
-        {trend && trendValue && (
-          <span
-            className={cn(
-              "flex items-center gap-0.5 text-xs",
-              trend === "up" && "text-emerald-400",
-              trend === "down" && "text-red-400",
-              trend === "neutral" && "text-zinc-400",
-            )}
-          >
-            {trend === "up" && <ArrowUp className="w-3 h-3" />}
-            {trend === "down" && <ArrowDown className="w-3 h-3" />}
-            {trendValue}
-          </span>
-        )}
+        {trend !== null &&
+          trend !== undefined &&
+          trendValue !== null &&
+          trendValue !== undefined &&
+          trendValue !== "" && (
+            <span
+              className={cn(
+                "flex items-center gap-0.5 text-xs",
+                trend === "up" && "text-emerald-400",
+                trend === "down" && "text-red-400",
+                trend === "neutral" && "text-zinc-400",
+              )}
+            >
+              {trend === "up" && <ArrowUp className="w-3 h-3" />}
+              {trend === "down" && <ArrowDown className="w-3 h-3" />}
+              {trendValue}
+            </span>
+          )}
       </div>
       <div className="flex items-baseline gap-2 mb-1">
         <span className="text-3xl font-bold text-white">{value}</span>
-        {suffix && <span className="text-zinc-500 text-sm">{suffix}</span>}
+        {suffix !== null && suffix !== undefined && suffix !== "" && (
+          <span className="text-zinc-500 text-sm">{suffix}</span>
+        )}
       </div>
       {children}
     </div>
   );
 }
 
-export function CommandCenterCard({ location }: CommandCenterCardProps) {
+export function CommandCenterCard({
+  location,
+}: CommandCenterCardProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
   const [isSyncing, setIsSyncing] = useState(false);
   const [performanceData, setPerformanceData] = useState<{
@@ -205,9 +219,12 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   } | null>(null);
   const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
 
-  const rating = location.averageRating
-    ? parseFloat(location.averageRating)
-    : 0;
+  const rating =
+    location.averageRating !== null &&
+    location.averageRating !== undefined &&
+    location.averageRating !== ""
+      ? parseFloat(location.averageRating)
+      : 0;
   const profileScore = calculateProfileScore({
     locationName: location.locationName,
     primaryCategory: location.primaryCategory ?? null,
@@ -228,7 +245,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
 
   // Fetch performance data
   useEffect(() => {
-    async function fetchPerformance() {
+    async function fetchPerformance(): Promise<void> {
       try {
         const result = await getPerformanceMetrics({
           locationId: location.id,
@@ -259,7 +276,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   }, [location.id]);
 
   // Handle sync for this location
-  const handleSync = async () => {
+  const handleSync = async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await triggerLocationSync({
@@ -271,7 +288,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
       if (result.success) {
         toast.success(`Syncing ${location.locationName}...`);
       } else {
-        toast.error(result.error || "Sync failed");
+        toast.error(result.error ?? "Sync failed");
       }
     } catch (err) {
       logError("Sync failed:", err);
@@ -292,7 +309,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
+      className="bg-zinc-900/50 border border-orange-500 rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
     >
       {/* Card Header */}
       <div className="flex items-center justify-between p-4 border-b border-white/5">
@@ -300,7 +317,9 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           {/* Logo & Image Stack */}
           <div className="relative">
             <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800">
-              {location.metadata?.coverUrl ? (
+              {location.metadata?.coverUrl !== null &&
+              location.metadata?.coverUrl !== undefined &&
+              location.metadata.coverUrl !== "" ? (
                 <Image
                   src={location.metadata.coverUrl}
                   alt={location.locationName}
@@ -316,17 +335,19 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
                 </div>
               )}
             </div>
-            {location.metadata?.logoUrl && (
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
-                <Image
-                  src={location.metadata.logoUrl}
-                  alt="Logo"
-                  width={28}
-                  height={28}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
+            {location.metadata?.logoUrl !== null &&
+              location.metadata?.logoUrl !== undefined &&
+              location.metadata.logoUrl !== "" && (
+                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
+                  <Image
+                    src={location.metadata.logoUrl}
+                    alt="Logo"
+                    width={28}
+                    height={28}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
           </div>
 
           {/* Info */}
@@ -345,11 +366,13 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
               </span>
             </div>
             <div className="flex items-center gap-3 text-sm">
-              {location.primaryCategory && (
-                <span className="text-zinc-500">
-                  {location.primaryCategory}
-                </span>
-              )}
+              {location.primaryCategory !== null &&
+                location.primaryCategory !== undefined &&
+                location.primaryCategory !== "" && (
+                  <span className="text-zinc-500">
+                    {location.primaryCategory}
+                  </span>
+                )}
               <span className="text-zinc-700">•</span>
               <span className="text-zinc-400 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
@@ -545,7 +568,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
 
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <span>
-            {location.lastSyncAt
+            {location.lastSyncAt !== null && location.lastSyncAt !== undefined
               ? t("last_synced", {
                   time: formatTimeAgo(new Date(location.lastSyncAt)),
                 })

@@ -9,15 +9,17 @@ interface SearchInputProps {
   placeholder?: string;
 }
 
-export function SearchInput({ placeholder = "Search..." }: SearchInputProps) {
+export function SearchInput({
+  placeholder = "Search...",
+}: SearchInputProps): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const handleSearch = (value: string) => {
+  const handleSearch = (value: string): void => {
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
-      if (value) {
+      if (value !== "") {
         params.set("search", value);
         params.set("page", "1"); // Reset to first page on new search
       } else {
@@ -32,7 +34,7 @@ export function SearchInput({ placeholder = "Search..." }: SearchInputProps) {
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         placeholder={placeholder}
-        defaultValue={searchParams.get("search") || ""}
+        defaultValue={searchParams.get("search") ?? ""}
         onChange={(e) => handleSearch(e.target.value)}
         className="pl-9"
         disabled={isPending}

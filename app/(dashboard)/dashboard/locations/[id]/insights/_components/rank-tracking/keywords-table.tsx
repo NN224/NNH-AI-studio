@@ -716,7 +716,7 @@ export function KeywordsTable({
                     ? "border-indigo-500/40 bg-indigo-500/[0.06] ring-1 ring-indigo-500/20"
                     : isChecked
                       ? "border-indigo-500/30 bg-indigo-500/[0.03]"
-                      : "border-zinc-800/60 bg-zinc-900/40 hover:border-zinc-700/60 hover:bg-zinc-800/30",
+                      : "border-orange-500 bg-zinc-900/40 hover:border-zinc-700/60 hover:bg-zinc-800/30",
                 )}
                 onClick={() => onSelectKeyword(keyword.id)}
                 onKeyDown={(e) => {

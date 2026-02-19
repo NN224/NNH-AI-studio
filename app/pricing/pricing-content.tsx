@@ -384,8 +384,8 @@ export function PricingContent(): React.ReactElement {
           priceId: plan.stripePriceId!,
         });
 
-        if (result.success && result.data?.url) {
-          router.push(result.data.url);
+        if (result.success && (result.data?.url ?? "") !== "") {
+          router.push(result.data!.url);
         } else {
           if ((result.error ?? "") === "Unauthorized") {
             router.push(`/login?redirect=/pricing&plan=${planId}`);

@@ -197,14 +197,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       comment: review.comment,
       createTime: review.reviewDate?.toISOString() ?? new Date().toISOString(),
       updateTime: review.createdAt?.toISOString() ?? new Date().toISOString(),
-      reply:
-        (review.reply ?? "").trim() !== ""
-          ? {
-              comment: review.reply,
-              updateTime:
-                review.createdAt?.toISOString() ?? new Date().toISOString(),
-            }
-          : null,
+      reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
       isReplied: review.isReplied ?? false,
       locationId: review.locationId,
       locationName: review.locationName,

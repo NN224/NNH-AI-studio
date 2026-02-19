@@ -6,12 +6,11 @@ import { db } from "@/lib/db";
 import {
   reviewDrafts,
   suggestedPosts,
-  businessMemory,
   locations,
   googleAccounts,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, gte, count, avg } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
@@ -47,13 +46,13 @@ const STATS_LOOKBACK_HOURS = 24;
 /**
  * Maximum number of learned preferences to display in the UI
  */
-const MAX_DISPLAYED_PREFERENCES = 10;
+const _MAX_DISPLAYED_PREFERENCES = 10;
 
 /**
  * Maximum number of memories to fetch from DB for AI learning stats
  * Limits query size for performance while still providing accurate stats
  */
-const MAX_MEMORIES_QUERY = 200;
+const _MAX_MEMORIES_QUERY = 200;
 
 // ============================================================================
 // Types

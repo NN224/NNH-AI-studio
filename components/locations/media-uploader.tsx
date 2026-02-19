@@ -78,7 +78,7 @@ export function MediaUploader({
 
     // Create preview
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = (): void => {
       setPreview(reader.result as string);
     };
     reader.readAsDataURL(selectedFile);
@@ -151,7 +151,7 @@ export function MediaUploader({
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = (): void => {
     setPreview(null);
     setFile(null);
     setError(null);

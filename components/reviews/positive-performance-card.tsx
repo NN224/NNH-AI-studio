@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { TrendingUp, Star, MessageSquare, Award } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export function PositivePerformanceCard({
   totalReviews,
   replyRate,
   ratingChange,
-}: PositivePerformanceCardProps) {
+}: PositivePerformanceCardProps): React.JSX.Element | null {
   const t = useTranslations("reviews_page");
 
   // Calculate performance level

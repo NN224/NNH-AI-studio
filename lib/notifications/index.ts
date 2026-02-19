@@ -9,14 +9,12 @@ import { db } from "@/lib/db";
 import {
   notifications,
   notificationPreferences,
-  profiles,
   locations,
   googleAccounts,
   type Notification,
   type NotificationPreference,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
-import { logError } from "@/lib/logger";
 
 // Types
 export type NotificationPriority =
@@ -140,7 +138,7 @@ export async function updatePreferences(
 /**
  * Check if current time is within quiet hours
  */
-function isQuietHours(prefs: NotificationPreference): boolean {
+function _isQuietHours(prefs: NotificationPreference): boolean {
   if (!prefs.quietHoursEnabled) return false;
 
   const now = new Date();
@@ -169,7 +167,7 @@ function isQuietHours(prefs: NotificationPreference): boolean {
 /**
  * Check if notification should be sent based on priority preferences
  */
-function shouldSendForPriority(
+function _shouldSendForPriority(
   prefs: NotificationPreference,
   priority: NotificationPriority,
 ): boolean {
@@ -190,7 +188,7 @@ function shouldSendForPriority(
 /**
  * Get profile ID for a location
  */
-async function getProfileIdForLocation(
+async function _getProfileIdForLocation(
   locationId: string,
 ): Promise<string | null> {
   const [result] = await db

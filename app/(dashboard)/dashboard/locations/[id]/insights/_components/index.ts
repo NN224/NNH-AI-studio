@@ -3,7 +3,7 @@
 
 // Layout Components
 export { InsightsHeader, type Period } from "./insights-header";
-export { type InsightsSection } from "./section-tabs";
+export { SectionTabs, type InsightsSection } from "./section-tabs";
 export { StatsCards } from "./stats-cards";
 
 // Performance Tab Components

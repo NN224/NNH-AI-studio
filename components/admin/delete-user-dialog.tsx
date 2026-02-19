@@ -31,13 +31,13 @@ export function DeleteUserDialog({
   user,
   open,
   onOpenChange,
-}: DeleteUserDialogProps) {
+}: DeleteUserDialogProps): React.JSX.Element {
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [deleteData, setDeleteData] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleDelete = async () => {
+  const handleDelete = async (): Promise<void> => {
     if (reason.trim().length < 10) {
       toast.error("Reason must be at least 10 characters");
       return;
@@ -51,7 +51,7 @@ export function DeleteUserDialog({
         deleteData,
       });
 
-      if (result.success) {
+      if (result.success === true) {
         toast.success(
           deleteData
             ? "User permanently deleted"

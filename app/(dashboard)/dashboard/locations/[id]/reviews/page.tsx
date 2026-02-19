@@ -10,8 +10,6 @@ import {
   RefreshCw,
   AlertCircle,
   QrCode,
-  Zap,
-  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -19,7 +17,6 @@ import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
@@ -33,7 +30,7 @@ import {
   generateRecoveryActions,
 } from "@/components/reviews/recovery-actions";
 import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
-import { useAutoReplyState } from "@/components/reviews/auto-reply-settings-dialog";
+import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
@@ -42,6 +39,9 @@ import {
   getReviewTopicsAction,
   getPatternSummaryAction,
   getUnaddressedComplaintsAction,
+  getRatingDistributionAction,
+  getRatingTrendAction,
+  normalizeExistingPatternsAction,
 } from "@/app/actions/review-patterns";
 import {
   triggerBatchReplyAction,
@@ -52,7 +52,7 @@ import { logError } from "@/lib/logger";
 
 // New insight components
 import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
-import { PositivePerformanceCard } from "@/components/reviews/positive-performance-card";
+import { ImprovementPlanCard } from "@/components/reviews/improvement-plan-card";
 
 // ============================================================================
 // Types
@@ -306,6 +306,14 @@ export default function LocationReviewsPage(): React.ReactElement {
     topComplaints: string[];
     topPraises: string[];
   } | null>(null);
+
+  // Rating distribution from database (not loaded reviews)
+  const [ratingDistribution, setRatingDistribution] = useState<
+    Record<1 | 2 | 3 | 4 | 5, number>
+  >({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });
+
+  // Rating change this month vs last month (from database)
+  const [ratingChangeThisMonth, setRatingChangeThisMonth] = useState<number>(0);
   const [unaddressedComplaints, setUnaddressedComplaints] = useState<
     Array<{
       id: string;
@@ -323,8 +331,7 @@ export default function LocationReviewsPage(): React.ReactElement {
   // AI access based on subscription plan
   const [canUseAI, setCanUseAI] = useState(false);
 
-  // Auto-reply state (integrated in hero)
-  const autoReplyState = useAutoReplyState(locationId);
+  // Auto-reply state is now handled by AutoReplySettingsPanel component
 
   // Local state for selected reviews (moved from agent-store)
   const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
@@ -405,11 +412,15 @@ export default function LocationReviewsPage(): React.ReactElement {
     void loadLocationData();
   }, [locationId]);
 
-  // Load review topics from pattern analysis
+  // Load review topics from pattern analysis (with normalization first)
   useEffect((): (() => void) | void => {
     async function loadTopics(): Promise<void> {
       setIsLoadingTopics(true);
       try {
+        // First normalize existing patterns (one-time migration)
+        await normalizeExistingPatternsAction({ locationId });
+
+        // Then load the normalized topics
         const result = await getReviewTopicsAction({ locationId });
         if (
           result.success === true &&
@@ -468,6 +479,29 @@ export default function LocationReviewsPage(): React.ReactElement {
       }
     }
     void loadPatternData();
+  }, [locationId]);
+
+  // Load rating distribution and trend from database (accurate for all reviews)
+  useEffect((): (() => void) | void => {
+    async function loadRatingStats(): Promise<void> {
+      try {
+        const [distributionResult, trendResult] = await Promise.all([
+          getRatingDistributionAction({ locationId }),
+          getRatingTrendAction({ locationId }),
+        ]);
+
+        if (distributionResult.success && distributionResult.data) {
+          setRatingDistribution(distributionResult.data);
+        }
+
+        if (trendResult.success && trendResult.data) {
+          setRatingChangeThisMonth(trendResult.data.ratingChange);
+        }
+      } catch {
+        // Silently fail - will use default values
+      }
+    }
+    void loadRatingStats();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -628,17 +662,7 @@ export default function LocationReviewsPage(): React.ReactElement {
     }
   };
 
-  // Calculate rating distribution and insights (memoized)
-  const ratingDistribution = useMemo(() => {
-    return reviews.reduce(
-      (acc, r) => {
-        acc[r.starRating as 1 | 2 | 3 | 4 | 5]++;
-        return acc;
-      },
-      { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
-    );
-  }, [reviews]);
-
+  // Note: ratingDistribution is now fetched via useEffect from server (accurate for all reviews)
   // Note: hurtingTopics and helpingTopics are now fetched via useEffect from pattern analysis
 
   // Count unreplied negative reviews (1-2 stars without reply)
@@ -647,45 +671,7 @@ export default function LocationReviewsPage(): React.ReactElement {
       .length;
   }, [reviews]);
 
-  // Calculate rating change this month vs last month
-  const ratingChangeThisMonth = useMemo(() => {
-    const now = new Date();
-    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-
-    // Reviews from this month
-    const thisMonthReviews = reviews.filter((r) => {
-      const date = new Date(r.createTime);
-      return date >= startOfThisMonth;
-    });
-
-    // Reviews from last month
-    const lastMonthReviews = reviews.filter((r) => {
-      const date = new Date(r.createTime);
-      return date >= startOfLastMonth && date <= endOfLastMonth;
-    });
-
-    // Calculate averages
-    const thisMonthAvg =
-      thisMonthReviews.length > 0
-        ? thisMonthReviews.reduce((sum, r) => sum + r.starRating, 0) /
-          thisMonthReviews.length
-        : null;
-
-    const lastMonthAvg =
-      lastMonthReviews.length > 0
-        ? lastMonthReviews.reduce((sum, r) => sum + r.starRating, 0) /
-          lastMonthReviews.length
-        : null;
-
-    // Return difference (positive = improvement, negative = decline)
-    if (thisMonthAvg !== null && lastMonthAvg !== null) {
-      return Number((thisMonthAvg - lastMonthAvg).toFixed(1));
-    }
-
-    return 0; // Not enough data
-  }, [reviews]);
+  // Note: ratingChangeThisMonth is now fetched via useEffect from server (accurate for all reviews)
 
   // Generate recovery actions (memoized)
   // Use unaddressedComplaints (from getUnaddressedComplaintsAction) for top issue
@@ -747,26 +733,78 @@ export default function LocationReviewsPage(): React.ReactElement {
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 space-y-3">
       {/* ═══════════════════════════════════════════════════════
-            TOP ROW: RATING HERO + AUTO-REPLY CARD
+            ROW 1: HERO SECTION
         ═══════════════════════════════════════════════════════ */}
-      <div className="flex gap-4 flex-col lg:flex-row lg:items-start">
-        {/* Rating Hero */}
-        <RatingRecoveryHero
-          currentRating={stats?.averageRating ?? 0}
-          totalReviews={stats?.totalCount ?? 0}
-          replyRate={replyRate}
-          ratingChange={ratingChangeThisMonth}
-          ratingDistribution={ratingDistribution}
-          patternSummary={patternSummary}
+      <RatingRecoveryHero
+        currentRating={stats?.averageRating ?? 0}
+        totalReviews={stats?.totalCount ?? 0}
+        replyRate={replyRate}
+        ratingChange={ratingChangeThisMonth}
+        ratingDistribution={ratingDistribution}
+        patternSummary={patternSummary}
+        unaddressedComplaints={unaddressedComplaints}
+      />
+
+      {/* ═══════════════════════════════════════════════════════
+            ROW 2: INSIGHTS GRID (3 columns)
+        ═══════════════════════════════════════════════════════ */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+        {/* What's Hurting You */}
+        <TopicsCard
+          topics={negativeTopic}
+          isLoading={isLoadingTopics}
+          variant="negative"
+          onGetPlan={(topic) => {
+            setSelectedIssue({
+              topic: topic.name,
+              count: topic.count,
+              impact: (topic.count / (stats?.totalCount ?? 1)) * 100,
+            });
+            setViewPlanDialogOpen(true);
+          }}
+        />
+
+        {/* What's Helping You */}
+        <TopicsCard
+          topics={positiveTopic}
+          isLoading={isLoadingTopics}
+          variant="positive"
+        />
+
+        {/* Improvement Plan */}
+        <ImprovementPlanCard
+          locationId={locationId}
+          issue={
+            hurtingTopics.length > 0
+              ? {
+                  topic: hurtingTopics[0].name,
+                  count: hurtingTopics[0].count,
+                  impact: Math.min(hurtingTopics[0].count * 0.1, 0.5),
+                }
+              : null
+          }
+          onFilterNegative={() => setFilter("negative")}
+          onViewFullPlan={() => {
+            if (hurtingTopics.length > 0) {
+              setSelectedIssue({
+                topic: hurtingTopics[0].name,
+                count: hurtingTopics[0].count,
+                impact:
+                  (hurtingTopics[0].count / (stats?.totalCount ?? 1)) * 100,
+              });
+              setViewPlanDialogOpen(true);
+            }
+          }}
         />
       </div>
 
-      {/* ═══════════════════════════════════════════════════════
-            RECOVERY ACTIONS / POSITIVE PERFORMANCE
-        ═══════════════════════════════════════════════════════ */}
-      {(stats?.averageRating ?? 5) < 4.0 ? (
+      {/* AUTO-REPLY SETTINGS */}
+      <AutoReplySettingsPanel locationId={locationId} />
+
+      {/* Recovery Actions (only show if rating needs improvement) */}
+      {(stats?.averageRating ?? 5) < 4.0 && recoveryActions.length > 0 && (
         <RecoveryActions
           actions={recoveryActions}
           onActionClick={(action) => {
@@ -792,151 +830,7 @@ export default function LocationReviewsPage(): React.ReactElement {
             }
           }}
         />
-      ) : (
-        <PositivePerformanceCard
-          currentRating={stats?.averageRating ?? 0}
-          totalReviews={stats?.totalCount ?? 0}
-          replyRate={replyRate}
-          ratingChange={ratingChangeThisMonth}
-        />
       )}
-
-      {/* ═══════════════════════════════════════════════════════
-            INSIGHTS GRID (What's Hurting + What's Helping)
-        ═══════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* What's Hurting You - with Get Plan button */}
-        <TopicsCard
-          topics={negativeTopic}
-          isLoading={isLoadingTopics}
-          variant="negative"
-          onGetPlan={(topic) => {
-            setSelectedIssue({
-              topic: topic.name,
-              count: topic.count,
-              impact: (topic.count / (stats?.totalCount ?? 1)) * 100,
-            });
-            setViewPlanDialogOpen(true);
-          }}
-        />
-
-        {/* What's Helping You */}
-        <TopicsCard
-          topics={positiveTopic}
-          isLoading={isLoadingTopics}
-          variant="positive"
-        />
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════
-            AUTO-REPLY SETTINGS (Always Visible)
-        ═══════════════════════════════════════════════════════ */}
-      <div
-        className={cn(
-          "flex items-center justify-between gap-4 p-4 rounded-xl border transition-colors",
-          autoReplyState.enabled
-            ? "bg-emerald-500/10 border-emerald-500/30"
-            : "bg-zinc-900/30 border-white/10",
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              autoReplyState.enabled
-                ? "bg-emerald-500/20 text-emerald-400"
-                : "bg-zinc-700 text-zinc-400",
-            )}
-          >
-            <Zap className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-white">
-              {t("auto_reply_title")}
-            </p>
-            <p className="text-xs text-zinc-400">
-              {autoReplyState.enabled
-                ? t("auto_reply_enabled_desc")
-                : t("auto_reply_disabled_desc")}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Scope Options - Always visible when enabled */}
-          {autoReplyState.enabled && (
-            <div className="flex items-center gap-1 bg-zinc-800/50 rounded-lg p-1">
-              <button
-                onClick={() => void autoReplyState.changeScope("all")}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                  autoReplyState.scope === "all"
-                    ? "bg-emerald-500/20 text-emerald-400"
-                    : "text-zinc-400 hover:text-white",
-                )}
-              >
-                <div className="flex gap-0.5">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className="w-2 h-2 fill-amber-400 text-amber-400"
-                    />
-                  ))}
-                </div>
-                {t("scope_all")}
-              </button>
-              <button
-                onClick={() => void autoReplyState.changeScope("positive_only")}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                  autoReplyState.scope === "positive_only" ||
-                    !autoReplyState.scope
-                    ? "bg-emerald-500/20 text-emerald-400"
-                    : "text-zinc-400 hover:text-white",
-                )}
-              >
-                <div className="flex gap-0.5">
-                  {[4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className="w-2 h-2 fill-emerald-400 text-emerald-400"
-                    />
-                  ))}
-                </div>
-                {t("scope_positive")}
-              </button>
-              <button
-                onClick={() => void autoReplyState.changeScope("negative_only")}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                  autoReplyState.scope === "negative_only"
-                    ? "bg-emerald-500/20 text-emerald-400"
-                    : "text-zinc-400 hover:text-white",
-                )}
-              >
-                <div className="flex gap-0.5">
-                  {[1, 2, 3].map((s) => (
-                    <Star
-                      key={s}
-                      className="w-2 h-2 fill-red-400 text-red-400"
-                    />
-                  ))}
-                </div>
-                {t("scope_negative")}
-              </button>
-            </div>
-          )}
-
-          {/* Toggle */}
-          <Switch
-            checked={autoReplyState.enabled}
-            onCheckedChange={(enabled) =>
-              void autoReplyState.toggleEnabled(enabled)
-            }
-            disabled={autoReplyState.isLoading || autoReplyState.isSaving}
-          />
-        </div>
-      </div>
 
       {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT: Reviews List
@@ -944,7 +838,7 @@ export default function LocationReviewsPage(): React.ReactElement {
       <div>
         {/* Reviews List Section */}
         <div>
-          <div className="bg-zinc-900/30 border border-white/10 rounded-xl overflow-hidden">
+          <div className="bg-zinc-900/30 border rounded-xl overflow-hidden">
             {/* Header with filters */}
             <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">

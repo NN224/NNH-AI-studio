@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,11 @@ interface TabSwitcherProps {
   t: TranslateFn;
 }
 
-export function TabSwitcher({ activeTab, setActiveTab, t }: TabSwitcherProps) {
+export function TabSwitcher({
+  activeTab,
+  setActiveTab,
+  t,
+}: TabSwitcherProps): React.JSX.Element {
   return (
     <div className="flex p-1 mb-8 bg-zinc-900/50 border border-zinc-800 rounded-lg w-full">
       <button
@@ -57,7 +62,10 @@ interface PasswordStrengthProps {
  * Password requirements with real-time validation feedback
  * Shows each requirement with check/x icons as user types
  */
-export function PasswordStrength({ password, t }: PasswordStrengthProps) {
+export function PasswordStrength({
+  password,
+  t,
+}: PasswordStrengthProps): React.JSX.Element {
   const requirements = [
     {
       key: "length",
@@ -177,7 +185,7 @@ export function SuccessOverlay({
   show,
   title = "Welcome Aboard!",
   message = "Redirecting you to the dashboard...",
-}: SuccessOverlayProps) {
+}: SuccessOverlayProps): React.JSX.Element {
   return (
     <AnimatePresence>
       {show && (
@@ -280,12 +288,12 @@ export function LoadingButton({
   type = "submit",
   onClick,
   disabled,
-}: LoadingButtonProps) {
+}: LoadingButtonProps): React.JSX.Element {
   return (
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled || isLoading}
+      disabled={disabled === true || isLoading}
       className={cn(
         "group w-full bg-primary hover:bg-primary/90 text-white text-sm font-medium h-10 rounded-md transition-all flex items-center justify-center gap-2",
         "shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]",

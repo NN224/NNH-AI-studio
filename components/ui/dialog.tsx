@@ -177,7 +177,9 @@ function DialogFooter({
 function DialogDescription({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+}: React.ComponentProps<
+  typeof DialogPrimitive.Description
+>): React.ReactElement {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

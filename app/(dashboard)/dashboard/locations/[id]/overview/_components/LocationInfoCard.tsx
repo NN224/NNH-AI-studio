@@ -27,7 +27,7 @@ export function LocationInfoCard({
   const mapsUri = location.metadata?.mapsUri ?? null;
 
   return (
-    <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden">
+    <div className="bg-zinc-900/50 border border-orange-500 rounded-2xl overflow-hidden">
       {/* Cover image or gradient */}
       <div className="h-20 lg:h-24 relative">
         {(coverUrl ?? "") !== "" ? (

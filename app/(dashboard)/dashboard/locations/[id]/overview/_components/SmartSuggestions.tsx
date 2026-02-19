@@ -188,7 +188,7 @@ export function SmartSuggestions({
   );
 
   return (
-    <div className="border border-white/10 bg-zinc-900/50 rounded-2xl p-5 lg:p-6">
+    <div className="border border-orange-500 bg-zinc-900/50 rounded-2xl p-5 lg:p-6">
       <div className="flex items-center gap-2 mb-4">
         <Sparkles className="w-4 h-4 text-brand" />
         <h3 className="text-white font-semibold text-sm">

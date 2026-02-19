@@ -23,13 +23,13 @@ const DATAFORSEO_MAPS_ENDPOINT =
   "https://api.dataforseo.com/v3/serp/google/maps/live/advanced";
 
 // Grid size options
-const GRID_SIZES = {
+const _GRID_SIZES = {
   small: 3, // 3x3 = 9 points
   medium: 5, // 5x5 = 25 points
   large: 7, // 7x7 = 49 points
 } as const;
 
-type GridSize = (typeof GRID_SIZES)[keyof typeof GRID_SIZES];
+type GridSize = (typeof _GRID_SIZES)[keyof typeof _GRID_SIZES];
 
 // ============================================================================
 // TYPES

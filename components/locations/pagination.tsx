@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -34,7 +35,7 @@ export function Pagination({
   onPageChange,
   onItemsPerPageChange,
   showItemsPerPage = true,
-}: PaginationProps) {
+}: PaginationProps): React.JSX.Element {
   const t = useTranslations("pagination");
 
   const startItem = (currentPage - 1) * itemsPerPage + 1;

@@ -48,7 +48,14 @@ interface AutoReplySettingsDialogProps {
 // Hook for Auto-Reply State
 // ============================================================================
 
-export function useAutoReplyState(locationId: string) {
+export function useAutoReplyState(locationId: string): {
+  enabled: boolean;
+  scope: AutoReplyScope;
+  isLoading: boolean;
+  isSaving: boolean;
+  toggleEnabled: (newEnabled: boolean) => Promise<boolean>;
+  changeScope: (newScope: AutoReplyScope) => Promise<boolean>;
+} {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -159,7 +166,7 @@ export function AutoReplySettingsDialog({
   locationId,
   open,
   onOpenChange,
-  onSettingsChange,
+  onSettingsChange: _onSettingsChange,
 }: AutoReplySettingsDialogProps): JSX.Element {
   const t = useTranslations("auto_reply_settings");
 
@@ -283,7 +290,7 @@ export function AutoReplySettingsDialog({
   if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-zinc-800">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-zinc-400" />
           </div>
@@ -295,7 +302,7 @@ export function AutoReplySettingsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-zinc-800">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-white">
               <Zap className="w-5 h-5 text-emerald-400" />
@@ -449,7 +456,9 @@ export function AutoReplySettingsDialog({
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={handleCheckUnreplied}
+              onClick={() => {
+                void handleCheckUnreplied();
+              }}
               disabled={isSaving}
               className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
             >
@@ -467,7 +476,7 @@ export function AutoReplySettingsDialog({
 
       {/* Unreplied Reviews Dialog */}
       <Dialog open={showUnrepliedDialog} onOpenChange={setShowUnrepliedDialog}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-zinc-800">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-white">
               <MessageSquarePlus className="w-5 h-5 text-emerald-400" />
@@ -538,7 +547,9 @@ export function AutoReplySettingsDialog({
               {t("skip_unreplied")}
             </Button>
             <Button
-              onClick={handleReplyToUnreplied}
+              onClick={() => {
+                void handleReplyToUnreplied();
+              }}
               disabled={isProcessingUnreplied}
               className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
             >

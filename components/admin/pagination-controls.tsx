@@ -16,11 +16,11 @@ export function PaginationControls({
   totalPages,
   total,
   limit,
-}: PaginationControlsProps) {
+}: PaginationControlsProps): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const navigateToPage = (page: number) => {
+  const navigateToPage = (page: number): void => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", page.toString());
     router.push(`?${params.toString()}`);

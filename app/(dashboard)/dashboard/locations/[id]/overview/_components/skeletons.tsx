@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Matches layout: header → NarrativeHero → CompactProfileHealth → MetricsStrip → SmartSuggestions + LocationInfo → CTA
  */
 
-const CARD = "border border-white/10 bg-zinc-900/50 rounded-2xl";
+const CARD = "border border-orange-500 bg-zinc-900/50 rounded-2xl";
 
 function HeaderSkeleton(): React.JSX.Element {
   return (
@@ -109,7 +109,7 @@ function LocationInfoSkeleton(): React.JSX.Element {
 
 function AssistantCTASkeleton(): React.JSX.Element {
   return (
-    <div className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-zinc-900/30">
+    <div className="flex items-center gap-4 p-4 rounded-xl border border-orange-500 bg-zinc-900/30">
       <Skeleton className="h-12 w-12 rounded-xl shrink-0" />
       <div className="flex-1 space-y-2">
         <Skeleton className="h-4 w-40" />

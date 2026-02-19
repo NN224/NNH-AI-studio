@@ -13,6 +13,7 @@ import {
   locations,
   businessDna,
   googleAccounts,
+  agentActions,
   type BusinessDNA,
 } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -180,6 +181,24 @@ export const batchGenerateReplies = inngest.createFunction(
                 .set({ reply: generatedReply })
                 .where(eq(reviews.id, review.id));
 
+              await db.insert(agentActions).values({
+                locationId,
+                actionType: "reply_to_review",
+                actionData: {
+                  reviewId: review.id,
+                  reviewerName: review.reviewerName,
+                  starRating: review.starRating,
+                  comment: review.comment,
+                  draftReply: generatedReply,
+                },
+                reasoning: `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Requires approval because the rating is ${review.starRating}/5 stars.`,
+                confidenceScore: 0.7,
+                priority: review.starRating <= 1 ? "high" : "medium",
+                status: "pending_approval",
+                requiresApproval: true,
+                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+              });
+
               logger.info({
                 action: "batch-reply",
                 message: `Draft saved for ${review.starRating}-star review (needs approval)`,
@@ -267,6 +286,25 @@ export const batchGenerateReplies = inngest.createFunction(
               .update(reviews)
               .set({ reply: generatedReply, isReplied: true })
               .where(eq(reviews.id, review.id));
+
+            await db.insert(agentActions).values({
+              locationId,
+              actionType: "reply_to_review",
+              actionData: {
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                postedReply: generatedReply,
+              },
+              reasoning: `Batch reply to ${review.starRating}-star review from ${review.reviewerName}. Positive review — auto-posted.`,
+              confidenceScore: 0.85,
+              priority: "low",
+              status: "executed",
+              requiresApproval: false,
+              executedAt: new Date(),
+              outcomeSuccess: true,
+            });
 
             logger.info({
               action: "batch-reply",

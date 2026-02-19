@@ -1,5 +1,5 @@
 // lib/google/api-client.ts
-import { google, mybusinessbusinessinformation_v1 } from "googleapis";
+import { mybusinessbusinessinformation_v1 } from "googleapis";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";

@@ -71,7 +71,7 @@ async function getAllFiles(
     ".vercel",
   ];
 
-  async function scan(currentDir: string) {
+  async function scan(currentDir: string): Promise<void> {
     try {
       const entries = await fs.readdir(currentDir, { withFileTypes: true });
 
@@ -363,7 +363,8 @@ function checkSQLInjection(content: string, file: string): CodeIssue[] {
 
     // Flag: db.execute(`SELECT * FROM users WHERE id = ${userId}`) without sql tag
     const hasSqlTag =
-      contextLines.includes("sql`") || contextLines.match(/sql<[^>]+>`/);
+      contextLines.includes("sql`") ||
+      contextLines.match(/sql<[^>]+>`/) !== null;
     if (hasSQLKeywords && hasInterpolation && !hasSqlTag) {
       issues.push({
         id: `sql-${file}-${i + 1}`,
@@ -1523,7 +1524,8 @@ export const advancedCodeAuditAction = createSafeAction(
     }
 
     const projectRoot = process.cwd();
-    const scanPath = input.scanPath || projectRoot;
+    const scanPath =
+      (input.scanPath ?? "").trim() !== "" ? input.scanPath! : projectRoot;
 
     const allIssues: CodeIssue[] = [];
     let totalLines = 0;

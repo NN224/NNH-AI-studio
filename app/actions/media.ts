@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import {
   getValidAccessToken,
   uploadImageToGoogle,

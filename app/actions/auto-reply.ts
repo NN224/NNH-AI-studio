@@ -1,10 +1,10 @@
 // app/actions/auto-reply.ts
 "use server";
 
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, gte, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { locations, reviews } from "@/lib/db/schema";
+import { locations, reviews, agentActions } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -194,6 +194,67 @@ export const getUnrepliedReviewsForAutoReply = createSafeAction(
         .length,
       negativeCount: unrepliedReviews.filter((r) => (r.starRating ?? 0) <= 3)
         .length,
+    };
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET AUTO-REPLY STATS
+// Returns stats about auto-replies: sent today, pending approval
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const getAutoReplyStatsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Get Auto-Reply Stats
+ *
+ * Returns the number of auto-replies sent today and pending approval.
+ * Used to display activity stats in the auto-reply settings panel.
+ */
+export const getAutoReplyStatsAction = createSafeAction(
+  getAutoReplyStatsSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
+      throw new Error(
+        "Location not found or you don't have permission to view it.",
+      );
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Count auto-replies executed today
+    const [todayStats] = await db
+      .select({ count: count() })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, input.locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+          eq(agentActions.status, "executed"),
+          gte(agentActions.executedAt, today),
+        ),
+      );
+
+    // Count pending approvals
+    const [pendingStats] = await db
+      .select({ count: count() })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, input.locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+          eq(agentActions.status, "pending_approval"),
+        ),
+      );
+
+    return {
+      repliesSentToday: Number(todayStats?.count ?? 0),
+      pendingApproval: Number(pendingStats?.count ?? 0),
     };
   },
 );

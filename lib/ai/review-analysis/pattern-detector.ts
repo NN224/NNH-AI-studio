@@ -101,6 +101,75 @@ export function extractTopic(
 }
 
 // =============================================================================
+// TOPIC NORMALIZATION
+// =============================================================================
+
+/**
+ * Map similar topic names to canonical forms
+ * This ensures "food", "great_food", "cold_food" all map to "food_quality"
+ */
+const TOPIC_ALIASES: Record<string, string> = {
+  // Food-related
+  food: "food_quality",
+  great_food: "food_quality",
+  taste: "food_quality",
+  cold_food: "food_quality",
+  stale_food: "food_quality",
+  fresh_ingredients: "food_quality",
+  food_taste: "food_quality",
+  delicious_food: "food_quality",
+  poor_food: "food_quality",
+
+  // Service-related
+  service: "service_quality",
+  fast_service: "service_quality",
+  slow_service: "service_quality",
+  quick_service: "service_quality",
+  excellent_service: "service_quality",
+  poor_service: "service_quality",
+
+  // Staff-related
+  friendly_staff: "staff_attitude",
+  rude_staff: "staff_attitude",
+  staff: "staff_attitude",
+  helpful_staff: "staff_attitude",
+
+  // Ambiance-related
+  atmosphere: "ambiance",
+  nice_ambiance: "ambiance",
+  vibe: "ambiance",
+  music_dj: "ambiance",
+  music: "ambiance",
+
+  // Cleanliness-related
+  clean_environment: "cleanliness",
+  dirty_tables: "cleanliness",
+  dirty_bathroom: "cleanliness",
+  hygiene: "cleanliness",
+
+  // Pricing-related
+  overpriced: "pricing",
+  high_prices: "pricing",
+  good_value: "pricing",
+  expensive: "pricing",
+  prices: "pricing",
+  value: "pricing",
+
+  // Wait time-related
+  long_waiting_time: "wait_time",
+  waiting_time: "wait_time",
+  long_wait: "wait_time",
+};
+
+/**
+ * Normalize a topic name to its canonical form
+ */
+function normalizeTopic(topic: string): string {
+  const normalized = topic.toLowerCase().replace(/\s+/g, "_");
+  return TOPIC_ALIASES[normalized] || normalized;
+}
+
+// =============================================================================
 // PATTERN MANAGEMENT
 // =============================================================================
 
@@ -115,6 +184,9 @@ export async function upsertPattern(
   quote: string | null,
   severity?: "critical" | "major" | "minor",
 ): Promise<void> {
+  // Normalize topic to canonical form
+  const normalizedTopic = normalizeTopic(topic);
+
   // Check if pattern already exists
   const [existingPattern] = await db
     .select()
@@ -122,7 +194,7 @@ export async function upsertPattern(
     .where(
       and(
         eq(reviewPatterns.locationId, locationId),
-        eq(reviewPatterns.topic, topic),
+        eq(reviewPatterns.topic, normalizedTopic),
         eq(reviewPatterns.patternType, patternType),
       ),
     )
@@ -168,12 +240,14 @@ export async function upsertPattern(
     }
   } else {
     // Create new pattern
-    const embedding = await generateEmbedding(`${patternType}: ${topic}`);
+    const embedding = await generateEmbedding(
+      `${patternType}: ${normalizedTopic}`,
+    );
 
     const newPattern: NewReviewPattern = {
       locationId,
       patternType,
-      topic,
+      topic: normalizedTopic,
       occurrenceCount: 1,
       reviewIds: [reviewId],
       sampleQuotes:

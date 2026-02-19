@@ -17,7 +17,6 @@ import {
 import {
   runGeoGridCheck,
   setupGeoGrid,
-  getGeoGridHistory,
   generateGridPoints,
   type GridPointResult,
 } from "@/lib/seo/geo-grid-service";

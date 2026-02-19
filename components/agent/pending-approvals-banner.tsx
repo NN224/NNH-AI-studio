@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
@@ -36,7 +36,7 @@ export function PendingApprovalsBanner({
   type,
   pendingActions,
   className,
-}: PendingApprovalsBannerProps) {
+}: PendingApprovalsBannerProps): React.JSX.Element | null {
   const t = useTranslations("agent");
   const [isDismissed, setIsDismissed] = useState(false);
 
@@ -44,7 +44,7 @@ export function PendingApprovalsBanner({
     (a) => a.priority === "high",
   ).length;
 
-  const getPriorityColor = (priority: string) => {
+  const getPriorityColor = (priority: string): string => {
     switch (priority) {
       case "high":
         return "border-red-500/50 bg-red-500/10";
@@ -55,7 +55,7 @@ export function PendingApprovalsBanner({
     }
   };
 
-  const getPriorityIcon = (priority: string) => {
+  const getPriorityIcon = (priority: string): React.JSX.Element => {
     switch (priority) {
       case "high":
         return <AlertCircle className="h-4 w-4 text-red-400" />;
@@ -214,5 +214,3 @@ export function PendingApprovalsBanner({
     </motion.div>
   );
 }
-
-

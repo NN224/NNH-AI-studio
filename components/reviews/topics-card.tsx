@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ChevronRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
@@ -28,13 +29,13 @@ export function TopicsCard({
   onViewAll,
   variant = "mixed",
   onGetPlan,
-}: TopicsCardProps) {
+}: TopicsCardProps): React.JSX.Element {
   const t = useTranslations("review_insights");
 
   // Find max count for bar width calculation
   const maxCount = Math.max(...topics.map((t) => t.count), 1);
 
-  const getSentimentColor = (sentiment: TopicItem["sentiment"]) => {
+  const getSentimentColor = (sentiment: TopicItem["sentiment"]): string => {
     switch (sentiment) {
       case "positive":
         return "bg-emerald-500";
@@ -45,7 +46,7 @@ export function TopicsCard({
     }
   };
 
-  const getSentimentTextColor = (sentiment: TopicItem["sentiment"]) => {
+  const getSentimentTextColor = (sentiment: TopicItem["sentiment"]): string => {
     switch (sentiment) {
       case "positive":
         return "text-emerald-400";
@@ -56,7 +57,7 @@ export function TopicsCard({
     }
   };
 
-  const getSentimentLabel = (sentiment: TopicItem["sentiment"]) => {
+  const getSentimentLabel = (sentiment: TopicItem["sentiment"]): string => {
     switch (sentiment) {
       case "positive":
         return t("positive");
@@ -67,10 +68,10 @@ export function TopicsCard({
     }
   };
 
-  if (isLoading) {
+  if (isLoading === true) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-3">
+        <div className="flex items-center justify-between mb-2.5">
           <div className="h-4 w-36 bg-zinc-700 rounded animate-pulse" />
           <div className="h-3 w-16 bg-zinc-700 rounded animate-pulse" />
         </div>
@@ -95,7 +96,13 @@ export function TopicsCard({
   }
 
   // Get title and icon based on variant
-  const getVariantConfig = () => {
+  const getVariantConfig = (): {
+    title: string;
+    Icon: typeof TrendingUp | typeof TrendingDown | null;
+    iconColor: string;
+    borderColor: string;
+    bgGradient: string;
+  } => {
     switch (variant) {
       case "positive":
         return {
@@ -118,7 +125,7 @@ export function TopicsCard({
           title: t("what_people_talk_about"),
           Icon: null,
           iconColor: "",
-          borderColor: "border-white/10",
+          borderColor: "border-orange-500",
           bgGradient: "",
         };
     }
@@ -129,14 +136,14 @@ export function TopicsCard({
   return (
     <div
       className={cn(
-        "rounded-xl p-4 h-full",
+        "rounded-xl p-3",
         variant === "mixed"
-          ? "bg-zinc-900/30 border border-white/10"
-          : `bg-gradient-to-br ${config.bgGradient} to-zinc-900 border ${config.borderColor}`,
+          ? "bg-zinc-900/30 border border-orange-500"
+          : `bg-gradient-to-br ${config.bgGradient} to-zinc-900 border border-orange-500`,
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-2.5">
         <h4 className="text-white text-sm font-semibold flex items-center gap-2">
           {config.Icon && (
             <config.Icon className={cn("w-4 h-4", config.iconColor)} />
@@ -156,7 +163,7 @@ export function TopicsCard({
 
       {/* Topics List */}
       {topics.length === 0 ? (
-        <div className="text-center py-6">
+        <div className="text-center py-4">
           {variant === "negative" ? (
             <>
               <p className="text-emerald-400 text-xs mb-1">
@@ -176,12 +183,12 @@ export function TopicsCard({
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {topics.slice(0, 5).map((topic, index) => (
+        <div className="space-y-2">
+          {topics.slice(0, 4).map((topic, index) => (
             <div key={index} className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-zinc-300 text-xs flex items-center gap-1.5">
-                  {topic.emoji && <span>{topic.emoji}</span>}
+                  {(topic.emoji ?? "") !== "" && <span>{topic.emoji}</span>}
                   {topic.name}
                 </span>
                 <div className="flex items-center gap-2">

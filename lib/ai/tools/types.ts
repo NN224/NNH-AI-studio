@@ -23,7 +23,7 @@ export const GetLocationHealthSchema = z.object({
     .describe("The UUID of the location to get health metrics for"),
 });
 
-const AuditProfileSchema = z.object({
+const _AuditProfileSchema = z.object({
   locationId: z
     .string()
     .uuid()

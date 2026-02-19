@@ -70,7 +70,7 @@ export function SectionWrapper({
   const getStatusBg = (): string =>
     isComplete ? "bg-success/20" : "bg-warning/20";
   const getBorderColor = (): string =>
-    isComplete ? "border-white/10" : "border-warning/20";
+    isComplete ? "border-orange-500" : "border-orange-500";
   const getPercentageColor = (): string => {
     if (percentage === null || percentage === undefined) {
       return "text-muted-foreground";

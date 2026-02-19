@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useTranslations } from "next-intl";
 import { Reply, Clock, Users, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -44,7 +45,7 @@ const actionConfig = {
   growth: {
     icon: Users,
     gradient: "from-zinc-800/50 to-zinc-900",
-    border: "border-white/10 hover:border-white/20",
+    border: "hover:border-orange-400",
     badge: "bg-zinc-700 text-zinc-300",
     badgeKey: "badge_growth",
     buttonClass: "bg-zinc-700 hover:bg-zinc-600 text-white",
@@ -56,11 +57,11 @@ const actionConfig = {
 export function RecoveryActions({
   actions,
   onActionClick,
-}: RecoveryActionsProps) {
+}: RecoveryActionsProps): React.JSX.Element {
   const t = useTranslations("recovery");
   if (actions.length === 0) {
     return (
-      <div className="mb-6 p-6 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-center">
+      <div className="mb-3 p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-center">
         <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mx-auto mb-3">
           <TrendingUp className="w-6 h-6 text-emerald-400" />
         </div>
@@ -71,8 +72,8 @@ export function RecoveryActions({
   }
 
   return (
-    <div className="mb-5">
-      <div className="flex items-center justify-between mb-3">
+    <div className="mb-3">
+      <div className="flex items-center justify-between mb-2">
         <h3 className="text-white font-semibold text-sm">
           {t("recovery_actions")}
         </h3>
@@ -90,7 +91,7 @@ export function RecoveryActions({
             <div
               key={action.id}
               className={cn(
-                "bg-gradient-to-br rounded-xl p-4 relative overflow-hidden group cursor-pointer transition-all",
+                "bg-gradient-to-br rounded-xl p-3 relative overflow-hidden group cursor-pointer transition-all",
                 config.gradient,
                 config.border,
                 "border",
@@ -113,7 +114,7 @@ export function RecoveryActions({
               {/* Icon */}
               <div
                 className={cn(
-                  "w-10 h-10 rounded-lg flex items-center justify-center mb-3",
+                  "w-10 h-10 rounded-lg flex items-center justify-center mb-2",
                   config.iconBg,
                 )}
               >
@@ -124,7 +125,7 @@ export function RecoveryActions({
               <h4 className="text-white font-medium text-sm mb-1 pr-16">
                 {action.title}
               </h4>
-              <p className="text-zinc-400 text-[11px] mb-3">
+              <p className="text-zinc-400 text-[11px] mb-2">
                 {action.description}
               </p>
 
@@ -172,6 +173,72 @@ export function generateRecoveryActions(stats: {
 }): RecoveryAction[] {
   const actions: RecoveryAction[] = [];
 
+  // HIGH RATING (4.5+): Only growth suggestions, no urgency
+  if (stats.currentRating >= 4.5) {
+    if (stats.pendingCount > 0) {
+      actions.push({
+        id: "reply-negative",
+        type: "growth", // NOT urgent — just a suggestion
+        title: `Reply to ${stats.pendingCount} Pending Review${stats.pendingCount > 1 ? "s" : ""}`,
+        description: "Keep your response rate high",
+        impact: 0.05,
+        count: stats.pendingCount,
+      });
+    }
+
+    actions.push({
+      id: "get-reviews",
+      type: "growth",
+      title: "Get More 5-Star Reviews",
+      description: "Maintain your excellent reputation",
+      impact: 0.1,
+      count: 10,
+    });
+
+    return actions;
+  }
+
+  // MEDIUM RATING (3.5-4.4): Show all actions but tone down urgency
+  if (stats.currentRating >= 3.5) {
+    // Reply to pending reviews (high-impact, not urgent)
+    if (stats.pendingCount > 0) {
+      actions.push({
+        id: "reply-negative",
+        type: "high-impact",
+        title: "Reply to Pending Review" + (stats.pendingCount > 1 ? "s" : ""),
+        description: `${stats.pendingCount} customer${stats.pendingCount > 1 ? "s" : ""} waiting for your response`,
+        impact: 0.15,
+        count: stats.pendingCount,
+      });
+    }
+
+    // Fix top issue
+    if (stats.topIssue) {
+      actions.push({
+        id: "fix-issue",
+        type: "high-impact",
+        title: `Improve "${stats.topIssue.topic}"`,
+        description: `Mentioned in ${stats.topIssue.count} reviews`,
+        impact: 0.25,
+        topic: stats.topIssue.topic,
+        count: stats.topIssue.count,
+      });
+    }
+
+    // Growth: Get more reviews
+    actions.push({
+      id: "get-reviews",
+      type: "growth",
+      title: "Get More 5-Star Reviews",
+      description: "Request reviews from happy customers",
+      impact: 0.2,
+      count: 10,
+    });
+
+    return actions;
+  }
+
+  // LOW RATING (<3.5): Full urgent recovery mode
   // Urgent: Reply to negative reviews
   if (stats.pendingCount > 0) {
     actions.push({
@@ -209,7 +276,7 @@ export function generateRecoveryActions(stats: {
   });
 
   // If we have less than 2 actions, add alternative suggestions
-  if (actions.length < 2 && stats.currentRating < 4.5) {
+  if (actions.length < 2) {
     // Add "Improve Response Time" if no urgent actions
     if (stats.pendingCount === 0) {
       actions.unshift({

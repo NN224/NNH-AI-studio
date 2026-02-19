@@ -1,8 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { redirect } from "next/navigation";
-import { createSafeAction, type ActionState } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import { logError, logWarn } from "@/lib/logger";

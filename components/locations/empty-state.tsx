@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { motion } from "framer-motion";
 import {
   MapPinOff,
@@ -40,7 +41,7 @@ export function EmptyLocationsState({
   showContinueOption = false,
   isDisconnecting = false,
   isContinuing = false,
-}: EmptyLocationsStateProps) {
+}: EmptyLocationsStateProps): React.JSX.Element {
   const t = useTranslations("locations");
 
   // State: No Google Account Connected

@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * chart.js is ~500KB - only load when needed (admin pages)
  */
 
-const ChartSkeleton = () => (
+const ChartSkeleton = (): React.JSX.Element => (
   <div className="h-[300px] flex items-center justify-center">
     <Skeleton className="w-full h-full rounded-lg" />
   </div>

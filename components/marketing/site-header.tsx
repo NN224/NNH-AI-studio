@@ -39,7 +39,9 @@ export function SiteHeader(): React.ReactElement {
       setUser(session?.user ?? null);
     });
 
-    return () => subscription.unsubscribe();
+    return (): void => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -47,7 +49,9 @@ export function SiteHeader(): React.ReactElement {
       setIsScrolled(window.scrollY > 10);
     };
     window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    return (): void => {
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   // Close mobile menu on route change or resize
@@ -58,7 +62,9 @@ export function SiteHeader(): React.ReactElement {
       }
     };
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return (): void => {
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   // Prevent body scroll when mobile menu is open
@@ -68,7 +74,7 @@ export function SiteHeader(): React.ReactElement {
     } else {
       document.body.style.overflow = "";
     }
-    return () => {
+    return (): void => {
       document.body.style.overflow = "";
     };
   }, [isMobileMenuOpen]);

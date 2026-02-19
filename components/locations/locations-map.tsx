@@ -199,8 +199,10 @@ export function LocationsMap({
     const script = document.createElement("script");
     script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
     script.async = true;
-    script.onload = () => setTimeout(initMap, 100);
-    script.onerror = () => {
+    script.onload = (): void => {
+      setTimeout(initMap, 100);
+    };
+    script.onerror = (): void => {
       setError(t("map_load_failed"));
       setIsLoading(false);
     };
@@ -235,7 +237,7 @@ export function LocationsMap({
     const total = locations.length;
 
     locations.forEach((location) => {
-      void (async () => {
+      void (async (): Promise<void> => {
         // Skip existing
         if (markersMap.has(location.id)) {
           const m = markersMap.get(location.id)!;
@@ -354,7 +356,7 @@ export function LocationsMap({
 
   if (error !== null && error !== undefined && error !== "") {
     return (
-      <div className="h-full w-full rounded-xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+      <div className="h-full w-full rounded-xl border border-orange-500 bg-zinc-900 flex items-center justify-center">
         <div className="text-center p-6">
           <p className="text-red-400 font-medium mb-2">{error}</p>
           <p className="text-sm text-zinc-500">{t("map_check_config")}</p>
@@ -364,7 +366,7 @@ export function LocationsMap({
   }
 
   return (
-    <div className="relative h-full w-full rounded-xl overflow-hidden border border-zinc-800">
+    <div className="relative h-full w-full rounded-xl overflow-hidden border border-orange-500">
       {isLoading === true ? (
         <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
           <div className="flex flex-col items-center gap-3">

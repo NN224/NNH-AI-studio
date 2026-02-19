@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   Loader2,
@@ -90,7 +90,7 @@ const getActions = (
         labelKey: "action_reply_pending",
         descriptionKey: "action_reply_pending_desc",
         promptKey: "prompt_reply_pending",
-        descriptionParams: { count: stats?.pendingReplies || 0 },
+        descriptionParams: { count: stats?.pendingReplies ?? 0 },
       },
       {
         emoji: "🤬",
@@ -112,7 +112,7 @@ const getActions = (
         labelKey: "action_sentiment",
         descriptionKey: "action_sentiment_desc",
         promptKey: "prompt_sentiment",
-        descriptionParams: { count: stats?.totalReviews || 0 },
+        descriptionParams: { count: stats?.totalReviews ?? 0 },
       },
     ],
     "brand-dna": [
@@ -232,7 +232,7 @@ const getActions = (
     ],
   };
 
-  return contextActions[activeTab] || contextActions.overview;
+  return contextActions[activeTab] ?? contextActions.overview;
 };
 
 export function EmptyChatState({
@@ -240,19 +240,19 @@ export function EmptyChatState({
   activeTab = "overview",
   onSuggestedPrompt,
   upgradeRequired = false,
-}: EmptyChatStateProps) {
+}: EmptyChatStateProps): React.JSX.Element {
   const t = useTranslations("agent");
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const loading = false;
 
-  const handleSubmit = () => {
+  const handleSubmit = (): void => {
     if (!message.trim()) return;
     onSuggestedPrompt?.(message);
     setMessage("");
   };
 
-  const handlePromptClick = (promptKey: string) => {
+  const handlePromptClick = (promptKey: string): void => {
     onSuggestedPrompt?.(t(promptKey));
   };
 

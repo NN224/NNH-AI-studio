@@ -129,3 +129,42 @@ export const cancelSubscriptionSchema = z.object({
 export type GetSubscriptionInput = z.infer<typeof getSubscriptionSchema>;
 export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
 export type CancelSubscriptionInput = z.infer<typeof cancelSubscriptionSchema>;
+
+export interface SubscriptionDetail {
+  id: string;
+  profileId: string;
+  email: string | null;
+  fullName: string | null;
+  avatarUrl: string | null;
+  stripeSubscriptionId: string;
+  stripeCustomerId: string;
+  stripePriceId: string;
+  status: string;
+  tier: string;
+  amount: number;
+  currentPeriodStart: Date;
+  currentPeriodEnd: Date;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: Date | null;
+  trialStart: Date | null;
+  trialEnd: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SubscriptionListItem {
+  id: string;
+  profileId: string;
+  email: string | null;
+  fullName: string | null;
+  stripeSubscriptionId: string;
+  stripeCustomerId: string;
+  status: string;
+  tier: string;
+  amount: number;
+  currentPeriodStart: Date;
+  currentPeriodEnd: Date;
+  cancelAtPeriodEnd: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}

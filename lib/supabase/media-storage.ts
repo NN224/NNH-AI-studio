@@ -18,7 +18,6 @@ import { createServiceRoleClient } from "./server";
 import { logError } from "@/lib/logger";
 
 const BUCKET_NAME = "location-media";
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 interface UploadResult {
   success: boolean;

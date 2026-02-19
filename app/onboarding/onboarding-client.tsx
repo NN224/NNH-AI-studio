@@ -172,11 +172,12 @@ export function OnboardingClient(): React.ReactElement {
 
   // Sync Process after OAuth return
   const startSyncProcess = useCallback(
-    async (email: string) => {
+    async (email: string): Promise<void> => {
       if (syncStartedRef.current) return;
       syncStartedRef.current = true;
 
-      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const delay = (ms: number): Promise<unknown> =>
+        new Promise((r) => setTimeout(r, ms));
 
       const log = (text: string, type: TerminalLog["type"] = "info"): void => {
         setTerminalLogs((prev) => [...prev, { text, type }]);
@@ -697,13 +698,20 @@ export function OnboardingClient(): React.ReactElement {
         .single();
 
       // Skip redirect if user is adding a new location
-      if (profile?.onboarding_completed && !isAddingLocation) {
+      if (
+        (profile?.onboarding_completed as boolean | null) === true &&
+        !isAddingLocation
+      ) {
         router.replace("/dashboard");
         return;
       }
 
       // If business type already selected, skip to Step 2
-      if (profile?.preferred_business_type) {
+      if (
+        profile !== null &&
+        (profile.preferred_business_type as string | null) !== null &&
+        (profile.preferred_business_type as string | null) !== undefined
+      ) {
         setSelectedBusinessType(
           profile.preferred_business_type as BusinessType,
         );
@@ -870,7 +878,7 @@ export function OnboardingClient(): React.ReactElement {
 
     try {
       const result = await signInWithGoogleAction();
-      if (result.success && result.data?.authUrl) {
+      if (result.success && (result.data?.authUrl ?? "") !== "") {
         addLog(`  ✓ ${t("terminal_redirecting_google")}`, "success");
         setTimeout(() => {
           window.location.href = result.data!.authUrl;

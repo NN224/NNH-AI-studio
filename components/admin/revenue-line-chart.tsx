@@ -37,12 +37,14 @@ interface ChartData {
   revenue: number;
 }
 
-export function RevenueLineChart({ period }: RevenueLineChartProps) {
+export function RevenueLineChart({
+  period,
+}: RevenueLineChartProps): React.JSX.Element {
   const [data, setData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchData() {
+    async function fetchData(): Promise<void> {
       setLoading(true);
       try {
         // Calculate date range based on period
@@ -79,7 +81,7 @@ export function RevenueLineChart({ period }: RevenueLineChartProps) {
 
         if (response.ok) {
           const result = await response.json();
-          setData(result.data || []);
+          setData((result.data as ChartData[] | undefined) ?? []);
         }
       } catch (error) {
         logError("Failed to fetch revenue data:", error);
@@ -136,7 +138,7 @@ export function RevenueLineChart({ period }: RevenueLineChartProps) {
       },
       tooltip: {
         callbacks: {
-          label: function (context) {
+          label: function (context): string {
             const value = context.parsed.y;
             if (typeof value === "number") {
               return `Revenue: $${value.toFixed(2)}`;
@@ -150,7 +152,7 @@ export function RevenueLineChart({ period }: RevenueLineChartProps) {
       y: {
         beginAtZero: true,
         ticks: {
-          callback: function (value) {
+          callback: function (value): string {
             return "$" + value;
           },
         },

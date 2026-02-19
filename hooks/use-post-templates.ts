@@ -88,7 +88,11 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
       const result = await getTemplatesAction({ locationId });
 
       if (!result.success) {
-        throw new Error(result.error || "Failed to fetch templates");
+        throw new Error(
+          (result.error ?? "").trim() !== ""
+            ? result.error
+            : "Failed to fetch templates",
+        );
       }
 
       // Map DB types to interface types (null -> undefined, Date -> string)
@@ -127,13 +131,17 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
       const result = await createTemplateAction({
         ...data,
         locationId,
-        icon: data.icon || "📝",
-        ctaUrl: data.ctaUrl || "",
-        offerRedeemUrl: data.offerRedeemUrl || "",
+        icon: (data.icon ?? "").trim() !== "" ? data.icon! : "📝",
+        ctaUrl: data.ctaUrl ?? "",
+        offerRedeemUrl: data.offerRedeemUrl ?? "",
       });
 
       if (!result.success) {
-        throw new Error(result.error || "Failed to create template");
+        throw new Error(
+          (result.error ?? "").trim() !== ""
+            ? result.error
+            : "Failed to create template",
+        );
       }
 
       const t = result.data?.template;
@@ -174,7 +182,11 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
     const result = await deleteTemplateAction({ id });
 
     if (!result.success) {
-      throw new Error(result.error || "Failed to delete template");
+      throw new Error(
+        (result.error ?? "").trim() !== ""
+          ? result.error
+          : "Failed to delete template",
+      );
     }
 
     setTemplates((prev) => prev.filter((t) => t.id !== id));

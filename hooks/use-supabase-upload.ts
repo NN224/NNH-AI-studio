@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { type FileWithPreview } from "@/components/ui/dropzone";
 import { logError, logWarn } from "@/lib/logger";
@@ -47,7 +47,23 @@ type UseSupabaseUploadOptions = {
   upsert?: boolean;
 };
 
-const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
+const useSupabaseUpload = (
+  options: UseSupabaseUploadOptions,
+): ReturnType<typeof useDropzone> & {
+  files: FileWithPreview[];
+  setFiles: React.Dispatch<React.SetStateAction<FileWithPreview[]>>;
+  successes: string[];
+  isSuccess: boolean;
+  loading: boolean;
+  errors: { name: string; message: string }[];
+  setErrors: React.Dispatch<
+    React.SetStateAction<{ name: string; message: string }[]>
+  >;
+  onUpload: () => Promise<string[]>;
+  maxFileSize: number;
+  maxFiles: number;
+  allowedMimeTypes: string[];
+} => {
   const {
     bucketName,
     path,

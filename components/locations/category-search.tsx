@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Search, Loader2 } from "lucide-react";
@@ -44,7 +45,7 @@ export function CategorySearch({
   languageCode = "en",
   disabled = false,
   suggestedCategories = [],
-}: CategorySearchProps) {
+}: CategorySearchProps): React.JSX.Element {
   const t = useTranslations("categories");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -69,8 +70,12 @@ export function CategorySearch({
           languageCode,
         });
 
-        if (result.success && result.data) {
-          setCategories(result.data.categories || []);
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
+          setCategories(result.data.categories ?? []);
         } else {
           setCategories([]);
         }
@@ -103,7 +108,7 @@ export function CategorySearch({
           )}
         >
           <span className="truncate">
-            {value?.displayName || t("select_category")}
+            {value?.displayName ?? t("select_category")}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

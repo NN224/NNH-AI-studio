@@ -146,14 +146,7 @@ export async function GET(
       comment: review.comment,
       createTime: review.reviewDate?.toISOString() ?? new Date().toISOString(),
       updateTime: review.createdAt?.toISOString() ?? new Date().toISOString(),
-      reply:
-        (review.reply ?? "").trim() !== ""
-          ? {
-              comment: review.reply,
-              updateTime:
-                review.createdAt?.toISOString() ?? new Date().toISOString(),
-            }
-          : null,
+      reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
     }));
 
     return NextResponse.json({

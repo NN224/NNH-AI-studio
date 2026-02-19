@@ -6,7 +6,7 @@ export function LocationsSkeleton(): React.ReactElement {
       {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
-          className="relative overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 p-5"
+          className="relative overflow-hidden rounded-xl border border-orange-500 bg-zinc-900/50 p-5"
         >
           {/* Status indicator skeleton */}
           <div className="absolute right-4 top-4 flex items-center gap-2">

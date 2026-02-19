@@ -265,7 +265,7 @@ interface ErrorDisplayProps {
  * Use this for errors that don't need a full error boundary,
  * like failed API calls within a component.
  */
-function ErrorDisplay({
+function _ErrorDisplay({
   title = "Something went wrong",
   message = "An unexpected error occurred. Please try again.",
   onRetry,
@@ -304,7 +304,7 @@ interface LoadingSpinnerProps {
 /**
  * LoadingSpinner - Centered loading indicator
  */
-function LoadingSpinner({
+function _LoadingSpinner({
   size = "md",
   label,
   className,
@@ -349,7 +349,7 @@ interface EmptyStateProps {
 /**
  * EmptyState - Consistent empty state display
  */
-function EmptyState({
+function _EmptyState({
   icon,
   title,
   description,

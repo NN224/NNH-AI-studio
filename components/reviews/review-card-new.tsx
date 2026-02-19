@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
   Star,
   Sparkles,
@@ -80,7 +81,7 @@ export function ReviewCardNew({
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
-}: ReviewCardNewProps) {
+}: ReviewCardNewProps): React.JSX.Element {
   const t = useTranslations("review_card");
   const [showReply, setShowReply] = useState(false);
 
@@ -94,7 +95,7 @@ export function ReviewCardNew({
   const isNegative = review.starRating < 3;
   const isUrgent = isNegative && !review.isReplied;
 
-  const handleCardClick = () => {
+  const handleCardClick = (): void => {
     if (selectable && onSelectionChange) {
       onSelectionChange(!isSelected);
     }
@@ -186,11 +187,11 @@ export function ReviewCardNew({
 
           {/* Comment (truncated) */}
           <p className="text-zinc-300 text-xs line-clamp-2 mb-2">
-            {review.comment || t("no_comment")}
+            {review.comment ?? t("no_comment")}
           </p>
 
           {/* Collapsible Reply */}
-          {review.reply && (
+          {review.reply !== null && review.reply !== "" && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -207,7 +208,7 @@ export function ReviewCardNew({
             </button>
           )}
 
-          {showReply && review.reply && (
+          {showReply && review.reply !== null && review.reply !== "" && (
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
               <p className="text-zinc-300 text-xs">{review.reply}</p>
             </div>
@@ -360,7 +361,7 @@ export function ReviewCardNew({
 
         {/* Comment Text */}
         <div className="mb-4">
-          {review.comment ? (
+          {review.comment !== null && review.comment !== "" ? (
             <p className="text-sm leading-relaxed text-foreground">
               {review.comment}
             </p>
@@ -372,7 +373,7 @@ export function ReviewCardNew({
         </div>
 
         {/* Existing Reply Display */}
-        {review.reply && (
+        {review.reply !== null && review.reply !== "" && (
           <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30 p-3">
             <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
               {t("your_reply")}
@@ -382,7 +383,7 @@ export function ReviewCardNew({
         )}
 
         {/* Location Name (if provided) */}
-        {locationName && (
+        {(locationName ?? "") !== "" && (
           <div className="text-xs text-muted-foreground mb-3">
             📍 {locationName}
           </div>

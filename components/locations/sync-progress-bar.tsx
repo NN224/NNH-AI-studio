@@ -74,7 +74,9 @@ export function SyncProgressBar({
     }, 2000);
     void pollProgress(); // Initial check
 
-    return () => clearInterval(intervalId);
+    return (): void => {
+      clearInterval(intervalId);
+    };
   }, [isSyncing, dismissed, onComplete]);
 
   // Handle dismiss

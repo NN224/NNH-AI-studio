@@ -28,16 +28,16 @@ export function ReactivateUserDialog({
   user,
   open,
   onOpenChange,
-}: ReactivateUserDialogProps) {
+}: ReactivateUserDialogProps): React.JSX.Element {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleReactivate = async () => {
+  const handleReactivate = async (): Promise<void> => {
     setIsLoading(true);
     try {
       const result = await reactivateUser({ userId: user.id });
 
-      if (result.success) {
+      if (result.success === true) {
         toast.success("User account reactivated successfully");
         onOpenChange(false);
         router.refresh();

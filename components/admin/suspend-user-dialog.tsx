@@ -30,12 +30,12 @@ export function SuspendUserDialog({
   user,
   open,
   onOpenChange,
-}: SuspendUserDialogProps) {
+}: SuspendUserDialogProps): React.JSX.Element {
   const [reason, setReason] = useState("");
   const [duration, setDuration] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
-  const handleSuspend = async () => {
+  const handleSuspend = async (): Promise<void> => {
     if (reason.length < 10) {
       toast.error("Reason must be at least 10 characters");
       return;
@@ -46,10 +46,10 @@ export function SuspendUserDialog({
       const result = await suspendUser({
         userId: user.id,
         reason,
-        duration: duration ? parseInt(duration) : undefined,
+        duration: duration !== "" ? parseInt(duration) : undefined,
       });
 
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         toast.success(result.data.message);
         onOpenChange(false);
         setReason("");

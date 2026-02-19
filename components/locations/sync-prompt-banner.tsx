@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState } from "react";
 import { CloudUpload, Loader2 } from "lucide-react";
 import { syncLocationToGoogle } from "@/app/actions/locations";
@@ -24,7 +25,7 @@ export function SyncPromptBanner({
   show,
   onClose,
   locationId,
-}: SyncPromptBannerProps) {
+}: SyncPromptBannerProps): React.JSX.Element {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const { execute: executeSyncToGoogle } = useServerAction(
@@ -34,7 +35,7 @@ export function SyncPromptBanner({
     },
   );
 
-  const handlePushToGoogle = async () => {
+  const handlePushToGoogle = async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await executeSyncToGoogle({ locationId });
@@ -49,7 +50,7 @@ export function SyncPromptBanner({
     }
   };
 
-  const handleDismiss = () => {
+  const handleDismiss = (): void => {
     onClose();
   };
 
@@ -67,7 +68,7 @@ export function SyncPromptBanner({
             <div
               className={cn(
                 "flex items-center justify-between gap-4 px-4 py-3 rounded-xl",
-                "bg-zinc-900/95 backdrop-blur-sm border border-zinc-700/50",
+                "bg-zinc-900/95 backdrop-blur-sm border border-orange-500",
                 "shadow-2xl shadow-black/50",
               )}
             >

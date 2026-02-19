@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Sparkles, Quote, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -27,12 +28,12 @@ export function AIInsightCard({
   exampleQuote,
   onGetPlan,
   isLoading,
-}: AIInsightCardProps) {
+}: AIInsightCardProps): React.JSX.Element {
   const t = useTranslations("review_insights");
 
-  if (isLoading) {
+  if (isLoading === true) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 bg-zinc-700 rounded-lg animate-pulse" />
           <div className="h-4 w-20 bg-zinc-700 rounded animate-pulse" />
@@ -54,7 +55,7 @@ export function AIInsightCard({
   // Show insight if there's ANY topic, regardless of percentage
   if ((topic ?? "") === "" || Number.isNaN(percentage)) {
     return (
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full">
+      <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
             <Lightbulb className="w-4 h-4 text-emerald-400" />
@@ -69,7 +70,7 @@ export function AIInsightCard({
   }
 
   return (
-    <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4 h-full flex flex-col">
+    <div className="bg-zinc-900/30 border border-orange-500 rounded-xl p-4 h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
         <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">

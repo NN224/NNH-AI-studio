@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TypingIndicator } from "./typing-indicator";
@@ -16,7 +16,7 @@ export function ChatMessages({
   messages,
   isLoading,
   locale,
-}: ChatMessagesProps) {
+}: ChatMessagesProps): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isRTL = locale === "ar";
 
@@ -49,7 +49,10 @@ interface MessageBubbleProps {
   isRTL: boolean;
 }
 
-function MessageBubble({ message, isRTL: _isRTL }: MessageBubbleProps) {
+function MessageBubble({
+  message,
+  isRTL: _isRTL,
+}: MessageBubbleProps): React.JSX.Element {
   const isUser = message.role === "user";
 
   return (

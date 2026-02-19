@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
+import React, { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
 import { logError } from "@/lib/logger";
@@ -14,7 +14,7 @@ interface MarkdownRendererProps {
 /**
  * Fallback component when markdown parsing fails
  */
-function FallbackRenderer({ content }: { content: string }) {
+function FallbackRenderer({ content }: { content: string }): React.JSX.Element {
   return <p className="text-sm whitespace-pre-wrap">{content}</p>;
 }
 
@@ -57,7 +57,10 @@ class MarkdownErrorBoundary extends Component<
   }
 }
 
-export function MarkdownRenderer({ content, basePath }: MarkdownRendererProps) {
+export function MarkdownRenderer({
+  content,
+  basePath,
+}: MarkdownRendererProps): React.JSX.Element {
   return (
     <MarkdownErrorBoundary fallbackContent={content}>
       <ReactMarkdown
@@ -80,7 +83,7 @@ export function MarkdownRenderer({ content, basePath }: MarkdownRendererProps) {
             <li className="text-sm leading-relaxed">{children}</li>
           ),
           code: ({ children, className }) => {
-            const isInline = !className;
+            const isInline = className === undefined || className === "";
             if (isInline) {
               return (
                 <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-orange-300 border border-zinc-700/50">
@@ -100,11 +103,15 @@ export function MarkdownRenderer({ content, basePath }: MarkdownRendererProps) {
           a: ({ href, children }) => {
             // Check if it's a relative tab link (e.g., /reviews, /posts)
             const isTabLink =
-              href?.startsWith("/") &&
-              !href?.startsWith("//") &&
-              !href?.includes(".");
+              href?.startsWith("/") === true &&
+              href?.startsWith("//") !== true &&
+              href?.includes(".") !== true;
 
-            if (isTabLink && basePath) {
+            if (
+              isTabLink === true &&
+              basePath !== undefined &&
+              basePath !== ""
+            ) {
               // Convert /reviews to /dashboard/locations/123/reviews
               const fullPath = `${basePath}${href}`;
               return (

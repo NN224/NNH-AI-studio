@@ -16,8 +16,10 @@ interface RevenuePieChartProps {
   data: RevenueByPlan[];
 }
 
-export function RevenuePieChart({ data }: RevenuePieChartProps) {
-  if (!data || data.length === 0) {
+export function RevenuePieChart({
+  data,
+}: RevenuePieChartProps): React.JSX.Element {
+  if (data === null || data === undefined || data.length === 0) {
     return (
       <div className="h-[300px] flex items-center justify-center">
         <p className="text-muted-foreground">No subscription data available</p>
@@ -62,10 +64,10 @@ export function RevenuePieChart({ data }: RevenuePieChartProps) {
             label?: string;
             parsed?: number;
             dataIndex: number;
-          }) {
-            const label = context.label || "";
-            const value = context.parsed || 0;
-            const percentage = data[context.dataIndex]?.percentage || 0;
+          }): string {
+            const label = context.label ?? "";
+            const value = context.parsed ?? 0;
+            const percentage = data[context.dataIndex]?.percentage ?? 0;
             return `${label}: $${value.toFixed(2)} (${percentage.toFixed(1)}%)`;
           },
         },

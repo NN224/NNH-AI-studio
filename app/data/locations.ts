@@ -10,17 +10,7 @@ import {
   media,
   posts,
 } from "@/lib/db/schema";
-import {
-  eq,
-  inArray,
-  sql,
-  and,
-  count,
-  desc,
-  asc,
-  ilike,
-  max,
-} from "drizzle-orm";
+import { eq, inArray, sql, and, count, max } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";

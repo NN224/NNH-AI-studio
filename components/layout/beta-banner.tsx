@@ -7,7 +7,7 @@ interface BetaBannerProps {
 }
 
 // Beta Badge - Small inline badge instead of full banner
-export function BetaBadge({ className }: BetaBannerProps) {
+export function BetaBadge({ className }: BetaBannerProps): React.JSX.Element {
   return (
     <span
       className={cn(
@@ -24,6 +24,6 @@ export function BetaBadge({ className }: BetaBannerProps) {
 }
 
 // Keep BetaBanner for backward compatibility but make it invisible
-export function BetaBanner({ className: _className }: BetaBannerProps) {
+export function BetaBanner({ className: _className }: BetaBannerProps): null {
   return null;
 }

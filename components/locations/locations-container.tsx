@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -42,7 +43,10 @@ interface LocationsContainerProps {
 }
 
 // Calculate summary stats
-function calculateStats(locations: LocationData[]) {
+function calculateStats(locations: LocationData[]): {
+  totalPending: number;
+  locationWithMostPending: LocationData | undefined;
+} {
   const totalPending = locations.reduce((sum, loc) => {
     return sum + (loc.pendingReviewsCount ?? 0);
   }, 0);
@@ -63,7 +67,7 @@ export function LocationsContainer({
   error,
   errorCode,
   isSyncing: initialIsSyncing = false,
-}: LocationsContainerProps) {
+}: LocationsContainerProps): React.JSX.Element {
   const t = useTranslations("locations");
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,7 +108,7 @@ export function LocationsContainer({
     // Reset completion toast flag when starting a new sync
     hasShownCompletionToast.current = false;
 
-    const pollSyncStatus = async () => {
+    const pollSyncStatus = async (): Promise<void> => {
       try {
         const result = await checkSyncStatus();
         if (result?.data && !result.data.isSyncing) {
@@ -141,7 +145,7 @@ export function LocationsContainer({
     void pollSyncStatus();
 
     // Cleanup on unmount or when isSyncing changes
-    return () => {
+    return (): void => {
       if (pollIntervalRef.current) {
         clearInterval(pollIntervalRef.current);
         pollIntervalRef.current = null;
@@ -151,7 +155,12 @@ export function LocationsContainer({
 
   // Show error toast on mount if there's an error
   useEffect(() => {
-    if (error && errorCode !== "NO_GOOGLE_ACCOUNT") {
+    if (
+      error !== null &&
+      error !== undefined &&
+      error !== "" &&
+      errorCode !== "NO_GOOGLE_ACCOUNT"
+    ) {
       toast.error(error);
     }
   }, [error, errorCode]);
@@ -171,7 +180,7 @@ export function LocationsContainer({
       !isSyncing &&
       !hasTriggeredInitialSync.current &&
       !isInitialSyncPending &&
-      !error
+      (error === null || error === undefined || error === "")
     ) {
       // Mark as triggered to prevent multiple calls
       hasTriggeredInitialSync.current = true;
@@ -180,12 +189,15 @@ export function LocationsContainer({
       const timeoutId = setTimeout(() => {
         void triggerInitialSyncAction({});
         toast.info(
-          t("sync_started") ||
-            "Initial sync started. Your locations will appear shortly.",
+          t("sync_started") !== ""
+            ? t("sync_started")
+            : "Initial sync started. Your locations will appear shortly.",
         );
       }, 500);
 
-      return () => clearTimeout(timeoutId);
+      return (): void => {
+        clearTimeout(timeoutId);
+      };
     }
   }, [
     initialLocations.length,
@@ -198,7 +210,7 @@ export function LocationsContainer({
   ]);
 
   // Handle disconnect - redirect to onboarding
-  const handleDisconnect = useCallback(async () => {
+  const handleDisconnect = useCallback(async (): Promise<void> => {
     try {
       await disconnectGoogleAction();
       window.location.href = "/onboarding";
@@ -217,15 +229,15 @@ export function LocationsContainer({
   }, []);
 
   // Handle sync all
-  const handleSyncAll = useCallback(async () => {
+  const handleSyncAll = useCallback(async (): Promise<void> => {
     setIsSyncing(true);
     try {
       const result = await triggerGlobalSync({ manual: true });
       if (result.success) {
-        toast.success(result.data?.message || t("sync_started"));
+        toast.success(result.data?.message ?? t("sync_started"));
         // Don't set isSyncing to false here - let polling detect completion
       } else {
-        toast.error(result.error || t("sync_failed"));
+        toast.error(result.error ?? t("sync_failed"));
         setIsSyncing(false); // Only stop on error
       }
     } catch (err) {
@@ -248,8 +260,8 @@ export function LocationsContainer({
     return initialLocations.filter(
       (location) =>
         location.locationName.toLowerCase().includes(query) ||
-        location.storeCode?.toLowerCase().includes(query) ||
-        location.primaryCategory?.toLowerCase().includes(query),
+        location.storeCode?.toLowerCase().includes(query) === true ||
+        location.primaryCategory?.toLowerCase().includes(query) === true,
     );
   }, [initialLocations, searchQuery]);
 
@@ -273,7 +285,10 @@ export function LocationsContainer({
 
   // Check if all synced
   const allSynced = initialLocations.every(
-    (loc) => loc.lastSyncAt && !loc.isSyncing,
+    (loc) =>
+      loc.lastSyncAt !== null &&
+      loc.lastSyncAt !== undefined &&
+      loc.isSyncing !== true,
   );
   const lastSyncTime = initialLocations[0]?.lastSyncAt
     ? new Date(initialLocations[0].lastSyncAt)
@@ -402,13 +417,15 @@ export function LocationsContainer({
       ) : (
         <>
           {/* AI Insights Banner */}
-          {stats.totalPending > 0 && stats.locationWithMostPending && (
-            <AIInsightsBanner
-              locationId={stats.locationWithMostPending.id}
-              pendingReviews={stats.totalPending}
-              lastPostDays={7}
-            />
-          )}
+          {stats.totalPending > 0 &&
+            stats.locationWithMostPending !== null &&
+            stats.locationWithMostPending !== undefined && (
+              <AIInsightsBanner
+                locationId={stats.locationWithMostPending.id}
+                pendingReviews={stats.totalPending}
+                lastPostDays={7}
+              />
+            )}
 
           {/* Search & Filter */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -424,7 +441,7 @@ export function LocationsContainer({
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-zinc-900 border border-white/10 rounded-lg p-1">
+              <div className="flex items-center bg-zinc-900 border border-orange-500 rounded-lg p-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -462,7 +479,7 @@ export function LocationsContainer({
             <div className="space-y-4">
               {/* Location Cards */}
               {filteredLocations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-white/10 bg-zinc-900/30">
+                <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-orange-500 bg-zinc-900/30">
                   <Search className="h-12 w-12 text-zinc-600 mb-4" />
                   <h3 className="text-lg font-semibold text-white mb-2">
                     {t("no_results_found")}
@@ -486,7 +503,7 @@ export function LocationsContainer({
 
               {/* Add Location Card */}
               <Link href="/onboarding?add=true" className="block">
-                <div className="bg-zinc-900/20 border border-dashed border-zinc-700/50 rounded-xl p-6 flex items-center justify-center hover:border-zinc-600 hover:bg-zinc-900/40 cursor-pointer group transition-all">
+                <div className="bg-zinc-900/20 border border-dashed border-orange-500 rounded-xl p-6 flex items-center justify-center hover:border-orange-400 hover:bg-zinc-900/40 cursor-pointer group transition-all">
                   <div className="text-center">
                     <div className="w-10 h-10 bg-zinc-800/50 group-hover:bg-zinc-700 rounded-lg flex items-center justify-center mx-auto mb-2 transition-colors">
                       <Plus className="w-5 h-5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
@@ -499,7 +516,7 @@ export function LocationsContainer({
               </Link>
             </div>
           ) : (
-            <div className="h-[500px] rounded-2xl overflow-hidden border border-white/10">
+            <div className="h-[500px] rounded-2xl overflow-hidden border border-orange-500">
               <LocationsMap
                 locations={filteredLocations}
                 selectedLocationId={null}
@@ -513,7 +530,7 @@ export function LocationsContainer({
           <div className="mt-6 pt-4 border-t border-white/10">
             {/* Pagination - only show if more than 10 items */}
             {filteredLocations.length > 10 && (
-              <div className="bg-zinc-900/50 border border-white/10 rounded-xl mb-3">
+              <div className="bg-zinc-900/50 border border-orange-500 rounded-xl mb-3">
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}

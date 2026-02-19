@@ -1,6 +1,6 @@
 "use client";
 
-import {
+import React, {
   createContext,
   useContext,
   useState,
@@ -27,7 +27,9 @@ interface WidgetProviderProps {
   children: ReactNode;
 }
 
-export function WidgetProvider({ children }: WidgetProviderProps) {
+export function WidgetProvider({
+  children,
+}: WidgetProviderProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
 
   const open = useCallback(() => setIsOpen(true), []);
@@ -43,7 +45,7 @@ export function WidgetProvider({ children }: WidgetProviderProps) {
 
 // ==================== HOOK ====================
 
-export function useWidget() {
+export function useWidget(): WidgetContextType {
   const context = useContext(WidgetContext);
   if (!context) {
     throw new Error("useWidget must be used within a WidgetProvider");

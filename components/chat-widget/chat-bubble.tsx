@@ -1,11 +1,12 @@
 "use client";
 
+import React from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useWidget } from "./widget-provider";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
-export function ChatBubble() {
+export function ChatBubble(): React.JSX.Element {
   const { isOpen, toggle } = useWidget();
   const t = useTranslations("chatWidget");
 

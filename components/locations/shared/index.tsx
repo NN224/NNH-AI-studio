@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { ReactNode } from "react";
 import { ArrowRight, LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export function SectionHeader({
   title,
   description,
   action,
-}: SectionHeaderProps) {
+}: SectionHeaderProps): React.JSX.Element {
   return (
     <div className="flex items-start justify-between gap-4 mb-4">
       <div className="flex items-start gap-3">
@@ -34,9 +35,11 @@ export function SectionHeader({
         )}
         <div>
           <h3 className="text-base font-semibold text-white">{title}</h3>
-          {description && (
-            <p className="text-sm text-zinc-500 mt-0.5">{description}</p>
-          )}
+          {description !== null &&
+            description !== undefined &&
+            description !== "" && (
+              <p className="text-sm text-zinc-500 mt-0.5">{description}</p>
+            )}
         </div>
       </div>
       {action && (
@@ -68,14 +71,14 @@ export function Card({
   className,
   onClick,
   hoverable = false,
-}: CardProps) {
+}: CardProps): React.JSX.Element {
   const Component = onClick ? "button" : "div";
 
   return (
     <Component
       onClick={onClick}
       className={cn(
-        "rounded-xl border border-white/10 bg-zinc-900/50 p-4",
+        "rounded-xl border border-orange-500 bg-zinc-900/50 p-4",
         hoverable &&
           "hover:border-primary/30 hover:bg-zinc-900/80 transition-all cursor-pointer",
         onClick && "w-full text-left",
@@ -86,9 +89,6 @@ export function Card({
     </Component>
   );
 }
-
-
-
 
 // ============================================================================
 // Empty State
@@ -109,7 +109,7 @@ export function EmptyState({
   title,
   description,
   action,
-}: EmptyStateProps) {
+}: EmptyStateProps): React.JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="p-4 rounded-full bg-zinc-900 mb-4">
@@ -129,7 +129,6 @@ export function EmptyState({
   );
 }
 
-
 // ============================================================================
 // Loading Skeleton
 // ============================================================================
@@ -138,11 +137,11 @@ interface SkeletonProps {
   className?: string;
 }
 
-function Skeleton({ className }: SkeletonProps) {
+function Skeleton({ className }: SkeletonProps): React.JSX.Element {
   return <div className={cn("animate-pulse bg-zinc-800 rounded", className)} />;
 }
 
-export function PageSkeleton() {
+export function PageSkeleton(): React.JSX.Element {
   return (
     <div className="p-6 space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

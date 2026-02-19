@@ -64,7 +64,7 @@ export function ProfileScoreHero({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-white/10 p-5 mb-5",
+        "relative overflow-hidden rounded-2xl border border-orange-500 p-5 mb-5",
         `bg-gradient-to-r ${getHeroGradient()}`,
       )}
     >
@@ -365,7 +365,12 @@ function ImprovementCard({
       </p>
 
       <div className="flex items-center justify-between">
-        {improvement.currentValue && improvement.targetValue ? (
+        {improvement.currentValue !== null &&
+        improvement.currentValue !== undefined &&
+        improvement.currentValue !== "" &&
+        improvement.targetValue !== null &&
+        improvement.targetValue !== undefined &&
+        improvement.targetValue !== "" ? (
           <div className="flex items-center gap-2">
             <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
               <div

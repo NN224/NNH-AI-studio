@@ -46,7 +46,10 @@ const AVAILABLE_FIELDS = [
   { id: "deletedAt", label: "Deleted Date", default: false },
 ];
 
-export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
+export function ExportDialog({
+  selectedUserIds,
+  trigger,
+}: ExportDialogProps): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<"csv" | "xlsx">("csv");
   const [selectedFields, setSelectedFields] = useState<string[]>(
@@ -54,7 +57,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
   );
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleFieldToggle = (fieldId: string, checked: boolean) => {
+  const handleFieldToggle = (fieldId: string, checked: boolean): void => {
     if (checked) {
       setSelectedFields((prev) => [...prev, fieldId]);
     } else {
@@ -62,7 +65,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
     }
   };
 
-  const handleSelectAll = (checked: boolean) => {
+  const handleSelectAll = (checked: boolean): void => {
     if (checked) {
       setSelectedFields(AVAILABLE_FIELDS.map((f) => f.id));
     } else {
@@ -70,7 +73,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
     }
   };
 
-  const downloadFile = (data: Blob, filename: string) => {
+  const downloadFile = (data: Blob, filename: string): void => {
     const url = window.URL.createObjectURL(data);
     const link = document.createElement("a");
     link.href = url;
@@ -81,7 +84,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
     window.URL.revokeObjectURL(url);
   };
 
-  const handleExport = async () => {
+  const handleExport = async (): Promise<void> => {
     if (selectedFields.length === 0) {
       toast.error("Please select at least one field to export");
       return;
@@ -96,7 +99,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
         userIds: selectedUserIds,
       });
 
-      if (result.success && result.data) {
+      if (result.success === true && result.data !== undefined) {
         const { data, count, excelBase64 } = result.data;
 
         const timestamp = new Date().toISOString().split("T")[0];
@@ -145,7 +148,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button variant="outline" size="sm">
             <Download className="h-4 w-4 mr-2" />
             Export Users
@@ -156,7 +159,9 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
         <DialogHeader>
           <DialogTitle>Export Users</DialogTitle>
           <DialogDescription>
-            {selectedUserIds && selectedUserIds.length > 0
+            {selectedUserIds !== null &&
+            selectedUserIds !== undefined &&
+            selectedUserIds.length > 0
               ? `Export ${selectedUserIds.length} selected user(s) to CSV or Excel format.`
               : "Export all users to CSV or Excel format."}
           </DialogDescription>

@@ -12,7 +12,9 @@ interface QuickStatsCardProps {
   };
 }
 
-export function QuickStatsCard({ stats }: QuickStatsCardProps) {
+export function QuickStatsCard({
+  stats,
+}: QuickStatsCardProps): React.JSX.Element {
   return (
     <Card>
       <CardHeader>
@@ -66,7 +68,7 @@ function StatItem({
   value: number;
   color: string;
   badge?: string;
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between p-3 border rounded-lg">
       <div className="flex items-center gap-3">
@@ -78,7 +80,7 @@ function StatItem({
           <p className="text-2xl font-bold">{value.toLocaleString()}</p>
         </div>
       </div>
-      {badge && (
+      {badge !== null && badge !== undefined && badge !== "" && (
         <span className="text-xs bg-muted px-2 py-1 rounded">{badge}</span>
       )}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useWidget } from "./widget-provider";
 import { ChatHeader } from "./chat-header";
 import { ChatMessages } from "./chat-messages";
@@ -10,7 +11,7 @@ import { ContactOptions } from "./contact-options";
 import { useWidgetChat } from "@/hooks/use-widget-chat";
 import { cn } from "@/lib/utils";
 
-export function ChatWindow() {
+export function ChatWindow(): React.JSX.Element | null {
   const { isOpen } = useWidget();
   const chat = useWidgetChat();
 
@@ -22,7 +23,7 @@ export function ChatWindow() {
         "fixed bottom-24 right-6 z-50",
         "w-[360px] max-w-[calc(100vw-48px)]",
         "h-[500px] max-h-[calc(100vh-120px)]",
-        "bg-zinc-950 border border-zinc-800 rounded-2xl",
+        "bg-zinc-950 border border-orange-500 rounded-2xl",
         "shadow-2xl shadow-black/50",
         "flex flex-col overflow-hidden",
         "animate-in slide-in-from-bottom-4 fade-in-0 duration-200",

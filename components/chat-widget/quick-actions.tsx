@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Sparkles, DollarSign, Rocket, HelpCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,10 @@ const actions = [
   },
 ];
 
-export function QuickActions({ locale, onActionClick }: QuickActionsProps) {
+export function QuickActions({
+  locale,
+  onActionClick,
+}: QuickActionsProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const isRTL = locale === "ar";
 
@@ -77,7 +81,7 @@ export function QuickActions({ locale, onActionClick }: QuickActionsProps) {
             onClick={() => void onActionClick(action.prompt[locale])}
             className={cn(
               "flex items-center gap-2 p-3 rounded-xl",
-              "bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-700/50",
+              "bg-zinc-800/50 hover:bg-zinc-800 border border-orange-500",
               "transition-colors text-left",
               isRTL && "text-right",
             )}

@@ -16,7 +16,9 @@ interface HealthLogTableProps {
   logs: SystemHealthLog[];
 }
 
-export function HealthLogTable({ logs }: HealthLogTableProps) {
+export function HealthLogTable({
+  logs,
+}: HealthLogTableProps): React.JSX.Element {
   return (
     <Card>
       <CardHeader>
@@ -51,13 +53,15 @@ export function HealthLogTable({ logs }: HealthLogTableProps) {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {log.responseTime ? `${log.responseTime}ms` : "N/A"}
+                  {log.responseTime !== null && log.responseTime !== undefined
+                    ? `${log.responseTime}ms`
+                    : "N/A"}
                 </TableCell>
                 <TableCell>
                   {new Date(log.checkedAt).toLocaleString("en-US")}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {log.errorMessage || "-"}
+                  {(log.errorMessage ?? "") !== "" ? log.errorMessage : "-"}
                 </TableCell>
               </TableRow>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { X, Mail, Send, Loader2, CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ export function HandoffPrompt({
   locale,
   onClose,
   onSubmit,
-}: HandoffPromptProps) {
+}: HandoffPromptProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const isRTL = locale === "ar";
 
@@ -29,7 +29,7 @@ export function HandoffPrompt({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!email.trim() || !message.trim()) return;
 
@@ -48,7 +48,7 @@ export function HandoffPrompt({
       setSuccess(true);
       setTimeout(onClose, 2000);
     } else {
-      setError(result.error || "Failed to submit");
+      setError(result.error ?? "Failed to submit");
     }
   };
 
@@ -146,7 +146,9 @@ export function HandoffPrompt({
                 />
               </div>
 
-              {error && <p className="text-xs text-red-400">{error}</p>}
+              {error !== null && error !== "" && (
+                <p className="text-xs text-red-400">{error}</p>
+              )}
 
               <button
                 type="submit"

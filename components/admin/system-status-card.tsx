@@ -9,7 +9,9 @@ interface SystemStatusCardProps {
   checks: HealthCheckResult[];
 }
 
-export function SystemStatusCard({ checks }: SystemStatusCardProps) {
+export function SystemStatusCard({
+  checks,
+}: SystemStatusCardProps): React.JSX.Element {
   return (
     <Card>
       <CardHeader>
@@ -35,7 +37,11 @@ export function SystemStatusCard({ checks }: SystemStatusCardProps) {
   );
 }
 
-function ComponentStatus({ check }: { check: HealthCheckResult }) {
+function ComponentStatus({
+  check,
+}: {
+  check: HealthCheckResult;
+}): React.JSX.Element {
   const Icon = {
     healthy: CheckCircle2,
     warning: AlertCircle,
@@ -64,7 +70,7 @@ function ComponentStatus({ check }: { check: HealthCheckResult }) {
         </div>
       </div>
       <div className="flex items-center gap-3">
-        {check.responseTime && (
+        {check.responseTime !== null && check.responseTime !== undefined && (
           <span className="text-sm text-muted-foreground">
             {check.responseTime}ms
           </span>

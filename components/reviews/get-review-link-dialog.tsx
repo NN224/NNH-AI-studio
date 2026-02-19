@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useState, useRef, useCallback } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toPng } from "html-to-image";
@@ -94,7 +95,7 @@ export function GetReviewLinkDialog({
   placeId,
   mapsUri,
   logoUrl,
-}: GetReviewLinkDialogProps) {
+}: GetReviewLinkDialogProps): React.JSX.Element {
   const t = useTranslations("reviewLink");
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -104,12 +105,13 @@ export function GetReviewLinkDialog({
   const style = posterStyles[selectedStyle];
 
   // Generate the review link
-  const reviewLink = placeId
-    ? `https://search.google.com/local/writereview?placeid=${placeId}`
-    : mapsUri;
+  const reviewLink =
+    (placeId ?? "") !== ""
+      ? `https://search.google.com/local/writereview?placeid=${placeId}`
+      : (mapsUri ?? undefined);
 
-  const handleCopy = async () => {
-    if (!reviewLink) return;
+  const handleCopy = async (): Promise<void> => {
+    if (reviewLink === undefined) return;
 
     try {
       await navigator.clipboard.writeText(reviewLink);
@@ -121,8 +123,8 @@ export function GetReviewLinkDialog({
     }
   };
 
-  const handleShare = (platform: "whatsapp" | "email" | "sms") => {
-    if (!reviewLink) return;
+  const handleShare = (platform: "whatsapp" | "email" | "sms"): void => {
+    if (reviewLink === undefined) return;
 
     const message = t("share_message", { locationName, reviewLink });
 
@@ -215,10 +217,10 @@ export function GetReviewLinkDialog({
     printWindow.document.close();
   }, [locationName, t, selectedStyle]);
 
-  if (!reviewLink) {
+  if (reviewLink === undefined) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-white/10">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
           <DialogHeader>
             <DialogTitle className="text-white">
               {t("link_unavailable")}
@@ -239,7 +241,7 @@ export function GetReviewLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl bg-zinc-900 border-white/10 max-h-[95vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl bg-zinc-900 border-orange-500 max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-orange-400" />
@@ -306,7 +308,7 @@ export function GetReviewLinkDialog({
                     style={{ padding: "36px 28px 24px", textAlign: "center" }}
                   >
                     {/* Logo */}
-                    {logoUrl ? (
+                    {(logoUrl ?? "") !== "" ? (
                       <div
                         style={{
                           width: "96px",
@@ -322,7 +324,7 @@ export function GetReviewLinkDialog({
                         }}
                       >
                         <img
-                          src={logoUrl}
+                          src={logoUrl ?? undefined}
                           alt={locationName}
                           crossOrigin="anonymous"
                           style={{

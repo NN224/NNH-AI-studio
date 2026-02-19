@@ -1667,7 +1667,10 @@
     "tip_follow_up": "Follow up with customers who had issues",
     "tip_use_feedback": "Use this feedback to improve your service",
     "click_to_complete": "Click on steps to mark them complete",
-    "got_it": "Got It"
+    "got_it": "Got It",
+    "no_issues": "No issues to address",
+    "great_job": "Great job! Your reviews are looking good.",
+    "view_all_steps": "View all {count} steps"
   },
   "knowledgeBase": {
     "title": "Knowledge Base",
@@ -4609,7 +4612,15 @@
     "batch_reply_started": "Generating replies for {count} reviews...",
     "batch_reply_failed": "Failed to start batch reply",
     "check_unreplied": "Check Unreplied",
-    "done": "Done"
+    "done": "Done",
+    "preview_label": "Reply Preview",
+    "sample_review": "Sample Review",
+    "sample_review_text": "Great food and amazing service!",
+    "sample_reply_text": "Thank you so much for your kind words! We're delighted you enjoyed the food and service. We look forward to welcoming you back soon! 🙏",
+    "preview_note": "* Actual replies are personalized based on your Business DNA settings",
+    "positive_auto_posts": "Auto-posts immediately without approval",
+    "sent_today": "Sent today",
+    "pending_approval": "Pending approval"
   },
   "auto_reply_card": {
     "title": "AI Auto-Reply",
@@ -4674,7 +4685,12 @@
     "auto_reply_disabled_desc": "Enable to automatically reply to new reviews with AI",
     "scope_all": "All Reviews",
     "scope_positive": "4-5 Stars",
-    "scope_negative": "1-3 Stars"
+    "scope_negative": "1-3 Stars",
+    "get_more_reviews": "Get More Reviews",
+    "share_qr_link": "Share QR code or link with customers",
+    "total_reviews_label": "Total Reviews",
+    "reply_rate_label": "Reply Rate",
+    "avg_rating_label": "Avg Rating"
   },
   "review_filters": {
     "all": "All",

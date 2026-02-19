@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, LogOut, Search, Bell, Star, X, Settings } from "lucide-react";
@@ -44,7 +44,7 @@ function SearchCommand({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) {
+}): React.JSX.Element {
   const t = useTranslations("header");
   const [query, setQuery] = useState("");
   interface SearchResult {
@@ -65,7 +65,7 @@ function SearchCommand({
     }
 
     const searchTimeout = setTimeout(() => {
-      void (async () => {
+      void (async (): Promise<void> => {
         setIsSearching(true);
         try {
           const supabase = createClient();
@@ -105,12 +105,12 @@ function SearchCommand({
       })();
     }, 300);
 
-    return () => clearTimeout(searchTimeout);
+    return (): void => clearTimeout(searchTimeout);
   }, [query]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-white/10">
+      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-orange-500">
         <DialogHeader className="sr-only">
           <DialogTitle>{t("search")}</DialogTitle>
         </DialogHeader>
@@ -188,7 +188,7 @@ function SearchCommand({
 }
 
 // Notifications Dropdown
-function NotificationsDropdown() {
+function NotificationsDropdown(): React.JSX.Element {
   const t = useTranslations("header");
   const [unreadCount, setUnreadCount] = useState(0);
   interface ReviewNotification {
@@ -202,7 +202,7 @@ function NotificationsDropdown() {
   const [recentReviews, setRecentReviews] = useState<ReviewNotification[]>([]);
 
   useEffect(() => {
-    async function fetchNotifications() {
+    async function fetchNotifications(): Promise<void> {
       try {
         const supabase = createClient();
         const {
@@ -243,14 +243,14 @@ function NotificationsDropdown() {
               }) => ({
                 id: r.id,
                 reviewerName: r.reviewer_name,
-                locationName: r.location?.[0]?.location_name || "",
+                locationName: (r.location?.[0]?.location_name ?? "").toString(),
                 comment: r.comment,
                 rating: r.star_rating,
                 reviewDate: new Date(r.created_at),
               }),
             ),
           );
-          setUnreadCount(count || 0);
+          setUnreadCount(count ?? 0);
         }
       } catch (error) {
         logError("Failed to fetch notifications:", error);
@@ -314,18 +314,22 @@ function NotificationsDropdown() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-white truncate">
-                      {review.reviewerName || "Anonymous"}
+                      {(review.reviewerName ?? "").trim() !== ""
+                        ? review.reviewerName
+                        : "Anonymous"}
                     </p>
                     {review.locationName && (
                       <p className="text-xs text-zinc-500 truncate">
                         {review.locationName}
                       </p>
                     )}
-                    {review.comment && (
-                      <p className="text-xs text-zinc-400 truncate mt-0.5">
-                        &quot;{review.comment.slice(0, 50)}...&quot;
-                      </p>
-                    )}
+                    {review.comment !== null &&
+                      review.comment !== undefined &&
+                      review.comment !== "" && (
+                        <p className="text-xs text-zinc-400 truncate mt-0.5">
+                          &quot;{review.comment.slice(0, 50)}...&quot;
+                        </p>
+                      )}
                   </div>
                 </Link>
               </DropdownMenuItem>
@@ -355,14 +359,14 @@ interface HeaderProps {
   };
 }
 
-export function Header({ user }: HeaderProps) {
+export function Header({ user }: HeaderProps): React.JSX.Element {
   const t = useTranslations("header");
   const tCommon = useTranslations("common");
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (): Promise<void> => {
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
@@ -371,7 +375,7 @@ export function Header({ user }: HeaderProps) {
 
   // Keyboard shortcut for search
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent): void => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setSearchOpen(true);
@@ -379,17 +383,18 @@ export function Header({ user }: HeaderProps) {
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return (): void => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const initials = user.name
-    ? user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : (user.email?.charAt(0).toUpperCase() ?? "U");
+  const initials =
+    user.name !== null && user.name !== undefined && user.name !== ""
+      ? user.name
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+          .toUpperCase()
+          .slice(0, 2)
+      : (user.email?.charAt(0).toUpperCase() ?? "U");
 
   return (
     <>
@@ -509,11 +514,13 @@ export function Header({ user }: HeaderProps) {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  {user.name && (
-                    <p className="text-sm font-semibold leading-none">
-                      {user.name}
-                    </p>
-                  )}
+                  {user.name !== null &&
+                    user.name !== undefined &&
+                    user.name !== "" && (
+                      <p className="text-sm font-semibold leading-none">
+                        {user.name}
+                      </p>
+                    )}
                   <p className="text-xs leading-none text-muted-foreground">
                     {user.email}
                   </p>

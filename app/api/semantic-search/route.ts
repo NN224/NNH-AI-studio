@@ -51,7 +51,7 @@ const generateEmbeddingsSchema = z.object({
  * - threshold: Similarity threshold (default: 0.7)
  * - useCache: Whether to use cache (default: true)
  */
-export async function GET(request: NextRequest) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     // 1. Authentication check
     const supabase = await createClient();
@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
  * - type: "reviews" | "knowledge-base"
  * - batchSize: Number of items to process (default: 5)
  */
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     // 1. Authentication check
     const supabase = await createClient();

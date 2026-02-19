@@ -37,7 +37,7 @@ interface SubscriptionActionsProps {
 export function SubscriptionActions({
   subscriptionId,
   status,
-}: SubscriptionActionsProps) {
+}: SubscriptionActionsProps): React.JSX.Element {
   const router = useRouter();
   const { toast } = useToast();
   const [updateOpen, setUpdateOpen] = useState(false);
@@ -53,8 +53,8 @@ export function SubscriptionActions({
   const [cancelReason, setCancelReason] = useState("");
   const [immediate, setImmediate] = useState(false);
 
-  const handleUpdate = async () => {
-    if (!updateTier && !updateAmount && !updateStatus) {
+  const handleUpdate = async (): Promise<void> => {
+    if (updateTier === "" && updateAmount === "" && updateStatus === "") {
       toast({
         title: "No changes",
         description: "Please select at least one field to update",
@@ -68,7 +68,7 @@ export function SubscriptionActions({
       const result = await updateSubscription({
         subscriptionId,
         tier: updateTier as "free" | "starter" | "pro" | "agency" | undefined,
-        amount: updateAmount ? parseFloat(updateAmount) : undefined,
+        amount: updateAmount !== "" ? parseFloat(updateAmount) : undefined,
         status: updateStatus as
           | "active"
           | "canceled"
@@ -77,7 +77,7 @@ export function SubscriptionActions({
           | undefined,
       });
 
-      if (result.success) {
+      if (result.success === true) {
         toast({
           title: "Success",
           description: "Subscription updated successfully",
@@ -102,7 +102,7 @@ export function SubscriptionActions({
     }
   };
 
-  const handleCancel = async () => {
+  const handleCancel = async (): Promise<void> => {
     if (cancelReason.length < 10) {
       toast({
         title: "Invalid reason",
@@ -120,11 +120,13 @@ export function SubscriptionActions({
         immediate,
       });
 
-      if (result.success) {
+      if (result.success === true) {
         toast({
           title: "Success",
           description:
-            result.data?.message || "Subscription canceled successfully",
+            (result.data?.message ?? "") !== ""
+              ? (result.data?.message ?? "")
+              : "Subscription canceled successfully",
         });
         setCancelOpen(false);
         router.refresh();

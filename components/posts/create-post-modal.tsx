@@ -559,7 +559,7 @@ export function CreatePostModal({
         )}
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-zinc-800">
+      <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-orange-500">
         {/* Header */}
         <DialogHeader className="px-6 py-4 border-b border-zinc-800 shrink-0">
           <DialogTitle>{t("create_new_post")}</DialogTitle>

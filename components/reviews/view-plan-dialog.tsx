@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   CheckCircle2,
@@ -95,7 +96,7 @@ export function ViewPlanDialog({
   locationId,
   issue,
   onFilterNegative,
-}: ViewPlanDialogProps) {
+}: ViewPlanDialogProps): React.JSX.Element {
   const t = useTranslations("improvementPlan");
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
@@ -151,7 +152,7 @@ export function ViewPlanDialog({
     [locationId, issue.topic],
   );
 
-  const toggleStep = (stepId: string) => {
+  const toggleStep = (stepId: string): void => {
     setCompletedSteps((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(stepId)) {
@@ -175,8 +176,8 @@ export function ViewPlanDialog({
   };
 
   // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
+  useEffect((): (() => void) => {
+    return (): void => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
@@ -187,7 +188,7 @@ export function ViewPlanDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl bg-zinc-900 border-white/10 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl bg-zinc-900 border-orange-500 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Target className="w-5 h-5 text-amber-400" />
@@ -316,7 +317,7 @@ export function ViewPlanDialog({
                         </p>
 
                         {/* AI Suggestion */}
-                        {step.aiSuggestion && (
+                        {step.aiSuggestion !== undefined && (
                           <div className="mt-2 flex items-start gap-2 text-xs">
                             <Sparkles className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
                             <span className="text-amber-400/80">
@@ -350,7 +351,7 @@ export function ViewPlanDialog({
           </div>
 
           {/* Estimated Timeline */}
-          <div className="bg-zinc-800/50 border border-white/10 rounded-xl p-4">
+          <div className="bg-zinc-800/50 border border-orange-500 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-zinc-500" />
               <span className="text-xs text-zinc-500 font-medium">

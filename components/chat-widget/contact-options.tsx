@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -12,11 +13,11 @@ interface ContactOptionsProps {
 export function ContactOptions({
   onWhatsAppClick,
   onFormClick,
-}: ContactOptionsProps) {
+}: ContactOptionsProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
 
   return (
-    <div className="flex flex-col gap-3 p-4 bg-zinc-900/50 rounded-xl border border-zinc-800 mx-4 my-2">
+    <div className="flex flex-col gap-3 p-4 bg-zinc-900/50 rounded-xl border border-orange-500 mx-4 my-2">
       <p className="text-sm text-zinc-300 text-center">
         {t("contact_options_title")}
       </p>

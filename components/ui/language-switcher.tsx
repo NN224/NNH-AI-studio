@@ -122,21 +122,25 @@ function LanguageSwitcher({
 /**
  * Compact language switcher for headers
  */
-export function LanguageSwitcherCompact({ className }: { className?: string }) {
+export function LanguageSwitcherCompact({
+  className,
+}: {
+  className?: string;
+}): React.ReactElement {
   return <LanguageSwitcher variant="minimal" size="sm" className={className} />;
 }
 
 /**
  * Language switcher menu item for dropdown menus
  */
-export function LanguageSwitcherMenuItem() {
+export function LanguageSwitcherMenuItem(): React.ReactElement {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
     getBestLocale(),
   );
 
-  const handleToggle = () => {
+  const handleToggle = (): void => {
     const newLocale = currentLocale === "en" ? "ar" : "en";
     setLocaleCookie(newLocale);
     setCurrentLocale(newLocale);

@@ -95,7 +95,7 @@ function SettingsSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-zinc-900/30 overflow-hidden">
+    <div className="rounded-xl border border-orange-500 bg-zinc-900/30 overflow-hidden">
       <div
         className={cn(
           "flex items-center justify-between p-4",
@@ -598,7 +598,7 @@ export function SettingsClient({
               {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+          <AlertDialogContent className="bg-zinc-900 border-orange-500">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-white">
                 <AlertTriangle className="h-5 w-5 text-red-400" />

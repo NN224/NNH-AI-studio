@@ -16,6 +16,8 @@ import {
   type RevenueStats,
   type RevenueByPlan,
   type TopCustomer,
+  type SubscriptionDetail,
+  type SubscriptionListItem,
 } from "./types";
 import { isOwnerEmail } from "@/lib/config/owner";
 
@@ -218,7 +220,15 @@ export async function getTopCustomers(limit = 10): Promise<TopCustomer[]> {
 async function listSubscriptionsHandler(
   data: ListSubscriptionsInput,
   ctx: ActionContext,
-) {
+): Promise<{
+  subscriptions: SubscriptionListItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}> {
   if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
@@ -305,7 +315,7 @@ export const listSubscriptions = createSafeAction(
 async function getRevenueByPeriodHandler(
   data: GetRevenueByPeriodInput,
   ctx: ActionContext,
-) {
+): Promise<Array<{ date: Date; subscriptions: number; revenue: number }>> {
   if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
@@ -359,7 +369,7 @@ import { logAdminActivity } from "@/lib/admin-logger";
 async function getSubscriptionHandler(
   data: GetSubscriptionInput,
   ctx: ActionContext,
-) {
+): Promise<SubscriptionDetail> {
   if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
@@ -411,7 +421,7 @@ export const getSubscription = createSafeAction(
 async function updateSubscriptionHandler(
   data: UpdateSubscriptionInput,
   ctx: ActionContext,
-) {
+): Promise<{ message: string; subscriptionId: string }> {
   if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }
@@ -483,7 +493,7 @@ export const updateSubscription = createSafeAction(
 async function cancelSubscriptionHandler(
   data: CancelSubscriptionInput,
   ctx: ActionContext,
-) {
+): Promise<{ message: string; subscriptionId: string }> {
   if (isOwnerEmail(ctx.user.email ?? "") === false) {
     throw new Error("Unauthorized - Owner only");
   }

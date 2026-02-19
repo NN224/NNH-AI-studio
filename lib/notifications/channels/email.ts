@@ -62,7 +62,7 @@ interface NotificationEmailInput {
   };
 }
 
-interface DigestEmailInput {
+interface _DigestEmailInput {
   to: string;
   locale?: "en" | "ar";
   userName?: string;
