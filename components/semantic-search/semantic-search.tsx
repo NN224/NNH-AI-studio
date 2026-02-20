@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Search, FileText, Database, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,8 @@ export function SemanticSearch({
   locationId,
 }: SemanticSearchProps): React.JSX.Element {
   const t = useTranslations("semanticSearch");
+  const tBilling = useTranslations("billing");
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -93,6 +96,27 @@ export function SemanticSearch({
       const data = await response.json();
 
       if (!response.ok) {
+        if (
+          response.status === 403 &&
+          (data.code === "AI_NOT_AVAILABLE" ||
+            typeof data.upgradeUrl === "string")
+        ) {
+          toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
+            description:
+              tBilling("ai_requires_upgrade") ??
+              "AI features require a Starter plan or higher.",
+            action: {
+              label: tBilling("upgrade") ?? "Upgrade",
+              onClick: () =>
+                router.push(
+                  typeof data.upgradeUrl === "string"
+                    ? data.upgradeUrl
+                    : "/pricing",
+                ),
+            },
+          });
+          return;
+        }
         throw new Error(data.error ?? "Search failed");
       }
 
@@ -104,7 +128,16 @@ export function SemanticSearch({
     } finally {
       setIsLoading(false);
     }
-  }, [query, locationId, searchType, threshold, limit, useCache]);
+  }, [
+    query,
+    locationId,
+    searchType,
+    threshold,
+    limit,
+    useCache,
+    tBilling,
+    router,
+  ]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -142,6 +175,27 @@ export function SemanticSearch({
         const data = await response.json();
 
         if (!response.ok) {
+          if (
+            response.status === 403 &&
+            (data.code === "AI_NOT_AVAILABLE" ||
+              typeof data.upgradeUrl === "string")
+          ) {
+            toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
+              description:
+                tBilling("ai_requires_upgrade") ??
+                "AI features require a Starter plan or higher.",
+              action: {
+                label: tBilling("upgrade") ?? "Upgrade",
+                onClick: () =>
+                  router.push(
+                    typeof data.upgradeUrl === "string"
+                      ? data.upgradeUrl
+                      : "/pricing",
+                  ),
+              },
+            });
+            return;
+          }
           throw new Error(data.error ?? "Failed to generate embeddings");
         }
 
@@ -159,7 +213,7 @@ export function SemanticSearch({
         setIsGeneratingEmbeddings(false);
       }
     },
-    [locationId, fetchStats],
+    [locationId, fetchStats, tBilling, router],
   );
 
   // Fetch stats on mount

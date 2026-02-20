@@ -76,6 +76,12 @@ export interface ChatInterfaceProps {
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  onActionClick?: (action: {
+    reviewId: string;
+    reviewerName: string;
+    rating: number;
+    comment: string;
+  }) => void;
   className?: string;
 }
 
@@ -115,6 +121,7 @@ export function ChatInterface({
   features,
   onApproveReply,
   onPublishPost,
+  onActionClick,
   className,
 }: ChatInterfaceProps): React.JSX.Element {
   const t = useTranslations("overview_page");
@@ -161,7 +168,7 @@ export function ChatInterface({
     if (isChatEmpty) {
       return (
         <EmptyChatState
-          activeTab="overview"
+          activeTab="assistant"
           onSuggestedPrompt={(prompt) => {
             void handleSuggestedPrompt(prompt);
           }}
@@ -186,6 +193,7 @@ export function ChatInterface({
             locationId={locationId}
             onApproveReply={onApproveReply}
             onPublishPost={onPublishPost}
+            onActionClick={onActionClick}
           />
           {isLoading && <ChatLoading />}
         </div>

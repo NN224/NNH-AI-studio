@@ -10,6 +10,7 @@ import {
   semanticSearchCache,
 } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { checkAIAccess } from "@/lib/billing-gate";
 import {
   generateEmbedding,
   generateBatchEmbeddings,
@@ -65,7 +66,9 @@ const generateReviewEmbeddingsSchema = z.object({
 export const generateReviewEmbeddingsAction = createSafeAction(
   generateReviewEmbeddingsSchema,
   async (input, ctx) => {
-    const { db } = ctx;
+    const { db, user } = ctx;
+
+    await checkAIAccess(user.id);
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
@@ -151,7 +154,9 @@ const generateKnowledgeBaseEmbeddingsSchema = z.object({
 export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
   generateKnowledgeBaseEmbeddingsSchema,
   async (input, ctx) => {
-    const { db } = ctx;
+    const { db, user } = ctx;
+
+    await checkAIAccess(user.id);
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
@@ -241,8 +246,10 @@ const semanticSearchReviewsSchema = z.object({
 export const semanticSearchReviewsAction = createSafeAction(
   semanticSearchReviewsSchema,
   async (input, ctx) => {
-    const { db } = ctx;
+    const { db, user } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
+
+    await checkAIAccess(user.id);
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
@@ -366,8 +373,10 @@ const semanticSearchKnowledgeBaseSchema = z.object({
 export const semanticSearchKnowledgeBaseAction = createSafeAction(
   semanticSearchKnowledgeBaseSchema,
   async (input, ctx) => {
-    const { db } = ctx;
+    const { db, user } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
+
+    await checkAIAccess(user.id);
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
@@ -619,7 +628,7 @@ export interface HybridReviewResult {
 export const hybridSearchReviewsAction = createSafeAction(
   hybridSearchReviewsSchema,
   async (input, ctx) => {
-    const { db } = ctx;
+    const { db, user } = ctx;
     const {
       locationId,
       query,
@@ -628,6 +637,8 @@ export const hybridSearchReviewsAction = createSafeAction(
       semanticWeight,
       useCache,
     } = input;
+
+    await checkAIAccess(user.id);
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);

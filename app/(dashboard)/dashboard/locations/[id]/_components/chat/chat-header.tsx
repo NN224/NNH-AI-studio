@@ -115,6 +115,7 @@ export function ChatHeader({
 
   const TAB_LABEL_KEYS: Record<string, string> = {
     overview: "tab_overview",
+    assistant: "tab_assistant",
     reviews: "tab_reviews",
     posts: "tab_posts",
     insights: "tab_insights",

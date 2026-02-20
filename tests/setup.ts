@@ -37,6 +37,22 @@ import { TextEncoder, TextDecoder } from "util";
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder as typeof global.TextDecoder;
 
+// Ensure fetch is available (Jest/jsdom can lack it; AI SDK needs it)
+// Must return a proper Response with iterable headers to avoid "response.headers is not iterable"
+if (
+  typeof global.fetch === "undefined" &&
+  typeof globalThis.fetch !== "undefined"
+) {
+  global.fetch = globalThis.fetch;
+} else if (typeof global.fetch === "undefined") {
+  global.fetch = (async (_input: RequestInfo | URL, _init?: RequestInit) => {
+    return new Response(JSON.stringify({}), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+}
+
 import {
   TransformStream,
   ReadableStream,
@@ -331,6 +347,55 @@ jest.mock("@/lib/db", () => ({
   db: mockDb,
 }));
 
+// Mock AI embeddings to avoid "fetch2 is not a function" in Jest (AI SDK uses fetch internally)
+// and to prevent real API calls during unit tests
+jest.mock("@/lib/ai/embeddings", () => {
+  const mockVec = new Array(768).fill(0).map((_, i) => (i % 100) / 1000);
+  return {
+    generateEmbedding: jest.fn().mockResolvedValue(mockVec),
+    generateBatchEmbeddings: jest
+      .fn()
+      .mockImplementation((texts: string[]) =>
+        Promise.resolve(texts.map(() => mockVec)),
+      ),
+    cosineSimilarity: jest.fn((a: number[], b: number[]) => {
+      if (a.length !== b.length) return 0;
+      let dot = 0,
+        na = 0,
+        nb = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+      }
+      return na && nb ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
+    }),
+    prepareTextForEmbedding: jest.fn((t: string) => t?.trim() ?? ""),
+    generateQueryHash: jest.fn((q: string) => `hash-${q}`),
+  };
+});
+
+jest.mock("@/lib/ai/adapter", () => {
+  const mockVec = new Array(768).fill(0).map((_, i) => (i % 100) / 1000);
+  return {
+    generateEmbedding: jest.fn().mockResolvedValue(mockVec),
+    generateAIResponse: jest.fn().mockResolvedValue("Mock AI response"),
+    getGracefulReviewReply: jest.fn(
+      (name: string, business: string, _rating: number) =>
+        `Thank you ${name} from ${business}!`,
+    ),
+    GRACEFUL_FALLBACK_RESPONSES: {
+      reviewReply: {
+        positive: () => "",
+        neutral: () => "",
+        negative: () => "",
+      },
+      description: () => "",
+      chat: "Service temporarily unavailable.",
+    },
+  };
+});
+
 // =============================================================================
 // ESM Module Mocks (chalk v5+, inngest, etc.)
 // =============================================================================
@@ -381,6 +446,22 @@ jest.mock("chalk", () => {
     bold: chalk.bold,
     dim: chalk.dim,
     underline: chalk.underline,
+  };
+});
+
+// Suppress logger output during tests (expected errors from mocks/DB are noisy)
+jest.mock("@/lib/logger", () => {
+  const noop = () => {};
+  return {
+    logError: jest.fn(noop),
+    logWarn: jest.fn(noop),
+    logInfo: jest.fn(noop),
+    logger: {
+      debug: noop,
+      info: noop,
+      warn: noop,
+      error: noop,
+    },
   };
 });
 

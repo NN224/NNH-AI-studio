@@ -79,9 +79,14 @@ export function LocationHealthCard({
       label: t("trend_declining"),
     },
     stable: { icon: Minus, color: "text-zinc-400", label: t("trend_stable") },
-  };
+  } as const;
 
-  const TrendIcon = trendIcons[health.ratingTrend].icon;
+  const trendKey =
+    health.ratingTrend in trendIcons
+      ? (health.ratingTrend as keyof typeof trendIcons)
+      : "stable";
+  const trend = trendIcons[trendKey];
+  const TrendIcon = trend.icon;
 
   const MotionCard = motion(Card);
 
@@ -105,12 +110,12 @@ export function LocationHealthCard({
           <div
             className={cn(
               "flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
-              trendIcons[health.ratingTrend].color,
+              trend.color,
               "bg-white/5",
             )}
           >
             <TrendIcon className="size-3" />
-            {trendIcons[health.ratingTrend].label}
+            {trend.label}
           </div>
         </div>
       </CardHeader>

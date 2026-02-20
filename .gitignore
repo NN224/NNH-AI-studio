@@ -70,6 +70,9 @@ playwright-report/
 *.md.backup
 tsconfig.tsbuildinfo
 
+# Owner-only private docs (do not commit)
+private.owner.md
+
 # Documentation (keep only README)
 *_SUMMARY.md
 *_PROGRESS.md

@@ -71,7 +71,13 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
     .leftJoin(businessDna, eq(locations.id, businessDna.locationId))
-    .where(and(eq(profiles.isDeleted, false), eq(profiles.isSuspended, false)));
+    .where(
+      and(
+        eq(profiles.isDeleted, false),
+        eq(profiles.isSuspended, false),
+        ne(profiles.subscriptionTier, "free"), // AI features: paid subscribers only
+      ),
+    );
 
   return results.map((r) => ({
     id: r.id,

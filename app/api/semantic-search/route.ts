@@ -11,6 +11,7 @@ import type { ActionState } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
+import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
 import { z } from "zod";
 import { logError } from "@/lib/logger";
 
@@ -63,6 +64,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
         { status: 401 },
       );
+    }
+
+    try {
+      await checkAIAccess(user.id);
+    } catch (error) {
+      if (error instanceof FeatureNotAvailableError) {
+        return NextResponse.json(
+          {
+            error: error.message,
+            code: error.code,
+            requiredPlan: error.requiredPlan,
+            upgradeUrl: "/pricing",
+          },
+          { status: 403 },
+        );
+      }
+      throw error;
     }
 
     // 2. Rate limiting (by user ID)
@@ -154,6 +172,23 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
         { status: 401 },
       );
+    }
+
+    try {
+      await checkAIAccess(user.id);
+    } catch (error) {
+      if (error instanceof FeatureNotAvailableError) {
+        return NextResponse.json(
+          {
+            error: error.message,
+            code: error.code,
+            requiredPlan: error.requiredPlan,
+            upgradeUrl: "/pricing",
+          },
+          { status: 403 },
+        );
+      }
+      throw error;
     }
 
     // 2. Rate limiting (strict - embedding generation is expensive)

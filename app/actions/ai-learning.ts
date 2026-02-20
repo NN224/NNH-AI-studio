@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
+import { checkAIAccess } from "@/lib/billing-gate";
 import { reviewDrafts, locations, googleAccounts } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
@@ -250,6 +251,8 @@ export const learnFromEdit = createSafeAction(
   learnFromEditSchema,
   async (input, ctx) => {
     const { user, db: dbClient, requestId } = ctx;
+
+    await checkAIAccess(user.id);
 
     logWarn("🧠 [AI Learning] Starting analysis", {
       requestId,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -29,6 +30,7 @@ import {
   cleanupSearchCacheAction,
 } from "@/app/actions/embeddings";
 import { logError } from "@/lib/logger";
+import { useTranslations } from "next-intl";
 
 interface EmbeddingStats {
   reviews: {
@@ -61,6 +63,8 @@ interface EmbeddingManagementProps {
 export function EmbeddingManagement({
   locationId,
 }: EmbeddingManagementProps): React.JSX.Element {
+  const t = useTranslations("billing");
+  const router = useRouter();
   const [stats, setStats] = useState<EmbeddingStats>(defaultStats);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState<
@@ -142,7 +146,19 @@ export function EmbeddingManagement({
         );
         await fetchStats(); // Refresh stats
       } else {
-        toast.error(result.error ?? "Failed to generate embeddings");
+        if (result.code === "AI_NOT_AVAILABLE") {
+          toast.error(t("upgrade_required") ?? "Upgrade Required", {
+            description:
+              t("ai_requires_upgrade") ??
+              "AI features require a Starter plan or higher.",
+            action: {
+              label: t("upgrade") ?? "Upgrade",
+              onClick: () => router.push("/pricing"),
+            },
+          });
+        } else {
+          toast.error(result.error ?? "Failed to generate embeddings");
+        }
       }
     } catch (error) {
       logError("Error generating embeddings:", error);

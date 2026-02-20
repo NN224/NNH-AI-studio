@@ -816,7 +816,9 @@ export async function POST(req: Request): Promise<Response> {
       // Initialize intent embeddings (lazy, cached after first call)
       initializeIntentEmbeddings(),
       // Load chat history once (reuse for routing + full context)
-      hasValue(chatId) ? loadChatHistory(chat.id, 50) : Promise.resolve([]),
+      hasValue(resolvedChatId)
+        ? loadChatHistory(chat.id, 50)
+        : Promise.resolve([]),
     ]);
     const chatHistoryForRouter: ChatMessage[] = historyMessages
       .slice(-10)

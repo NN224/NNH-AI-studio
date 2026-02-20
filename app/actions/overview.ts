@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { generatePostSuggestion } from "@/lib/services/daily-brief-service";
@@ -764,6 +765,8 @@ export const regenerateSuggestedPost = createSafeAction(
   regenerateSuggestedPostSchema,
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
+
+    await checkAIAccess(user.id);
 
     try {
       // 1. Verify ownership

@@ -2,14 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Loader2,
-  Send,
-  ChevronRight,
-  Lock,
-  Crown,
-  Sparkles,
-} from "lucide-react";
+import { Send, ChevronRight, Lock, Crown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -35,7 +28,9 @@ export interface LocationStats {
 // Tab keys for translations
 const TAB_KEYS: Record<string, string> = {
   overview: "tab_overview",
+  assistant: "tab_assistant",
   reviews: "tab_reviews",
+  insights: "tab_insights",
   "brand-dna": "tab_brand_dna",
   media: "tab_media",
   profile: "tab_profile",
@@ -230,6 +225,68 @@ const getActions = (
         promptKey: "prompt_improve_rating",
       },
     ],
+    assistant: [
+      {
+        emoji: "📊",
+        color: "bg-blue-500/15",
+        labelKey: "action_daily_briefing",
+        descriptionKey: "action_daily_briefing_desc",
+        promptKey: "prompt_daily_briefing",
+      },
+      {
+        emoji: "✍️",
+        color: "bg-primary/15",
+        labelKey: "action_reply_pending",
+        descriptionKey: "action_reply_pending_desc",
+        promptKey: "prompt_reply_pending",
+        descriptionParams: { count: stats?.pendingReplies ?? 0 },
+      },
+      {
+        emoji: "📝",
+        color: "bg-emerald-500/15",
+        labelKey: "action_create_post",
+        descriptionKey: "action_create_post_desc",
+        promptKey: "prompt_create_post",
+      },
+      {
+        emoji: "🎯",
+        color: "bg-amber-500/15",
+        labelKey: "action_weekly_priorities",
+        descriptionKey: "action_weekly_priorities_desc",
+        promptKey: "prompt_weekly_priorities",
+      },
+    ],
+    insights: [
+      {
+        emoji: "📊",
+        color: "bg-blue-500/15",
+        labelKey: "action_daily_briefing",
+        descriptionKey: "action_daily_briefing_desc",
+        promptKey: "prompt_daily_briefing",
+      },
+      {
+        emoji: "📈",
+        color: "bg-emerald-500/15",
+        labelKey: "action_sentiment",
+        descriptionKey: "action_sentiment_desc",
+        promptKey: "prompt_sentiment",
+        descriptionParams: { count: stats?.totalReviews ?? 0 },
+      },
+      {
+        emoji: "🎯",
+        color: "bg-primary/15",
+        labelKey: "action_weekly_priorities",
+        descriptionKey: "action_weekly_priorities_desc",
+        promptKey: "prompt_weekly_priorities",
+      },
+      {
+        emoji: "⭐",
+        color: "bg-amber-500/15",
+        labelKey: "action_improve_rating",
+        descriptionKey: "action_improve_rating_desc",
+        promptKey: "prompt_improve_rating",
+      },
+    ],
   };
 
   return contextActions[activeTab] ?? contextActions.overview;
@@ -244,7 +301,6 @@ export function EmptyChatState({
   const t = useTranslations("agent");
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const loading = false;
 
   const handleSubmit = (): void => {
     if (!message.trim()) return;
@@ -295,14 +351,24 @@ export function EmptyChatState({
                       })}
                     </p>
                   )}
-                {stats && activeTab === "overview" && (
+                {(stats && activeTab === "overview") ||
+                (stats && activeTab === "assistant") ? (
                   <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
                     {t("rating_message", {
                       rating: Number(stats.rating).toFixed(1),
                       count: stats.totalReviews,
                     })}
                   </p>
-                )}
+                ) : null}
+                {stats &&
+                  stats.pendingReplies > 0 &&
+                  activeTab === "assistant" && (
+                    <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                      {t("pending_reviews_message", {
+                        count: stats.pendingReplies,
+                      })}
+                    </p>
+                  )}
                 {activeTab === "media" && (
                   <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
                     {t("media_help_message")}
@@ -357,13 +423,6 @@ export function EmptyChatState({
                   <Lock className="w-4 h-4 text-zinc-600 shrink-0" />
                 </div>
               ))}
-            </div>
-          ) : loading ? (
-            <div className="flex items-center justify-center gap-2 py-8">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">
-                {t("loading")}
-              </span>
             </div>
           ) : (
             <div className="grid gap-2">
