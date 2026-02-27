@@ -14,6 +14,9 @@ import { db } from "@/lib/db";
 import {
   reviews,
   internalTickets,
+  locations,
+  googleAccounts,
+  profiles,
   type NewInternalTicket,
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -42,6 +45,25 @@ export const analyzeReviewJob = inngest.createFunction(
   { event: "app/review.analyze" },
   async ({ event, step }) => {
     const { reviewId, locationId } = event.data;
+
+    // Step 0: Check if location owner has AI access (paid plan only)
+    const canAnalyze = await step.run("check-ai-access", async () => {
+      const [row] = await db
+        .select({ subscriptionTier: profiles.subscriptionTier })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      return row?.subscriptionTier !== "free";
+    });
+
+    if (!canAnalyze) {
+      return {
+        status: "skipped",
+        message: "Owner on free plan - AI analysis not available",
+      };
+    }
 
     // Step 1: Fetch the review
     const review = await step.run("fetch-review", async () => {
@@ -180,6 +202,30 @@ export const batchAnalyzeReviews = inngest.createFunction(
   { event: "app/review.batch_analyze" },
   async ({ event, step }) => {
     const { locationId, reviewIds } = event.data;
+
+    // Check if location owner has AI access (paid plan only)
+    const canAnalyze = await step.run("check-ai-access", async () => {
+      const [row] = await db
+        .select({ subscriptionTier: profiles.subscriptionTier })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      return row?.subscriptionTier !== "free";
+    });
+
+    if (!canAnalyze) {
+      return {
+        status: "skipped",
+        message: "Owner on free plan - AI analysis not available",
+        locationId,
+        totalReviews: reviewIds.length,
+        successful: 0,
+        skipped: reviewIds.length,
+        failed: 0,
+      };
+    }
 
     // Process reviews in smaller batches to avoid timeouts
     const BATCH_SIZE = 10;

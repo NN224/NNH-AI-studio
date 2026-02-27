@@ -106,19 +106,38 @@ export function AssistantClient({
   const handleApproveReply = useCallback(
     async (reviewId: string, replyText: string): Promise<void> => {
       startTransition(async () => {
-        const result = await postReply({ reviewId, replyText });
-        if (result.success) {
-          toast.success(t("reply_posted"));
-          router.refresh();
-        } else {
-          const errorMessage = getErrorMessage(result.error);
-          throw new Error(
-            errorMessage !== "" ? errorMessage : t("failed_post_reply"),
+        try {
+          const result = await postReply({ reviewId, replyText });
+          if (result.success) {
+            toast.success(t("reply_posted"));
+            router.refresh();
+          } else {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_post_reply"),
+            );
+          }
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : t("failed_post_reply"),
           );
         }
       });
     },
     [getErrorMessage, router, t, startTransition],
+  );
+
+  const handleActionClick = useCallback(
+    (action: {
+      reviewId: string;
+      reviewerName: string;
+      rating: number;
+      comment: string;
+    }): void => {
+      const prompt = `Help me draft a reply for the ${action.rating}-star review by ${action.reviewerName}`;
+      void handleSuggestedPrompt(prompt);
+    },
+    [handleSuggestedPrompt],
   );
 
   const handlePublishPost = useCallback(
@@ -145,22 +164,28 @@ export function AssistantClient({
           : undefined;
 
       startTransition(async () => {
-        const result = await createPostAction({
-          locationId: targetLocationId,
-          summary: content,
-          topicType: "STANDARD",
-          callToAction: validatedAction
-            ? { actionType: validatedAction }
-            : undefined,
-        });
+        try {
+          const result = await createPostAction({
+            locationId: targetLocationId,
+            summary: content,
+            topicType: "STANDARD",
+            callToAction: validatedAction
+              ? { actionType: validatedAction }
+              : undefined,
+          });
 
-        if (result.success) {
-          toast.success(t("post_published"));
-          router.refresh();
-        } else {
-          const errorMessage = getErrorMessage(result.error);
-          throw new Error(
-            errorMessage !== "" ? errorMessage : t("failed_publish_post"),
+          if (result.success) {
+            toast.success(t("post_published"));
+            router.refresh();
+          } else {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_publish_post"),
+            );
+          }
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : t("failed_publish_post"),
           );
         }
       });
@@ -196,6 +221,7 @@ export function AssistantClient({
         features={features}
         onApproveReply={handleApproveReply}
         onPublishPost={handlePublishPost}
+        onActionClick={handleActionClick}
         className="flex-1"
       />
 

@@ -7,13 +7,12 @@
 
 ---
 
-## Chat Components (5 files)
+## Chat Components (4 files)
 
 - `app/(dashboard)/dashboard/locations/[id]/_components/chat/index.ts`
 - `app/(dashboard)/dashboard/locations/[id]/_components/chat/chat-interface.tsx`
 - `app/(dashboard)/dashboard/locations/[id]/_components/chat/chat-messages.tsx`
 - `app/(dashboard)/dashboard/locations/[id]/_components/chat/chat-header.tsx`
-- `app/(dashboard)/dashboard/locations/[id]/_components/chat/chat-sidebar.tsx`
 
 ---
 

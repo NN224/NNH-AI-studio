@@ -40,6 +40,16 @@ export interface ChatMessagesProps {
   ) => Promise<void>;
 
   /**
+   * Callback when user clicks a pending action (e.g. from ActionListCard)
+   */
+  onActionClick?: (action: {
+    reviewId: string;
+    reviewerName: string;
+    rating: number;
+    comment: string;
+  }) => void;
+
+  /**
    * Optional className for styling
    */
   className?: string;
@@ -95,6 +105,7 @@ export function ChatMessages({
   locationId,
   onApproveReply,
   onPublishPost,
+  onActionClick,
   className,
 }: ChatMessagesProps): React.JSX.Element {
   return (
@@ -140,6 +151,7 @@ export function ChatMessages({
                   locationId={locationId}
                   onApproveReply={onApproveReply}
                   onPublishPost={onPublishPost}
+                  onActionClick={onActionClick}
                 />
               ) : (
                 <p className="text-sm whitespace-pre-wrap">

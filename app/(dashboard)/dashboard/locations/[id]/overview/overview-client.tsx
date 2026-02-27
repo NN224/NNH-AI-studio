@@ -172,6 +172,8 @@ export function LocationOverviewClient({
     [setOptimisticBriefData],
   );
 
+  const tBilling = useTranslations("billing");
+
   const getErrorMessage = useCallback(
     (error?: string | null): string => {
       if (error === null || error === undefined || error === "") return "";
@@ -179,6 +181,18 @@ export function LocationOverviewClient({
     },
     [tErrors],
   );
+
+  const showUpgradeToast = useCallback(() => {
+    toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
+      description:
+        tBilling("ai_requires_upgrade") ??
+        "AI features require a Starter plan or higher.",
+      action: {
+        label: tBilling("upgrade") ?? "Upgrade",
+        onClick: () => router.push("/pricing"),
+      },
+    });
+  }, [tBilling, router]);
 
   const memoizedDrafts = useMemo(
     (): Array<{
@@ -348,10 +362,14 @@ export function LocationOverviewClient({
       void (async (): Promise<void> => {
         const result = await regenerateSuggestedPost({ postId, language });
         if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_regenerate"),
-          );
+          if (result.code === "AI_NOT_AVAILABLE") {
+            showUpgradeToast();
+          } else {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_to_regenerate"),
+            );
+          }
           return;
         }
         handleRefresh();

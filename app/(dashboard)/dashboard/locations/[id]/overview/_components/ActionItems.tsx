@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { learnFromEdit } from "@/app/actions/ai-learning";
 import {
   getLocationPhotos,
@@ -86,6 +87,8 @@ function ReviewDraftCard({
   onEdit?: DraftEditHandler;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
+  const tBilling = useTranslations("billing");
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
@@ -145,12 +148,26 @@ function ReviewDraftCard({
       await Promise.resolve(onEdit(draft.id, editedReply));
       const hasUserEdits = editedReply.trim() !== originalAiText;
       if (hasUserEdits) {
-        await learnFromEdit({
+        const learnResult = await learnFromEdit({
           draftId: draft.id,
           originalText: originalAiText,
           editedText: editedReply.trim(),
           wasApproved: true,
         });
+        if (
+          !learnResult.success &&
+          (learnResult as { code?: string }).code === "AI_NOT_AVAILABLE"
+        ) {
+          toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
+            description:
+              tBilling("ai_requires_upgrade") ??
+              "AI features require a Starter plan or higher.",
+            action: {
+              label: tBilling("upgrade") ?? "Upgrade",
+              onClick: () => router.push("/pricing"),
+            },
+          });
+        }
       }
       setIsEditing(false);
       toast.success(t("draft_updated"));
