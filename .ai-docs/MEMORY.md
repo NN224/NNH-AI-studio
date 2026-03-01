@@ -70,4 +70,13 @@ A platform that helps businesses manage their Google Business Profile (like the 
 | "خلص هاي المهمة"   | Completes the current task                     |
 
 ---
-_Last updated: Jan 28, 2026_
+
+## 📅 Documentation Organization (March 2026)
+
+- **Consolidated all documentation** into `.ai-docs/` directory
+- **Core docs** stay in `.ai-docs/` (MEMORY, SKILL, RULES, PATTERNS, etc.)
+- **Working documents** (roadmaps, templates, prompts) moved to `.context/` (git-ignored)
+- **Tab file maps** stored in `.context/` for each dashboard tab
+
+---
+_Last updated: March 2026_

@@ -470,8 +470,8 @@ const dimensions = 768;
 const embedding = await generateEmbedding(text);
 
 // Store in PostgreSQL with pgvector
-await db.insert(reviewEmbeddings).values({
-  reviewId,
+await db.insert(reviews).values({
+  ...reviewData,
   embedding,
 });
 
@@ -481,6 +481,120 @@ const similar = await db.execute(sql`
   ORDER BY embedding <=> ${queryEmbedding}
   LIMIT 10
 `);
+```
+
+---
+
+## AI Agent System
+
+### Agent Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         AI Agent                                 │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │                   Semantic Router                        │    │
+│  │  Classifies user intent → Routes to specialist          │    │
+│  └────────────────────────────┬────────────────────────────┘    │
+│                               │                                  │
+│         ┌─────────────────────┼─────────────────────┐           │
+│         ▼                     ▼                     ▼           │
+│  ┌────────────┐       ┌────────────┐       ┌────────────┐      │
+│  │  Reviews   │       │   Posts    │       │ Analytics  │      │
+│  │ Specialist │       │ Specialist │       │ Specialist │      │
+│  └──────┬─────┘       └──────┬─────┘       └──────┬─────┘      │
+│         │                    │                    │             │
+│         └────────────────────┼────────────────────┘             │
+│                              ▼                                   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │                      Tool Executor                       │    │
+│  │  get_reviews, reply_to_review, create_post, etc.        │    │
+│  └─────────────────────────────────────────────────────────┘    │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │                   Agent Actions                          │    │
+│  │  Pending approvals, guardrails, execution               │    │
+│  └─────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Tool Categories
+
+| Category | Tools |
+|----------|-------|
+| Reviews | `get_recent_reviews`, `search_reviews_semantically`, `reply_to_review`, `analyze_review_patterns` |
+| Posts | `create_post`, `execute_post` |
+| Analytics | `get_performance_metrics`, `get_rating_trend`, `compare_periods` |
+| Profile | `get_location_health`, `get_business_info` |
+| Memory | `remember_fact`, `recall_facts` |
+| Notifications | `send_notification` |
+
+### Guardrails
+
+```typescript
+// Agent action flow with guardrails
+const action = {
+  type: "reply_review",
+  status: "pending",  // Requires approval
+  payload: { reviewId, reply },
+};
+
+// Guardrail rules
+const rules = [
+  { type: "auto_approve", condition: { confidence: ">0.9" } },
+  { type: "require_approval", condition: { rating: "<3" } },
+  { type: "block", condition: { containsPII: true } },
+];
+```
+
+---
+
+## Business Memory System
+
+### Memory Types
+
+```typescript
+type MemoryType = "fact" | "preference" | "instruction" | "context";
+type MemorySource = "explicit" | "inferred" | "learned";
+
+// Examples
+{ type: "fact", content: "We are closed on Sundays" }
+{ type: "preference", content: "Always mention free parking" }
+{ type: "instruction", content: "Never offer discounts" }
+{ type: "context", content: "Recently renovated in 2025" }
+```
+
+### Memory Injection
+
+```typescript
+// lib/ai/memory/memory-injector.ts
+const memories = await getRelevantMemories(locationId, query);
+
+const prompt = `
+${systemPrompt}
+
+## Business Context
+${memories.map(m => `- ${m.content}`).join('\n')}
+
+## User Query
+${query}
+`;
+```
+
+### Learning from Edits
+
+```typescript
+// When user edits AI reply
+await recordLearnedPattern({
+  locationId,
+  originalText: aiDraft,
+  editedText: userEdited,
+  patternType: "tone_adjustment",
+});
+
+// Patterns influence future generations
+const patterns = await getLearnedPatterns(locationId);
 ```
 
 ---
