@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -369,7 +369,7 @@ export const learnFromEdit = createSafeAction(
         })
         .where(eq(reviewDrafts.id, input.draftId));
 
-      logWarn("✅ [AI Learning] Learning complete", {
+      logInfo("✅ [AI Learning] Learning complete", {
         requestId,
         locationId,
         similarity: `${(similarity * 100).toFixed(1)}%`,

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Refresh access token if expired
@@ -50,7 +50,7 @@ async function refreshAccessToken(
       })
       .where(eq(googleAccounts.id, accountId));
 
-    logWarn(`[Auth] Successfully refreshed token for account ${accountId}`);
+    logInfo(`[Auth] Successfully refreshed token for account ${accountId}`);
     return credentials.access_token;
   } catch (error) {
     // Extract error details for better debugging

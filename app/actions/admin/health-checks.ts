@@ -21,7 +21,7 @@ export const checkSystemHealth = createSafeAction(
     const { user } = ctx;
     const startTime = Date.now();
 
-    const { logWarn } = await import("@/lib/logger");
+    const { logInfo, logWarn } = await import("@/lib/logger");
     logWarn("🏥 [Health Check] Starting", { userId: user.id });
 
     // Verify owner
@@ -121,7 +121,7 @@ export const checkSystemHealth = createSafeAction(
       timestamp: new Date(),
     };
 
-    logWarn("✅ [Health Check] Complete", {
+    logInfo("✅ [Health Check] Complete", {
       duration: `${Date.now() - startTime}ms`,
       overall,
       score,

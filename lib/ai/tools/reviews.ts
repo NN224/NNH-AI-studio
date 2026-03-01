@@ -127,7 +127,7 @@ export const reviewTools = {
         if (endDate !== undefined && endDate !== "") {
           const end = new Date(endDate);
           end.setHours(23, 59, 59, 999);
-          conditions.push(sql`${reviews.reviewDate} <= ${end}`);
+          conditions.push(sql`${reviews.reviewDate} <= ${end.toISOString()}`);
         }
         if (unrepliedOnly === true)
           conditions.push(eq(reviews.isReplied, false));

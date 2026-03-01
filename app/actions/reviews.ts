@@ -13,7 +13,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -201,7 +201,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
-    logWarn("✅ [Post Reply] Success", {
+    logInfo("✅ [Post Reply] Success", {
       userId: user.id,
       reviewId: input.reviewId,
       duration: `${Date.now() - startTime}ms`,
@@ -276,7 +276,7 @@ export const fetchAndSyncReviews = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      logWarn("✅ [Sync Reviews] Triggered", {
+      logInfo("✅ [Sync Reviews] Triggered", {
         userId: user.id,
         locationId: input.locationId,
         duration: `${Date.now() - startTime}ms`,

@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 const resend = new Resend(
   (process.env.RESEND_API_KEY ?? "") !== ""
@@ -53,7 +53,7 @@ export async function sendEmail({
       return { success: false, error };
     }
 
-    logWarn("[sendEmail] Success", { id: data?.id });
+    logInfo("[sendEmail] Success", { id: data?.id });
     return { success: true, id: data?.id };
   } catch (error) {
     logError("[sendEmail] Exception:", error);

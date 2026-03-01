@@ -10,19 +10,20 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 interface UsersPageProps {
-  searchParams: {
+  searchParams: Promise<{
     page?: string;
     search?: string;
-  };
+  }>;
 }
 
 export default async function UsersPage({
   searchParams,
 }: UsersPageProps): Promise<React.JSX.Element> {
-  const pageParam = searchParams.page ?? "1";
+  const resolvedParams = await searchParams;
+  const pageParam = resolvedParams.page ?? "1";
   const parsedPage = Number.parseInt(pageParam, 10);
   const page = Number.isNaN(parsedPage) ? 1 : parsedPage;
-  const search = searchParams.search ?? "";
+  const search = resolvedParams.search ?? "";
 
   const result = await listUsers({ page, limit: 20, search });
 

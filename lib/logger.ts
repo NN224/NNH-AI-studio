@@ -116,6 +116,19 @@ export const logger = {
 // Convenience exports for common operations (used across 150+ files)
 type SimpleLogContext = Record<string, unknown>;
 
+export const logInfo = (message: string, context?: SimpleLogContext): void => {
+  const output =
+    process.env.NODE_ENV === "production"
+      ? JSON.stringify({
+          level: "info",
+          message,
+          ...context,
+          timestamp: Date.now(),
+        })
+      : `[INFO] ${message} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
+  process.stdout.write(`${output}\n`);
+};
+
 export const logWarn = (message: string, context?: SimpleLogContext): void => {
   const output =
     process.env.NODE_ENV === "production"

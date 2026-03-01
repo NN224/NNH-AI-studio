@@ -25,7 +25,7 @@ import {
 import { eq, and, desc, gte, ne } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -540,7 +540,7 @@ export const generateDailyBrief = inngest.createFunction(
       return stats;
     });
 
-    logWarn("✅ [Daily Brief] Generation complete", { results });
+    logInfo("✅ [Daily Brief] Generation complete", { results });
 
     return {
       success: true,
