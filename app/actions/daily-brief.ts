@@ -16,7 +16,7 @@ import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 // ============================================================================
 // Schemas
@@ -253,7 +253,7 @@ export const triggerDailyBrief = createSafeAction(
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
-    logWarn(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
+    logInfo(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
 
     // 5. Generate one post suggestion
     let postsCreated = 0;
@@ -283,12 +283,12 @@ export const triggerDailyBrief = createSafeAction(
       postsCreated = 1;
     }
 
-    logWarn(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
+    logInfo(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
 
     // 6. Revalidate overview page
     revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-    logWarn("🎉 [Daily Brief On-Demand] Complete", {
+    logInfo("🎉 [Daily Brief On-Demand] Complete", {
       requestId,
       draftsCreated,
       postsCreated,

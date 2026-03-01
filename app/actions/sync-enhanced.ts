@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -82,7 +82,7 @@ export const triggerInitialSync = createSafeAction(
       // Revalidate locations page to show sync state
       revalidatePath("/dashboard/locations");
 
-      logWarn("✅ [Trigger Initial Sync] Success", {
+      logInfo("✅ [Trigger Initial Sync] Success", {
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,
         requestId,
@@ -365,7 +365,7 @@ export const syncLocationAction = createSafeAction(
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, locationId));
 
-      logWarn("✅ [Sync Location Action] Success", {
+      logInfo("✅ [Sync Location Action] Success", {
         requestId,
         userId: user.id,
         locationId,

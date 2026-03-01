@@ -10,7 +10,7 @@ import {
   type PlanId,
   SUBSCRIPTION_PLANS,
 } from "@/lib/config/subscription-plans";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Webhook Handler
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const duration = Date.now() - startTime;
-    logWarn("[Stripe Webhook] Event processed successfully", {
+    logInfo("[Stripe Webhook] Event processed successfully", {
       type: event.type,
       id: event.id,
       duration: `${duration}ms`,
@@ -184,7 +184,7 @@ async function handleCheckoutSessionCompleted(
 ): Promise<void> {
   const session = event.data.object as Stripe.Checkout.Session;
 
-  logWarn("[Stripe Webhook] Processing checkout.session.completed", {
+  logInfo("[Stripe Webhook] Processing checkout.session.completed", {
     sessionId: session.id,
     customerId: session.customer,
     subscriptionId: session.subscription,

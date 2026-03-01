@@ -566,7 +566,7 @@ export const getRatingTrendAction = createSafeAction(
         and(
           eq(reviews.locationId, input.locationId),
           gte(reviews.reviewDate, startOfLastMonth),
-          sql`${reviews.reviewDate} <= ${endOfLastMonth}`,
+          sql`${reviews.reviewDate} <= ${endOfLastMonth.toISOString()}`,
         ),
       );
 

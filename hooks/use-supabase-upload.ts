@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { type FileWithPreview } from "@/components/ui/dropzone";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 const supabase = createClient();
 
@@ -180,7 +180,7 @@ const useSupabaseUpload = (
             uploadedName: null,
           };
         } else {
-          logWarn("[Upload] Success", { uploadPath });
+          logInfo("[Upload] Success", { uploadPath });
           return {
             name: file.name,
             message: undefined,

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Checkout Actions
@@ -102,7 +102,7 @@ export const createCheckoutSession = createSafeAction(
         throw new Error("Failed to create checkout session");
       }
 
-      logWarn("✅ [Stripe Checkout] Session created", {
+      logInfo("✅ [Stripe Checkout] Session created", {
         requestId,
         userId: user.id,
         sessionId: session.id,
@@ -185,7 +185,7 @@ export const createPortalSession = createSafeAction(
         return_url: returnUrl,
       });
 
-      logWarn("✅ [Stripe Portal] Session created", {
+      logInfo("✅ [Stripe Portal] Session created", {
         requestId,
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,

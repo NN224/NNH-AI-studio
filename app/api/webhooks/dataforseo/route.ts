@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { keywords, rankHistory, locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { logError, logWarn } from "@/lib/logger";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 
 // Types for DataForSEO webhook payload
 interface DataForSEOWebhookTask {
@@ -263,7 +263,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
 
       const duration = Date.now() - startTime;
-      logWarn("✅ [DataForSEO Webhook] Processed successfully", {
+      logInfo("✅ [DataForSEO Webhook] Processed successfully", {
         taskId,
         keywordId: keyword.id,
         keyword: keyword.term,

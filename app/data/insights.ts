@@ -441,8 +441,8 @@ export const getLocationInsights = cache(
       ) {
         alerts.push({
           type: "info",
-          title: t("boost_visibility"),
-          description: t("lowEngagement.description"),
+          title: t("low_engagement.title"),
+          description: t("low_engagement.description"),
         });
       }
 
