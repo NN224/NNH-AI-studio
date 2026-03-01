@@ -87,6 +87,9 @@ full_export.sql
 # Aider
 .aider*
 
+# Local context/reference files
+.context/
+
 # VS Code Local History
 .history/
 
