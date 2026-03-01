@@ -81,10 +81,10 @@
     "i18n:translate:diff": "node scripts/translate-i18n.mjs --audit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.1",
-    "@ai-sdk/google": "^3.0.1",
-    "@ai-sdk/provider-utils": "^4.0.1",
-    "@ai-sdk/react": "^3.0.3",
+    "@ai-sdk/anthropic": "^3.0.50",
+    "@ai-sdk/google": "^3.0.34",
+    "@ai-sdk/provider-utils": "^4.0.16",
+    "@ai-sdk/react": "^3.0.107",
     "@anthropic-ai/sdk": "^0.71.2",
     "@emotion/is-prop-valid": "latest",
     "@google/generative-ai": "^0.24.1",
@@ -205,7 +205,7 @@
     "postcss": "^8.5.6",
     "postcss-load-config": "^6.0.1",
     "prettier": "^3.7.4",
-    "storybook": "^10.1.11",
+    "storybook": "^10.2.13",
     "tailwindcss": "^4.1.18",
     "tsx": "^4.21.0",
     "typescript": "5.9.3",
