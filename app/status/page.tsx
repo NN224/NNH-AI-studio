@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { logError } from "@/lib/logger";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -150,6 +151,7 @@ function ServiceRow({
 export default function StatusPage(): React.JSX.Element {
   const t = useTranslations("status");
   const [healthData, setHealthData] = useState<HealthData | null>(null);
+  const [fetchError, setFetchError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const statusConfig = {
@@ -168,6 +170,15 @@ export default function StatusPage(): React.JSX.Element {
   };
 
   useEffect(() => {
+    const fallbackServices: ServiceHealth[] = [
+      { name: t("service_web_app"), status: "degraded", responseTime: 0 },
+      { name: t("service_api"), status: "degraded", responseTime: 0 },
+      { name: t("service_database"), status: "degraded", responseTime: 0 },
+      { name: t("service_auth"), status: "degraded", responseTime: 0 },
+      { name: t("service_jobs"), status: "degraded", responseTime: 0 },
+      { name: t("service_storage"), status: "degraded", responseTime: 0 },
+    ];
+
     async function fetchStatus(): Promise<void> {
       try {
         const { getHealthStatusAction } = await import("@/app/actions/search");
@@ -185,9 +196,17 @@ export default function StatusPage(): React.JSX.Element {
               responseTime: info.latency ?? 0,
             })),
           });
+          setFetchError(false);
         }
-      } catch {
-        // Silently fail - will show default operational
+      } catch (error) {
+        logError("Failed to fetch public status page health data:", error);
+        setFetchError(true);
+        setHealthData({
+          status: "degraded",
+          lastUpdated: new Date().toISOString(),
+          avgResponseTime: 0,
+          services: fallbackServices,
+        });
       } finally {
         setLoading(false);
       }
@@ -198,7 +217,7 @@ export default function StatusPage(): React.JSX.Element {
       void fetchStatus();
     }, 60000);
     return (): void => clearInterval(interval);
-  }, []);
+  }, [t]);
 
   const overallStatus = healthData?.status ?? "operational";
   const config = statusConfig[overallStatus];
@@ -260,6 +279,11 @@ export default function StatusPage(): React.JSX.Element {
                   minute: "2-digit",
                 })}
               </p>
+              {fetchError ? (
+                <p className="mt-2 text-sm text-yellow-400">
+                  {t("fetch_failed")}
+                </p>
+              ) : null}
             </div>
 
             {/* Current Status Section */}

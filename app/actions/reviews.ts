@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, desc, count, lt, or, ilike } from "drizzle-orm";
+import { eq, and, desc, asc, count, lt, or, ilike } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
@@ -177,6 +177,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         });
         throw new Error(
           "Rate limit exceeded. Please try again in a few minutes",
+          { cause: apiError },
         );
       }
       const errorMessage =
@@ -187,7 +188,9 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         error: errorMessage,
         stack: apiError instanceof Error ? apiError.stack : undefined,
       });
-      throw new Error(`Failed to post reply to Google: ${errorMessage}`);
+      throw new Error(`Failed to post reply to Google: ${errorMessage}`, {
+        cause: apiError,
+      });
     }
 
     // Step 8: Update database
@@ -362,13 +365,30 @@ const getReviewsPageSchema = z.object({
   pageSize: z.number().int().positive().max(100).default(20),
   filter: z.enum(["all", "pending", "replied", "negative"]).optional(),
   search: z.string().optional(),
+  sortBy: z
+    .enum([
+      "date_desc",
+      "date_asc",
+      "rating_desc",
+      "rating_asc",
+      "pending_first",
+    ])
+    .optional()
+    .default("date_desc"),
 });
 
 export const getReviewsPageAction = createSafeAction(
   getReviewsPageSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, page = 1, pageSize = 20, filter, search } = input;
+    const {
+      locationId,
+      page = 1,
+      pageSize = 20,
+      filter,
+      search,
+      sortBy = "date_desc",
+    } = input;
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -423,6 +443,23 @@ export const getReviewsPageAction = createSafeAction(
     // Calculate pagination
     const offset = (page - 1) * pageSize;
 
+    // Build sort order based on sortBy parameter
+    const getOrderBy = (): ReturnType<typeof desc>[] => {
+      switch (sortBy) {
+        case "date_asc":
+          return [asc(reviews.reviewDate)];
+        case "rating_desc":
+          return [desc(reviews.starRating), desc(reviews.reviewDate)];
+        case "rating_asc":
+          return [asc(reviews.starRating), desc(reviews.reviewDate)];
+        case "pending_first":
+          return [asc(reviews.isReplied), desc(reviews.reviewDate)];
+        case "date_desc":
+        default:
+          return [desc(reviews.reviewDate)];
+      }
+    };
+
     // Fetch paginated reviews
     const reviewsData = await db
       .select({
@@ -440,7 +477,7 @@ export const getReviewsPageAction = createSafeAction(
       })
       .from(reviews)
       .where(whereClause)
-      .orderBy(desc(reviews.reviewDate))
+      .orderBy(...getOrderBy())
       .limit(pageSize)
       .offset(offset);
 

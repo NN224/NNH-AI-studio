@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
 import { format, formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
@@ -543,6 +543,7 @@ export function PostsClient({
   const [stats, setStats] = useState(
     initialData?.stats ?? { live: 0, scheduled: 0, totalViews: 0 },
   );
+  const prevLocationRef = useRef<string | null>(null);
 
   // Load subscription status to check AI access
   useEffect(() => {
@@ -640,14 +641,16 @@ export function PostsClient({
 
   // Initial load - only fetch if initialData is not provided
   useEffect(() => {
+    const locationChanged = prevLocationRef.current !== location.id;
+    prevLocationRef.current = location.id;
+
     // If initialData was provided from Server Component, skip initial fetch
-    if (hasInitialData) {
+    if (hasInitialData || !locationChanged) {
       return;
     }
     // Otherwise, fetch initial data via Server Action (for client-side navigation, etc.)
     void fetchPosts(1, true, filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.id]); // Only run on mount or location change, not on filter change
+  }, [fetchPosts, filter, hasInitialData, location.id]);
 
   // Handle filter change - reset and fetch with new filter
   const handleFilterChange = (newFilter: FilterType): void => {

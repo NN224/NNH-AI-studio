@@ -7,6 +7,8 @@ import { locations, googleAccounts, profiles } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import InsightsLoading from "./loading";
 
 // ============================================================================
 // Constants
@@ -42,7 +44,6 @@ export async function generateMetadata({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    // Not authenticated - return generic, non-identifying metadata
     return {
       title: "Insights & Rankings | NNH AI Studio",
       description: "Track business performance and rankings on Google",
@@ -50,7 +51,6 @@ export async function generateMetadata({
   }
 
   // Authenticated - enforce RLS chain: profiles → google_accounts → locations
-  // Only return location data if user owns it through their google account
   const location = await db
     .select({
       locationName: locations.locationName,
@@ -70,7 +70,6 @@ export async function generateMetadata({
     };
   }
 
-  // Extract city from address JSON if available
   const addressData = location.address as { locality?: string } | null;
   const city = addressData?.locality;
   const hasCity = city !== null && city !== undefined && city !== "";
@@ -81,13 +80,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function InsightsPage({
-  params,
-}: InsightsPageProps): Promise<React.JSX.Element> {
-  const { id: locationId } = await params;
+// ============================================================================
+// Async Data Fetcher (wrapped in Suspense for streaming)
+// ============================================================================
 
-  // ✅ جلب البيانات مرة واحدة من الـ DAL (Server Component)
-  // DAL يتعامل مع التحقق من المصادقة والملكية داخلياً
+async function InsightsDataFetcher({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<React.JSX.Element> {
   const insightsData = await getLocationInsights({
     locationId,
     days: INSIGHTS_DEFAULT_DAYS,
@@ -99,13 +100,10 @@ export default async function InsightsPage({
     const { userId, isAuthenticated } = await getCachedAuth();
 
     if ((isAuthenticated ?? false) !== true || (userId ?? "").trim() === "") {
-      // Not authenticated → redirect to login with return URL
       redirect(`/login?redirect=/dashboard/locations/${locationId}/insights`);
     }
 
     // 2. Check if location exists AND user has ownership through RLS chain
-    // This single query enforces: profiles → google_accounts → locations
-    // Returns null if location doesn't exist OR user doesn't own it
     const ownedLocation = await db
       .select({ id: locations.id })
       .from(locations)
@@ -118,17 +116,29 @@ export default async function InsightsPage({
       .then((rows) => rows[0] ?? null);
 
     if (ownedLocation === null) {
-      // Either location doesn't exist OR user doesn't have access
-      // Treat both cases the same to avoid leaking existence info
       notFound();
     }
   }
 
-  // Ensure insightsData exists before rendering
   if (insightsData === null || insightsData === undefined) {
     notFound();
   }
 
-  // ✅ Authorized and data exists - render client component
   return <InsightsClient initialData={insightsData} locationId={locationId} />;
+}
+
+// ============================================================================
+// Page Component
+// ============================================================================
+
+export default async function InsightsPage({
+  params,
+}: InsightsPageProps): Promise<React.JSX.Element> {
+  const { id: locationId } = await params;
+
+  return (
+    <Suspense fallback={<InsightsLoading />}>
+      <InsightsDataFetcher locationId={locationId} />
+    </Suspense>
+  );
 }

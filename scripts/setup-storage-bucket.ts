@@ -70,7 +70,7 @@ async function setupStorageBucket() {
   } else {
     console.log(`📦 Creating bucket '${BUCKET_NAME}'...`);
 
-    const { data, error } = await supabase.storage.createBucket(BUCKET_NAME, {
+    const { error } = await supabase.storage.createBucket(BUCKET_NAME, {
       public: true, // Make bucket public for easy access
       fileSizeLimit: MAX_FILE_SIZE_BYTES,
       allowedMimeTypes: [

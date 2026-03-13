@@ -52,7 +52,7 @@ function decodeJWT(token: string): JWTPayload | null {
       Buffer.from(parts[1], "base64").toString(),
     ) as JWTPayload;
     return payload;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

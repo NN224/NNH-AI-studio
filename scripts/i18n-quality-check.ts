@@ -14,7 +14,7 @@
  *   npx tsx scripts/i18n-quality-check.ts --json    # Output as JSON
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -276,13 +276,13 @@ function printReport(issues: Issue[], stats: Record<string, number>): void {
     icu_format: "⚠️ خطأ ICU Format",
   };
 
-  let hasErrors = false;
+  let _hasErrors = false;
 
   for (const [category, categoryIssues] of byCategory) {
     const errors = categoryIssues.filter((i) => i.type === "error");
-    const warnings = categoryIssues.filter((i) => i.type === "warning");
+    const _warnings = categoryIssues.filter((i) => i.type === "warning");
 
-    if (errors.length > 0) hasErrors = true;
+    if (errors.length > 0) _hasErrors = true;
 
     console.log(`\n${categoryLabels[category]} (${categoryIssues.length}):`);
 

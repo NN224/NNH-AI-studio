@@ -496,7 +496,7 @@ function calculateAverageEmbedding(embeddings: number[][]): number[] {
   if (embeddings.length === 0) return [];
 
   const dimensions = embeddings[0].length;
-  const average = new Array(dimensions).fill(0);
+  const average = Array.from({ length: dimensions }, () => 0);
 
   for (const embedding of embeddings) {
     for (let i = 0; i < dimensions; i++) {

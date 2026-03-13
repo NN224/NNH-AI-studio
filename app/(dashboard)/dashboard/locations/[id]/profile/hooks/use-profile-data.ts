@@ -95,9 +95,12 @@ export interface UseProfileDataReturn {
 // Hook
 // ============================================================================
 
-export function useProfileData(locationId: string): UseProfileDataReturn {
-  const [data, setData] = useState<ProfileData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function useProfileData(
+  locationId: string,
+  initialData?: ProfileData | null,
+): UseProfileDataReturn {
+  const [data, setData] = useState<ProfileData | null>(initialData ?? null);
+  const [isLoading, setIsLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(null);
   const [isUpdating, startTransition] = useTransition();
 
@@ -151,7 +154,13 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
     }
   }, [locationId]);
 
+  // Skip initial fetch if server-provided data exists
+  const hasInitialData = useRef(Boolean(initialData));
   useEffect((): void => {
+    if (hasInitialData.current) {
+      hasInitialData.current = false;
+      return;
+    }
     void fetchData();
   }, [fetchData]);
 

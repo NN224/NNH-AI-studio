@@ -1,8 +1,10 @@
 import type React from "react";
-import { getLocationSettings } from "@/app/data/settings"; // DAL
-import { SettingsClient } from "./settings-client"; // Client Component
+import { getLocationSettings } from "@/app/data/settings";
+import { SettingsClient } from "./settings-client";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { Suspense } from "react";
+import SettingsLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Location Settings | NNH AI Studio",
@@ -15,17 +17,14 @@ interface SettingsPageProps {
   }>;
 }
 
-export default async function SettingsPage({
-  params,
-}: SettingsPageProps): Promise<React.ReactElement> {
-  const { id: locationId } = await params;
-
-  // ✅ جلب البيانات عبر DAL (Server Component)
-  // DAL يتعامل مع التحقق من المصادقة والملكية داخلياً
+async function SettingsDataFetcher({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<React.ReactElement> {
   const data = await getLocationSettings(locationId);
 
   if (!data) {
-    // DAL يعيد null إذا لم يتم العثور على البيانات أو لم يكن المستخدم مصرحاً
     return notFound();
   }
 
@@ -37,5 +36,17 @@ export default async function SettingsPage({
       locationName={data.location.locationName}
       lastSyncAt={data.location.lastSyncAt}
     />
+  );
+}
+
+export default async function SettingsPage({
+  params,
+}: SettingsPageProps): Promise<React.ReactElement> {
+  const { id: locationId } = await params;
+
+  return (
+    <Suspense fallback={<SettingsLoading />}>
+      <SettingsDataFetcher locationId={locationId} />
+    </Suspense>
   );
 }

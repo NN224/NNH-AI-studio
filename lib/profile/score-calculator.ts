@@ -392,7 +392,6 @@ export function calculateProfileScore(
   // SECTION 5: Social Profiles (20 points max)
   // ═══════════════════════════════════════════════════════════════════
   const socialImprovements: ProfileImprovement[] = [];
-  let socialScore = 0;
   const socialMax = 20;
 
   const connectedSocials: string[] = [];
@@ -409,7 +408,7 @@ export function calculateProfileScore(
 
   // Points per connected social (max 20 points).
   // We consider 4 profiles as "fully optimized" (5 points each).
-  socialScore = Math.min(20, connectedSocials.length * 5);
+  const socialScore = Math.min(20, connectedSocials.length * 5);
 
   const hasMissing = missingSocials.length > 0;
   const needsMore = connectedSocials.length < 4;

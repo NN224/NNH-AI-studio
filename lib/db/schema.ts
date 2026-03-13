@@ -4554,6 +4554,97 @@ export const competitorSnapshotsRelations = relations(
   }),
 );
 
+// =============================================================================
+// Review Templates - قوالب الردود على المراجعات
+// =============================================================================
+
+export const reviewTemplates = pgTable(
+  "review_templates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    locationId: uuid("location_id").references(() => locations.id, {
+      onDelete: "cascade",
+    }),
+
+    // Metadata
+    name: text("name").notNull(),
+    description: text("description"),
+
+    // Targeting by rating
+    ratingMin: integer("rating_min").default(1).notNull(),
+    ratingMax: integer("rating_max").default(5).notNull(),
+
+    // Content with variables: {{reviewer_name}}, {{business_name}}, {{rating}}, {{stars}}
+    content: text("content").notNull(),
+
+    // Settings
+    isDefault: boolean("is_default").default(false).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+
+    // Usage tracking
+    usageCount: integer("usage_count").default(0).notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+
+    // Timestamps
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      profileIdIdx: index("review_templates_profile_id_idx").on(
+        table.profileId,
+      ),
+      locationIdIdx: index("review_templates_location_id_idx").on(
+        table.locationId,
+      ),
+      ratingRangeIdx: index("review_templates_rating_range_idx").on(
+        table.ratingMin,
+        table.ratingMax,
+      ),
+      isActiveIdx: index("review_templates_is_active_idx").on(table.isActive),
+
+      // RLS Policies
+      selectOwn: pgPolicy("review_templates_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.profileId} = auth.uid()`,
+      }),
+      insertOwn: pgPolicy("review_templates_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.profileId} = auth.uid()`,
+      }),
+      updateOwn: pgPolicy("review_templates_update_own", {
+        for: "update",
+        to: authenticatedRole,
+        using: sql`${table.profileId} = auth.uid()`,
+      }),
+      deleteOwn: pgPolicy("review_templates_delete_own", {
+        for: "delete",
+        to: authenticatedRole,
+        using: sql`${table.profileId} = auth.uid()`,
+      }),
+    };
+  },
+);
+
+export const reviewTemplatesRelations = relations(
+  reviewTemplates,
+  ({ one }) => ({
+    profile: one(profiles, {
+      fields: [reviewTemplates.profileId],
+      references: [profiles.id],
+    }),
+    location: one(locations, {
+      fields: [reviewTemplates.locationId],
+      references: [locations.id],
+    }),
+  }),
+);
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -4567,6 +4658,7 @@ export const schemas = {
   media,
   posts,
   postTemplates,
+  reviewTemplates,
   chats,
   messages,
   keywords,
@@ -4640,6 +4732,8 @@ export type LearnedPattern = typeof learnedPatterns.$inferSelect;
 export type BusinessMemory = typeof businessMemory.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type PostTemplate = typeof postTemplates.$inferSelect;
+export type ReviewTemplate = typeof reviewTemplates.$inferSelect;
+export type NewReviewTemplate = typeof reviewTemplates.$inferInsert;
 
 // Insert types
 export type NewProfile = typeof profiles.$inferInsert;

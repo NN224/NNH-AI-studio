@@ -70,14 +70,16 @@ export function HeroSection(): React.ReactElement {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
           </span>
-          <span className="text-[11px] font-medium text-zinc-300 tracking-wide flex items-center gap-1.5">
+          <span className="text-[11px] font-medium tracking-wide flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-primary" />
-            {t("badge_version")}
-          </span>
-          <div className="h-3 w-[1px] bg-zinc-800 mx-1" />
-          <span className="text-[11px] text-zinc-500 font-medium flex items-center gap-1 group-hover:text-primary transition-colors">
-            {t("read_changelog")}{" "}
-            <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+            <span className="text-zinc-300">{t("badge_version")}</span>
+            <span className="text-zinc-700 mx-1" aria-hidden="true">
+              •
+            </span>
+            <span className="text-zinc-500 flex items-center gap-1 group-hover:text-primary transition-colors">
+              {t("read_changelog")}
+              <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+            </span>
           </span>
         </Link>
       </motion.div>
@@ -151,7 +153,7 @@ export function HeroSection(): React.ReactElement {
             <div className="flex items-center gap-2 px-3 py-1 bg-black/40 rounded border border-zinc-800/50">
               <Lock className="w-2.5 h-2.5 text-zinc-600" />
               <span className="text-[10px] font-mono text-zinc-500">
-                app.nnh.ae/dashboard/overview
+                https://app.nnh.ae/dashboard/overview
               </span>
             </div>
             <div className="w-12" />

@@ -77,13 +77,16 @@ export const cronScheduler = inngest.createFunction(
           .map((account) => account.profileId)
           .filter((id): id is string => id !== null);
 
-        logger.info(`Found ${userIds.length} active user(s) with connected accounts`);
+        logger.info(
+          `Found ${userIds.length} active user(s) with connected accounts`,
+        );
 
         return userIds;
       } catch (error) {
         logger.error(`Failed to fetch active users: ${error}`);
         throw new Error(
-          `Database error while fetching active users: ${error instanceof Error ? error.message : "Unknown error"}`
+          `Database error while fetching active users: ${error instanceof Error ? error.message : "Unknown error"}`,
+          { cause: error },
         );
       }
     });
@@ -108,7 +111,7 @@ export const cronScheduler = inngest.createFunction(
     }
 
     logger.info(
-      `Processing ${activeUsers.length} user(s) in ${batches.length} batch(es) of max ${BATCH_SIZE}`
+      `Processing ${activeUsers.length} user(s) in ${batches.length} batch(es) of max ${BATCH_SIZE}`,
     );
 
     // Step 3: Send events in batches
@@ -125,13 +128,13 @@ export const cronScheduler = inngest.createFunction(
             userId,
             manual: false, // Automated sync, not triggered manually
           },
-        }))
+        })),
       );
 
       totalDispatched += batch.length;
 
       logger.info(
-        `Dispatched batch ${batchIndex + 1}/${batches.length}: ${batch.length} user sync event(s)`
+        `Dispatched batch ${batchIndex + 1}/${batches.length}: ${batch.length} user sync event(s)`,
       );
 
       // Small delay between batches to avoid rate limits (only if more batches remain)
@@ -141,7 +144,7 @@ export const cronScheduler = inngest.createFunction(
     }
 
     logger.info(
-      `✅ Successfully dispatched ${totalDispatched} user sync event(s) across ${batches.length} batch(es)`
+      `✅ Successfully dispatched ${totalDispatched} user sync event(s) across ${batches.length} batch(es)`,
     );
 
     return {
@@ -151,5 +154,5 @@ export const cronScheduler = inngest.createFunction(
       batchesProcessed: batches.length,
       batchSize: BATCH_SIZE,
     };
-  }
+  },
 );

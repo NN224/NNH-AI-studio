@@ -113,13 +113,6 @@ function setNested(obj, path, value) {
 }
 
 /**
- * Get a nested value by dot-notation path
- */
-function getNested(obj, path) {
-  return path.split(".").reduce((o, k) => o?.[k], obj);
-}
-
-/**
  * Delete a nested key by dot-notation path and clean up empty parents
  */
 function deleteNested(obj, path) {

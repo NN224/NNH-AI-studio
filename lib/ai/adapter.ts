@@ -137,6 +137,8 @@ export async function generateAIResponse(
     return text;
   } catch (error) {
     logError("[AI Generation Error]:", error);
-    throw new Error("Failed to generate AI response. Please try again.");
+    throw new Error("Failed to generate AI response. Please try again.", {
+      cause: error,
+    });
   }
 }

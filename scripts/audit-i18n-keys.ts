@@ -178,7 +178,7 @@ function main(): number {
           );
         }
       }
-    } catch (err) {
+    } catch {
       anyFailed = true;
     }
   }

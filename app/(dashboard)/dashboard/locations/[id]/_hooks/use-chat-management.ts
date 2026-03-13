@@ -201,7 +201,7 @@ export function useChatManagement({
           messages: transportMessages,
         }): { body: Record<string, unknown> } => ({
           body: {
-            ...(body ?? {}),
+            ...body,
             chatId: currentChatIdRef.current ?? undefined,
             messages: transportMessages ?? [],
           },

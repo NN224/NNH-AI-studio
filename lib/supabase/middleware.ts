@@ -110,7 +110,7 @@ export async function updateSession(
     pathname.startsWith("/auth");
 
   // Get user session
-  let user = null;
+  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
 
   try {
     const {

@@ -30,6 +30,7 @@ import {
   getUnrepliedReviewsForAutoReply,
 } from "@/app/actions/auto-reply";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -73,8 +74,9 @@ export function useAutoReplyState(locationId: string): {
           setEnabled(autonomousEnabled);
           setScope(deriveScope(autoReplyPositive, autoReplyNegative));
         }
-      } catch {
-        // Silently fail — defaults are safe
+      } catch (error) {
+        logError("Failed to load auto-reply settings:", error, { locationId });
+        toast.error("Failed to load auto-reply settings");
       } finally {
         setIsLoading(false);
       }
@@ -105,7 +107,12 @@ export function useAutoReplyState(locationId: string): {
           newEnabled ? "Auto-reply enabled" : "Auto-reply disabled",
         );
         return true;
-      } catch {
+      } catch (error) {
+        logError("Failed to update auto-reply enabled state:", error, {
+          locationId,
+          newEnabled,
+          scope,
+        });
         setEnabled(prevEnabled);
         toast.error("Failed to update settings");
         return false;
@@ -137,7 +144,12 @@ export function useAutoReplyState(locationId: string): {
         }
         toast.success("Auto-reply scope updated");
         return true;
-      } catch {
+      } catch (error) {
+        logError("Failed to update auto-reply scope:", error, {
+          locationId,
+          enabled,
+          newScope,
+        });
         setScope(prevScope);
         toast.error("Failed to update settings");
         return false;
@@ -199,14 +211,17 @@ export function AutoReplySettingsDialog({
           setEnabled(autonomousEnabled);
           setScope(deriveScope(autoReplyPositive, autoReplyNegative));
         }
-      } catch {
-        // Silently fail
+      } catch (error) {
+        logError("Failed to load auto-reply settings dialog data:", error, {
+          locationId,
+        });
+        toast.error(t("load_failed"));
       } finally {
         setIsLoading(false);
       }
     };
     void load();
-  }, [locationId, open]);
+  }, [locationId, open, t]);
 
   const handleScopeChange = useCallback(
     async (newScope: AutoReplyScope) => {
@@ -228,7 +243,12 @@ export function AutoReplySettingsDialog({
         } else {
           toast.success(t("scope_saved"));
         }
-      } catch {
+      } catch (error) {
+        logError("Failed to update auto-reply scope from dialog:", error, {
+          locationId,
+          enabled,
+          newScope,
+        });
         setScope(prevScope);
         toast.error(t("save_failed"));
       } finally {
@@ -256,12 +276,16 @@ export function AutoReplySettingsDialog({
       } else {
         toast.info("No unreplied reviews to process");
       }
-    } catch {
-      toast.error("Failed to check unreplied reviews");
+    } catch (error) {
+      logError("Failed to check unreplied reviews from dialog:", error, {
+        locationId,
+        scope,
+      });
+      toast.error(t("unreplied_check_failed"));
     } finally {
       setIsSaving(false);
     }
-  }, [locationId, scope]);
+  }, [locationId, scope, t]);
 
   const handleReplyToUnreplied = useCallback(async () => {
     if (!unrepliedData) return;
@@ -278,7 +302,11 @@ export function AutoReplySettingsDialog({
       } else {
         toast.error(t("batch_reply_failed"));
       }
-    } catch {
+    } catch (error) {
+      logError("Failed to trigger unreplied review batch from dialog:", error, {
+        locationId,
+        reviewCount: unrepliedData.count,
+      });
       toast.error(t("batch_reply_failed"));
     } finally {
       setShowUnrepliedDialog(false);

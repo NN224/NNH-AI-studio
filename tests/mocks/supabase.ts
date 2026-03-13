@@ -67,8 +67,9 @@ export const createMockQueryBuilder = (mockData: unknown = null) => ({
   range: jest.fn().mockReturnThis(),
   single: jest.fn().mockResolvedValue({ data: mockData, error: null }),
   maybeSingle: jest.fn().mockResolvedValue({ data: mockData, error: null }),
+  // Intentional thenable so mock can be awaited
   then: jest.fn((resolve) =>
-    resolve({ data: Array.isArray(mockData) ? mockData : [], error: null })
+    resolve({ data: Array.isArray(mockData) ? mockData : [], error: null }),
   ),
 });
 
@@ -77,7 +78,11 @@ export const createMockSupabaseClient = (options?: {
   session?: typeof mockSession | null;
   queryData?: unknown;
 }) => {
-  const { user = mockUser, session = mockSession, queryData = null } = options || {};
+  const {
+    user = mockUser,
+    session = mockSession,
+    queryData = null,
+  } = options || {};
 
   return {
     auth: {

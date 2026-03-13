@@ -35,6 +35,7 @@ import {
   getAutoReplyStatsAction,
 } from "@/app/actions/auto-reply";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
+import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -108,14 +109,15 @@ export function AutoReplySettingsPanel({
             scope: deriveScope(autoReplyPositive, autoReplyNegative),
           });
         }
-      } catch {
-        // Silently fail — defaults are safe
+      } catch (error) {
+        logError("Failed to load auto-reply settings:", error, { locationId });
+        toast.error(t("load_failed"));
       } finally {
         setIsLoading(false);
       }
     };
     void load();
-  }, [locationId]);
+  }, [locationId, t]);
 
   // Load auto-reply stats when enabled
   useEffect(() => {
@@ -129,12 +131,13 @@ export function AutoReplySettingsPanel({
         if (result.success === true && result.data !== undefined) {
           setAutoReplyStats(result.data);
         }
-      } catch {
-        // Silently fail
+      } catch (error) {
+        logError("Failed to load auto-reply stats:", error, { locationId });
+        setAutoReplyStats(null);
       }
     };
     void loadStats();
-  }, [locationId, state.enabled]);
+  }, [locationId, state.enabled, t]);
 
   // Save auto-reply preferences (used after dialog decision)
   const saveAutoReplyPreferences = useCallback(
@@ -158,7 +161,12 @@ export function AutoReplySettingsPanel({
         }
         toast.success(enabled ? t("enabled_toast") : t("disabled_toast"));
         return true;
-      } catch {
+      } catch (error) {
+        logError("Failed to save auto-reply settings:", error, {
+          locationId,
+          enabled,
+          scope,
+        });
         setState(prev);
         toast.error(t("save_failed"));
         return false;
@@ -200,13 +208,16 @@ export function AutoReplySettingsPanel({
           setIsSaving(false);
           await saveAutoReplyPreferences(enabled, state.scope);
         }
-      } catch {
+      } catch (error) {
+        logError("Failed to check unreplied reviews before enabling:", error, {
+          locationId,
+          scope: state.scope,
+        });
         setIsSaving(false);
-        // On error, just enable without dialog
-        await saveAutoReplyPreferences(enabled, state.scope);
+        toast.error(t("unreplied_check_failed"));
       }
     },
-    [locationId, state.scope, saveAutoReplyPreferences],
+    [locationId, state.scope, saveAutoReplyPreferences, t],
   );
 
   // Handle dialog: reply to unreplied reviews
@@ -237,7 +248,11 @@ export function AutoReplySettingsPanel({
       } else {
         toast.error(t("batch_reply_failed"));
       }
-    } catch {
+    } catch (error) {
+      logError("Failed to trigger batch auto-reply:", error, {
+        locationId,
+        reviewCount: unrepliedData.count,
+      });
       toast.error(t("batch_reply_failed"));
     } finally {
       setShowUnrepliedDialog(false);
@@ -288,7 +303,12 @@ export function AutoReplySettingsPanel({
         } else {
           toast.success(t("scope_saved"));
         }
-      } catch {
+      } catch (error) {
+        logError("Failed to update auto-reply scope:", error, {
+          locationId,
+          enabled: state.enabled,
+          scope,
+        });
         setState(prev);
         toast.error(t("save_failed"));
       } finally {
