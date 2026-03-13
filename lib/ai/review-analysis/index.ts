@@ -313,3 +313,25 @@ export async function analyzeReview(review: {
     keyInsights,
   };
 }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RE-EXPORTS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Enhanced analyzer with language/sentiment detection
+export {
+  analyzeReviewQuick,
+  analyzeReviewWithAI,
+  analyzeReviewSmart,
+  analysisToTemplateVariables,
+  type EnhancedReviewAnalysis,
+  type ReviewInput,
+} from "./enhanced-analyzer";
+
+// Smart template routing
+export {
+  routeToTemplate,
+  getSmartTemplateResponse,
+  type TemplateRouteInput,
+  type TemplateRouteResult,
+} from "./template-router";

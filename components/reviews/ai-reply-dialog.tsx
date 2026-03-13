@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
-import { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, Send, RefreshCw, X, PenLine, FileText } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -21,8 +21,10 @@ import { postReply } from "@/app/actions/reviews";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { TemplateSelector } from "./template-selector";
-import { TemplateManagerDialog } from "./template-manager-dialog";
+import {
+  TemplateSelector,
+  type TemplateSelectionResult,
+} from "./template-selector";
 
 interface AIReplyDialogProps {
   open: boolean;
@@ -37,7 +39,10 @@ interface AIReplyDialogProps {
   locationId: string;
   existingReply?: string | null;
   onSuccess?: () => void;
+  onManageTemplates: () => void;
 }
+
+type ComposerMode = "template" | "ai" | "manual";
 
 export function AIReplyDialog({
   open,
@@ -47,54 +52,72 @@ export function AIReplyDialog({
   locationId,
   existingReply,
   onSuccess,
+  onManageTemplates,
 }: AIReplyDialogProps): React.JSX.Element {
+  const t = useTranslations("review_templates");
   const [replyText, setReplyText] = useState(existingReply ?? "");
   const [hasGenerated, setHasGenerated] = useState(false);
   const [usedTemplate, setUsedTemplate] = useState(false);
-  const [showTemplateManager, setShowTemplateManager] = useState(false);
+  const [composerMode, setComposerMode] = useState<ComposerMode>("template");
+  const [appliedTemplateName, setAppliedTemplateName] = useState<string | null>(
+    null,
+  );
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(
+    null,
+  );
   const isEditing = Boolean(existingReply);
+  const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const templatePanelRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync replyText when existingReply changes (e.g., editing a different review)
   useEffect(() => {
     if (open) {
       setReplyText(existingReply ?? "");
       setHasGenerated(false);
       setUsedTemplate(false);
+      setAppliedTemplateName(null);
+      setAppliedTemplateId(null);
+      setComposerMode(
+        (existingReply ?? "").trim() !== "" ? "manual" : "template",
+      );
     }
   }, [open, existingReply]);
 
-  // Handle template selection
-  const handleTemplateSelect = (content: string): void => {
-    setReplyText(content);
+  const handleTemplateSelect = (selection: TemplateSelectionResult): void => {
+    setReplyText(selection.content);
     setUsedTemplate(true);
     setHasGenerated(false);
-    toast.success("Template applied! You can edit before sending.");
+    setComposerMode("template");
+    setAppliedTemplateId(selection.template.id);
+    setAppliedTemplateName(selection.template.name);
+    toast.success(t("template_applied_to_editor"));
   };
 
-  // ✅ NEW: Use Safe Action hook for AI generation
   const {
     execute: executeGenerate,
     isPending: isGenerating,
     error: generateError,
   } = useServerAction(generateAIResponse, {
     showSuccessToast: false,
-    showErrorToast: false, // We handle errors manually for better UX
+    showErrorToast: false,
     onSuccess: (data) => {
       if ((data?.reply ?? "") !== "") {
         setReplyText(data.reply ?? "");
         setHasGenerated(true);
-        toast.success("AI reply generated! You can edit it before sending.");
+        setUsedTemplate(false);
+        setAppliedTemplateId(null);
+        setAppliedTemplateName(null);
+        setComposerMode("ai");
+        toast.success(t("ai_reply_generated"));
       }
     },
     onError: () => {
-      toast.error("Failed to generate AI reply");
+      toast.error(t("ai_reply_failed"));
     },
   });
 
-  // ✅ NEW: Use Safe Action hook for posting reply
   const { execute: executePostReply, isPending: isSubmitting } =
     useServerAction(postReply, {
-      successMessage: "Reply posted successfully!",
+      successMessage: t("reply_posted"),
       showErrorToast: true,
       onSuccess: () => {
         handleOpenChange(false);
@@ -102,19 +125,29 @@ export function AIReplyDialog({
       },
     });
 
-  // Reset state when dialog opens/closes
   const handleOpenChange = (newOpen: boolean): void => {
     if (!newOpen) {
-      // Reset state when closing
       setReplyText(existingReply ?? "");
       setHasGenerated(false);
+      setUsedTemplate(false);
+      setAppliedTemplateId(null);
+      setAppliedTemplateName(null);
+      setComposerMode(
+        (existingReply ?? "").trim() !== "" ? "manual" : "template",
+      );
     }
+
     onOpenChange(newOpen);
   };
 
   const handleGenerateAI = async (): Promise<void> => {
+    setComposerMode("ai");
+    setUsedTemplate(false);
+    setAppliedTemplateId(null);
+    setAppliedTemplateName(null);
+
     await executeGenerate({
-      locationId: locationId, // 👈 3. مرره للسيرفر (بدونه لن يعمل الـ DNA)
+      locationId,
       reviewerName: review.reviewerName,
       comment: review.comment,
       rating: review.starRating,
@@ -123,8 +156,8 @@ export function AIReplyDialog({
   };
 
   const handleSubmit = async (): Promise<void> => {
-    if (!replyText.trim()) {
-      toast.error("Please enter a reply or generate one with AI.");
+    if (replyText.trim() === "") {
+      toast.error(t("reply_required"));
       return;
     }
 
@@ -140,178 +173,251 @@ export function AIReplyDialog({
     void handleGenerateAI();
   };
 
+  const focusManualEditor = (): void => {
+    setComposerMode("manual");
+    requestAnimationFrame(() => {
+      replyTextareaRef.current?.focus();
+    });
+  };
+
+  const focusTemplateWorkflow = (): void => {
+    setComposerMode("template");
+    templatePanelRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  };
+
+  const workflowCardClass = (mode: ComposerMode): string =>
+    cn(
+      "flex h-full flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-all",
+      composerMode === mode
+        ? "border-amber-500/50 bg-amber-500/10 shadow-sm"
+        : "border-border bg-background/70 hover:border-amber-500/30 hover:bg-amber-500/5",
+    );
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-purple-600" />
-            {isEditing ? "Edit Reply" : "AI-Powered Reply"}
+            <Sparkles className="h-5 w-5 text-amber-500" />
+            {isEditing ? t("edit_reply_title") : t("reply_workbench_title")}
           </DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? "Edit your existing reply or regenerate with AI"
-              : "Generate a professional reply with AI, then edit and send"}
+            {isEditing ? t("edit_reply_desc") : t("reply_workbench_desc")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Review Preview */}
-          <div className="rounded-lg bg-muted/50 border p-4">
-            <div className="flex items-start justify-between gap-4 mb-2">
+        <div className="space-y-5 py-4">
+          <div className="rounded-xl border bg-muted/40 p-4">
+            <div className="mb-2 flex items-start justify-between gap-4">
               <div>
                 <p className="font-semibold">{review.reviewerName}</p>
                 <p className="text-xs text-muted-foreground">{locationName}</p>
               </div>
               <StarRating rating={review.starRating} size="sm" />
             </div>
-            <p className="text-sm text-muted-foreground mt-2 line-clamp-3">
-              {review.comment ?? "No comment provided"}
+            <p className="text-sm text-muted-foreground">
+              {(review.comment ?? "").trim() !== ""
+                ? review.comment
+                : t("no_review_comment")}
             </p>
           </div>
 
-          {/* Status Badge */}
+          <div className="space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold">
+                {t("reply_paths_title")}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {t("reply_paths_desc")}
+              </p>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              <button
+                type="button"
+                onClick={focusTemplateWorkflow}
+                className={workflowCardClass("template")}
+              >
+                <FileText className="h-4 w-4 text-amber-500" />
+                <div>
+                  <p className="text-sm font-medium">
+                    {t("start_with_template")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("start_with_template_desc")}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void (hasGenerated ? handleRegenerate() : handleGenerateAI())
+                }
+                disabled={isSubmitting}
+                className={workflowCardClass("ai")}
+              >
+                <Sparkles className="h-4 w-4 text-blue-500" />
+                <div>
+                  <p className="text-sm font-medium">
+                    {hasGenerated
+                      ? t("regenerate_ai_draft")
+                      : t("use_ai_draft")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("use_ai_draft_desc")}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={focusManualEditor}
+                className={workflowCardClass("manual")}
+              >
+                <PenLine className="h-4 w-4 text-emerald-500" />
+                <div>
+                  <p className="text-sm font-medium">{t("write_manually")}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("write_manually_desc")}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={templatePanelRef}
+            className={cn(
+              "rounded-2xl transition-all",
+              composerMode === "template" && "ring-1 ring-amber-500/30",
+            )}
+          >
+            <TemplateSelector
+              locationId={locationId}
+              rating={review.starRating}
+              reviewerName={review.reviewerName}
+              businessName={locationName}
+              reviewSnippet={review.comment ?? undefined}
+              onSelectTemplate={handleTemplateSelect}
+              onManageTemplates={onManageTemplates}
+              disabled={isGenerating || isSubmitting}
+              enabled={open}
+              selectedTemplateId={appliedTemplateId}
+            />
+          </div>
+
           {(hasGenerated || usedTemplate) && (
             <div className="flex items-center gap-2">
               <Badge
                 variant="secondary"
                 className={cn(
                   hasGenerated
-                    ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
-                    : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+                    ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
                 )}
               >
                 {hasGenerated ? (
                   <>
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    AI Generated
+                    <Sparkles className="mr-1 h-3 w-3" />
+                    {t("ai_draft_ready")}
                   </>
                 ) : (
                   <>
-                    <FileText className="h-3 w-3 mr-1" />
-                    Template Applied
+                    <FileText className="mr-1 h-3 w-3" />
+                    {t("template_applied_badge")}
                   </>
                 )}
               </Badge>
               <span className="text-xs text-muted-foreground">
-                You can edit this reply before sending
+                {usedTemplate && appliedTemplateName !== null
+                  ? t("template_applied_from", {
+                      name: appliedTemplateName,
+                    })
+                  : t("reply_edit_hint")}
               </span>
             </div>
           )}
 
-          {/* Reply Textarea */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div>
               <label htmlFor="reply" className="text-sm font-medium">
-                Your Reply
+                {t("reply_editor_label")}
               </label>
-              <div className="flex items-center gap-2">
-                <TemplateSelector
-                  locationId={locationId}
-                  rating={review.starRating}
-                  reviewerName={review.reviewerName}
-                  businessName={locationName}
-                  onSelectTemplate={handleTemplateSelect}
-                  onManageTemplates={() => setShowTemplateManager(true)}
-                  disabled={isGenerating || isSubmitting}
-                />
-                {!hasGenerated && !usedTemplate ? (
-                  <Button
-                    type="button"
-                    onClick={() => void handleGenerateAI()}
-                    disabled={isSubmitting}
-                    isLoading={isGenerating}
-                    loadingText="Generating..."
-                    className={cn(
-                      "gap-2 bg-gradient-to-r from-purple-600 to-blue-600",
-                      "hover:from-purple-700 hover:to-blue-700",
-                      "text-white shadow-md",
-                    )}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Generate with AI
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handleRegenerate()}
-                    disabled={isGenerating || isSubmitting}
-                    className="gap-2"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Regenerate
-                  </Button>
-                )}
-              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("reply_editor_desc")}
+              </p>
             </div>
 
             <Textarea
               id="reply"
               value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder="Click 'Generate with AI' to create a professional reply, or write your own..."
-              className="min-h-[150px] resize-none bg-zinc-900/50 border-white/10 text-white placeholder:text-zinc-500"
+              onChange={(event) => setReplyText(event.target.value)}
+              placeholder={t("reply_editor_placeholder")}
+              className="min-h-[170px] resize-none bg-zinc-900/50 border-white/10 text-white placeholder:text-zinc-500"
               maxLength={4096}
               disabled={isGenerating || isSubmitting}
+              ref={replyTextareaRef}
             />
 
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{replyText.length}/4096 characters</span>
+              <span>
+                {t("reply_character_count", { count: replyText.length })}
+              </span>
               {hasGenerated && (
                 <span className="flex items-center gap-1">
                   <PenLine className="h-3 w-3" />
-                  Editable
+                  {t("editable")}
                 </span>
               )}
             </div>
           </div>
 
-          {/* Error Message with Retry */}
           {(generateError ?? "") !== "" && (
             <Alert variant="destructive">
-              <AlertDescription className="flex items-center justify-between">
+              <AlertDescription className="flex items-center justify-between gap-3">
                 <span>{generateError}</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => void handleGenerateAI()}
                   disabled={isGenerating}
-                  className="ml-2 border-red-300 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
+                  className="border-red-300 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
                 >
                   <RefreshCw
                     className={cn(
-                      "h-3 w-3 mr-1",
+                      "mr-1 h-3 w-3",
                       isGenerating && "animate-spin",
                     )}
                   />
-                  Retry
+                  {t("retry")}
                 </Button>
               </AlertDescription>
             </Alert>
           )}
 
-          {/* AI Loading Indicator */}
           {isGenerating && (
-            <div className="rounded-lg border bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20 p-4">
+            <div className="rounded-xl border bg-gradient-to-r from-blue-500/10 via-background to-amber-500/10 p-4">
               <div className="flex items-center gap-3">
                 <div className="flex gap-1">
                   <div
-                    className="h-2 w-2 rounded-full bg-purple-600 animate-pulse"
+                    className="h-2 w-2 animate-pulse rounded-full bg-blue-500"
                     style={{ animationDelay: "0ms" }}
                   />
                   <div
-                    className="h-2 w-2 rounded-full bg-purple-600 animate-pulse"
+                    className="h-2 w-2 animate-pulse rounded-full bg-blue-500"
                     style={{ animationDelay: "150ms" }}
                   />
                   <div
-                    className="h-2 w-2 rounded-full bg-purple-600 animate-pulse"
+                    className="h-2 w-2 animate-pulse rounded-full bg-blue-500"
                     style={{ animationDelay: "300ms" }}
                   />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  AI is crafting a professional response...
+                  {t("ai_crafting_response")}
                 </p>
               </div>
             </div>
@@ -325,28 +431,21 @@ export function AIReplyDialog({
             onClick={() => void handleOpenChange(false)}
             disabled={isSubmitting || isGenerating}
           >
-            <X className="h-4 w-4 mr-2" />
-            Cancel
+            <X className="mr-2 h-4 w-4" />
+            {t("cancel")}
           </Button>
           <Button
             onClick={() => void handleSubmit()}
-            disabled={isGenerating || !replyText.trim()}
+            disabled={isGenerating || replyText.trim() === ""}
             isLoading={isSubmitting}
-            loadingText={isEditing ? "Updating..." : "Posting..."}
+            loadingText={isEditing ? t("updating_reply") : t("posting_reply")}
             className="gap-2"
           >
             <Send className="h-4 w-4" />
-            {isEditing ? "Update Reply" : "Post Reply"}
+            {isEditing ? t("update_reply") : t("post_reply")}
           </Button>
         </DialogFooter>
       </DialogContent>
-
-      {/* Template Manager Dialog */}
-      <TemplateManagerDialog
-        open={showTemplateManager}
-        onOpenChange={setShowTemplateManager}
-        locationId={locationId}
-      />
     </Dialog>
   );
 }

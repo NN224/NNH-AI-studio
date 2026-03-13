@@ -7,32 +7,25 @@ import {
   Pencil,
   Trash2,
   Star,
-  Check,
-  X,
   ChevronDown,
   ChevronUp,
+  Sparkles,
 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
-  Select,
-  CustomSelectContent as SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,16 +40,19 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import {
   getReviewTemplatesAction,
-  createReviewTemplateAction,
-  updateReviewTemplateAction,
   deleteReviewTemplateAction,
 } from "@/app/actions/review-templates";
-import { TEMPLATE_VARIABLES } from "@/lib/utils/template-variables";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import type { ReviewTemplate } from "@/lib/db/schema";
+import { TemplateBuilder } from "./template-builder";
+import type { ReviewTemplate, TemplateContent } from "@/lib/db/schema";
+import type { TargetSentiment } from "@/lib/validations/review-templates";
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TYPES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 interface TemplateManagerDialogProps {
   open: boolean;
@@ -64,23 +60,40 @@ interface TemplateManagerDialogProps {
   locationId?: string;
 }
 
-type TemplateFormData = {
-  name: string;
-  description: string;
-  ratingMin: number;
-  ratingMax: number;
-  content: string;
-  isDefault: boolean;
-};
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const defaultFormData: TemplateFormData = {
-  name: "",
-  description: "",
-  ratingMin: 1,
-  ratingMax: 5,
-  content: "",
-  isDefault: false,
-};
+function getContentPreview(content: TemplateContent): string {
+  if (content.en !== undefined && content.en.length > 0) {
+    return content.en[0];
+  }
+  if (content.ar !== undefined && content.ar.length > 0) {
+    return content.ar[0];
+  }
+  if (content.ru !== undefined && content.ru.length > 0) {
+    return content.ru[0];
+  }
+  return "";
+}
+
+function countSpintax(content: TemplateContent): number {
+  let count = 0;
+  const check = (text: string): number => {
+    const matches = text.match(/\{[^{}]+\|[^{}]+\}/g);
+    return matches ? matches.length : 0;
+  };
+
+  if (content.en) count += content.en.reduce((sum, v) => sum + check(v), 0);
+  if (content.ar) count += content.ar.reduce((sum, v) => sum + check(v), 0);
+  if (content.ru) count += content.ru.reduce((sum, v) => sum + check(v), 0);
+
+  return count;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COMPONENT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 export function TemplateManagerDialog({
   open,
@@ -92,45 +105,14 @@ export function TemplateManagerDialog({
   // State
   const [templates, setTemplates] = useState<ReviewTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [formData, setFormData] = useState<TemplateFormData>(defaultFormData);
+  const [editingTemplate, setEditingTemplate] = useState<
+    ReviewTemplate | undefined
+  >();
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Server Actions
-  const { execute: executeCreate, isPending: isCreatingTemplate } =
-    useServerAction(createReviewTemplateAction, {
-      showSuccessToast: false,
-      showErrorToast: true,
-      onSuccess: (data) => {
-        if (data !== undefined && data.template !== undefined) {
-          setTemplates((prev) => [data.template, ...prev]);
-          toast.success(t("template_created"));
-          resetForm();
-        }
-      },
-    });
-
-  const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
-    updateReviewTemplateAction,
-    {
-      showSuccessToast: false,
-      showErrorToast: true,
-      onSuccess: (data) => {
-        if (data !== undefined && data.template !== undefined) {
-          setTemplates((prev) =>
-            prev.map((tmpl) =>
-              tmpl.id === data.template.id ? data.template : tmpl,
-            ),
-          );
-          toast.success(t("template_updated"));
-          resetForm();
-        }
-      },
-    },
-  );
-
   const { execute: executeDelete, isPending: isDeleting } = useServerAction(
     deleteReviewTemplateAction,
     {
@@ -167,69 +149,39 @@ export function TemplateManagerDialog({
     }
   }, [open, loadTemplates]);
 
-  // Form handlers
-  const resetForm = (): void => {
-    setFormData(defaultFormData);
-    setEditingId(null);
-    setIsCreating(false);
+  // Handlers
+  const handleCreate = (): void => {
+    setEditingTemplate(undefined);
+    setIsBuilderOpen(true);
   };
 
   const handleEdit = (template: ReviewTemplate): void => {
-    setFormData({
-      name: template.name,
-      description: template.description ?? "",
-      ratingMin: template.ratingMin,
-      ratingMax: template.ratingMax,
-      content: template.content,
-      isDefault: template.isDefault,
-    });
-    setEditingId(template.id);
-    setIsCreating(false);
+    setEditingTemplate(template);
+    setIsBuilderOpen(true);
   };
 
-  const handleCreate = (): void => {
-    setFormData(defaultFormData);
-    setEditingId(null);
-    setIsCreating(true);
-  };
-
-  const handleSave = async (): Promise<void> => {
-    if (formData.name.trim().length === 0) {
-      toast.error(t("name_required"));
-      return;
-    }
-    if (formData.content.trim().length === 0) {
-      toast.error(t("content_required"));
-      return;
-    }
-    if (formData.ratingMin > formData.ratingMax) {
-      toast.error(t("invalid_rating_range"));
-      return;
-    }
-
-    if (editingId !== null) {
-      await executeUpdate({
-        templateId: editingId,
-        ...formData,
-      });
+  const handleBuilderSave = (template: ReviewTemplate): void => {
+    if (editingTemplate) {
+      // Update existing
+      setTemplates((prev) =>
+        prev.map((t) => (t.id === template.id ? template : t)),
+      );
     } else {
-      await executeCreate({
-        locationId,
-        ...formData,
-      });
+      // Add new
+      setTemplates((prev) => [template, ...prev]);
     }
+    setIsBuilderOpen(false);
+    setEditingTemplate(undefined);
+  };
+
+  const handleBuilderCancel = (): void => {
+    setIsBuilderOpen(false);
+    setEditingTemplate(undefined);
   };
 
   const handleDelete = async (): Promise<void> => {
     if (deleteConfirmId === null) return;
     await executeDelete({ templateId: deleteConfirmId });
-  };
-
-  const insertVariable = (variable: string): void => {
-    setFormData((prev) => ({
-      ...prev,
-      content: prev.content + variable,
-    }));
   };
 
   const getRatingBadge = (min: number, max: number): React.JSX.Element => {
@@ -242,25 +194,44 @@ export function TemplateManagerDialog({
     }
     if (min === max) {
       return (
-        <Badge variant="outline" className="text-xs">
-          <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
+        <Badge variant="outline" className="text-xs gap-1">
+          <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
           {min}
         </Badge>
       );
     }
     return (
-      <Badge variant="outline" className="text-xs">
-        <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
+      <Badge variant="outline" className="text-xs gap-1">
+        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
         {min}-{max}
       </Badge>
     );
   };
 
-  const isFormMode = isCreating || editingId !== null;
+  const getSentimentBadge = (
+    sentiment: TargetSentiment,
+  ): React.JSX.Element | null => {
+    if (sentiment === "all") return null;
+
+    const colorMap: Record<string, string> = {
+      positive:
+        "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+      neutral:
+        "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300",
+      negative: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+    };
+
+    return (
+      <Badge variant="outline" className={cn("text-xs", colorMap[sentiment])}>
+        {t(`sentiment_${sentiment}`)}
+      </Badge>
+    );
+  };
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* Template List Dialog */}
+      <Dialog open={open && !isBuilderOpen} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -270,200 +241,33 @@ export function TemplateManagerDialog({
             <DialogDescription>{t("manage_templates_desc")}</DialogDescription>
           </DialogHeader>
 
-          {isFormMode ? (
-            // Create/Edit Form
-            <div className="flex-1 overflow-y-auto space-y-4 py-4">
-              <div className="space-y-4">
-                {/* Name */}
-                <div className="space-y-2">
-                  <Label htmlFor="name">{t("template_name")}</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, name: e.target.value }))
-                    }
-                    placeholder={t("template_name_placeholder")}
-                    maxLength={100}
-                  />
-                </div>
-
-                {/* Description */}
-                <div className="space-y-2">
-                  <Label htmlFor="description">{t("description")}</Label>
-                  <Input
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        description: e.target.value,
-                      }))
-                    }
-                    placeholder={t("description_placeholder")}
-                    maxLength={500}
-                  />
-                </div>
-
-                {/* Rating Range */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("rating_min")}</Label>
-                    <Select
-                      value={String(formData.ratingMin)}
-                      onValueChange={(v) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          ratingMin: Number(v),
-                        }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {"⭐".repeat(n)} ({n})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("rating_max")}</Label>
-                    <Select
-                      value={String(formData.ratingMax)}
-                      onValueChange={(v) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          ratingMax: Number(v),
-                        }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {"⭐".repeat(n)} ({n})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="space-y-2">
-                  <Label htmlFor="content">{t("template_content")}</Label>
-                  <Textarea
-                    id="content"
-                    value={formData.content}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        content: e.target.value,
-                      }))
-                    }
-                    placeholder={t("content_placeholder")}
-                    className="min-h-[120px]"
-                    maxLength={4096}
-                  />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      {formData.content.length}/4096 {t("characters")}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Variables */}
-                <div className="space-y-2">
-                  <Label>{t("available_variables")}</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {TEMPLATE_VARIABLES.map((v) => (
-                      <Button
-                        key={v.key}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => insertVariable(v.key)}
-                        className="text-xs"
-                      >
-                        {v.key}
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t("variables_hint")}
-                  </p>
-                </div>
-
-                {/* Default Toggle */}
-                <div className="flex items-center justify-between rounded-lg border p-3">
-                  <div className="space-y-0.5">
-                    <Label>{t("set_as_default")}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t("default_hint")}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={formData.isDefault}
-                    onCheckedChange={(checked) =>
-                      setFormData((prev) => ({ ...prev, isDefault: checked }))
-                    }
-                  />
-                </div>
-              </div>
-
-              <DialogFooter className="gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={resetForm}
-                  disabled={isCreatingTemplate || isUpdating}
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  {t("cancel")}
-                </Button>
-                <Button
-                  onClick={() => void handleSave()}
-                  disabled={isCreatingTemplate || isUpdating}
-                  isLoading={isCreatingTemplate || isUpdating}
-                  loadingText={
-                    editingId !== null ? t("updating") : t("creating")
-                  }
-                >
-                  <Check className="h-4 w-4 mr-2" />
-                  {editingId !== null ? t("update") : t("create")}
-                </Button>
-              </DialogFooter>
+          <div className="flex-1 overflow-hidden flex flex-col">
+            <div className="pb-4">
+              <Button onClick={handleCreate} className="w-full gap-2">
+                <Plus className="h-4 w-4" />
+                {t("create_template")}
+              </Button>
             </div>
-          ) : (
-            // Template List
-            <div className="flex-1 overflow-hidden flex flex-col">
-              <div className="pb-4">
-                <Button onClick={handleCreate} className="w-full gap-2">
-                  <Plus className="h-4 w-4" />
-                  {t("create_template")}
-                </Button>
-              </div>
 
-              <ScrollArea className="flex-1">
-                {isLoading ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                  </div>
-                ) : templates.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p>{t("no_templates")}</p>
-                    <p className="text-sm">{t("no_templates_hint")}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2 pr-4">
-                    {templates.map((template) => (
+            <ScrollArea className="flex-1">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                </div>
+              ) : templates.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                  <p>{t("no_templates")}</p>
+                  <p className="text-sm">{t("no_templates_hint")}</p>
+                </div>
+              ) : (
+                <div className="space-y-2 pr-4">
+                  {templates.map((template) => {
+                    const content = template.content as TemplateContent;
+                    const preview = getContentPreview(content);
+                    const spintaxCount = countSpintax(content);
+
+                    return (
                       <div
                         key={template.id}
                         className={cn(
@@ -481,7 +285,7 @@ export function TemplateManagerDialog({
                               )
                             }
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-medium">
                                 {template.name}
                               </span>
@@ -498,11 +302,23 @@ export function TemplateManagerDialog({
                                   {t("inactive")}
                                 </Badge>
                               )}
+                              {spintaxCount > 0 && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-xs gap-1"
+                                >
+                                  <Sparkles className="h-3 w-3" />
+                                  {spintaxCount}
+                                </Badge>
+                              )}
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
                               {getRatingBadge(
-                                template.ratingMin,
-                                template.ratingMax,
+                                template.minRating,
+                                template.maxRating,
+                              )}
+                              {getSentimentBadge(
+                                template.targetSentiment as TargetSentiment,
                               )}
                               <span className="text-xs text-muted-foreground">
                                 {t("used_times", {
@@ -560,28 +376,58 @@ export function TemplateManagerDialog({
                                   </p>
                                 )}
                               <div className="rounded bg-muted/50 p-3 text-sm whitespace-pre-wrap">
-                                {template.content}
+                                {preview.length > 200
+                                  ? `${preview.slice(0, 200)}...`
+                                  : preview}
                               </div>
+                              {((content.en?.length ?? 0) > 1 ||
+                                (content.ar?.length ?? 0) > 1 ||
+                                (content.ru?.length ?? 0) > 1) && (
+                                <p className="text-xs text-muted-foreground">
+                                  {t("variants_count", {
+                                    en: content.en?.length ?? 0,
+                                    ar: content.ar?.length ?? 0,
+                                  })}
+                                </p>
+                              )}
                             </div>
                           </>
                         )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </div>
-          )}
+                    );
+                  })}
+                </div>
+              )}
+            </ScrollArea>
+          </div>
         </DialogContent>
       </Dialog>
+
+      {/* Visual Builder Sheet */}
+      <Sheet open={isBuilderOpen} onOpenChange={setIsBuilderOpen}>
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-full p-0 flex flex-col"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>
+              {editingTemplate ? t("edit_template") : t("create_template")}
+            </SheetTitle>
+          </SheetHeader>
+          <TemplateBuilder
+            template={editingTemplate}
+            locationId={locationId}
+            onSave={handleBuilderSave}
+            onCancel={handleBuilderCancel}
+          />
+        </SheetContent>
+      </Sheet>
 
       {/* Delete Confirmation */}
       <AlertDialog
         open={deleteConfirmId !== null}
         onOpenChange={(dialogOpen) => {
-          if (dialogOpen !== true) {
-            setDeleteConfirmId(null);
-          }
+          if (!dialogOpen) setDeleteConfirmId(null);
         }}
       >
         <AlertDialogContent>

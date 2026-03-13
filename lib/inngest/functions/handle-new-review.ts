@@ -5,6 +5,12 @@
  * Based on `autonomousSettings`, generates an AI reply and either:
  *   - Auto-posts it to Google (positive reviews, 4-5 stars)
  *   - Saves as draft pending approval (negative reviews, 1-3 stars)
+ *
+ * Enhanced with Smart Template Routing:
+ *   - Detects review language (EN, AR, RU)
+ *   - Analyzes sentiment (positive, negative, neutral)
+ *   - Routes to matching template with Spintax resolution
+ *   - Falls back to AI generation if no template matches
  */
 
 import { inngest } from "../client";
@@ -26,6 +32,9 @@ import {
 } from "@/lib/google/api-client";
 import { logger } from "@/lib/logger";
 import { logError } from "@/lib/logger";
+import { analyzeReviewSmart } from "@/lib/ai/review-analysis/enhanced-analyzer";
+import { routeToTemplate } from "@/lib/ai/review-analysis/template-router";
+import type { TemplateVariables } from "@/lib/utils/template-resolver";
 
 // ============================================================================
 // Types
@@ -77,8 +86,12 @@ export const handleNewReview = inngest.createFunction(
   },
   { event: "app/review.created" },
   async ({ event, step }) => {
-    const { reviewId, locationId, starRating, reviewerName, comment } =
-      event.data;
+    // Extract and type-cast event data
+    const reviewId = event.data.reviewId as string;
+    const locationId = event.data.locationId as string;
+    const starRating = event.data.starRating as number;
+    const reviewerName = event.data.reviewerName as string | undefined;
+    const comment = event.data.comment as string | null;
 
     logger.info({
       action: "auto-reply",
@@ -88,8 +101,9 @@ export const handleNewReview = inngest.createFunction(
       starRating: String(starRating),
     });
 
-    // ─── Step 1: Load location + settings + DNA ─────────────────────
+    // ─── Step 1: Load location + settings + DNA + Profile ─────────────────────
     const locationData = await step.run("load-location-data", async () => {
+      // Fetch location with google account to get profileId
       const locResults = await db
         .select({
           id: locations.id,
@@ -98,8 +112,11 @@ export const handleNewReview = inngest.createFunction(
           accountId: locations.accountId,
           autonomousEnabled: locations.autonomousEnabled,
           autonomousSettings: locations.autonomousSettings,
+          // Get profileId from the related google account
+          profileId: googleAccounts.profileId,
         })
         .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(eq(locations.id, locationId))
         .limit(1);
 
@@ -126,7 +143,11 @@ export const handleNewReview = inngest.createFunction(
     const isNegative = starRating <= 3;
     const settings = locationData.location.autonomousSettings;
 
-    if (!locationData.location.autonomousEnabled || settings === null) {
+    if (
+      !locationData.location.autonomousEnabled ||
+      settings === null ||
+      settings === undefined
+    ) {
       logger.info({
         action: "auto-reply",
         message: "Autonomous disabled, skipping",
@@ -178,53 +199,136 @@ export const handleNewReview = inngest.createFunction(
       return { status: "skipped", reason: "already_replied", reviewId };
     }
 
-    // ─── Step 3: Generate AI Reply ──────────────────────────────────
-    const aiResult = await step.run("generate-ai-reply", async () => {
-      const result = await generateReviewReply(
-        { reviewerName, comment, rating: starRating },
-        locationData.location.locationName,
-        locationData.dna as unknown as BusinessDNA | null,
-        locationId,
-      );
+    // ─── Step 3: Analyze Review (Language, Sentiment, Staff, Summary) ────
+    const reviewAnalysis = await step.run("analyze-review", async () => {
+      const analysis = await analyzeReviewSmart({
+        comment,
+        starRating,
+        reviewerName,
+      });
 
-      if (
-        !result.success ||
-        result.reply === null ||
-        result.reply === undefined ||
-        result.reply === ""
-      ) {
-        const errorMsg =
-          result.error !== null && result.error !== undefined
-            ? String(result.error)
-            : "Generation failed";
-        logger.warn({ action: "auto-reply", error: errorMsg, reviewId });
-        return { success: false as const, error: errorMsg, reply: undefined };
-      }
+      logger.info({
+        action: "auto-reply",
+        message: "Review analyzed",
+        reviewId,
+        language: analysis.language,
+        sentiment: analysis.sentiment,
+        staffNames: analysis.staffNames,
+        hasQuestion: analysis.hasQuestion,
+      });
 
-      return {
-        success: true as const,
-        reply: result.reply,
-        usedFallback: result.usedFallbackTemplate ?? false,
-        error: undefined,
-      };
+      return analysis;
     });
 
-    if (!aiResult.success || aiResult.reply === undefined) {
-      const errMsg =
-        "error" in aiResult && typeof aiResult.error === "string"
-          ? aiResult.error
-          : "Unknown error";
-      return {
-        status: "error",
-        reason: "ai_generation_failed",
-        error: errMsg,
-        reviewId,
+    // ─── Step 4: Try Smart Template Routing First ──────────────────────
+    const templateResult = await step.run("route-to-template", async () => {
+      // Build template variables
+      const variables: TemplateVariables = {
+        reviewerName,
+        firstName: reviewerName?.split(" ")[0],
+        businessName: locationData.location.locationName,
+        rating: starRating,
+        stars: "⭐".repeat(starRating),
+        reviewSnippet: reviewAnalysis.reviewSummary,
+        staffName: reviewAnalysis.staffNames[0],
+        reviewSummary: reviewAnalysis.reviewSummary,
       };
+
+      const result = await routeToTemplate({
+        profileId: locationData.location.profileId,
+        starRating,
+        locationId,
+        sentiment: reviewAnalysis.sentiment,
+        language: reviewAnalysis.language,
+        variables,
+      });
+
+      if (
+        result.success &&
+        result.resolvedContent !== null &&
+        result.resolvedContent !== ""
+      ) {
+        logger.info({
+          action: "auto-reply",
+          message: "Template matched",
+          reviewId,
+          templateId: result.template?.id,
+          matchType: result.matchType,
+          languageUsed: result.languageUsed,
+        });
+      }
+
+      return result;
+    });
+
+    // ─── Step 5: Generate Reply (Template or AI) ──────────────────────
+    let generatedReply: string;
+    let replySource: "template" | "ai" = "ai";
+
+    if (
+      templateResult.success &&
+      templateResult.resolvedContent !== null &&
+      templateResult.resolvedContent !== ""
+    ) {
+      // Use template response
+      generatedReply = templateResult.resolvedContent;
+      replySource = "template";
+
+      logger.info({
+        action: "auto-reply",
+        message: "Using template response",
+        reviewId,
+        templateId: templateResult.template?.id,
+      });
+    } else {
+      // Fall back to AI generation
+      const aiResult = await step.run("generate-ai-reply", async () => {
+        const result = await generateReviewReply(
+          { reviewerName: reviewerName ?? "", comment, rating: starRating },
+          locationData.location.locationName,
+          locationData.dna as unknown as BusinessDNA | null,
+          locationId,
+        );
+
+        if (
+          !result.success ||
+          result.reply === null ||
+          result.reply === undefined ||
+          result.reply === ""
+        ) {
+          const errorMsg =
+            result.error !== null && result.error !== undefined
+              ? String(result.error)
+              : "Generation failed";
+          logger.warn({ action: "auto-reply", error: errorMsg, reviewId });
+          return { success: false as const, error: errorMsg, reply: undefined };
+        }
+
+        return {
+          success: true as const,
+          reply: result.reply,
+          usedFallback: result.usedFallbackTemplate ?? false,
+          error: undefined,
+        };
+      });
+
+      if (!aiResult.success || aiResult.reply === undefined) {
+        const errMsg =
+          "error" in aiResult && typeof aiResult.error === "string"
+            ? aiResult.error
+            : "Unknown error";
+        return {
+          status: "error",
+          reason: "ai_generation_failed",
+          error: errMsg,
+          reviewId,
+        };
+      }
+
+      generatedReply = aiResult.reply;
     }
 
-    const generatedReply = aiResult.reply;
-
-    // ─── Step 4a: Negative → save draft + create pending action ─────
+    // ─── Step 6a: Negative → save draft + create pending action ─────
     if (isNegative) {
       await step.run("save-draft-for-approval", async () => {
         // Save draft to review
@@ -243,9 +347,15 @@ export const handleNewReview = inngest.createFunction(
             starRating,
             comment,
             draftReply: generatedReply,
+            // Enhanced metadata
+            replySource,
+            templateId: templateResult.template?.id,
+            reviewLanguage: reviewAnalysis.language,
+            reviewSentiment: reviewAnalysis.sentiment,
+            staffMentioned: reviewAnalysis.staffNames,
           },
-          reasoning: `Auto-generated reply for ${starRating}-star review from ${reviewerName}. Requires approval because the rating is ${starRating}/5 stars.`,
-          confidenceScore: 0.7,
+          reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Requires approval because the rating is ${starRating}/5 stars.`,
+          confidenceScore: replySource === "template" ? 0.8 : 0.7,
           priority: starRating <= 1 ? "high" : "medium",
           status: "pending_approval",
           requiresApproval: true,
@@ -257,6 +367,9 @@ export const handleNewReview = inngest.createFunction(
           message: "Draft saved for approval",
           reviewId,
           locationId,
+          replySource,
+          sentiment: reviewAnalysis.sentiment,
+          language: reviewAnalysis.language,
         });
       });
 
@@ -266,10 +379,13 @@ export const handleNewReview = inngest.createFunction(
         reviewId,
         locationId,
         starRating,
+        replySource,
+        sentiment: reviewAnalysis.sentiment,
+        language: reviewAnalysis.language,
       };
     }
 
-    // ─── Step 4b: Positive → auto-post to Google ────────────────────
+    // ─── Step 6b: Positive → auto-post to Google ────────────────────
     const postResult: PostResult = await step.run(
       "post-reply-to-google",
       async () => {
@@ -361,9 +477,15 @@ export const handleNewReview = inngest.createFunction(
               starRating,
               comment,
               postedReply: generatedReply,
+              // Enhanced metadata
+              replySource,
+              templateId: templateResult.template?.id,
+              reviewLanguage: reviewAnalysis.language,
+              reviewSentiment: reviewAnalysis.sentiment,
+              staffMentioned: reviewAnalysis.staffNames,
             },
-            reasoning: `Automatically replied to ${starRating}-star review from ${reviewerName}. Positive review — auto-posted.`,
-            confidenceScore: 0.85,
+            reasoning: `Automatically replied to ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}) using ${replySource === "template" ? "template" : "AI"}. Positive review — auto-posted.`,
+            confidenceScore: replySource === "template" ? 0.9 : 0.85,
             priority: "low",
             status: "executed",
             requiresApproval: false,
@@ -404,6 +526,9 @@ export const handleNewReview = inngest.createFunction(
         reviewId,
         locationId,
         starRating,
+        replySource,
+        sentiment: reviewAnalysis.sentiment,
+        language: reviewAnalysis.language,
         error: postResult.error,
       };
     }
@@ -414,6 +539,10 @@ export const handleNewReview = inngest.createFunction(
       reviewId,
       locationId,
       starRating,
+      replySource,
+      sentiment: reviewAnalysis.sentiment,
+      language: reviewAnalysis.language,
+      templateId: templateResult.template?.id,
     };
   },
 );

@@ -11,6 +11,7 @@ import {
   AlertCircle,
   QrCode,
   ArrowUpDown,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   CustomSelectContent as SelectContent,
@@ -30,6 +32,7 @@ import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
 import { logWarn } from "@/lib/logger";
+import type { ReviewTemplate } from "@/lib/db/schema";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -42,6 +45,7 @@ import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
+import { TemplateManagerDialog } from "@/components/reviews/template-manager-dialog";
 import {
   getReviewTopicsAction,
   getPatternSummaryAction,
@@ -54,6 +58,7 @@ import {
   triggerBatchReplyAction,
   getReviewsPageAction,
 } from "@/app/actions/reviews";
+import { getReviewTemplatesAction } from "@/app/actions/review-templates";
 import { logError } from "@/lib/logger";
 
 // New insight components
@@ -284,6 +289,7 @@ export function ReviewsClient({
   initialCanUseAI,
 }: ReviewsClientProps): React.ReactElement {
   const t = useTranslations("reviews_page");
+  const tTemplates = useTranslations("review_templates");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -293,6 +299,7 @@ export function ReviewsClient({
   const [sortBy, setSortBy] = useState<SortBy>("date_desc");
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [templateManagerOpen, setTemplateManagerOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
     locationId: string;
@@ -301,6 +308,7 @@ export function ReviewsClient({
     comment: string | null;
   } | null>(null);
   const [existingReply, setExistingReply] = useState<string | null>(null);
+  const [activeTemplates, setActiveTemplates] = useState<ReviewTemplate[]>([]);
 
   // Get Review Link Dialog
   const [reviewLinkDialogOpen, setReviewLinkDialogOpen] = useState(false);
@@ -382,6 +390,24 @@ export function ReviewsClient({
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  const loadTemplateStats = useCallback(async (): Promise<void> => {
+    const result = await getReviewTemplatesAction({
+      locationId,
+      activeOnly: true,
+    });
+
+    if (result.success === true && result.data !== undefined) {
+      setActiveTemplates(result.data.templates);
+      return;
+    }
+
+    setActiveTemplates([]);
+  }, [locationId]);
+
+  useEffect(() => {
+    void loadTemplateStats();
+  }, [loadTemplateStats]);
 
   // Load review topics from pattern analysis (with normalization first)
   useEffect((): (() => void) | void => {
@@ -703,6 +729,59 @@ export function ReviewsClient({
       .slice(0, 5);
   }, [hurtingTopics]);
 
+  const templateCount = activeTemplates.length;
+  const hasDefaultTemplate = activeTemplates.some(
+    (template) => template.isDefault === true,
+  );
+  const defaultTemplateCount = activeTemplates.filter(
+    (template) => template.isDefault === true,
+  ).length;
+  const locationTemplateCount = activeTemplates.filter(
+    (template) =>
+      template.locationId !== null && template.locationId === locationId,
+  ).length;
+
+  const templateCoverage = useMemo(
+    () => [
+      {
+        key: "positive",
+        label: tTemplates("coverage_positive"),
+        ready: activeTemplates.some(
+          (template) =>
+            template.maxRating >= 4 &&
+            (template.targetSentiment === "positive" ||
+              template.targetSentiment === "all"),
+        ),
+      },
+      {
+        key: "neutral",
+        label: tTemplates("coverage_neutral"),
+        ready: activeTemplates.some(
+          (template) =>
+            template.minRating <= 3 &&
+            template.maxRating >= 3 &&
+            (template.targetSentiment === "neutral" ||
+              template.targetSentiment === "all"),
+        ),
+      },
+      {
+        key: "negative",
+        label: tTemplates("coverage_negative"),
+        ready: activeTemplates.some(
+          (template) =>
+            template.minRating <= 2 &&
+            (template.targetSentiment === "negative" ||
+              template.targetSentiment === "all"),
+        ),
+      },
+    ],
+    [activeTemplates, tTemplates],
+  );
+
+  const missingCoverage = templateCoverage.find(
+    (coverageItem) => coverageItem.ready !== true,
+  );
+
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
@@ -768,6 +847,122 @@ export function ReviewsClient({
 
       {/* AUTO-REPLY SETTINGS */}
       <AutoReplySettingsPanel locationId={locationId} />
+
+      <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-background to-blue-500/10 p-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300">
+                <FileText className="h-3 w-3" />
+                {tTemplates("reply_system_badge")}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                {tTemplates("reply_system_title")}
+              </span>
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-white">
+                {tTemplates("reply_system_heading")}
+              </h3>
+              <p className="text-sm text-zinc-400">
+                {tTemplates("reply_system_desc")}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline" className="text-zinc-300">
+                {tTemplates("templates_ready", { count: templateCount })}
+              </Badge>
+              {hasDefaultTemplate === true && (
+                <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
+                  {tTemplates("default_template_ready")}
+                </Badge>
+              )}
+              <Badge variant="outline" className="text-zinc-300">
+                {tTemplates("location_templates_ready", {
+                  count: locationTemplateCount,
+                })}
+              </Badge>
+              <Badge variant="outline" className="text-zinc-300">
+                {tTemplates("default_templates_count", {
+                  count: defaultTemplateCount,
+                })}
+              </Badge>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {templateCoverage.map((coverageItem) => (
+                <Badge
+                  key={coverageItem.key}
+                  className={
+                    coverageItem.ready === true
+                      ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                      : "bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                  }
+                >
+                  {coverageItem.label}:{" "}
+                  {coverageItem.ready === true
+                    ? tTemplates("coverage_ready")
+                    : tTemplates("coverage_missing")}
+                </Badge>
+              ))}
+            </div>
+
+            {missingCoverage !== undefined && (
+              <p className="text-xs text-zinc-400">
+                {tTemplates("next_template_to_create", {
+                  area: missingCoverage.label,
+                })}
+              </p>
+            )}
+            {missingCoverage === undefined && templateCount > 0 && (
+              <p className="text-xs text-zinc-400">
+                {tTemplates("coverage_complete")}
+              </p>
+            )}
+            {templateCount === 0 && (
+              <p className="text-xs text-zinc-400">
+                {tTemplates("template_system_empty_hint")}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:self-start">
+            <Button
+              variant="outline"
+              onClick={() => setTemplateManagerOpen(true)}
+              className="gap-2"
+            >
+              <FileText className="h-4 w-4" />
+              {templateCount > 0
+                ? tTemplates("manage_templates")
+                : tTemplates("create_template")}
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {templateCoverage.map((coverageItem) => (
+            <div
+              key={`${coverageItem.key}-panel`}
+              className={cn(
+                "rounded-xl border p-3",
+                coverageItem.ready === true
+                  ? "border-emerald-500/20 bg-emerald-500/5"
+                  : "border-rose-500/20 bg-rose-500/5",
+              )}
+            >
+              <p className="text-sm font-medium text-white">
+                {coverageItem.label}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                {coverageItem.ready === true
+                  ? tTemplates("coverage_panel_ready")
+                  : tTemplates("coverage_panel_missing")}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Recovery Actions */}
       {(stats?.averageRating ?? 5) < 4.0 && recoveryActions.length > 0 && (
@@ -1093,8 +1288,20 @@ export function ReviewsClient({
           locationId={locationId}
           existingReply={existingReply}
           onSuccess={handleReplySuccess}
+          onManageTemplates={() => setTemplateManagerOpen(true)}
         />
       )}
+
+      <TemplateManagerDialog
+        open={templateManagerOpen}
+        onOpenChange={(dialogOpen) => {
+          setTemplateManagerOpen(dialogOpen);
+          if (dialogOpen === false) {
+            void loadTemplateStats();
+          }
+        }}
+        locationId={locationId}
+      />
 
       {/* GET REVIEW LINK DIALOG */}
       <GetReviewLinkDialog
