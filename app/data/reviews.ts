@@ -1,0 +1,189 @@
+import { db } from "@/lib/db";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import { and, asc, count, desc, eq, ilike, lt, or } from "drizzle-orm";
+import { getCachedAuth } from "@/lib/auth";
+import { isValidUUID } from "@/lib/utils/validation";
+
+export type ReviewsFilter = "all" | "pending" | "replied" | "negative";
+export type ReviewsSortBy =
+  | "date_desc"
+  | "date_asc"
+  | "rating_desc"
+  | "rating_asc"
+  | "pending_first";
+
+export interface ReviewListItem {
+  id: string;
+  reviewerName: string;
+  reviewerPhotoUrl: string | null;
+  starRating: number;
+  comment: string | null;
+  createTime: string;
+  updateTime: string;
+  reply: string | null;
+}
+
+export interface LocationReviewsResult {
+  reviews: ReviewListItem[];
+  totalCount: number;
+  filteredCount: number;
+  averageRating: number;
+  pendingCount: number;
+  repliedCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+interface GetLocationReviewsParams {
+  locationId: string;
+  page?: number;
+  pageSize?: number;
+  filter?: ReviewsFilter;
+  search?: string;
+  sortBy?: ReviewsSortBy;
+}
+
+function getReviewSortOrder(sortBy: ReviewsSortBy): ReturnType<typeof desc>[] {
+  switch (sortBy) {
+    case "date_asc":
+      return [asc(reviews.reviewDate)];
+    case "rating_desc":
+      return [desc(reviews.starRating), desc(reviews.reviewDate)];
+    case "rating_asc":
+      return [asc(reviews.starRating), desc(reviews.reviewDate)];
+    case "pending_first":
+      return [asc(reviews.isReplied), desc(reviews.reviewDate)];
+    case "date_desc":
+    default:
+      return [desc(reviews.reviewDate)];
+  }
+}
+
+/**
+ * Initial reviews page data for the server-rendered Reviews tab.
+ * Keeps the first page server-first so the client does not wait for a round-trip
+ * before rendering the actual reviews list.
+ */
+export async function getLocationReviews({
+  locationId,
+  page = 1,
+  pageSize = 20,
+  filter = "all",
+  search,
+  sortBy = "date_desc",
+}: GetLocationReviewsParams): Promise<LocationReviewsResult | null> {
+  if (!isValidUUID(locationId)) {
+    return null;
+  }
+
+  const { userId, isAuthenticated } = await getCachedAuth();
+  if (isAuthenticated !== true || (userId ?? "").trim() === "") {
+    return null;
+  }
+  const uid = userId as string;
+
+  const locationRows = await db
+    .select({
+      id: locations.id,
+      averageRating: locations.averageRating,
+    })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(and(eq(locations.id, locationId), eq(googleAccounts.profileId, uid)))
+    .limit(1);
+
+  if (locationRows.length === 0) {
+    return null;
+  }
+
+  const conditions = [eq(reviews.locationId, locationId)];
+
+  if (filter === "pending") {
+    conditions.push(eq(reviews.isReplied, false));
+  } else if (filter === "replied") {
+    conditions.push(eq(reviews.isReplied, true));
+  } else if (filter === "negative") {
+    conditions.push(lt(reviews.starRating, 3));
+  }
+
+  const searchTrimmed = (search ?? "").trim();
+  if (searchTrimmed !== "") {
+    const searchPattern = `%${searchTrimmed}%`;
+    conditions.push(
+      or(
+        ilike(reviews.reviewerName, searchPattern),
+        ilike(reviews.comment, searchPattern),
+      )!,
+    );
+  }
+
+  const whereClause =
+    conditions.length === 1 ? conditions[0] : and(...conditions);
+  const offset = (page - 1) * pageSize;
+
+  const [{ totalCount }, { repliedCount }, { filteredCount }, reviewsRows] =
+    await Promise.all([
+      db
+        .select({ totalCount: count() })
+        .from(reviews)
+        .where(eq(reviews.locationId, locationId))
+        .then((rows) => rows[0] ?? { totalCount: 0 }),
+      db
+        .select({ repliedCount: count() })
+        .from(reviews)
+        .where(
+          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)),
+        )
+        .then((rows) => rows[0] ?? { repliedCount: 0 }),
+      db
+        .select({ filteredCount: count() })
+        .from(reviews)
+        .where(whereClause)
+        .then((rows) => rows[0] ?? { filteredCount: 0 }),
+      db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          reviewerPhotoUrl: reviews.reviewerPhotoUrl,
+          starRating: reviews.starRating,
+          comment: reviews.comment,
+          reviewDate: reviews.reviewDate,
+          createdAt: reviews.createdAt,
+          reply: reviews.reply,
+        })
+        .from(reviews)
+        .where(whereClause)
+        .orderBy(...getReviewSortOrder(sortBy))
+        .limit(pageSize)
+        .offset(offset),
+    ]);
+
+  const averageRating =
+    (locationRows[0]?.averageRating ?? "").trim() !== ""
+      ? parseFloat(locationRows[0].averageRating as string)
+      : 0;
+
+  const transformedReviews: ReviewListItem[] = reviewsRows.map((review) => ({
+    id: review.id,
+    reviewerName: review.reviewerName ?? "Anonymous",
+    reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
+    starRating: review.starRating ?? 5,
+    comment: review.comment ?? null,
+    createTime: review.reviewDate?.toISOString() ?? "",
+    updateTime: review.createdAt?.toISOString() ?? "",
+    reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
+  }));
+
+  return {
+    reviews: transformedReviews,
+    totalCount: Number(totalCount),
+    filteredCount: Number(filteredCount),
+    averageRating,
+    pendingCount: Number(totalCount) - Number(repliedCount),
+    repliedCount: Number(repliedCount),
+    page,
+    pageSize,
+    hasMore: offset + transformedReviews.length < Number(filteredCount),
+  };
+}

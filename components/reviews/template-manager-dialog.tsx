@@ -232,7 +232,7 @@ export function TemplateManagerDialog({
     <>
       {/* Template List Dialog */}
       <Dialog open={open && !isBuilderOpen} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col">
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col bg-zinc-900 border-orange-500">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-blue-600" />
@@ -271,9 +271,9 @@ export function TemplateManagerDialog({
                       <div
                         key={template.id}
                         className={cn(
-                          "rounded-lg border p-3 transition-colors",
+                          "rounded-lg border border-orange-500/50 bg-zinc-900/60 p-3 transition-colors",
                           template.isActive !== true && "opacity-50",
-                          expandedId === template.id && "bg-muted/50",
+                          expandedId === template.id && "bg-orange-500/5",
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -375,7 +375,7 @@ export function TemplateManagerDialog({
                                     {template.description}
                                   </p>
                                 )}
-                              <div className="rounded bg-muted/50 p-3 text-sm whitespace-pre-wrap">
+                              <div className="rounded border border-orange-500/30 bg-muted/50 p-3 text-sm whitespace-pre-wrap">
                                 {preview.length > 200
                                   ? `${preview.slice(0, 200)}...`
                                   : preview}
@@ -407,7 +407,7 @@ export function TemplateManagerDialog({
       <Sheet open={isBuilderOpen} onOpenChange={setIsBuilderOpen}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-full p-0 flex flex-col"
+          className="w-full sm:max-w-full p-0 flex flex-col bg-zinc-900 border-l border-orange-500"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>

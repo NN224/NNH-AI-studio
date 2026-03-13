@@ -124,7 +124,7 @@ export function Dropzone({
           "relative rounded-xl border border-dashed transition-all cursor-pointer",
           isDragActive
             ? "border-primary/60 bg-primary/5 scale-[1.01]"
-            : "border-zinc-700/60 hover:border-zinc-600 bg-zinc-800/30 hover:bg-zinc-800/50",
+            : "border-border/50 hover:border-border bg-zinc-800/30 hover:bg-zinc-800/50",
           isUploading && "pointer-events-none opacity-50",
           className,
         )}
@@ -192,7 +192,7 @@ export function DropzoneContent(): React.ReactElement | null {
           return (
             <div
               key={`${file.name}-${index}`}
-              className="relative group aspect-square rounded-lg overflow-hidden bg-zinc-800 border border-white/10"
+              className="relative group aspect-square rounded-lg overflow-hidden bg-zinc-800 border border-border/40"
             >
               {isImage && file.preview !== undefined && file.preview !== "" ? (
                 <Image

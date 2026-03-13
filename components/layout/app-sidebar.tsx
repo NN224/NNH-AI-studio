@@ -247,7 +247,7 @@ export function FloatingSidebar({
 
   return (
     <TooltipProvider>
-      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/95 border border-orange-500/30 rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
+      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/95 border border-orange-500/45 rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)] backdrop-blur-xl">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -277,7 +277,7 @@ export function FloatingSidebar({
         {/* Owner Tools - Only visible to owner */}
         {isOwner && (
           <>
-            <div className="border-t border-zinc-800/50 my-1" />
+            <div className="border-t border-orange-500/20 my-1" />
             {ownerNavItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -308,7 +308,7 @@ export function FloatingSidebar({
 
         {/* زر السهم لفتح Sidebar الكبير */}
         {onOpenSidebar && (
-          <div className="border-t border-zinc-800/50 pt-2 mt-1">
+          <div className="border-t border-orange-500/20 pt-2 mt-1">
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
                 <Button

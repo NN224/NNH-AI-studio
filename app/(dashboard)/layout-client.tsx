@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Header } from "@/components/layout/header";
@@ -20,6 +21,14 @@ export function DashboardLayoutClient({
 }: DashboardLayoutClientProps): React.ReactElement {
   const pathname = usePathname();
 
+  useEffect((): (() => void) => {
+    document.body.classList.add("dashboard-theme");
+
+    return (): void => {
+      document.body.classList.remove("dashboard-theme");
+    };
+  }, []);
+
   // Check if we're on a location detail page (has /locations/[id] pattern)
   const isLocationDetailPage =
     /^\/dashboard\/locations\/[^/]+/.test(pathname) &&
@@ -32,7 +41,7 @@ export function DashboardLayoutClient({
   const isFullWidthPage = isLocationDetailPage || isSettingsPage;
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col">
+    <div className="dashboard-theme min-h-screen bg-zinc-950 flex flex-col">
       {/* Beta Banner */}
       <BetaBanner />
 

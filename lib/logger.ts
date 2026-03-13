@@ -41,6 +41,32 @@ const LOG_LEVELS: Record<LogLevel, number> = {
 const MIN_LEVEL: LogLevel =
   process.env.NODE_ENV === "production" ? "info" : "debug";
 
+function writeToOutput(
+  stream: "stdout" | "stderr",
+  output: string,
+  level: LogLevel | "info" | "warn" | "error",
+): void {
+  const writer =
+    stream === "stdout" ? process.stdout?.write : process.stderr?.write;
+
+  if (typeof writer === "function") {
+    writer.call(
+      stream === "stdout" ? process.stdout : process.stderr,
+      `${output}\n`,
+    );
+    return;
+  }
+
+  if (level === "error") {
+    // eslint-disable-next-line no-console
+    console.error(output);
+    return;
+  }
+
+  // eslint-disable-next-line no-console
+  console.warn(output);
+}
+
 function shouldLog(level: LogLevel): boolean {
   return LOG_LEVELS[level] >= LOG_LEVELS[MIN_LEVEL];
 }
@@ -95,13 +121,13 @@ function log(level: LogLevel, context: LogContext): void {
   switch (level) {
     case "debug":
     case "info":
-      process.stdout.write(`${formatted}\n`);
+      writeToOutput("stdout", formatted, level);
       break;
     case "warn":
-      process.stderr.write(`${formatted}\n`);
+      writeToOutput("stderr", formatted, level);
       break;
     case "error":
-      process.stderr.write(`${formatted}\n`);
+      writeToOutput("stderr", formatted, level);
       break;
   }
 }
@@ -126,7 +152,7 @@ export const logInfo = (message: string, context?: SimpleLogContext): void => {
           timestamp: Date.now(),
         })
       : `[INFO] ${message} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
-  process.stdout.write(`${output}\n`);
+  writeToOutput("stdout", output, "info");
 };
 
 export const logWarn = (message: string, context?: SimpleLogContext): void => {
@@ -139,7 +165,7 @@ export const logWarn = (message: string, context?: SimpleLogContext): void => {
           timestamp: Date.now(),
         })
       : `[WARN] ${message} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
-  process.stderr.write(`${output}\n`);
+  writeToOutput("stderr", output, "warn");
 };
 
 export const logError = (
@@ -170,5 +196,5 @@ export const logError = (
     output =
       `[ERROR] ${message} ${error !== undefined ? String(error) : ""} ${context !== undefined ? JSON.stringify(context) : ""}`.trim();
   }
-  process.stderr.write(`${output}\n`);
+  writeToOutput("stderr", output, "error");
 };
