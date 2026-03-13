@@ -135,14 +135,15 @@ export function prepareTextForEmbedding(text: string): string {
     return "";
   }
 
-  return (
-    text
-      .trim()
-      .replace(/\s+/g, " ") // Normalize whitespace
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\x00-\x1F\x7F]/g, "") // Remove control characters only, keep Unicode (Arabic, etc.)
-      .substring(0, 8000)
-  ); // Limit length to avoid token limits
+  const normalizedText = text.trim().replace(/\s+/g, " ");
+  const withoutControlChars = Array.from(normalizedText)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join("");
+
+  return withoutControlChars.substring(0, 8000); // Limit length to avoid token limits
 }
 
 /**

@@ -53,6 +53,28 @@ A **B2B SaaS platform** that helps businesses manage their Google Business Profi
 
 ---
 
+## Legacy Package Blacklist (DO NOT USE)
+
+If you need functionality provided by these, use the **Modern Alternative** instead.
+
+| Legacy Package | Modern Alternative | Reason |
+| :--- | :--- | :--- |
+| `axios` | Native `fetch` | Extra bundle size, `fetch` is now fully featured |
+| `moment` | `date-fns` | `moment` is legacy, huge, and mutable |
+| `dayjs` | `date-fns` | `date-fns` has better tree-shaking |
+| `lodash` | Native ES2024+ methods | Most lodash functions are now native in JS |
+| `classnames` | `clsx` or `tailwind-merge` | Faster and lighter |
+| `react-query` | `@tanstack/react-query` v5+ | Ensure latest version is used |
+
+### Coding Standards
+
+1. **Native over Libraries**: If a feature is available natively in Node.js 22+ or Chrome 130+, use the native version
+2. **Strict ESM**: No CommonJS (`require`). Use only ESM (`import/export`)
+3. **AI-First Logic**: Use the latest Vercel AI SDK patterns for all AI operations
+4. **Zero-any Policy**: Never use `any`. Use generics or specific types
+
+---
+
 ## Architecture Philosophy
 
 ### Server-First, Not API-First
@@ -338,4 +360,4 @@ NEXT_PUBLIC_APP_URL=http://localhost:5050
 
 ---
 
-_Last updated: January 2026_
+_Last updated: March 2026_

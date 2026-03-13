@@ -64,36 +64,6 @@ async function verifyLocationOwnership(
     : { isOwner: true, locationId: result[0].locationId };
 }
 
-/**
- * Get owned location data - helper for actions that need location details
- * Currently unused but kept for future use
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function getOwnedLocation(
-  db: InsightsDb,
-  userId: string,
-  locationId: string,
-): Promise<{
-  id: string;
-  googleLocationId: string;
-  accountId: string;
-} | null> {
-  const result = await db
-    .select({
-      id: locations.id,
-      googleLocationId: locations.googleLocationId,
-      accountId: locations.accountId,
-    })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
-
-  return result.length > 0 ? result[0] : null;
-}
-
 // ============================================================================
 // SCHEMAS
 // ============================================================================

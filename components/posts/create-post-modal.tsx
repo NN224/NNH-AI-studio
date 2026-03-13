@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -146,7 +146,7 @@ export function CreatePostModal({
 
   // Form setup with react-hook-form + zod
   const form = useForm<CreatePostFormData>({
-    resolver: zodResolver(createPostSchema),
+    resolver: zodResolver(createPostSchema) as Resolver<CreatePostFormData>,
     defaultValues: defaultPostFormValues,
   });
 
@@ -197,6 +197,7 @@ export function CreatePostModal({
   const primaryPreview = primaryFile?.preview;
   const hasPrimaryPreview = hasValue(primaryPreview);
   const isPrimaryVideo = primaryFile?.type.startsWith("video/") ?? false;
+  const setUploadFiles = uploadProps.setFiles;
 
   // Validate media files when they are added
   useEffect(() => {
@@ -273,16 +274,14 @@ export function CreatePostModal({
   useEffect(() => {
     if (!open) {
       reset(defaultPostFormValues);
-      uploadProps.setFiles([]);
+      setUploadFiles([]);
       setMobileTab("edit");
       setIsPreviewExpanded(false);
       setMediaValidationErrors([]);
       setVideoFrames([]);
       setSelectedFrame(null);
     }
-    // Only run when `open` changes - reset/setFiles are stable setState functions
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, reset, setUploadFiles]);
 
   // Handle AI content generation
   const handleAIGenerate = async (): Promise<void> => {

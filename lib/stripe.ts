@@ -10,6 +10,6 @@ if (stripeKey === undefined || stripeKey === null || stripeKey === "") {
  * Uses latest API version from installed package
  */
 export const stripe = new Stripe(stripeKey, {
-  apiVersion: "2026-01-28.clover",
+  apiVersion: "2026-02-25.clover",
   typescript: true,
 });

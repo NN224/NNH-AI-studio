@@ -1362,8 +1362,8 @@ export const checkSystemHealthAction = createSafeAction(
     if (!isOwnerEmail(user.email))
       throw new Error("Unauthorized: Owner access required");
 
-    let dbConnected = false;
-    let dbLatency = 0;
+    let dbConnected: boolean;
+    let dbLatency: number;
     const missingVars: string[] = [];
 
     try {

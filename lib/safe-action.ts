@@ -140,8 +140,12 @@ function createHelpers(user: User): ActionContext["helpers"] {
       data: import("@/lib/inngest/client").InngestEvents[T]["data"],
     ): Promise<void> {
       const { inngest } = await import("@/lib/inngest/client");
-      // @ts-expect-error - Dynamic import typing handling
-      await inngest.send({ name: event, data });
+      type SendPayload = Parameters<typeof inngest.send>[0];
+      const payload = { name: event, data } as Extract<
+        SendPayload,
+        { name: T }
+      >;
+      await inngest.send(payload);
     },
   };
 }

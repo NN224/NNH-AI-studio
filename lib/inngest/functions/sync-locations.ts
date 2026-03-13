@@ -591,7 +591,7 @@ export const syncLocations = inngest.createFunction(
               // Build enhanced metadata with images
               // Preserve existing logo/cover if new fetch returned null
               const enhancedMetadata = {
-                ...(loc.metadata ?? {}),
+                ...loc.metadata,
                 // Preserve existing values if new fetch failed
                 logoUrl:
                   (logoUrl ?? "") !== ""

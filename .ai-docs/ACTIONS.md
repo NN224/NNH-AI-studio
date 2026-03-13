@@ -1,22 +1,108 @@
 # Server Actions Reference
 
 > **All mutations go through Server Actions** in `app/actions/`.
+> **Total:** 51 action files organized by feature
+> _Last updated: March 2026_
 
 ---
 
-## Quick Reference
+## Quick Reference by Category
 
-| File               | Purpose           | Key Actions                                                              |
-| ------------------ | ----------------- | ------------------------------------------------------------------------ |
-| `reviews.ts`       | Review management | `approveReviewAction`, `rejectReviewAction`, `updateReplyAction`         |
-| `overview.ts`      | Overview actions  | `approveReviewDraft`, `approveReviewDraftsBatch`, `approveSuggestedPost` |
-| `ai-reply.ts`      | AI generation     | `generateReplyAction`, `regenerateReplyAction`                           |
-| `ai-learning.ts`   | AI improvement    | `learnFromEditAction`, `getAILearningStatsAction`                        |
-| `posts.ts`         | Post management   | `schedulePostAction`                                                     |
-| `locations.ts`     | Location settings | `updateLocationSettingsAction`                                           |
-| `sync-enhanced.ts` | Manual sync       | `triggerSyncAction`                                                      |
-| `subscription.ts`  | Billing           | `createCheckoutAction`, `cancelSubscriptionAction`                       |
-| `auth.ts`          | Authentication    | `signOutAction`                                                          |
+### Core Business
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `auth.ts` | Authentication | `signOutAction` |
+| `locations.ts` | Location management | `getLocationAction`, `updateLocation` |
+| `location-settings.ts` | Location config | `updateLocationSettingsAction`, `deleteLocationAction` |
+| `reviews.ts` | Review management | `postReply`, `fetchAndSyncReviews`, `triggerBatchReplyAction` |
+| `posts.ts` | Post management | `createPostAction`, `deletePostAction`, `generatePostContentAction` |
+| `post-templates.ts` | Post templates | `getTemplatesAction`, `createTemplateAction`, `deleteTemplateAction` |
+| `media.ts` | Media uploads | `uploadMediaToGoogleAction`, `getMediaAction` |
+| `attributes.ts` | Business attributes | `getGroupedAttributes`, `updateLocationAttributes` |
+
+### Reviews & AI
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `ai-reply.ts` | AI reply generation | `generateReviewReply` |
+| `auto-reply.ts` | Auto-reply settings | `updateAutoReplyPreferences`, `getAutoReplyPreferences` |
+| `ai-learning.ts` | AI improvement | `learnFromEditAction` |
+| `review-patterns.ts` | Pattern analysis | `getReviewTopicsAction`, `getPatternSummaryAction` |
+
+### Chat & Agent
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `chat.ts` | Owner chat | Chat session management |
+| `public-chat.ts` | Widget chat | Public chat endpoints |
+
+### Business DNA & Knowledge
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `brand-dna.ts` | Business DNA | DNA CRUD operations |
+| `knowledge-base.ts` | Knowledge base | KB entry management |
+| `embeddings.ts` | Semantic search | `hybridSearchReviewsAction`, `findSimilarReviewsAction` |
+| `ai-description.ts` | AI descriptions | `generateDescription` |
+
+### Insights & Analytics
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `insights.ts` | Insights tab | `getInsightsPerformance`, `getQuickStats` |
+| `insight-events.ts` | Insight events | `getInsightEvents` |
+| `performance.ts` | Performance data | Performance metrics actions |
+| `analytics/index.ts` | Analytics hub | Analytics aggregation |
+| `analytics/advanced/sentiment.ts` | Sentiment analysis | Advanced sentiment |
+| `analytics/advanced/anomalies.ts` | Anomaly detection | Anomaly alerts |
+
+### SEO & Keywords
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `keywords.ts` | Keyword tracking | Keyword CRUD, rank checks |
+| `geo-grid.ts` | Geo-grid analysis | Grid configuration, results |
+| `competitors.ts` | Competitor tracking | `getCompetitors`, competitor monitoring |
+| `predictions.ts` | AI predictions | Performance predictions |
+
+### Overview & Reports
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `overview.ts` | Overview tab | `approveReviewDraft`, `approveSuggestedPost` |
+| `daily-brief.ts` | Daily briefings | Briefing generation |
+| `improvement-plans.ts` | Improvement suggestions | Plan generation |
+| `reports.ts` | Scheduled reports | Report configuration |
+
+### Notifications
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `notification-settings.ts` | Location notifications | `updateNotificationSettings` |
+| `notification-preferences.ts` | User preferences | `getNotificationPreferencesAction`, `updateNotificationPreferencesAction` |
+
+### Billing & Subscription
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `subscription.ts` | Subscription status | `getSubscriptionStatus`, AI access checks |
+| `stripe.ts` | Stripe integration | `createCheckoutAction`, `createPortalSession` |
+
+### Sync & Search
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `sync-enhanced.ts` | Manual sync | `syncLocationAction` |
+| `search.ts` | Search functionality | `searchPlacesAction`, `suggestRelatedCategoriesAction` |
+
+### Admin (app/actions/admin/)
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `users.ts` | User management | User CRUD, suspension |
+| `revenue.ts` | Revenue tracking | MRR, churn metrics |
+| `health-checks.ts` | System health | Health monitoring |
+| `alerts.ts` | System alerts | Alert management |
+| `activity.ts` | Activity logs | Admin audit trail |
+| `types.ts` | Shared types | Admin type definitions |
+
+### Owner Tools (app/actions/owner/)
+| File | Purpose | Key Actions |
+|------|---------|-------------|
+| `diagnostics.ts` | System diagnostics | Debug tools |
+| `owner-health.ts` | Owner health check | System status |
+| `code-audit.ts` | Code audit | Code analysis |
+| `advanced-code-audit.ts` | Advanced audit | Deep code analysis |
 
 ---
 
@@ -45,12 +131,12 @@ export const myAction = createSafeAction(
 ### Context Helpers
 
 ```typescript
-ctx.helpers.verifyAccountOwnership(accountId); // Check if user owns account
+ctx.helpers.verifyAccountOwnership(accountId);   // Check if user owns account
 ctx.helpers.verifyLocationOwnership(locationId); // Check if user owns location
-ctx.helpers.verifyReviewOwnership(reviewId); // Check if user owns review
-ctx.helpers.getUserGoogleAccount(); // Get linked Google account
-ctx.helpers.getFullGoogleAccount(); // Get account with tokens
-ctx.helpers.triggerEvent(name, data); // Fire Inngest event
+ctx.helpers.verifyReviewOwnership(reviewId);     // Check if user owns review
+ctx.helpers.getUserGoogleAccount();              // Get linked Google account
+ctx.helpers.getFullGoogleAccount();              // Get account with tokens
+ctx.helpers.triggerEvent(name, data);            // Fire Inngest event
 ```
 
 ### Return Type
@@ -63,8 +149,8 @@ type ActionState<T> = {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string[]>; // Zod field errors
-  requestId?: string; // For debugging
-  code?: string; // Error code
+  requestId?: string;   // For debugging
+  code?: string;        // Error code
   requiredPlan?: string; // For billing errors
 };
 ```
@@ -73,459 +159,437 @@ type ActionState<T> = {
 
 ## Reviews Actions
 
-### approveReviewAction
+### reviews.ts
 
-Approves a pending review draft.
+Main review operations.
 
 ```typescript
-// app/actions/reviews.ts
-import { z } from "zod";
-import { createSafeAction } from "@/lib/safe-action";
-import { reviewDrafts } from "@/lib/db/schema";
+// Post a reply to Google
+postReply({ reviewId, reply })
 
-const approveSchema = z.object({
-  draftId: z.string().uuid(),
-});
+// Sync reviews from Google
+fetchAndSyncReviews({ locationId })
 
-export const approveReviewAction = createSafeAction(
-  approveSchema,
-  async (input, ctx) => {
-    // Verify ownership
-    const draft = await ctx.db.query.reviewDrafts.findFirst({
-      where: eq(reviewDrafts.id, input.draftId),
-    });
+// Trigger batch reply generation
+triggerBatchReplyAction({ locationId, reviewIds })
 
-    if (!draft) throw new Error("Draft not found");
-
-    const isOwner = await ctx.helpers.verifyLocationOwnership(draft.locationId);
-    if (!isOwner) throw new Error("Unauthorized");
-
-    // Update status
-    const [updated] = await ctx.db
-      .update(reviewDrafts)
-      .set({
-        status: "approved",
-        approvedAt: new Date(),
-        approvedBy: ctx.user.id,
-      })
-      .where(eq(reviewDrafts.id, input.draftId))
-      .returning();
-
-    // Trigger posting to Google (background)
-    await ctx.helpers.triggerEvent("reviews/post.reply", {
-      draftId: updated.id,
-      reviewId: updated.reviewId,
-    });
-
-    return updated;
-  },
-);
+// Get paginated reviews
+getReviewsPageAction({ locationId, page, filters })
 ```
 
-**Usage:**
+### ai-reply.ts
+
+AI reply generation.
 
 ```typescript
-const result = await approveReviewAction({ draftId: "..." });
-
-if (result.success) {
-  toast.success("Review approved");
-} else {
-  toast.error(result.error);
-}
+// Generate AI reply for a review
+generateReviewReply({ reviewId, locationId })
 ```
 
----
+### auto-reply.ts
 
-### rejectReviewAction
-
-Rejects a pending review draft.
+Auto-reply configuration.
 
 ```typescript
-const rejectSchema = z.object({
-  draftId: z.string().uuid(),
-  reason: z.string().optional(),
-});
+// Get current preferences
+getAutoReplyPreferences({ locationId })
 
-export const rejectReviewAction = createSafeAction(
-  rejectSchema,
-  async (input, ctx) => {
-    const isOwner = await verifyDraftOwnership(input.draftId, ctx);
-    if (!isOwner) throw new Error("Unauthorized");
+// Update preferences
+updateAutoReplyPreferences({ locationId, settings })
+```
 
-    const [updated] = await ctx.db
-      .update(reviewDrafts)
-      .set({
-        status: "rejected",
-        rejectionReason: input.reason,
-      })
-      .where(eq(reviewDrafts.id, input.draftId))
-      .returning();
+### review-patterns.ts
 
-    return updated;
-  },
-);
+Pattern detection and analysis.
+
+```typescript
+// Get review topics
+getReviewTopicsAction({ locationId, period })
+
+// Get pattern summary
+getPatternSummaryAction({ locationId })
+
+// Get unaddressed complaints
+getUnaddressedComplaintsAction({ locationId })
+
+// Get rating distribution
+getRatingDistributionAction({ locationId })
+
+// Get rating trend
+getRatingTrendAction({ locationId, period })
 ```
 
 ---
 
-### updateReplyAction
+## Posts Actions
 
-Updates the reply text (manual edit).
+### posts.ts
+
+Post management.
 
 ```typescript
-const updateReplySchema = z.object({
-  draftId: z.string().uuid(),
-  reply: z.string().min(10).max(5000),
-});
+// Get posts for location
+getPostsAction({ locationId, page, status })
 
-export const updateReplyAction = createSafeAction(
-  updateReplySchema,
-  async (input, ctx) => {
-    const draft = await getDraftWithOwnership(input.draftId, ctx);
+// Create a new post
+createPostAction({ locationId, content, mediaUrl, topicType, scheduledFor })
 
-    const [updated] = await ctx.db
-      .update(reviewDrafts)
-      .set({
-        draftReply: input.reply,
-        originalDraft: draft.draftReply, // Save original
-        editedAt: new Date(),
-        status: "edited",
-      })
-      .where(eq(reviewDrafts.id, input.draftId))
-      .returning();
+// Delete a post
+deletePostAction({ postId })
 
-    // Learn from the edit
-    await ctx.helpers.triggerEvent("ai/learn.from_edit", {
-      draftId: updated.id,
-      originalText: draft.draftReply,
-      editedText: input.reply,
-    });
+// Generate AI post content
+generatePostContentAction({ locationId, topic, tone })
+```
 
-    return updated;
-  },
-);
+### post-templates.ts
+
+Template management.
+
+```typescript
+// Get all templates
+getTemplatesAction({ locationId })
+
+// Create template
+createTemplateAction({ locationId, title, content, topicType })
+
+// Delete template
+deleteTemplateAction({ templateId })
+
+// Track template usage
+incrementTemplateUsageAction({ templateId })
 ```
 
 ---
 
-## AI Actions
+## Insights & Analytics Actions
 
-### generateReplyAction
+### insights.ts
 
-Generates an AI reply for a review.
+Insights tab data.
 
 ```typescript
-// app/actions/ai-reply.ts
-import { requirePlan } from "@/lib/billing-gate";
-import { generateAIReply } from "@/lib/ai/gemini";
+// Get performance metrics
+getInsightsPerformance({ locationId, period })
 
-const generateSchema = z.object({
-  reviewId: z.string().uuid(),
-  locationId: z.string().uuid(),
-});
+// Get quick stats
+getQuickStats({ locationId })
 
-export const generateReplyAction = createSafeAction(
-  generateSchema,
-  async (input, ctx) => {
-    // 1. Check plan
-    await requirePlan(ctx.user.id, "starter", "ai_replies");
+// Get search keywords
+getSearchKeywordsAction({ locationId })
+```
 
-    // 2. Verify ownership
-    const isOwner = await ctx.helpers.verifyReviewOwnership(input.reviewId);
-    if (!isOwner) throw new Error("Unauthorized");
+### competitors.ts
 
-    // 3. Get required data
-    const [review, businessDna] = await Promise.all([
-      ctx.db.query.reviews.findFirst({
-        where: eq(reviews.id, input.reviewId),
-      }),
-      ctx.db.query.businessDna.findFirst({
-        where: eq(businessDna.locationId, input.locationId),
-      }),
-    ]);
+Competitor tracking.
 
-    if (!review) throw new Error("Review not found");
+```typescript
+// Get tracked competitors
+getCompetitors({ locationId })
 
-    // 4. Generate reply
-    const reply = await generateAIReply({
-      review,
-      businessDna,
-    });
+// Add competitor
+addCompetitor({ locationId, placeId })
 
-    // 5. Save draft
-    const [draft] = await ctx.db
-      .insert(reviewDrafts)
-      .values({
-        reviewId: input.reviewId,
-        locationId: input.locationId,
-        draftReply: reply.text,
-        confidence: reply.confidence,
-        status: "pending",
-      })
-      .returning();
+// Remove competitor
+removeCompetitor({ competitorId })
+```
 
-    return draft;
-  },
-);
+### keywords.ts
+
+SEO keyword tracking.
+
+```typescript
+// Get keywords
+getKeywords({ locationId })
+
+// Add keyword
+addKeyword({ locationId, keyword })
+
+// Remove keyword
+removeKeyword({ keywordId })
+
+// Trigger rank check
+checkKeywordRank({ keywordId })
+```
+
+### geo-grid.ts
+
+Geographic grid analysis.
+
+```typescript
+// Get grid config
+getGeoGridConfig({ locationId })
+
+// Update grid config
+updateGeoGridConfig({ locationId, config })
+
+// Get grid results
+getGeoGridResults({ configId })
 ```
 
 ---
 
-### learnFromEditAction
+## Business DNA Actions
 
-Records user edits to improve AI.
+### brand-dna.ts
+
+Business personality configuration.
 
 ```typescript
-// app/actions/ai-learning.ts
-const learnSchema = z.object({
-  draftId: z.string().uuid(),
-  originalText: z.string(),
-  editedText: z.string(),
-  feedbackType: z.enum(["tone", "content", "length", "style"]).optional(),
-});
+// Get DNA for location
+getBusinessDna({ locationId })
 
-export const learnFromEditAction = createSafeAction(
-  learnSchema,
-  async (input, ctx) => {
-    await requirePlan(ctx.user.id, "pro", "ai_learning");
-
-    // Save learning data
-    await ctx.db.insert(aiLearningHistory).values({
-      userId: ctx.user.id,
-      draftId: input.draftId,
-      originalText: input.originalText,
-      editedText: input.editedText,
-      feedbackType: input.feedbackType,
-    });
-
-    return { recorded: true };
-  },
-);
+// Update DNA
+updateBusinessDna({ locationId, voiceTone, languageStyle, keyPhrases, ... })
 ```
 
----
+### knowledge-base.ts
 
-## Overview Actions
-
-Overview uses **Server Components + Data Layer** for fetching (`getDailyBriefData`, `getOverviewPerformance` in `app/data/overview.ts`). Mutations use:
-
-### approveReviewDraftsBatch
-
-Batch-approve high-confidence review drafts (used by DailyBriefCard "Approve All").
+Knowledge base management.
 
 ```typescript
-// app/actions/overview.ts
-const result = await approveReviewDraftsBatch({ locationId, draftIds });
-// Revalidates /dashboard/locations/[id] and /reviews
+// Get all entries
+getKnowledgeBase({ locationId })
+
+// Add entry
+addKnowledgeEntry({ locationId, title, content, category })
+
+// Update entry
+updateKnowledgeEntry({ entryId, content })
+
+// Delete entry
+deleteKnowledgeEntry({ entryId })
 ```
 
-### approveSuggestedPost
+### embeddings.ts
 
-Approve a suggested post: creates real post record and triggers Inngest to publish to Google.
-
-```typescript
-const result = await approveSuggestedPost({ postId });
-```
-
----
-
-## Sync Actions
-
-### triggerSyncAction
-
-Manually triggers a location sync.
+Semantic search operations.
 
 ```typescript
-// app/actions/sync-enhanced.ts
-const syncSchema = z.object({
-  locationId: z.string().uuid(),
-});
+// Hybrid search reviews
+hybridSearchReviewsAction({ locationId, query })
 
-export const triggerSyncAction = createSafeAction(
-  syncSchema,
-  async (input, ctx) => {
-    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) throw new Error("Unauthorized");
+// Find similar reviews
+findSimilarReviewsAction({ reviewId, limit })
 
-    // Get account for the location
-    const location = await ctx.db.query.locations.findFirst({
-      where: eq(locations.id, input.locationId),
-      columns: { accountId: true },
-    });
-
-    if (!location?.accountId) throw new Error("Location not connected");
-
-    // Trigger background sync
-    await ctx.helpers.triggerEvent("sync/location.reviews", {
-      locationId: input.locationId,
-      accountId: location.accountId,
-      triggeredBy: ctx.user.id,
-    });
-
-    return { triggered: true };
-  },
-);
-```
-
----
-
-## Subscription Actions
-
-### createCheckoutAction
-
-Creates Stripe checkout session.
-
-```typescript
-// app/actions/subscription.ts
-import { stripe } from "@/lib/stripe";
-
-const checkoutSchema = z.object({
-  planId: z.enum(["starter", "pro", "agency"]),
-  interval: z.enum(["month", "year"]),
-});
-
-export const createCheckoutAction = createSafeAction(
-  checkoutSchema,
-  async (input, ctx) => {
-    // Get or create Stripe customer
-    const customerId = await getOrCreateStripeCustomer(ctx.user);
-
-    // Get price ID for plan
-    const priceId = getPriceId(input.planId, input.interval);
-
-    // Create checkout session
-    const session = await stripe.checkout.sessions.create({
-      customer: customerId,
-      mode: "subscription",
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?upgraded=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing`,
-      metadata: {
-        userId: ctx.user.id,
-        planId: input.planId,
-      },
-    });
-
-    return { url: session.url };
-  },
-);
-```
-
-**Usage:**
-
-```typescript
-const result = await createCheckoutAction({
-  planId: "pro",
-  interval: "month",
-});
-
-if (result.success && result.data?.url) {
-  window.location.href = result.data.url;
-}
-```
-
----
-
-### cancelSubscriptionAction
-
-Cancels subscription at period end.
-
-```typescript
-const cancelSchema = z.object({
-  subscriptionId: z.string(),
-});
-
-export const cancelSubscriptionAction = createSafeAction(
-  cancelSchema,
-  async (input, ctx) => {
-    // Verify user owns this subscription
-    const subscription = await ctx.db.query.subscriptions.findFirst({
-      where: and(
-        eq(subscriptions.id, input.subscriptionId),
-        eq(subscriptions.profileId, ctx.user.id),
-      ),
-    });
-
-    if (!subscription) throw new Error("Subscription not found");
-
-    // Cancel in Stripe
-    await stripe.subscriptions.update(subscription.stripeSubscriptionId, {
-      cancel_at_period_end: true,
-    });
-
-    // Update local record
-    await ctx.db
-      .update(subscriptions)
-      .set({ cancelAtPeriodEnd: true })
-      .where(eq(subscriptions.id, input.subscriptionId));
-
-    return { canceled: true };
-  },
-);
+// Cluster reviews by topic
+clusterReviewsAction({ locationId })
 ```
 
 ---
 
 ## Location Actions
 
-### updateLocationSettingsAction
+### locations.ts
 
-Updates auto-reply and notification settings.
+Location management.
 
 ```typescript
-// app/actions/location-settings.ts
-const settingsSchema = z.object({
-  locationId: z.string().uuid(),
-  settings: z.object({
-    autoReply: z.object({
-      enabled: z.boolean(),
-      rules: z.object({
-        fiveStar: z.object({
-          action: z.enum(["auto", "manual"]),
-          tone: z.string().optional(),
-        }),
-        // ... other rules
-      }),
-    }),
-    notifications: z.object({
-      email: z.boolean(),
-      newReview: z.boolean(),
-      negativeReview: z.boolean(),
-    }),
-  }),
-});
+// Get location details
+getLocationAction({ locationId })
 
-export const updateLocationSettingsAction = createSafeAction(
-  settingsSchema,
-  async (input, ctx) => {
-    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) throw new Error("Unauthorized");
+// Update location info
+updateLocation({ locationId, name, phone, website, ... })
+```
 
-    const [updated] = await ctx.db
-      .update(locations)
-      .set({ settings: input.settings })
-      .where(eq(locations.id, input.locationId))
-      .returning();
+### location-settings.ts
 
-    return updated;
-  },
-);
+Location configuration.
+
+```typescript
+// Update settings (auto-reply, notifications)
+updateLocationSettingsAction({ locationId, settings })
+
+// Delete location (with ownership verification)
+deleteLocationAction({ locationId })
+```
+
+### attributes.ts
+
+Business attributes (hours, services, etc).
+
+```typescript
+// Get grouped attributes
+getGroupedAttributes({ locationId })
+
+// Update attributes
+updateLocationAttributes({ locationId, attributes })
+
+// Get attribute options
+getLocationAttributesAction({ locationId })
+```
+
+---
+
+## Sync Actions
+
+### sync-enhanced.ts
+
+Manual sync operations.
+
+```typescript
+// Trigger full location sync
+syncLocationAction({ locationId })
+```
+
+---
+
+## Notification Actions
+
+### notification-settings.ts
+
+Location-level notification settings.
+
+```typescript
+// Update location notification settings
+updateNotificationSettings({ locationId, settings })
+```
+
+### notification-preferences.ts
+
+User-level preferences.
+
+```typescript
+// Get preferences
+getNotificationPreferencesAction()
+
+// Update preferences
+updateNotificationPreferencesAction({ emailEnabled, digestTime, ... })
+```
+
+---
+
+## Billing Actions
+
+### subscription.ts
+
+Subscription status and AI access.
+
+```typescript
+// Get subscription status
+getSubscriptionStatus()
+
+// Check AI access
+hasAIAccess({ feature })
+```
+
+### stripe.ts
+
+Stripe integration.
+
+```typescript
+// Create checkout session
+createCheckoutAction({ planId, interval })
+
+// Create customer portal session
+createPortalSession()
+```
+
+---
+
+## Admin Actions
+
+### admin/users.ts
+
+User management (admin only).
+
+```typescript
+// Get all users with stats
+getUsers({ page, search })
+
+// Suspend user
+suspendUser({ userId, reason })
+
+// Unsuspend user
+unsuspendUser({ userId })
+```
+
+### admin/revenue.ts
+
+Revenue metrics.
+
+```typescript
+// Get MRR
+getMRR()
+
+// Get churn rate
+getChurnRate({ period })
+
+// Get revenue breakdown
+getRevenueBreakdown()
+```
+
+### admin/health-checks.ts
+
+System health monitoring.
+
+```typescript
+// Run all health checks
+runHealthChecks()
+
+// Get health history
+getHealthHistory({ days })
+```
+
+### admin/alerts.ts
+
+System alerts.
+
+```typescript
+// Get active alerts
+getAlerts()
+
+// Resolve alert
+resolveAlert({ alertId })
+```
+
+---
+
+## Owner Tools
+
+### owner/diagnostics.ts
+
+Debug and diagnostic tools.
+
+```typescript
+// Run diagnostics
+runDiagnostics({ locationId })
+
+// Get system info
+getSystemInfo()
+```
+
+### owner/owner-health.ts
+
+Owner-specific health checks.
+
+```typescript
+// Check owner health
+checkOwnerHealth()
+```
+
+### owner/code-audit.ts
+
+Code quality checks.
+
+```typescript
+// Run code audit
+runCodeAudit({ path })
 ```
 
 ---
 
 ## Error Codes
 
-| Code                 | Description            | Client Action         |
-| -------------------- | ---------------------- | --------------------- |
-| `UNAUTHORIZED`       | Not logged in          | Redirect to `/login`  |
-| `FORBIDDEN`          | No access to resource  | Show error message    |
-| `PLAN_REQUIRED`      | Feature needs upgrade  | Show upgrade modal    |
-| `VALIDATION_ERROR`   | Invalid input          | Highlight form fields |
-| `NOT_FOUND`          | Resource doesn't exist | Show not found        |
-| `RATE_LIMITED`       | Too many requests      | Show cooldown timer   |
-| `EXTERNAL_API_ERROR` | Google/Stripe failed   | Show retry option     |
-| `SYNC_IN_PROGRESS`   | Already syncing        | Show progress         |
+| Code | Description | Client Action |
+|------|-------------|---------------|
+| `UNAUTHORIZED` | Not logged in | Redirect to `/login` |
+| `FORBIDDEN` | No access to resource | Show error message |
+| `PLAN_REQUIRED` | Feature needs upgrade | Show upgrade modal |
+| `VALIDATION_ERROR` | Invalid input | Highlight form fields |
+| `NOT_FOUND` | Resource doesn't exist | Show not found |
+| `RATE_LIMITED` | Too many requests | Show cooldown timer |
+| `EXTERNAL_API_ERROR` | Google/Stripe failed | Show retry option |
+| `SYNC_IN_PROGRESS` | Already syncing | Show progress |
 
 ---
 
@@ -559,25 +623,6 @@ const handleClick = () => {
 <Button onClick={handleClick} disabled={isPending}>
   {isPending ? "Loading..." : "Submit"}
 </Button>
-```
-
-### With Optimistic Updates
-
-```typescript
-const [optimisticState, setOptimisticState] = useState(initialState);
-
-const handleAction = async () => {
-  // 1. Optimistic update
-  setOptimisticState(newState);
-
-  const result = await myAction(input);
-
-  if (!result.success) {
-    // 2. Rollback on error
-    setOptimisticState(initialState);
-    toast.error(result.error);
-  }
-};
 ```
 
 ### With Error Code Handling

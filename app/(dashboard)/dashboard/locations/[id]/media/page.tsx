@@ -9,6 +9,8 @@ import { MediaUploader } from "@/components/locations/media-uploader";
 import { BulkMediaUploader } from "@/components/locations/bulk-media-uploader";
 import { Button } from "@/components/ui/button";
 import { ImageIcon, UploadCloud } from "lucide-react";
+import { Suspense } from "react";
+import MediaLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Media & Brand Assets | NNH AI Studio",
@@ -20,14 +22,15 @@ interface MediaPageProps {
   }>;
 }
 
-export default async function MediaPage({
-  params,
-}: MediaPageProps): Promise<React.JSX.Element> {
-  const { id } = await params;
+async function MediaDataFetcher({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<React.JSX.Element> {
   const t = await getTranslations("media");
 
   const location = await db.query.locations.findFirst({
-    where: eq(locations.id, id),
+    where: eq(locations.id, locationId),
     columns: {
       id: true,
       locationName: true,
@@ -79,5 +82,17 @@ export default async function MediaPage({
       {/* Gallery */}
       <MediaClient location={location} />
     </div>
+  );
+}
+
+export default async function MediaPage({
+  params,
+}: MediaPageProps): Promise<React.JSX.Element> {
+  const { id } = await params;
+
+  return (
+    <Suspense fallback={<MediaLoading />}>
+      <MediaDataFetcher locationId={id} />
+    </Suspense>
   );
 }

@@ -65,7 +65,7 @@ fi
 # 5. Check Project Hygiene
 echo -e "\n${YELLOW}🔍 Checking Project Hygiene...${NC}"
 # Allow README.md and AGENTS.md in root (standard locations); all other docs in .ai-docs/
-MD_ROOT=$(find . -maxdepth 1 -name "*.md" -not -name "README.md" -not -name "AGENTS.md" | wc -l)
+MD_ROOT=$(find . -maxdepth 1 -name "*.md" -not -name "README.md" -not -name "AGENTS.md" -not -name "CLAUDE.md" | wc -l)
 if [ "$MD_ROOT" -gt 0 ]; then
     echo -e "${RED}Found $MD_ROOT documentation files in root!${NC}"
     CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))

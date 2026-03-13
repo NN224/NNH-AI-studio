@@ -71,7 +71,7 @@ export function SectionTabs({
     e: React.KeyboardEvent,
     currentIndex: number,
   ): void => {
-    let newIndex = currentIndex;
+    let newIndex: number;
 
     switch (e.key) {
       case "ArrowLeft":

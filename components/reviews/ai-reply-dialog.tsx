@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useState, useEffect } from "react";
-import { Sparkles, Send, RefreshCw, X, PenLine } from "lucide-react";
+import { Sparkles, Send, RefreshCw, X, PenLine, FileText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,8 @@ import { postReply } from "@/app/actions/reviews";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { TemplateSelector } from "./template-selector";
+import { TemplateManagerDialog } from "./template-manager-dialog";
 
 interface AIReplyDialogProps {
   open: boolean;
@@ -48,6 +50,8 @@ export function AIReplyDialog({
 }: AIReplyDialogProps): React.JSX.Element {
   const [replyText, setReplyText] = useState(existingReply ?? "");
   const [hasGenerated, setHasGenerated] = useState(false);
+  const [usedTemplate, setUsedTemplate] = useState(false);
+  const [showTemplateManager, setShowTemplateManager] = useState(false);
   const isEditing = Boolean(existingReply);
 
   // Sync replyText when existingReply changes (e.g., editing a different review)
@@ -55,8 +59,17 @@ export function AIReplyDialog({
     if (open) {
       setReplyText(existingReply ?? "");
       setHasGenerated(false);
+      setUsedTemplate(false);
     }
   }, [open, existingReply]);
+
+  // Handle template selection
+  const handleTemplateSelect = (content: string): void => {
+    setReplyText(content);
+    setUsedTemplate(true);
+    setHasGenerated(false);
+    toast.success("Template applied! You can edit before sending.");
+  };
 
   // ✅ NEW: Use Safe Action hook for AI generation
   const {
@@ -157,15 +170,28 @@ export function AIReplyDialog({
             </p>
           </div>
 
-          {/* AI Status Badge */}
-          {hasGenerated && (
+          {/* Status Badge */}
+          {(hasGenerated || usedTemplate) && (
             <div className="flex items-center gap-2">
               <Badge
                 variant="secondary"
-                className="bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                className={cn(
+                  hasGenerated
+                    ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                    : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+                )}
               >
-                <Sparkles className="h-3 w-3 mr-1" />
-                AI Generated
+                {hasGenerated ? (
+                  <>
+                    <Sparkles className="h-3 w-3 mr-1" />
+                    AI Generated
+                  </>
+                ) : (
+                  <>
+                    <FileText className="h-3 w-3 mr-1" />
+                    Template Applied
+                  </>
+                )}
               </Badge>
               <span className="text-xs text-muted-foreground">
                 You can edit this reply before sending
@@ -180,7 +206,16 @@ export function AIReplyDialog({
                 Your Reply
               </label>
               <div className="flex items-center gap-2">
-                {!hasGenerated ? (
+                <TemplateSelector
+                  locationId={locationId}
+                  rating={review.starRating}
+                  reviewerName={review.reviewerName}
+                  businessName={locationName}
+                  onSelectTemplate={handleTemplateSelect}
+                  onManageTemplates={() => setShowTemplateManager(true)}
+                  disabled={isGenerating || isSubmitting}
+                />
+                {!hasGenerated && !usedTemplate ? (
                   <Button
                     type="button"
                     onClick={() => void handleGenerateAI()}
@@ -305,6 +340,13 @@ export function AIReplyDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Template Manager Dialog */}
+      <TemplateManagerDialog
+        open={showTemplateManager}
+        onOpenChange={setShowTemplateManager}
+        locationId={locationId}
+      />
     </Dialog>
   );
 }

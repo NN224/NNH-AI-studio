@@ -171,6 +171,7 @@ export const syncOrchestrator = inngest.createFunction(
         logger.error(`Failed to fetch accounts for user ${userId}: ${error}`);
         throw new Error(
           `Database error while fetching user accounts: ${error instanceof Error ? error.message : "Unknown error"}`,
+          { cause: error },
         );
       }
     });
@@ -328,6 +329,7 @@ export const syncOrchestrator = inngest.createFunction(
       );
       throw new Error(
         `Failed to fan-out syncs: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { cause: error },
       );
     }
 

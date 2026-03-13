@@ -62,7 +62,6 @@ import {
 global.TransformStream = TransformStream;
 // @ts-expect-error - Mock DB for testing
 global.ReadableStream = ReadableStream;
-// @ts-expect-error - Mock DB for testing
 global.WritableStream = WritableStream;
 
 // Polyfills for Next.js 15 Web APIs (Headers first, then Request/Response/FormData)
@@ -340,7 +339,8 @@ export const mockDb = {
   delete: jest.fn().mockReturnThis(),
   execute: jest.fn().mockResolvedValue([]),
   // Add then to make the mock object itself awaitable if needed
-  then: (onfulfilled: any) => Promise.resolve([]).then(onfulfilled),
+  then: (onfulfilled: (value: never[]) => unknown) =>
+    Promise.resolve([]).then(onfulfilled),
 };
 
 jest.mock("@/lib/db", () => ({
@@ -350,7 +350,7 @@ jest.mock("@/lib/db", () => ({
 // Mock AI embeddings to avoid "fetch2 is not a function" in Jest (AI SDK uses fetch internally)
 // and to prevent real API calls during unit tests
 jest.mock("@/lib/ai/embeddings", () => {
-  const mockVec = new Array(768).fill(0).map((_, i) => (i % 100) / 1000);
+  const mockVec = Array.from({ length: 768 }, (_, i) => (i % 100) / 1000);
   return {
     generateEmbedding: jest.fn().mockResolvedValue(mockVec),
     generateBatchEmbeddings: jest
@@ -376,7 +376,7 @@ jest.mock("@/lib/ai/embeddings", () => {
 });
 
 jest.mock("@/lib/ai/adapter", () => {
-  const mockVec = new Array(768).fill(0).map((_, i) => (i % 100) / 1000);
+  const mockVec = Array.from({ length: 768 }, (_, i) => (i % 100) / 1000);
   return {
     generateEmbedding: jest.fn().mockResolvedValue(mockVec),
     generateAIResponse: jest.fn().mockResolvedValue("Mock AI response"),

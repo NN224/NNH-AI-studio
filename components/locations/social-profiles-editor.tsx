@@ -226,7 +226,7 @@ export function SocialProfilesEditor({
   }, [attributeProfiles, value]);
 
   // Merge provided value with attribute profiles
-  const profiles = { ...attributeProfiles, ...(value || {}) };
+  const profiles = { ...attributeProfiles, ...value };
 
   // Get platforms that have values
   const activePlatforms = SOCIAL_PLATFORMS.filter((p) => {

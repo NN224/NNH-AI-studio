@@ -1,0 +1,1125 @@
+"use client";
+
+import type React from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+// useRouter removed - not currently used in this component
+import {
+  Search,
+  Loader2,
+  CheckSquare,
+  RefreshCw,
+  AlertCircle,
+  QrCode,
+  ArrowUpDown,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import { EmptyState, PageSkeleton } from "@/components/locations/shared";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  CustomSelectContent as SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ReviewCardNew } from "@/components/reviews/review-card-new";
+import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
+import { InfiniteList } from "@/components/ui/infinite-list";
+import type { SelectedReview } from "@/lib/types/reviews";
+import { logWarn } from "@/lib/logger";
+
+// New components for Rating Recovery design
+import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
+import {
+  RecoveryActions,
+  generateRecoveryActions,
+} from "@/components/reviews/recovery-actions";
+import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
+import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
+import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
+import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
+import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
+import {
+  getReviewTopicsAction,
+  getPatternSummaryAction,
+  getUnaddressedComplaintsAction,
+  getRatingDistributionAction,
+  getRatingTrendAction,
+  normalizeExistingPatternsAction,
+} from "@/app/actions/review-patterns";
+import {
+  triggerBatchReplyAction,
+  getReviewsPageAction,
+} from "@/app/actions/reviews";
+import { logError } from "@/lib/logger";
+
+// New insight components
+import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
+import { ImprovementPlanCard } from "@/components/reviews/improvement-plan-card";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+type SortBy =
+  | "date_desc"
+  | "date_asc"
+  | "rating_desc"
+  | "rating_asc"
+  | "pending_first";
+
+interface Review {
+  id: string;
+  reviewerName: string;
+  reviewerPhotoUrl?: string | null;
+  starRating: number;
+  comment: string | null;
+  createTime: string;
+  updateTime: string;
+  reply?: string | null;
+}
+
+interface Stats {
+  totalCount: number;
+  averageRating: number;
+  pendingCount: number;
+  repliedCount: number;
+}
+
+// ============================================================================
+// Props — server-prefetched data eliminates 2 client round-trips
+// ============================================================================
+
+interface ReviewsClientProps {
+  locationId: string;
+  initialLocationData: {
+    name: string;
+    placeId?: string | null;
+    mapsUri?: string | null;
+    logoUrl?: string | null;
+  };
+  initialCanUseAI: boolean;
+}
+
+// ============================================================================
+// Custom Hook for Infinite Reviews
+// ============================================================================
+
+function useInfiniteReviews(
+  locationId: string,
+  filter: "all" | "pending" | "replied" | "negative",
+  searchQuery: string,
+  sortBy: SortBy,
+): {
+  reviews: Review[];
+  stats: Stats | null;
+  isLoading: boolean;
+  isFetching: boolean;
+  hasMore: boolean;
+  error: string | null;
+  fetchNextPage: () => void;
+  refresh: () => void;
+} {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+
+  const prevLocationRef = useRef<string | null>(null);
+  const prevFilterRef = useRef(filter);
+  const prevSearchRef = useRef(searchQuery);
+  const prevSortRef = useRef(sortBy);
+
+  const fetchReviews = useCallback(
+    async (pageNum: number, reset = false) => {
+      if (!reset && isFetching) return;
+
+      setIsFetching(true);
+      setError(null);
+
+      try {
+        const result = await getReviewsPageAction({
+          locationId,
+          page: pageNum,
+          pageSize: 20,
+          filter: filter !== "all" ? filter : undefined,
+          search:
+            (searchQuery.trim() ?? "") !== "" ? searchQuery.trim() : undefined,
+          sortBy,
+        });
+
+        if (!result.success || !result.data) {
+          const errorMessage =
+            (result.error ?? "") !== ""
+              ? (result.error ?? "")
+              : "Failed to fetch reviews";
+          const isFeatureError =
+            errorMessage.includes("Upgrade to Starter") ||
+            errorMessage.includes("AI_NOT_AVAILABLE") ||
+            result.code === "AI_NOT_AVAILABLE";
+
+          if (isFeatureError) {
+            logWarn(
+              "AI features require upgrade - reviews page available in basic mode",
+            );
+            setError(null);
+            setStats({
+              totalCount: 0,
+              averageRating: 0,
+              pendingCount: 0,
+              repliedCount: 0,
+            });
+            return;
+          }
+
+          throw new Error(errorMessage);
+        }
+
+        const data = result.data;
+
+        if (pageNum === 1 || reset) {
+          setStats({
+            totalCount: data.totalCount,
+            averageRating: data.averageRating,
+            pendingCount: data.pendingCount,
+            repliedCount: data.repliedCount,
+          });
+        }
+
+        setReviews((prev) =>
+          reset
+            ? (data.reviews as unknown as Review[])
+            : [...prev, ...(data.reviews as unknown as Review[])],
+        );
+        setHasMore(data.hasMore);
+        setPage(pageNum);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+        if (page === 1) {
+          setStats({
+            totalCount: 0,
+            averageRating: 0,
+            pendingCount: 0,
+            repliedCount: 0,
+          });
+        }
+      } finally {
+        setIsLoading(false);
+        setIsFetching(false);
+      }
+    },
+    [locationId, filter, searchQuery, sortBy, isFetching, page],
+  );
+
+  useEffect(() => {
+    if (prevLocationRef.current === locationId) {
+      return;
+    }
+
+    prevLocationRef.current = locationId;
+    setIsLoading(true);
+    setReviews([]);
+    setPage(1);
+    setHasMore(true);
+    void fetchReviews(1, true);
+  }, [fetchReviews, locationId]);
+
+  useEffect(() => {
+    if (
+      prevFilterRef.current !== filter ||
+      prevSearchRef.current !== searchQuery ||
+      prevSortRef.current !== sortBy
+    ) {
+      prevFilterRef.current = filter;
+      prevSearchRef.current = searchQuery;
+      prevSortRef.current = sortBy;
+
+      setIsLoading(true);
+      setReviews([]);
+      setPage(1);
+      setHasMore(true);
+      void fetchReviews(1, true);
+    }
+  }, [filter, searchQuery, sortBy, fetchReviews]);
+
+  const fetchNextPage = useCallback(() => {
+    if (!isFetching && hasMore) {
+      void fetchReviews(page + 1);
+    }
+  }, [fetchReviews, isFetching, hasMore, page]);
+
+  const refresh = useCallback(() => {
+    setIsLoading(true);
+    setReviews([]);
+    setPage(1);
+    setHasMore(true);
+    void fetchReviews(1, true);
+  }, [fetchReviews]);
+
+  return {
+    reviews,
+    stats,
+    isLoading,
+    isFetching,
+    hasMore,
+    error,
+    fetchNextPage,
+    refresh,
+  };
+}
+
+// ============================================================================
+// Main Component
+// ============================================================================
+
+export function ReviewsClient({
+  locationId,
+  initialLocationData,
+  initialCanUseAI,
+}: ReviewsClientProps): React.ReactElement {
+  const t = useTranslations("reviews_page");
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filter, setFilter] = useState<
+    "all" | "pending" | "replied" | "negative"
+  >("all");
+  const [sortBy, setSortBy] = useState<SortBy>("date_desc");
+  const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedReview, setSelectedReview] = useState<{
+    id: string;
+    locationId: string;
+    reviewerName: string;
+    starRating: number;
+    comment: string | null;
+  } | null>(null);
+  const [existingReply, setExistingReply] = useState<string | null>(null);
+
+  // Get Review Link Dialog
+  const [reviewLinkDialogOpen, setReviewLinkDialogOpen] = useState(false);
+
+  // ✅ Use server-prefetched data instead of client-side fetch
+  const locationData = initialLocationData;
+  const canUseAI = initialCanUseAI;
+
+  // View Plan Dialog
+  const [viewPlanDialogOpen, setViewPlanDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<{
+    topic: string;
+    count: number;
+    impact: number;
+  } | null>(null);
+
+  // Review topics (hurting/helping) from pattern analysis
+  const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
+  const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(true);
+
+  // Pattern summary and unaddressed complaints
+  const [patternSummary, setPatternSummary] = useState<{
+    totalPatterns: number;
+    unaddressedComplaints: number;
+    topComplaints: string[];
+    topPraises: string[];
+  } | null>(null);
+
+  // Rating distribution from database
+  const [ratingDistribution, setRatingDistribution] = useState<
+    Record<1 | 2 | 3 | 4 | 5, number>
+  >({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });
+
+  const [ratingChangeThisMonth, setRatingChangeThisMonth] = useState<number>(0);
+  const [unaddressedComplaints, setUnaddressedComplaints] = useState<
+    Array<{
+      id: string;
+      topic: string;
+      emoji: string;
+      displayName: string;
+      occurrenceCount: number;
+      severity: string | null;
+    }>
+  >([]);
+
+  // Batch reply generation state
+  const [isBatchGenerating, setIsBatchGenerating] = useState(false);
+
+  // Local state for selected reviews
+  const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
+  const selectedReviewIds = useMemo(
+    () => new Set(selectedReviews.map((review) => review.id)),
+    [selectedReviews],
+  );
+
+  const toggleReviewSelection = useCallback((review: SelectedReview): void => {
+    setSelectedReviews((prev) => {
+      const exists = prev.some((r) => r.id === review.id);
+      if (exists) {
+        return prev.filter((r) => r.id !== review.id);
+      }
+      return [...prev, review];
+    });
+  }, []);
+
+  const clearSelectedReviews = useCallback((): void => {
+    setSelectedReviews([]);
+  }, []);
+
+  const deselectReview = useCallback((reviewId: string): void => {
+    setSelectedReviews((prev) => prev.filter((r) => r.id !== reviewId));
+  }, []);
+
+  // Debounce search
+  useEffect((): (() => void) => {
+    const timer = setTimeout((): void => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Load review topics from pattern analysis (with normalization first)
+  useEffect((): (() => void) | void => {
+    async function loadTopics(): Promise<void> {
+      setIsLoadingTopics(true);
+      try {
+        await normalizeExistingPatternsAction({ locationId });
+
+        const result = await getReviewTopicsAction({ locationId });
+        if (
+          result.success === true &&
+          result.data !== undefined &&
+          result.data !== null
+        ) {
+          setHurtingTopics(result.data.hurtingTopics);
+          setHelpingTopics(result.data.helpingTopics);
+        } else if (
+          result.error !== null &&
+          result.error !== undefined &&
+          (result.error ?? "") !== ""
+        ) {
+          const isFeatureError =
+            result.error.includes("Upgrade to Starter") ||
+            result.error.includes("AI_NOT_AVAILABLE") ||
+            result.code === "AI_NOT_AVAILABLE";
+
+          if (isFeatureError) {
+            logWarn("AI features require upgrade - review topics unavailable");
+          } else {
+            logError("Failed to load review topics:", result.error);
+          }
+        }
+      } catch (error) {
+        logError("Failed to load review topics:", error);
+      } finally {
+        setIsLoadingTopics(false);
+      }
+    }
+    void loadTopics();
+  }, [locationId]);
+
+  // Load pattern summary, unaddressed complaints
+  useEffect((): (() => void) | void => {
+    async function loadPatternData(): Promise<void> {
+      try {
+        const [summaryResult, complaintsResult] = await Promise.all([
+          getPatternSummaryAction({ locationId }),
+          getUnaddressedComplaintsAction({ locationId, limit: 5 }),
+        ]);
+
+        if (summaryResult.success && summaryResult.data) {
+          setPatternSummary(summaryResult.data);
+        } else if ((summaryResult.error ?? "") !== "") {
+          logError(
+            "Failed to load review pattern summary:",
+            summaryResult.error,
+            {
+              locationId,
+            },
+          );
+        }
+
+        if (complaintsResult.success && complaintsResult.data) {
+          setUnaddressedComplaints(complaintsResult.data);
+        } else if ((complaintsResult.error ?? "") !== "") {
+          logError(
+            "Failed to load unaddressed complaints for reviews page:",
+            complaintsResult.error,
+            { locationId },
+          );
+        }
+      } catch (error) {
+        logError("Failed to load review pattern data:", error, { locationId });
+        setPatternSummary(null);
+        setUnaddressedComplaints([]);
+      }
+    }
+    void loadPatternData();
+  }, [locationId]);
+
+  // Load rating distribution and trend
+  useEffect((): (() => void) | void => {
+    async function loadRatingStats(): Promise<void> {
+      try {
+        const [distributionResult, trendResult] = await Promise.all([
+          getRatingDistributionAction({ locationId }),
+          getRatingTrendAction({ locationId }),
+        ]);
+
+        if (distributionResult.success && distributionResult.data) {
+          setRatingDistribution(distributionResult.data);
+        } else if ((distributionResult.error ?? "") !== "") {
+          logError(
+            "Failed to load review rating distribution:",
+            distributionResult.error,
+            { locationId },
+          );
+        }
+
+        if (trendResult.success && trendResult.data) {
+          setRatingChangeThisMonth(trendResult.data.ratingChange);
+        } else if ((trendResult.error ?? "") !== "") {
+          logError("Failed to load review rating trend:", trendResult.error, {
+            locationId,
+          });
+        }
+      } catch (error) {
+        logError("Failed to load review rating stats:", error, { locationId });
+        setRatingDistribution({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });
+        setRatingChangeThisMonth(0);
+      }
+    }
+    void loadRatingStats();
+  }, [locationId]);
+
+  // Clear selection when leaving selection mode
+  useEffect(() => {
+    if (!selectionMode) {
+      clearSelectedReviews();
+    }
+  }, [clearSelectedReviews, selectionMode]);
+
+  const {
+    reviews,
+    stats,
+    isLoading,
+    isFetching,
+    hasMore,
+    error,
+    fetchNextPage,
+    refresh,
+  } = useInfiniteReviews(locationId, filter, debouncedSearch, sortBy);
+
+  // Select all unreplied reviews in one click
+  const selectAllUnreplied = useCallback(() => {
+    const unreplied: SelectedReview[] = reviews
+      .filter((r) => (r.reply ?? "") === "")
+      .map((r) => ({
+        id: r.id,
+        reviewerName: r.reviewerName,
+        starRating: r.starRating,
+        comment: r.comment ?? null,
+        isReplied: Boolean(r.reply),
+      }));
+    setSelectedReviews(unreplied);
+    if (selectionMode === false) setSelectionMode(true);
+  }, [reviews, selectionMode]);
+
+  const handleGenerateAI = (review: Review): void => {
+    setSelectedReview({
+      id: review.id,
+      locationId: locationId,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+    });
+    setExistingReply(null);
+    setAiReplyDialogOpen(true);
+  };
+
+  const handleEditReply = (review: Review): void => {
+    setSelectedReview({
+      id: review.id,
+      locationId: locationId,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+    });
+    setExistingReply(review.reply ?? null);
+    setAiReplyDialogOpen(true);
+  };
+
+  const handleReplySuccess = (): void => {
+    refresh();
+  };
+
+  // Cache handlers by review ID
+  const handlerCacheRef = useRef<Map<string, (selected: boolean) => void>>(
+    new Map(),
+  );
+
+  useEffect(() => {
+    const currentIds = new Set(reviews.map((r) => r.id));
+    const cachedIds = new Set(handlerCacheRef.current.keys());
+    for (const id of cachedIds) {
+      if (!currentIds.has(id)) {
+        handlerCacheRef.current.delete(id);
+      }
+    }
+  }, [reviews]);
+
+  const getReviewSelectionHandler = useCallback(
+    (review: Review): ((selected: boolean) => void) => {
+      const cached = handlerCacheRef.current.get(review.id);
+      if (cached) return cached;
+
+      const handler = (_selected: boolean): void => {
+        const selectedReview: SelectedReview = {
+          id: review.id,
+          reviewerName: review.reviewerName,
+          starRating: review.starRating,
+          comment: review.comment,
+          isReplied: Boolean(review.reply),
+        };
+        toggleReviewSelection(selectedReview);
+      };
+
+      handlerCacheRef.current.set(review.id, handler);
+      return handler;
+    },
+    [toggleReviewSelection],
+  );
+
+  const handleBatchGenerateReplies = async (): Promise<void> => {
+    if (selectedReviews.length === 0) {
+      toast.error(t("select_at_least_one"));
+      return;
+    }
+
+    const unrepliedReviewIds = selectedReviews
+      .filter((r) => !r.isReplied)
+      .map((r) => r.id);
+
+    if (unrepliedReviewIds.length === 0) {
+      toast.info(t("all_have_replies"));
+      return;
+    }
+
+    setIsBatchGenerating(true);
+    try {
+      const result = await triggerBatchReplyAction({
+        locationId,
+        reviewIds: unrepliedReviewIds,
+      });
+
+      if (
+        result.success === true &&
+        result.data !== undefined &&
+        result.data !== null
+      ) {
+        toast.success(result.data.message);
+        clearSelectedReviews();
+        setSelectionMode(false);
+        setTimeout(() => {
+          refresh();
+        }, 3000);
+      } else {
+        toast.error(
+          (result.error ?? "") !== ""
+            ? (result.error ?? "")
+            : t("failed_batch_reply"),
+        );
+      }
+    } catch (error) {
+      logError("Batch reply error:", error);
+      toast.error(t("failed_generate_replies"));
+    } finally {
+      setIsBatchGenerating(false);
+    }
+  };
+
+  // Count unreplied negative reviews
+  const unrepliedNegativeCount = useMemo(() => {
+    return reviews.filter((r) => r.starRating <= 2 && (r.reply ?? "") === "")
+      .length;
+  }, [reviews]);
+
+  // Generate recovery actions
+  const recoveryActions = useMemo(() => {
+    const topIssue =
+      unaddressedComplaints.length > 0
+        ? {
+            topic: unaddressedComplaints[0].displayName,
+            count: unaddressedComplaints[0].occurrenceCount,
+          }
+        : hurtingTopics.length > 0
+          ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count }
+          : undefined;
+
+    return generateRecoveryActions({
+      pendingCount: unrepliedNegativeCount,
+      totalReviews: stats?.totalCount ?? 0,
+      currentRating: stats?.averageRating ?? 0,
+      topIssue,
+    });
+  }, [stats, hurtingTopics, unaddressedComplaints, unrepliedNegativeCount]);
+
+  // Reply rate
+  const replyRate =
+    stats?.totalCount !== null &&
+    stats?.totalCount !== undefined &&
+    stats.totalCount > 0
+      ? Math.round(((stats.repliedCount ?? 0) / stats.totalCount) * 100)
+      : 100;
+
+  // Positive topics
+  const positiveTopic: TopicItem[] = useMemo(() => {
+    return helpingTopics
+      .map((t) => ({
+        name: t.name,
+        count: t.count,
+        sentiment: "positive" as const,
+        emoji: t.emoji,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [helpingTopics]);
+
+  // Negative topics
+  const negativeTopic: TopicItem[] = useMemo(() => {
+    return hurtingTopics
+      .map((t) => ({
+        name: t.name,
+        count: t.count,
+        sentiment: "negative" as const,
+        emoji: t.emoji,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [hurtingTopics]);
+
+  if (isLoading && reviews.length === 0) return <PageSkeleton />;
+
+  return (
+    <div className="p-4 space-y-3">
+      {/* ROW 1: HERO */}
+      <RatingRecoveryHero
+        currentRating={stats?.averageRating ?? 0}
+        totalReviews={stats?.totalCount ?? 0}
+        replyRate={replyRate}
+        ratingChange={ratingChangeThisMonth}
+        ratingDistribution={ratingDistribution}
+        patternSummary={patternSummary}
+        unaddressedComplaints={unaddressedComplaints}
+      />
+
+      {/* ROW 2: INSIGHTS GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+        <TopicsCard
+          topics={negativeTopic}
+          isLoading={isLoadingTopics}
+          variant="negative"
+          onGetPlan={(topic) => {
+            setSelectedIssue({
+              topic: topic.name,
+              count: topic.count,
+              impact: (topic.count / (stats?.totalCount ?? 1)) * 100,
+            });
+            setViewPlanDialogOpen(true);
+          }}
+        />
+
+        <TopicsCard
+          topics={positiveTopic}
+          isLoading={isLoadingTopics}
+          variant="positive"
+        />
+
+        <ImprovementPlanCard
+          locationId={locationId}
+          issue={
+            hurtingTopics.length > 0
+              ? {
+                  topic: hurtingTopics[0].name,
+                  count: hurtingTopics[0].count,
+                  impact: Math.min(hurtingTopics[0].count * 0.1, 0.5),
+                }
+              : null
+          }
+          onFilterNegative={() => setFilter("negative")}
+          onViewFullPlan={() => {
+            if (hurtingTopics.length > 0) {
+              setSelectedIssue({
+                topic: hurtingTopics[0].name,
+                count: hurtingTopics[0].count,
+                impact:
+                  (hurtingTopics[0].count / (stats?.totalCount ?? 1)) * 100,
+              });
+              setViewPlanDialogOpen(true);
+            }
+          }}
+        />
+      </div>
+
+      {/* AUTO-REPLY SETTINGS */}
+      <AutoReplySettingsPanel locationId={locationId} />
+
+      {/* Recovery Actions */}
+      {(stats?.averageRating ?? 5) < 4.0 && recoveryActions.length > 0 && (
+        <RecoveryActions
+          actions={recoveryActions}
+          onActionClick={(action) => {
+            if (action.id === "reply-negative") {
+              setFilter("pending");
+            } else if (
+              action.id === "fix-issue" &&
+              (action.topic ?? "").trim() !== ""
+            ) {
+              setSelectedIssue({
+                topic: action.topic as string,
+                count:
+                  action.count !== null &&
+                  action.count !== undefined &&
+                  !Number.isNaN(action.count)
+                    ? action.count
+                    : 1,
+                impact: action.impact,
+              });
+              setViewPlanDialogOpen(true);
+            } else if (action.id === "get-reviews") {
+              setReviewLinkDialogOpen(true);
+            }
+          }}
+        />
+      )}
+
+      {/* MAIN CONTENT: Reviews List */}
+      <div>
+        <div>
+          <div className="bg-zinc-900/30 border rounded-xl overflow-hidden">
+            {/* Header with filters */}
+            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <h3 className="text-white font-semibold">{t("all_reviews")}</h3>
+
+                <div
+                  className="flex bg-zinc-800/50 rounded-lg p-0.5"
+                  role="tablist"
+                  aria-label={t("review_filters")}
+                >
+                  {(["all", "pending", "replied", "negative"] as const).map(
+                    (f) => {
+                      const label =
+                        f === "all"
+                          ? t("filter_all_label")
+                          : f === "pending"
+                            ? t("filter_pending_label")
+                            : f === "replied"
+                              ? t("filter_replied_label")
+                              : t("filter_negative_label");
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setFilter(f)}
+                          role="tab"
+                          aria-selected={filter === f}
+                          aria-label={label}
+                          className={cn(
+                            "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
+                            filter === f
+                              ? "bg-zinc-700 text-white"
+                              : "text-zinc-400 hover:text-white",
+                          )}
+                        >
+                          {f === "negative" && (
+                            <span
+                              className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {f === "all"
+                            ? t("all")
+                            : f === "pending"
+                              ? t("pending")
+                              : f === "replied"
+                                ? t("replied")
+                                : t("negative_stars")}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={selectionMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={() =>
+                    setSelectionMode(selectionMode === true ? false : true)
+                  }
+                  className={cn(
+                    "text-xs gap-1",
+                    selectionMode
+                      ? "bg-primary text-black"
+                      : "border-white/10 text-zinc-400",
+                  )}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  {t("select")}
+                </Button>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Input
+                    type="text"
+                    placeholder={t("search")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
+                  />
+                </div>
+
+                {/* Sort Dropdown */}
+                <Select
+                  value={sortBy}
+                  onValueChange={(v) => setSortBy(v as SortBy)}
+                >
+                  <SelectTrigger className="w-[140px] h-8 bg-zinc-800/50 border-white/10 text-[11px] text-zinc-300">
+                    <ArrowUpDown className="w-3 h-3 mr-1.5 text-zinc-500" />
+                    <SelectValue placeholder={t("sort_by")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="date_desc" className="text-xs">
+                      {t("sort_date_newest")}
+                    </SelectItem>
+                    <SelectItem value="date_asc" className="text-xs">
+                      {t("sort_date_oldest")}
+                    </SelectItem>
+                    <SelectItem value="rating_desc" className="text-xs">
+                      {t("sort_rating_high")}
+                    </SelectItem>
+                    <SelectItem value="rating_asc" className="text-xs">
+                      {t("sort_rating_low")}
+                    </SelectItem>
+                    <SelectItem value="pending_first" className="text-xs">
+                      {t("sort_pending_first")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReviewLinkDialogOpen(true)}
+                  className="text-xs gap-1 border-white/10 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/10"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  {t("get_reviews_btn")}
+                </Button>
+              </div>
+            </div>
+
+            {/* Selected Reviews Bar */}
+            {selectionMode && (
+              <div className="px-5 py-3 border-b border-white/5 bg-primary/5">
+                {selectedReviews.length > 0 ? (
+                  <SelectedReviewsBar
+                    selectedReviews={selectedReviews}
+                    onRemove={deselectReview}
+                    onClearAll={clearSelectedReviews}
+                  />
+                ) : (
+                  <p className="text-xs text-zinc-400">
+                    {t("click_reviews_to_select")}
+                  </p>
+                )}
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs border-white/10 text-zinc-300"
+                    onClick={selectAllUnreplied}
+                  >
+                    {t("select_all_unreplied")}
+                  </Button>
+                  {selectedReviews.length > 0 && (
+                    <Button
+                      size="sm"
+                      className="text-xs bg-primary hover:bg-primary/80"
+                      onClick={() => void handleBatchGenerateReplies()}
+                      disabled={isBatchGenerating}
+                    >
+                      {isBatchGenerating ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                          {t("generating")}
+                        </>
+                      ) : (
+                        t("generate_replies_all")
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Reviews List */}
+            <div className="divide-y divide-white/5">
+              {error !== null &&
+                error !== undefined &&
+                (error ?? "") !== "" && (
+                  <div className="p-6 bg-red-500/10 border-b border-red-500/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-red-400">
+                        <AlertCircle className="h-5 w-5 flex-shrink-0" />
+                        <div>
+                          <p className="font-medium">
+                            {t("failed_load_reviews")}
+                          </p>
+                          <p className="text-sm text-red-400/70">{error}</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={refresh}
+                        className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        {t("retry")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+              {reviews.length > 0 ? (
+                <InfiniteList
+                  hasMore={hasMore}
+                  isFetching={isFetching}
+                  fetchNextPage={fetchNextPage}
+                  loadingIndicator={
+                    <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-sm">{t("loading_more")}</span>
+                    </div>
+                  }
+                  endMessage={
+                    reviews.length > 20 ? (
+                      <span>
+                        {t("seen_all_reviews", {
+                          count: stats?.totalCount ?? reviews.length,
+                        })}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {reviews.map((review) => {
+                    const isUrgentReview =
+                      review.starRating <= 2 && (review.reply ?? "") === "";
+                    return (
+                      <div
+                        key={review.id}
+                        className={cn(
+                          "p-4",
+                          isUrgentReview &&
+                            "bg-red-500/5 border-l-2 border-red-500",
+                        )}
+                      >
+                        <ReviewCardNew
+                          review={{
+                            id: review.id,
+                            locationId: locationId,
+                            reviewerName: review.reviewerName,
+                            reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
+                            starRating: review.starRating,
+                            comment: review.comment,
+                            reply: review.reply ?? null,
+                            isReplied: Boolean(review.reply),
+                            reviewDate: new Date(review.createTime),
+                          }}
+                          compact={true}
+                          selectable={selectionMode}
+                          isSelected={selectedReviewIds.has(review.id)}
+                          onSelectionChange={getReviewSelectionHandler(review)}
+                          onGenerateAIReply={() => handleGenerateAI(review)}
+                          onWriteReply={() => handleGenerateAI(review)}
+                          onEditReply={() => handleEditReply(review)}
+                          canUseAI={canUseAI}
+                        />
+                      </div>
+                    );
+                  })}
+                </InfiniteList>
+              ) : isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="p-8">
+                  <EmptyState
+                    icon={Search}
+                    title={t("no_reviews_found")}
+                    description={
+                      (debouncedSearch ?? "") !== "" || filter !== "all"
+                        ? t("adjust_filters")
+                        : t("reviews_appear_here")
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* AI Reply Dialog */}
+      {selectedReview && (
+        <AIReplyDialog
+          open={aiReplyDialogOpen}
+          onOpenChange={setAiReplyDialogOpen}
+          review={selectedReview}
+          locationName={
+            (locationData?.name ?? "") !== ""
+              ? (locationData?.name ?? "")
+              : "Your Business"
+          }
+          locationId={locationId}
+          existingReply={existingReply}
+          onSuccess={handleReplySuccess}
+        />
+      )}
+
+      {/* GET REVIEW LINK DIALOG */}
+      <GetReviewLinkDialog
+        open={reviewLinkDialogOpen}
+        onOpenChange={setReviewLinkDialogOpen}
+        locationName={
+          (locationData?.name ?? "").trim() !== ""
+            ? (locationData?.name as string)
+            : "Your Business"
+        }
+        placeId={locationData?.placeId}
+        mapsUri={locationData?.mapsUri}
+        logoUrl={locationData?.logoUrl}
+      />
+
+      {/* VIEW IMPROVEMENT PLAN DIALOG */}
+      {selectedIssue !== undefined && selectedIssue !== null && (
+        <ViewPlanDialog
+          open={viewPlanDialogOpen}
+          onOpenChange={setViewPlanDialogOpen}
+          locationId={locationId}
+          issue={selectedIssue}
+          onFilterNegative={() => setFilter("negative")}
+        />
+      )}
+    </div>
+  );
+}

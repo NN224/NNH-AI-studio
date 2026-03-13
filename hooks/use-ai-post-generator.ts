@@ -79,7 +79,7 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         const message =
           err instanceof Error ? err.message : "Failed to generate content";
         setError(message);
-        throw new Error(message);
+        throw new Error(message, { cause: err });
       } finally {
         setIsGenerating(false);
       }
@@ -114,7 +114,7 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         const message =
           err instanceof Error ? err.message : "Failed to improve content";
         setError(message);
-        throw new Error(message);
+        throw new Error(message, { cause: err });
       } finally {
         setIsGenerating(false);
       }

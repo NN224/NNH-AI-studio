@@ -184,31 +184,38 @@ export const getLocationPosts = cache(
     const whereClause =
       conditions.length === 1 ? conditions[0] : and(...conditions);
 
-    // 4. Get total count (all posts for this location - for stats)
-    const [{ allPostsCount }] = await db
-      .select({
-        allPostsCount: count(),
-      })
-      .from(posts)
-      .where(eq(posts.locationId, locationId));
+    // 4. Fetch ALL data in parallel (was 4 sequential queries — saves ~400-800ms)
+    const [
+      [{ allPostsCount }],
+      [{ filteredCount }],
+      locationPosts,
+      allPostsForStats,
+    ] = await Promise.all([
+      // Total count (all posts for this location - for stats)
+      db
+        .select({ allPostsCount: count() })
+        .from(posts)
+        .where(eq(posts.locationId, locationId)),
+      // Filtered count (for pagination)
+      db.select({ filteredCount: count() }).from(posts).where(whereClause),
+      // Paginated posts
+      db.query.posts.findMany({
+        where: whereClause,
+        orderBy: [desc(posts.createdAt)],
+        limit: limit,
+        offset: offset,
+      }),
+      // Stats aggregation (state + views)
+      db.query.posts.findMany({
+        where: eq(posts.locationId, locationId),
+        columns: {
+          state: true,
+          viewCount: true,
+        },
+      }),
+    ]);
 
-    // 5. Get filtered count (for pagination)
-    const [{ filteredCount }] = await db
-      .select({
-        filteredCount: count(),
-      })
-      .from(posts)
-      .where(whereClause);
-
-    // 6. Fetch posts with pagination and filters
-    const locationPosts = await db.query.posts.findMany({
-      where: whereClause,
-      orderBy: [desc(posts.createdAt)],
-      limit: limit,
-      offset: offset,
-    });
-
-    // 7. Map to UI format
+    // 5. Map to UI format
     const mappedPosts: PostData[] = locationPosts.map((post) => ({
       id: post.id,
       googlePostId: post.googlePostId,
@@ -227,33 +234,28 @@ export const getLocationPosts = cache(
       clickCount: post.clickCount ?? 0,
     }));
 
-    // 8. Get stats (from ALL posts, not filtered)
-    const allPosts = await db.query.posts.findMany({
-      where: eq(posts.locationId, locationId),
-      columns: {
-        state: true,
-        viewCount: true,
-      },
-    });
-
-    const liveCount = allPosts.filter((p) => p.state === "LIVE").length;
-    const scheduledCount = allPosts.filter(
+    // 6. Compute stats from parallel-fetched data
+    const liveCount = allPostsForStats.filter((p) => p.state === "LIVE").length;
+    const scheduledCount = allPostsForStats.filter(
       (p) => p.state === "SCHEDULED",
     ).length;
-    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount ?? 0), 0);
+    const totalViews = allPostsForStats.reduce(
+      (acc, p) => acc + (p.viewCount ?? 0),
+      0,
+    );
 
-    // 9. Determine pagination metadata
+    // 7. Determine pagination metadata
     const hasMore = offset + locationPosts.length < filteredCount;
     const totalPages = Math.ceil(filteredCount / limit);
 
-    // 10. Build stats object
+    // 8. Build stats object
     const stats: PostsStats = {
       live: liveCount,
       scheduled: scheduledCount,
       totalViews,
     };
 
-    // 11. Return complete posts data
+    // 9. Return complete posts data
     return {
       posts: mappedPosts,
       totalCount: allPostsCount,

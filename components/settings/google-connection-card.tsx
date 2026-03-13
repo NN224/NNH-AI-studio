@@ -147,12 +147,8 @@ export function GoogleConnectionCard(): React.JSX.Element {
     });
 
   useEffect(() => {
-    // ✅ FIXED: Call with no arguments (z.void() schema)
-    // Don't include executeGetStatus in deps to prevent infinite loops
-    // The execute function is stable thanks to useRef in useServerAction
     void executeGetStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run once on mount
+  }, [executeGetStatus]);
 
   const handleConnect = async (): Promise<void> => {
     setIsConnecting(true);

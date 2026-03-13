@@ -2,17 +2,20 @@ import { getLocations } from "@/app/data/locations";
 import { LocationsContainer } from "@/components/locations";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import LocationsLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Locations | NNH AI Studio",
 };
 
-export default async function LocationsPage(): Promise<React.ReactElement> {
-  // Direct database call using DAL (cached via React cache)
-  // DAL now returns properly typed JSONB fields
+/**
+ * Async Server Component that fetches and renders locations.
+ * Wrapped in Suspense at the page level for streaming.
+ */
+async function LocationsDataFetcher(): Promise<React.ReactElement> {
   const data = await getLocations();
 
-  // Handle unauthenticated state
   if (!data) {
     redirect("/login");
   }
@@ -23,5 +26,13 @@ export default async function LocationsPage(): Promise<React.ReactElement> {
       hasGoogleAccount={data.hasGoogleAccount}
       isSyncing={false}
     />
+  );
+}
+
+export default function LocationsPage(): React.ReactElement {
+  return (
+    <Suspense fallback={<LocationsLoading />}>
+      <LocationsDataFetcher />
+    </Suspense>
   );
 }

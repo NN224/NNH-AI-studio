@@ -352,6 +352,7 @@ function useInfiniteMedia(
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
+  const prevLocationRef = useRef<string | null>(null);
   const prevCategoryRef = useRef(category);
 
   const fetchMedia = useCallback(
@@ -409,13 +410,17 @@ function useInfiniteMedia(
   );
 
   useEffect((): void => {
+    if (prevLocationRef.current === locationId) {
+      return;
+    }
+
+    prevLocationRef.current = locationId;
     setIsLoading(true);
     setMediaItems([]);
     setPage(1);
     setHasMore(true);
     void fetchMedia(1, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locationId]);
+  }, [fetchMedia, locationId]);
 
   useEffect((): void => {
     if (prevCategoryRef.current !== category) {
