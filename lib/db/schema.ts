@@ -175,7 +175,31 @@ export const memorySourceEnum = pgEnum("memory_source", [
   "observed",
 ]);
 
+// Target sentiment for review templates (Spintax engine)
+export const targetSentimentEnum = pgEnum("target_sentiment", [
+  "positive",
+  "negative",
+  "neutral",
+  "all",
+]);
+
 // --- TypeScript Interfaces for JSON Fields ---
+
+/**
+ * Template Content Interface (Multi-lingual Spintax)
+ *
+ * Each language key contains an array of template variants.
+ * The system randomly selects one variant for natural-sounding responses.
+ *
+ * Variables supported: {{reviewer_name}}, {{business_name}}, {{rating}}, {{stars}},
+ *                      {{first_name}}, {{review_snippet}}, {{time_greeting}}
+ */
+export interface TemplateContent {
+  en?: string[];
+  ar?: string[];
+  ru?: string[];
+  [key: string]: string[] | undefined;
+}
 
 /**
  * Location Settings Interface
@@ -4574,11 +4598,18 @@ export const reviewTemplates = pgTable(
     description: text("description"),
 
     // Targeting by rating
-    ratingMin: integer("rating_min").default(1).notNull(),
-    ratingMax: integer("rating_max").default(5).notNull(),
+    minRating: integer("min_rating").default(1).notNull(),
+    maxRating: integer("max_rating").default(5).notNull(),
 
-    // Content with variables: {{reviewer_name}}, {{business_name}}, {{rating}}, {{stars}}
-    content: text("content").notNull(),
+    // Target sentiment for smart routing
+    targetSentiment: targetSentimentEnum("target_sentiment")
+      .default("all")
+      .notNull(),
+
+    // Content: Multi-lingual Spintax arrays
+    // Structure: { en: string[], ar: string[], ru: string[] }
+    // Each array contains variants for random selection (Spintax)
+    content: jsonb("content").$type<TemplateContent>().notNull(),
 
     // Settings
     isDefault: boolean("is_default").default(false).notNull(),
@@ -4601,8 +4632,11 @@ export const reviewTemplates = pgTable(
         table.locationId,
       ),
       ratingRangeIdx: index("review_templates_rating_range_idx").on(
-        table.ratingMin,
-        table.ratingMax,
+        table.minRating,
+        table.maxRating,
+      ),
+      sentimentIdx: index("review_templates_sentiment_idx").on(
+        table.targetSentiment,
       ),
       isActiveIdx: index("review_templates_is_active_idx").on(table.isActive),
 
@@ -4734,6 +4768,7 @@ export type Post = typeof posts.$inferSelect;
 export type PostTemplate = typeof postTemplates.$inferSelect;
 export type ReviewTemplate = typeof reviewTemplates.$inferSelect;
 export type NewReviewTemplate = typeof reviewTemplates.$inferInsert;
+export type TargetSentiment = (typeof targetSentimentEnum.enumValues)[number];
 
 // Insert types
 export type NewProfile = typeof profiles.$inferInsert;

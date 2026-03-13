@@ -3,20 +3,24 @@
 
 import { eq, and, or, gte, lte, desc, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { reviewTemplates, type ReviewTemplate } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { applyTemplateVariables } from "@/lib/utils/template-variables";
+import {
+  createReviewTemplateSchema,
+  updateReviewTemplateSchema,
+  deleteReviewTemplateSchema,
+  getReviewTemplatesSchema,
+  useReviewTemplateSchema,
+  getSmartTemplateSchema,
+  getSentimentFromRating,
+  type TemplateContent,
+  type TargetSentiment,
+} from "@/lib/validations/review-templates";
+import { resolveTemplate } from "@/lib/utils/template-resolver";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET TEMPLATES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const getTemplatesSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID").optional(),
-  rating: z.number().min(1).max(5).optional(),
-  activeOnly: z.boolean().optional().default(true),
-});
 
 /**
  * Get Review Templates
@@ -24,10 +28,11 @@ const getTemplatesSchema = z.object({
  * Returns templates for the current user, optionally filtered by:
  * - locationId: templates specific to a location (or global)
  * - rating: templates matching a specific rating range
+ * - sentiment: templates matching a specific sentiment
  * - activeOnly: only active templates (default: true)
  */
 export const getReviewTemplatesAction = createSafeAction(
-  getTemplatesSchema,
+  getReviewTemplatesSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
 
@@ -48,8 +53,18 @@ export const getReviewTemplatesAction = createSafeAction(
     if (input.rating !== undefined) {
       conditions.push(
         and(
-          lte(reviewTemplates.ratingMin, input.rating),
-          gte(reviewTemplates.ratingMax, input.rating),
+          lte(reviewTemplates.minRating, input.rating),
+          gte(reviewTemplates.maxRating, input.rating),
+        )!,
+      );
+    }
+
+    // Filter by sentiment
+    if (input.sentiment !== undefined) {
+      conditions.push(
+        or(
+          eq(reviewTemplates.targetSentiment, input.sentiment),
+          eq(reviewTemplates.targetSentiment, "all"),
         )!,
       );
     }
@@ -75,6 +90,8 @@ export const getReviewTemplatesAction = createSafeAction(
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET SINGLE TEMPLATE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+import { z } from "zod";
 
 const getTemplateSchema = z.object({
   templateId: z.string().uuid("Invalid template ID"),
@@ -108,24 +125,11 @@ export const getReviewTemplateAction = createSafeAction(
 // CREATE TEMPLATE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const createTemplateSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID").optional(),
-  name: z.string().min(1, "Name is required").max(100, "Name too long"),
-  description: z.string().max(500, "Description too long").optional(),
-  ratingMin: z.number().min(1).max(5).default(1),
-  ratingMax: z.number().min(1).max(5).default(5),
-  content: z
-    .string()
-    .min(10, "Content must be at least 10 characters")
-    .max(4096, "Content too long"),
-  isDefault: z.boolean().optional().default(false),
-});
-
 /**
  * Create Review Template
  */
 export const createReviewTemplateAction = createSafeAction(
-  createTemplateSchema,
+  createReviewTemplateSchema,
   async (input, ctx) => {
     const { db, user, helpers } = ctx;
 
@@ -138,12 +142,7 @@ export const createReviewTemplateAction = createSafeAction(
       }
     }
 
-    // Validate rating range
-    if (input.ratingMin > input.ratingMax) {
-      throw new Error("Minimum rating cannot be greater than maximum rating");
-    }
-
-    // If setting as default, unset other defaults for same rating range
+    // If setting as default, unset other defaults for same rating range & sentiment
     if (input.isDefault === true) {
       const locationCondition =
         input.locationId !== undefined && input.locationId.length > 0
@@ -158,9 +157,14 @@ export const createReviewTemplateAction = createSafeAction(
             eq(reviewTemplates.profileId, user.id),
             eq(reviewTemplates.isDefault, true),
             locationCondition,
+            // Same sentiment scope
+            or(
+              eq(reviewTemplates.targetSentiment, input.targetSentiment),
+              eq(reviewTemplates.targetSentiment, "all"),
+            ),
             // Overlapping rating range
-            lte(reviewTemplates.ratingMin, input.ratingMax),
-            gte(reviewTemplates.ratingMax, input.ratingMin),
+            lte(reviewTemplates.minRating, input.maxRating),
+            gte(reviewTemplates.maxRating, input.minRating),
           ),
         );
     }
@@ -172,8 +176,9 @@ export const createReviewTemplateAction = createSafeAction(
         locationId: input.locationId ?? null,
         name: input.name,
         description: input.description ?? null,
-        ratingMin: input.ratingMin,
-        ratingMax: input.ratingMax,
+        minRating: input.minRating,
+        maxRating: input.maxRating,
+        targetSentiment: input.targetSentiment,
         content: input.content,
         isDefault: input.isDefault,
         isActive: true,
@@ -193,22 +198,11 @@ export const createReviewTemplateAction = createSafeAction(
 // UPDATE TEMPLATE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const updateTemplateSchema = z.object({
-  templateId: z.string().uuid("Invalid template ID"),
-  name: z.string().min(1).max(100).optional(),
-  description: z.string().max(500).optional(),
-  ratingMin: z.number().min(1).max(5).optional(),
-  ratingMax: z.number().min(1).max(5).optional(),
-  content: z.string().min(10).max(4096).optional(),
-  isDefault: z.boolean().optional(),
-  isActive: z.boolean().optional(),
-});
-
 /**
  * Update Review Template
  */
 export const updateReviewTemplateAction = createSafeAction(
-  updateTemplateSchema,
+  updateReviewTemplateSchema,
   async (input, ctx) => {
     const { db, user, helpers } = ctx;
 
@@ -238,11 +232,13 @@ export const updateReviewTemplateAction = createSafeAction(
     }
 
     // Validate rating range
-    const newMin = input.ratingMin ?? existing.ratingMin;
-    const newMax = input.ratingMax ?? existing.ratingMax;
+    const newMin = input.minRating ?? existing.minRating;
+    const newMax = input.maxRating ?? existing.maxRating;
     if (newMin > newMax) {
       throw new Error("Minimum rating cannot be greater than maximum rating");
     }
+
+    const newSentiment = input.targetSentiment ?? existing.targetSentiment;
 
     // If setting as default, unset other defaults
     if (input.isDefault === true) {
@@ -260,9 +256,14 @@ export const updateReviewTemplateAction = createSafeAction(
             eq(reviewTemplates.isDefault, true),
             sql`${reviewTemplates.id} != ${input.templateId}`,
             locationCondition,
+            // Same sentiment scope
+            or(
+              eq(reviewTemplates.targetSentiment, newSentiment),
+              eq(reviewTemplates.targetSentiment, "all"),
+            ),
             // Overlapping rating range
-            lte(reviewTemplates.ratingMin, newMax),
-            gte(reviewTemplates.ratingMax, newMin),
+            lte(reviewTemplates.minRating, newMax),
+            gte(reviewTemplates.maxRating, newMin),
           ),
         );
     }
@@ -275,8 +276,10 @@ export const updateReviewTemplateAction = createSafeAction(
     if (input.name !== undefined) updateData.name = input.name;
     if (input.description !== undefined)
       updateData.description = input.description;
-    if (input.ratingMin !== undefined) updateData.ratingMin = input.ratingMin;
-    if (input.ratingMax !== undefined) updateData.ratingMax = input.ratingMax;
+    if (input.minRating !== undefined) updateData.minRating = input.minRating;
+    if (input.maxRating !== undefined) updateData.maxRating = input.maxRating;
+    if (input.targetSentiment !== undefined)
+      updateData.targetSentiment = input.targetSentiment;
     if (input.content !== undefined) updateData.content = input.content;
     if (input.isDefault !== undefined) updateData.isDefault = input.isDefault;
     if (input.isActive !== undefined) updateData.isActive = input.isActive;
@@ -299,15 +302,11 @@ export const updateReviewTemplateAction = createSafeAction(
 // DELETE TEMPLATE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const deleteTemplateSchema = z.object({
-  templateId: z.string().uuid("Invalid template ID"),
-});
-
 /**
  * Delete Review Template
  */
 export const deleteReviewTemplateAction = createSafeAction(
-  deleteTemplateSchema,
+  deleteReviewTemplateSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
 
@@ -334,24 +333,21 @@ export const deleteReviewTemplateAction = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// USE TEMPLATE (Apply & Track Usage)
+// USE TEMPLATE (Apply Spintax & Track Usage)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const useTemplateSchema = z.object({
-  templateId: z.string().uuid("Invalid template ID"),
-  reviewerName: z.string().optional(),
-  businessName: z.string().optional(),
-  rating: z.number().min(1).max(5).optional(),
-});
 
 /**
  * Use Template
  *
- * Applies template variables and increments usage counter.
+ * Full resolution pipeline:
+ * 1. Selects random variant from language array
+ * 2. Resolves Spintax {opt1|opt2} patterns
+ * 3. Replaces {{variable}} placeholders
+ *
  * Returns the final reply text ready to be used.
  */
 export const useReviewTemplateAction = createSafeAction(
-  useTemplateSchema,
+  useReviewTemplateSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
 
@@ -375,12 +371,22 @@ export const useReviewTemplateAction = createSafeAction(
       throw new Error("Template is inactive");
     }
 
-    // Apply variables
-    const appliedContent = applyTemplateVariables(template.content, {
-      reviewerName: input.reviewerName,
-      businessName: input.businessName,
-      rating: input.rating,
+    // Full template resolution with Spintax + Variables
+    const content = template.content as TemplateContent;
+    const resolved = resolveTemplate(content, {
+      language: input.language,
+      variables: {
+        reviewerName: input.reviewerName,
+        businessName: input.businessName,
+        rating: input.rating,
+        reviewSnippet: input.reviewSnippet,
+      },
+      fallbackLanguage: "en",
     });
+
+    if (!resolved.success) {
+      throw new Error("Failed to resolve template content");
+    }
 
     // Increment usage count
     await db
@@ -393,8 +399,134 @@ export const useReviewTemplateAction = createSafeAction(
       .where(eq(reviewTemplates.id, input.templateId));
 
     return {
-      content: appliedContent,
+      content: resolved.content,
       templateName: template.name,
+      language: resolved.languageUsed,
+      spintaxResolved: resolved.spintaxResolved,
+      variablesReplaced: resolved.variablesReplaced,
+    };
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET SMART TEMPLATE (Auto-select based on review context)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Get Smart Template
+ *
+ * Automatically selects the best template based on:
+ * - Rating (matches minRating/maxRating)
+ * - Sentiment (auto-detected from rating if not provided)
+ * - Language preference
+ *
+ * Full resolution: Spintax + Variables
+ */
+export const getSmartTemplateAction = createSafeAction(
+  getSmartTemplateSchema,
+  async (input, ctx) => {
+    const { db, user } = ctx;
+
+    // Determine sentiment from rating if not provided
+    const sentiment: TargetSentiment =
+      input.sentiment ?? getSentimentFromRating(input.rating);
+
+    // Build conditions
+    const conditions = [
+      eq(reviewTemplates.profileId, user.id),
+      eq(reviewTemplates.isActive, true),
+      // Rating must be within range
+      lte(reviewTemplates.minRating, input.rating),
+      gte(reviewTemplates.maxRating, input.rating),
+      // Sentiment match (exact or "all")
+      or(
+        eq(reviewTemplates.targetSentiment, sentiment),
+        eq(reviewTemplates.targetSentiment, "all"),
+      ),
+    ];
+
+    // Location filter (location-specific or global)
+    if (input.locationId !== undefined && input.locationId.length > 0) {
+      conditions.push(
+        or(
+          eq(reviewTemplates.locationId, input.locationId),
+          sql`${reviewTemplates.locationId} IS NULL`,
+        )!,
+      );
+    } else {
+      conditions.push(sql`${reviewTemplates.locationId} IS NULL`);
+    }
+
+    // Get templates ordered by: default first, then most used
+    const templates = await db
+      .select()
+      .from(reviewTemplates)
+      .where(and(...conditions))
+      .orderBy(
+        desc(reviewTemplates.isDefault),
+        desc(reviewTemplates.usageCount),
+      )
+      .limit(5);
+
+    if (templates.length === 0) {
+      return {
+        template: null,
+        content: null,
+        message: "No matching template found",
+      };
+    }
+
+    // Select the first template (default or most used)
+    const selectedTemplate = templates[0];
+    const content = selectedTemplate.content as TemplateContent;
+
+    // Extract review snippet
+    let reviewSnippet: string | undefined;
+    if (input.reviewText !== undefined && input.reviewText.length > 0) {
+      reviewSnippet =
+        input.reviewText.length > 100
+          ? `${input.reviewText.substring(0, 100)}...`
+          : input.reviewText;
+    }
+
+    // Full template resolution with Spintax + Variables
+    const resolved = resolveTemplate(content, {
+      language: input.language,
+      variables: {
+        reviewerName: input.reviewerName,
+        businessName: input.businessName,
+        rating: input.rating,
+        reviewSnippet,
+      },
+      fallbackLanguage: "en",
+    });
+
+    if (!resolved.success) {
+      return {
+        template: selectedTemplate,
+        content: null,
+        message: "Failed to resolve template content",
+      };
+    }
+
+    // Increment usage count
+    await db
+      .update(reviewTemplates)
+      .set({
+        usageCount: sql`${reviewTemplates.usageCount} + 1`,
+        lastUsedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(reviewTemplates.id, selectedTemplate.id));
+
+    return {
+      template: selectedTemplate,
+      content: resolved.content,
+      sentiment,
+      language: resolved.languageUsed,
+      spintaxResolved: resolved.spintaxResolved,
+      variablesReplaced: resolved.variablesReplaced,
+      alternativeCount: templates.length - 1,
     };
   },
 );
@@ -406,18 +538,21 @@ export const useReviewTemplateAction = createSafeAction(
 const getDefaultTemplateSchema = z.object({
   locationId: z.string().uuid("Invalid location ID").optional(),
   rating: z.number().min(1).max(5),
+  sentiment: z.enum(["positive", "negative", "neutral", "all"]).optional(),
 });
 
 /**
  * Get Default Template for Rating
  *
- * Returns the default template for a specific rating.
+ * Returns the default template for a specific rating and sentiment.
  * Checks location-specific first, then global.
  */
 export const getDefaultTemplateAction = createSafeAction(
   getDefaultTemplateSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+
+    const sentiment = input.sentiment ?? getSentimentFromRating(input.rating);
 
     // Try location-specific default first
     if (input.locationId !== undefined && input.locationId.length > 0) {
@@ -430,8 +565,12 @@ export const getDefaultTemplateAction = createSafeAction(
             eq(reviewTemplates.locationId, input.locationId),
             eq(reviewTemplates.isDefault, true),
             eq(reviewTemplates.isActive, true),
-            lte(reviewTemplates.ratingMin, input.rating),
-            gte(reviewTemplates.ratingMax, input.rating),
+            lte(reviewTemplates.minRating, input.rating),
+            gte(reviewTemplates.maxRating, input.rating),
+            or(
+              eq(reviewTemplates.targetSentiment, sentiment),
+              eq(reviewTemplates.targetSentiment, "all"),
+            ),
           ),
         )
         .limit(1);
@@ -451,8 +590,12 @@ export const getDefaultTemplateAction = createSafeAction(
           sql`${reviewTemplates.locationId} IS NULL`,
           eq(reviewTemplates.isDefault, true),
           eq(reviewTemplates.isActive, true),
-          lte(reviewTemplates.ratingMin, input.rating),
-          gte(reviewTemplates.ratingMax, input.rating),
+          lte(reviewTemplates.minRating, input.rating),
+          gte(reviewTemplates.maxRating, input.rating),
+          or(
+            eq(reviewTemplates.targetSentiment, sentiment),
+            eq(reviewTemplates.targetSentiment, "all"),
+          ),
         ),
       )
       .limit(1);
