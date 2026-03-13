@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getLocation } from "@/app/data/locations";
+import { getLocationReviews } from "@/app/data/reviews";
 import { notFound } from "next/navigation";
 import ReviewsLoading from "./reviews-loading";
 
@@ -33,8 +34,15 @@ async function ReviewsDataFetcher({
   const { ReviewsClient } = await import("./reviews-client");
 
   // Fetch location + subscription IN PARALLEL on server
-  const [location, subscriptionData] = await Promise.all([
+  const [location, initialReviewsData, subscriptionData] = await Promise.all([
     getLocation(locationId),
+    getLocationReviews({
+      locationId,
+      page: 1,
+      pageSize: 20,
+      filter: "all",
+      sortBy: "date_desc",
+    }),
     (async (): Promise<{ canUseAI: boolean }> => {
       const supabase = await createClient();
       const {
@@ -71,6 +79,7 @@ async function ReviewsDataFetcher({
         logoUrl: metadata?.logoUrl ?? null,
       }}
       initialCanUseAI={subscriptionData.canUseAI}
+      initialReviewsData={initialReviewsData}
     />
   );
 }

@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq, sql, and, inArray } from "drizzle-orm";
+import { eq, sql, and, inArray, notInArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
@@ -13,6 +13,16 @@ import { getValidAccessToken } from "../utils/auth";
 
 const MAX_PAGES = 50;
 const SLEEP_DURATION_MS = 2000;
+
+interface ReviewsSyncPageResult {
+  syncedCount: number;
+  avgRating: number | null;
+  totalCount: number | null;
+  fetchedGoogleReviewIds: string[];
+  reviewIds: string[];
+  newReviewIds: string[];
+  nextPageToken?: string;
+}
 
 // ============================================================================
 // Dead Letter Handler for Review Sync
@@ -183,15 +193,19 @@ export const syncReviews = inngest.createFunction(
       totalCount: null as number | null,
       reviewIds: [] as string[],
       newReviewIds: [] as string[],
+      fetchedGoogleReviewIds: [] as string[],
+      deletedStaleCount: 0,
     };
     try {
       let pageToken: string | undefined;
       let currentPage = 0;
+      let completedFullSync = true;
 
       do {
         currentPage += 1;
 
         if (currentPage > MAX_PAGES) {
+          completedFullSync = false;
           logger.warn(
             `Reached max page limit (${MAX_PAGES}) for location ${locationId}. Stopping pagination early.`,
           );
@@ -433,6 +447,9 @@ export const syncReviews = inngest.createFunction(
                 syncedCount,
                 avgRating: data.averageRating ?? null,
                 totalCount: data.totalReviewCount ?? null,
+                fetchedGoogleReviewIds: reviewsToUpsert.map(
+                  (review) => review.googleReviewId,
+                ),
                 reviewIds: processedReviewIds,
                 newReviewIds,
                 nextPageToken,
@@ -508,14 +525,7 @@ export const syncReviews = inngest.createFunction(
               throw error;
             }
           },
-        )) as {
-          syncedCount: number;
-          avgRating: number | null;
-          totalCount: number | null;
-          reviewIds: string[];
-          newReviewIds: string[];
-          nextPageToken?: string;
-        };
+        )) as ReviewsSyncPageResult;
 
         syncResult.syncedCount += pageResult.syncedCount;
         if (syncResult.avgRating === null && pageResult.avgRating !== null) {
@@ -526,6 +536,9 @@ export const syncReviews = inngest.createFunction(
         }
         syncResult.reviewIds.push(...pageResult.reviewIds);
         syncResult.newReviewIds.push(...pageResult.newReviewIds);
+        syncResult.fetchedGoogleReviewIds.push(
+          ...pageResult.fetchedGoogleReviewIds,
+        );
         pageToken = pageResult.nextPageToken;
 
         if ((pageToken ?? "") !== "" && currentPage < MAX_PAGES) {
@@ -543,6 +556,62 @@ export const syncReviews = inngest.createFunction(
       logger.info(
         `Synced ${syncResult.syncedCount} reviews for location ${locationId}`,
       );
+
+      if (completedFullSync) {
+        syncResult.deletedStaleCount = await step.run(
+          "remove-stale-google-reviews",
+          async () => {
+            const fetchedGoogleReviewIds = Array.from(
+              new Set(syncResult.fetchedGoogleReviewIds),
+            );
+
+            const staleReviewRows =
+              fetchedGoogleReviewIds.length > 0
+                ? await db
+                    .select({ id: reviews.id })
+                    .from(reviews)
+                    .where(
+                      and(
+                        eq(reviews.locationId, location.id),
+                        notInArray(
+                          reviews.googleReviewId,
+                          fetchedGoogleReviewIds,
+                        ),
+                      ),
+                    )
+                : await db
+                    .select({ id: reviews.id })
+                    .from(reviews)
+                    .where(eq(reviews.locationId, location.id));
+
+            if (staleReviewRows.length === 0) {
+              return 0;
+            }
+
+            const deletedReviews = await db
+              .delete(reviews)
+              .where(
+                inArray(
+                  reviews.id,
+                  staleReviewRows.map((review) => review.id),
+                ),
+              )
+              .returning({ id: reviews.id });
+
+            return deletedReviews.length;
+          },
+        );
+
+        if (syncResult.deletedStaleCount > 0) {
+          logger.info(
+            `Removed ${syncResult.deletedStaleCount} stale reviews for location ${locationId}`,
+          );
+        }
+      } else {
+        logger.warn(
+          `Skipped stale review cleanup for location ${locationId} because sync did not complete all pages`,
+        );
+      }
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
@@ -592,13 +661,14 @@ export const syncReviews = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched analysis for ${syncResult.reviewIds.length} reviews`,
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, removed ${syncResult.deletedStaleCount} stale reviews, dispatched analysis for ${syncResult.reviewIds.length} reviews`,
     );
 
     return {
       success: true,
-      message: `Synced ${syncResult.syncedCount} review(s), analysis dispatched for ${syncResult.reviewIds.length} review(s)`,
+      message: `Synced ${syncResult.syncedCount} review(s), removed ${syncResult.deletedStaleCount} stale review(s), analysis dispatched for ${syncResult.reviewIds.length} review(s)`,
       reviewsSynced: syncResult.syncedCount,
+      staleReviewsRemoved: syncResult.deletedStaleCount,
       analysisDispatched: syncResult.reviewIds.length,
       location: {
         id: location.id,

@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
 // useRouter removed - not currently used in this component
 import {
   Search,
@@ -28,11 +29,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
-import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
 import { logWarn } from "@/lib/logger";
 import type { ReviewTemplate } from "@/lib/db/schema";
+import type { LocationReviewsResult } from "@/app/data/reviews";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -41,11 +42,7 @@ import {
   generateRecoveryActions,
 } from "@/components/reviews/recovery-actions";
 import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
-import { AutoReplySettingsPanel } from "@/components/reviews/auto-reply-settings";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
-import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
-import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
-import { TemplateManagerDialog } from "@/components/reviews/template-manager-dialog";
 import {
   getReviewTopicsAction,
   getPatternSummaryAction,
@@ -64,6 +61,61 @@ import { logError } from "@/lib/logger";
 // New insight components
 import { TopicsCard, type TopicItem } from "@/components/reviews/topics-card";
 import { ImprovementPlanCard } from "@/components/reviews/improvement-plan-card";
+
+const DynamicAIReplyDialog = dynamic(
+  () =>
+    import("@/components/reviews/ai-reply-dialog").then(
+      (mod) => mod.AIReplyDialog,
+    ),
+  { ssr: false },
+);
+
+const DynamicTemplateManagerDialog = dynamic(
+  () =>
+    import("@/components/reviews/template-manager-dialog").then(
+      (mod) => mod.TemplateManagerDialog,
+    ),
+  { ssr: false },
+);
+
+const DynamicGetReviewLinkDialog = dynamic(
+  () =>
+    import("@/components/reviews/get-review-link-dialog").then(
+      (mod) => mod.GetReviewLinkDialog,
+    ),
+  { ssr: false },
+);
+
+const DynamicViewPlanDialog = dynamic(
+  () =>
+    import("@/components/reviews/view-plan-dialog").then(
+      (mod) => mod.ViewPlanDialog,
+    ),
+  { ssr: false },
+);
+
+function AutoReplyPanelLoading(): React.JSX.Element {
+  return (
+    <div className="rounded-2xl border border-border/30 bg-zinc-900/30 p-4">
+      <div className="space-y-3">
+        <div className="h-5 w-40 animate-pulse rounded bg-zinc-800" />
+        <div className="h-4 w-full animate-pulse rounded bg-zinc-800/70" />
+        <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-800/60" />
+      </div>
+    </div>
+  );
+}
+
+const DynamicAutoReplySettingsPanel = dynamic(
+  () =>
+    import("@/components/reviews/auto-reply-settings").then(
+      (mod) => mod.AutoReplySettingsPanel,
+    ),
+  {
+    ssr: false,
+    loading: () => <AutoReplyPanelLoading />,
+  },
+);
 
 // ============================================================================
 // Types
@@ -107,17 +159,61 @@ interface ReviewsClientProps {
     logoUrl?: string | null;
   };
   initialCanUseAI: boolean;
+  initialReviewsData?: LocationReviewsResult | null;
 }
 
 // ============================================================================
 // Custom Hook for Infinite Reviews
 // ============================================================================
 
+type ReviewActionRow = {
+  id: string;
+  reviewerName?: string | null;
+  reviewerPhotoUrl?: string | null;
+  starRating?: number | null;
+  comment?: string | null;
+  reply?: string | null;
+  createTime?: string | null;
+  updateTime?: string | null;
+  reviewDate?: string | Date | null;
+  createdAt?: string | Date | null;
+};
+
+function toIsoString(value: string | Date | null | undefined): string {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  return typeof value === "string" ? value : "";
+}
+
+function normalizeReviewRow(review: ReviewActionRow): Review {
+  return {
+    id: review.id,
+    reviewerName:
+      (review.reviewerName ?? "").trim() !== ""
+        ? (review.reviewerName as string)
+        : "Anonymous",
+    reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
+    starRating:
+      review.starRating !== null &&
+      review.starRating !== undefined &&
+      !Number.isNaN(review.starRating)
+        ? review.starRating
+        : 5,
+    comment: review.comment ?? null,
+    createTime: toIsoString(review.createTime ?? review.reviewDate),
+    updateTime: toIsoString(review.updateTime ?? review.createdAt),
+    reply: (review.reply ?? "").trim() !== "" ? (review.reply ?? null) : null,
+  };
+}
+
 function useInfiniteReviews(
   locationId: string,
   filter: "all" | "pending" | "replied" | "negative",
   searchQuery: string,
   sortBy: SortBy,
+  initialData?: LocationReviewsResult | null,
 ): {
   reviews: Review[];
   stats: Stats | null;
@@ -128,15 +224,30 @@ function useInfiniteReviews(
   fetchNextPage: () => void;
   refresh: () => void;
 } {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [reviews, setReviews] = useState<Review[]>(
+    () => initialData?.reviews ?? [],
+  );
+  const [stats, setStats] = useState<Stats | null>(() =>
+    initialData !== null && initialData !== undefined
+      ? {
+          totalCount: initialData.totalCount,
+          averageRating: initialData.averageRating,
+          pendingCount: initialData.pendingCount,
+          repliedCount: initialData.repliedCount,
+        }
+      : null,
+  );
+  const [isLoading, setIsLoading] = useState(
+    initialData === null || initialData === undefined,
+  );
   const [isFetching, setIsFetching] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(initialData?.hasMore ?? true);
+  const [page, setPage] = useState(initialData?.page ?? 1);
   const [error, setError] = useState<string | null>(null);
 
-  const prevLocationRef = useRef<string | null>(null);
+  const prevLocationRef = useRef<string | null>(
+    initialData !== null && initialData !== undefined ? locationId : null,
+  );
   const prevFilterRef = useRef(filter);
   const prevSearchRef = useRef(searchQuery);
   const prevSortRef = useRef(sortBy);
@@ -197,10 +308,12 @@ function useInfiniteReviews(
           });
         }
 
+        const normalizedReviews = (data.reviews as ReviewActionRow[]).map(
+          normalizeReviewRow,
+        );
+
         setReviews((prev) =>
-          reset
-            ? (data.reviews as unknown as Review[])
-            : [...prev, ...(data.reviews as unknown as Review[])],
+          reset ? normalizedReviews : [...prev, ...normalizedReviews],
         );
         setHasMore(data.hasMore);
         setPage(pageNum);
@@ -287,6 +400,7 @@ export function ReviewsClient({
   locationId,
   initialLocationData,
   initialCanUseAI,
+  initialReviewsData = null,
 }: ReviewsClientProps): React.ReactElement {
   const t = useTranslations("reviews_page");
   const tTemplates = useTranslations("review_templates");
@@ -405,12 +519,18 @@ export function ReviewsClient({
     setActiveTemplates([]);
   }, [locationId]);
 
-  useEffect(() => {
-    void loadTemplateStats();
+  useEffect((): (() => void) => {
+    const timer = window.setTimeout((): void => {
+      void loadTemplateStats();
+    }, 180);
+
+    return (): void => {
+      window.clearTimeout(timer);
+    };
   }, [loadTemplateStats]);
 
   // Load review topics from pattern analysis (with normalization first)
-  useEffect((): (() => void) | void => {
+  useEffect((): (() => void) => {
     async function loadTopics(): Promise<void> {
       setIsLoadingTopics(true);
       try {
@@ -446,11 +566,18 @@ export function ReviewsClient({
         setIsLoadingTopics(false);
       }
     }
-    void loadTopics();
+
+    const timer = window.setTimeout((): void => {
+      void loadTopics();
+    }, 220);
+
+    return (): void => {
+      window.clearTimeout(timer);
+    };
   }, [locationId]);
 
   // Load pattern summary, unaddressed complaints
-  useEffect((): (() => void) | void => {
+  useEffect((): (() => void) => {
     async function loadPatternData(): Promise<void> {
       try {
         const [summaryResult, complaintsResult] = await Promise.all([
@@ -485,11 +612,18 @@ export function ReviewsClient({
         setUnaddressedComplaints([]);
       }
     }
-    void loadPatternData();
+
+    const timer = window.setTimeout((): void => {
+      void loadPatternData();
+    }, 260);
+
+    return (): void => {
+      window.clearTimeout(timer);
+    };
   }, [locationId]);
 
   // Load rating distribution and trend
-  useEffect((): (() => void) | void => {
+  useEffect((): (() => void) => {
     async function loadRatingStats(): Promise<void> {
       try {
         const [distributionResult, trendResult] = await Promise.all([
@@ -520,7 +654,14 @@ export function ReviewsClient({
         setRatingChangeThisMonth(0);
       }
     }
-    void loadRatingStats();
+
+    const timer = window.setTimeout((): void => {
+      void loadRatingStats();
+    }, 300);
+
+    return (): void => {
+      window.clearTimeout(timer);
+    };
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -539,7 +680,13 @@ export function ReviewsClient({
     error,
     fetchNextPage,
     refresh,
-  } = useInfiniteReviews(locationId, filter, debouncedSearch, sortBy);
+  } = useInfiniteReviews(
+    locationId,
+    filter,
+    debouncedSearch,
+    sortBy,
+    initialReviewsData,
+  );
 
   // Select all unreplied reviews in one click
   const selectAllUnreplied = useCallback(() => {
@@ -846,9 +993,9 @@ export function ReviewsClient({
       </div>
 
       {/* AUTO-REPLY SETTINGS */}
-      <AutoReplySettingsPanel locationId={locationId} />
+      <DynamicAutoReplySettingsPanel locationId={locationId} />
 
-      <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-background to-blue-500/10 p-4">
+      <div className="rounded-2xl border border-orange-500 bg-gradient-to-r from-orange-500/10 via-background to-blue-500/10 p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -895,8 +1042,8 @@ export function ReviewsClient({
                   key={coverageItem.key}
                   className={
                     coverageItem.ready === true
-                      ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
-                      : "bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                      ? "border border-orange-500/60 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                      : "border border-orange-500/60 bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
                   }
                 >
                   {coverageItem.label}:{" "}
@@ -945,10 +1092,10 @@ export function ReviewsClient({
             <div
               key={`${coverageItem.key}-panel`}
               className={cn(
-                "rounded-xl border p-3",
+                "rounded-xl border border-orange-500/60 p-3",
                 coverageItem.ready === true
-                  ? "border-emerald-500/20 bg-emerald-500/5"
-                  : "border-rose-500/20 bg-rose-500/5",
+                  ? "bg-emerald-500/5"
+                  : "bg-rose-500/5",
               )}
             >
               <p className="text-sm font-medium text-white">
@@ -1062,8 +1209,8 @@ export function ReviewsClient({
                   className={cn(
                     "text-xs gap-1",
                     selectionMode
-                      ? "bg-primary text-black"
-                      : "border-white/10 text-zinc-400",
+                      ? "border-orange-500 bg-primary text-black"
+                      : "border-orange-500/60 text-zinc-300 hover:border-orange-500 hover:bg-orange-500/10",
                   )}
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
@@ -1077,7 +1224,7 @@ export function ReviewsClient({
                     placeholder={t("search")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
+                    className="w-32 bg-zinc-800/50 border-orange-500/60 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
                   />
                 </div>
 
@@ -1086,7 +1233,7 @@ export function ReviewsClient({
                   value={sortBy}
                   onValueChange={(v) => setSortBy(v as SortBy)}
                 >
-                  <SelectTrigger className="w-[140px] h-8 bg-zinc-800/50 border-white/10 text-[11px] text-zinc-300">
+                  <SelectTrigger className="w-[140px] h-8 bg-zinc-800/50 border-orange-500/60 text-[11px] text-zinc-300">
                     <ArrowUpDown className="w-3 h-3 mr-1.5 text-zinc-500" />
                     <SelectValue placeholder={t("sort_by")} />
                   </SelectTrigger>
@@ -1113,7 +1260,7 @@ export function ReviewsClient({
                   variant="outline"
                   size="sm"
                   onClick={() => setReviewLinkDialogOpen(true)}
-                  className="text-xs gap-1 border-white/10 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/10"
+                  className="text-xs gap-1 border-orange-500/60 text-zinc-300 hover:text-white hover:border-orange-500 hover:bg-orange-500/10"
                 >
                   <QrCode className="w-3.5 h-3.5" />
                   {t("get_reviews_btn")}
@@ -1139,7 +1286,7 @@ export function ReviewsClient({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-xs border-white/10 text-zinc-300"
+                    className="text-xs border-orange-500/60 text-zinc-300 hover:border-orange-500 hover:bg-orange-500/10"
                     onClick={selectAllUnreplied}
                   >
                     {t("select_all_unreplied")}
@@ -1275,10 +1422,16 @@ export function ReviewsClient({
       </div>
 
       {/* AI Reply Dialog */}
-      {selectedReview && (
-        <AIReplyDialog
+      {selectedReview && aiReplyDialogOpen && (
+        <DynamicAIReplyDialog
           open={aiReplyDialogOpen}
-          onOpenChange={setAiReplyDialogOpen}
+          onOpenChange={(open) => {
+            setAiReplyDialogOpen(open);
+            if (open === false) {
+              setSelectedReview(null);
+              setExistingReply(null);
+            }
+          }}
           review={selectedReview}
           locationName={
             (locationData?.name ?? "") !== ""
@@ -1292,41 +1445,52 @@ export function ReviewsClient({
         />
       )}
 
-      <TemplateManagerDialog
-        open={templateManagerOpen}
-        onOpenChange={(dialogOpen) => {
-          setTemplateManagerOpen(dialogOpen);
-          if (dialogOpen === false) {
-            void loadTemplateStats();
-          }
-        }}
-        locationId={locationId}
-      />
-
-      {/* GET REVIEW LINK DIALOG */}
-      <GetReviewLinkDialog
-        open={reviewLinkDialogOpen}
-        onOpenChange={setReviewLinkDialogOpen}
-        locationName={
-          (locationData?.name ?? "").trim() !== ""
-            ? (locationData?.name as string)
-            : "Your Business"
-        }
-        placeId={locationData?.placeId}
-        mapsUri={locationData?.mapsUri}
-        logoUrl={locationData?.logoUrl}
-      />
-
-      {/* VIEW IMPROVEMENT PLAN DIALOG */}
-      {selectedIssue !== undefined && selectedIssue !== null && (
-        <ViewPlanDialog
-          open={viewPlanDialogOpen}
-          onOpenChange={setViewPlanDialogOpen}
+      {templateManagerOpen && (
+        <DynamicTemplateManagerDialog
+          open={templateManagerOpen}
+          onOpenChange={(dialogOpen) => {
+            setTemplateManagerOpen(dialogOpen);
+            if (dialogOpen === false) {
+              void loadTemplateStats();
+            }
+          }}
           locationId={locationId}
-          issue={selectedIssue}
-          onFilterNegative={() => setFilter("negative")}
         />
       )}
+
+      {/* GET REVIEW LINK DIALOG */}
+      {reviewLinkDialogOpen && (
+        <DynamicGetReviewLinkDialog
+          open={reviewLinkDialogOpen}
+          onOpenChange={setReviewLinkDialogOpen}
+          locationName={
+            (locationData?.name ?? "").trim() !== ""
+              ? (locationData?.name as string)
+              : "Your Business"
+          }
+          placeId={locationData?.placeId}
+          mapsUri={locationData?.mapsUri}
+          logoUrl={locationData?.logoUrl}
+        />
+      )}
+
+      {/* VIEW IMPROVEMENT PLAN DIALOG */}
+      {selectedIssue !== undefined &&
+        selectedIssue !== null &&
+        viewPlanDialogOpen && (
+          <DynamicViewPlanDialog
+            open={viewPlanDialogOpen}
+            onOpenChange={(open) => {
+              setViewPlanDialogOpen(open);
+              if (open === false) {
+                setSelectedIssue(null);
+              }
+            }}
+            locationId={locationId}
+            issue={selectedIssue}
+            onFilterNegative={() => setFilter("negative")}
+          />
+        )}
     </div>
   );
 }
