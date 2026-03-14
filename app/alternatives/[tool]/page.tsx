@@ -1,0 +1,244 @@
+import type { Metadata } from "next";
+import type React from "react";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { SiteHeader, SiteFooter } from "@/components/marketing";
+import { JsonLd } from "@/components/seo/json-ld";
+import { getAllAlternativeSlugs, getAlternativeBySlug } from "../alternatives";
+
+interface PageProps {
+  params: Promise<{ tool: string }>;
+}
+
+export async function generateStaticParams(): Promise<{ tool: string }[]> {
+  return getAllAlternativeSlugs().map((tool) => ({ tool }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { tool } = await params;
+  const data = getAlternativeBySlug(tool);
+  if (!data) return {};
+
+  return {
+    title: data.metaTitle,
+    description: data.metaDescription,
+    keywords: [
+      `${data.tool} alternative`,
+      `best ${data.tool} alternative`,
+      `${data.tool} replacement`,
+      "local SEO tool",
+      "GBP management",
+      "AI review responses",
+    ],
+    alternates: {
+      canonical: `https://nnh.ae/alternatives/${tool}`,
+      languages: {
+        en: `https://nnh.ae/alternatives/${tool}`,
+        ar: `https://nnh.ae/ar/alternatives/${tool}`,
+        "x-default": `https://nnh.ae/alternatives/${tool}`,
+      },
+    },
+  };
+}
+
+export default async function AlternativePage({
+  params,
+}: PageProps): Promise<React.ReactElement> {
+  const { tool } = await params;
+  const data = getAlternativeBySlug(tool);
+
+  if (!data) {
+    notFound();
+  }
+
+  const pageSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: data.metaTitle,
+    description: data.metaDescription,
+    url: `https://nnh.ae/alternatives/${tool}`,
+  };
+
+  const softwareSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "NNH AI Studio",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    offers: {
+      "@type": "Offer",
+      price: "29",
+      priceCurrency: "USD",
+      description: "Starting price per month",
+    },
+    description: `Best ${data.tool} alternative for local SEO and GBP management`,
+  };
+
+  return (
+    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+      <JsonLd data={pageSchema} />
+      <JsonLd data={softwareSchema} />
+
+      {/* Background Effects */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
+        <div className="absolute bottom-0 right-0 w-[600px] h-[400px] bg-blue-900/5 blur-[120px] rounded-full opacity-20" />
+      </div>
+      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
+
+      <SiteHeader />
+
+      {/* Breadcrumb */}
+      <nav className="relative z-10 pt-28 pb-4">
+        <div className="max-w-5xl mx-auto px-6">
+          <ol className="flex items-center gap-2 text-sm text-zinc-500">
+            <li>
+              <Link href="/" className="hover:text-zinc-300 transition-colors">
+                Home
+              </Link>
+            </li>
+            <li>/</li>
+            <li>
+              <Link
+                href="/compare"
+                className="hover:text-zinc-300 transition-colors"
+              >
+                Compare
+              </Link>
+            </li>
+            <li>/</li>
+            <li className="text-zinc-300">{data.tool} Alternative</li>
+          </ol>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="relative z-10 pb-16 pt-8">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
+            {data.tool} Alternative
+          </span>
+          <h1 className="text-3xl md:text-5xl font-semibold text-white tracking-tight mb-6">
+            {data.heroTitle}
+          </h1>
+          <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-8">
+            {data.heroSubtitle}
+          </p>
+          <Link
+            href="/pricing"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+          >
+            Try NNH AI Studio Free
+          </Link>
+        </div>
+      </section>
+
+      {/* Why Switch Section */}
+      <section className="relative z-10 pb-20">
+        <div className="max-w-3xl mx-auto px-6">
+          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+            Why Switch from {data.tool}?
+          </h2>
+          <div className="space-y-6">
+            {data.whySwitch.map((paragraph, index) => (
+              <p key={index} className="text-zinc-400 leading-relaxed">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Top Features */}
+      <section className="relative z-10 pb-20">
+        <div className="max-w-5xl mx-auto px-6">
+          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-4">
+            What You Get with NNH AI Studio
+          </h2>
+          <p className="text-zinc-400 text-center mb-10 max-w-2xl mx-auto">
+            Features that make NNH AI Studio the best {data.tool} alternative
+            for local businesses and agencies.
+          </p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {data.topFeatures.map((feature) => (
+              <div
+                key={feature.name}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 transition-all hover:border-zinc-700"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
+                  <svg
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+                <h3 className="text-base font-semibold text-white mb-2">
+                  {feature.name}
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  {feature.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Comparison */}
+      <section className="relative z-10 pb-20">
+        <div className="max-w-3xl mx-auto px-6">
+          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+            Pricing: NNH AI Studio vs {data.tool}
+          </h2>
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-8">
+            <p className="text-zinc-400 leading-relaxed">
+              {data.pricingComparison}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="relative z-10 pb-24">
+        <div className="max-w-4xl mx-auto px-6 relative">
+          <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
+          <div className="relative text-center py-16">
+            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
+              {data.ctaText}
+            </h2>
+            <p className="text-zinc-400 mb-8 max-w-xl mx-auto">
+              Start your free trial today. No credit card required. See why
+              businesses are choosing NNH AI Studio over {data.tool}.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                href="/pricing"
+                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+              >
+                Try NNH AI Studio Free
+              </Link>
+              <Link
+                href="/compare"
+                className="inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/50 px-8 py-3 text-sm font-medium text-zinc-300 transition-all hover:bg-zinc-800 hover:border-zinc-600"
+              >
+                View All Comparisons
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <SiteFooter />
+    </main>
+  );
+}

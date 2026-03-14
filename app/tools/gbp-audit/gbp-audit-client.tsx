@@ -324,7 +324,7 @@ function ScoreCircle({
 }: {
   percentage: number;
   gradeInfo: GradeInfo;
-}) {
+}): React.ReactElement {
   const radius = 80;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (percentage / 100) * circumference;
@@ -386,7 +386,7 @@ async function generatePdfReport(
   checkedItems: Set<string>,
   score: number,
   gradeInfo: GradeInfo,
-) {
+): Promise<void> {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -521,7 +521,7 @@ const pageVariants = {
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════
 
-export function GbpAuditClient() {
+export function GbpAuditClient(): React.ReactElement {
   const [step, setStep] = useState<Step>("input");
   const [businessName, setBusinessName] = useState("");
   const [city, setCity] = useState("");
@@ -1163,7 +1163,7 @@ export function GbpAuditClient() {
                   </div>
                   <div className="flex gap-2">
                     <Button
-                      onClick={() => handlePdfDownload(false)}
+                      onClick={() => void handlePdfDownload(false)}
                       className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
                     >
                       <Download className="w-4 h-4 mr-2" />
@@ -1171,7 +1171,7 @@ export function GbpAuditClient() {
                     </Button>
                     {!email.trim() && (
                       <Button
-                        onClick={() => handlePdfDownload(true)}
+                        onClick={() => void handlePdfDownload(true)}
                         variant="ghost"
                         className="text-zinc-400 hover:text-white"
                       >
