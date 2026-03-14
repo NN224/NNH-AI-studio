@@ -67,20 +67,20 @@ const tools: Tool[] = [
   {
     title: "Review Response Generator",
     description:
-      "Generate professional, personalized responses to customer reviews using AI. Save time while maintaining a personal touch.",
-    href: "#",
+      "Generate professional, personalized responses to Google reviews instantly. Choose from 4 tones and get 3 response variations — no AI API needed.",
+    href: "/tools/review-generator",
     icon: MessageSquare,
-    badge: "Coming Soon",
-    available: false,
+    badge: "Free",
+    available: true,
   },
   {
     title: "Local SEO Checklist",
     description:
-      "A comprehensive checklist to ensure your business is fully optimized for local search across all platforms.",
-    href: "#",
+      "Interactive checklist with 50+ items across 6 categories. Track your progress, get how-to guides, and export as PDF.",
+    href: "/tools/seo-checklist",
     icon: ClipboardList,
-    badge: "Coming Soon",
-    available: false,
+    badge: "Free",
+    available: true,
   },
 ];
 

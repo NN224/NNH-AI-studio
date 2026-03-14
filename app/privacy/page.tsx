@@ -1,165 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import type React from "react";
+import PrivacyContent from "./privacy-content";
 
-import type { ReactElement } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { ArrowLeft } from "lucide-react";
-import { useTranslations } from "next-intl";
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description:
+    "Privacy policy for NNH AI Studio. Learn how we collect, use, and protect your data when using our AI-powered Local SEO and Google Business Profile management platform.",
+  alternates: {
+    canonical: "https://nnh.ae/privacy",
+    languages: {
+      en: "https://nnh.ae/privacy",
+      ar: "https://nnh.ae/ar/privacy",
+      "x-default": "https://nnh.ae/privacy",
+    },
+  },
+};
 
-export default function PrivacyPage(): ReactElement {
-  const t = useTranslations("legal");
-
-  return (
-    <div className="min-h-screen bg-[#020202] text-zinc-300">
-      {/* Header */}
-      <header className="border-b border-zinc-900">
-        <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/nnh-logo.png"
-              alt="NNH AI Studio"
-              width={24}
-              height={24}
-            />
-            <span className="text-white font-medium text-sm">
-              NNH AI Studio
-            </span>
-          </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("back_to_home")}
-          </Link>
-        </div>
-      </header>
-
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-6 py-16">
-        <h1 className="text-3xl font-semibold text-white mb-2">
-          {t("privacy_title")}
-        </h1>
-        <p className="text-zinc-500 text-sm mb-12">{t("last_updated")}</p>
-
-        <div className="prose prose-invert prose-zinc max-w-none space-y-8">
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section1_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed">
-              {t("privacy_section1_content")}
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section2_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
-              {t("privacy_section2_intro")}
-            </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
-              <li>{t("privacy_collect_account")}</li>
-              <li>{t("privacy_collect_google")}</li>
-              <li>{t("privacy_collect_business")}</li>
-              <li>{t("privacy_collect_usage")}</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section3_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
-              {t("privacy_section3_intro")}
-            </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
-              <li>{t("privacy_use_provide")}</li>
-              <li>{t("privacy_use_sync")}</li>
-              <li>{t("privacy_use_ai")}</li>
-              <li>{t("privacy_use_notices")}</li>
-              <li>{t("privacy_use_respond")}</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section4_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed">
-              {t("privacy_section4_content")}
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section5_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed">
-              {t("privacy_section5_content")}
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section6_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed">
-              {t("privacy_section6_content")}
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section7_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
-              {t("privacy_section7_intro")}
-            </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
-              <li>{t("privacy_rights_access")}</li>
-              <li>{t("privacy_rights_correct")}</li>
-              <li>{t("privacy_rights_delete")}</li>
-              <li>{t("privacy_rights_export")}</li>
-              <li>{t("privacy_rights_withdraw")}</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-medium text-white mb-4">
-              {t("privacy_section8_title")}
-            </h2>
-            <p className="text-zinc-400 leading-relaxed">
-              {t("privacy_section8_content")}{" "}
-              <a
-                href="mailto:support@nnh.ae"
-                className="text-primary hover:underline"
-              >
-                support@nnh.ae
-              </a>
-            </p>
-          </section>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-zinc-900 py-8">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-zinc-600">
-          <span>© {new Date().getFullYear()} NNH AI Studio</span>
-          <div className="flex gap-6">
-            <Link href="/terms" className="hover:text-white transition-colors">
-              {t("terms_of_service")}
-            </Link>
-            <Link
-              href="/contact"
-              className="hover:text-white transition-colors"
-            >
-              {t("contact")}
-            </Link>
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
+export default function PrivacyPage(): React.ReactElement {
+  return <PrivacyContent />;
 }

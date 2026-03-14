@@ -17,7 +17,12 @@ const organizationSchema = {
   name: "NNH AI Studio",
   url: "https://nnh.ae",
   logo: "https://nnh.ae/nnh-logo.png",
-  sameAs: [],
+  sameAs: [
+    // TODO: Add social media URLs when created
+    // "https://twitter.com/nnhaistudio",
+    // "https://www.linkedin.com/company/nnh-ai-studio",
+    // "https://www.instagram.com/nnhaistudio",
+  ],
 };
 
 const inter = Inter({

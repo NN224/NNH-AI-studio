@@ -27,6 +27,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
+import {
+  BusinessAutocomplete,
+  type BusinessDetails,
+} from "@/components/tools/business-autocomplete";
+import { ExternalLink } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -386,6 +391,7 @@ async function generatePdfReport(
   checkedItems: Set<string>,
   score: number,
   gradeInfo: GradeInfo,
+  businessDetails?: BusinessDetails | null,
 ): Promise<void> {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF();
@@ -415,6 +421,32 @@ async function generatePdfReport(
     20,
     y + 12,
   );
+
+  if (businessDetails !== undefined && businessDetails !== null) {
+    y += 6;
+    if (
+      businessDetails.rating !== undefined &&
+      businessDetails.rating !== null
+    ) {
+      doc.text(
+        `Rating: ${businessDetails.rating}/5 (${businessDetails.reviewCount ?? 0} reviews)`,
+        20,
+        y + 12,
+      );
+      y += 6;
+    }
+    if (
+      businessDetails.googleMapsUrl !== undefined &&
+      businessDetails.googleMapsUrl !== null &&
+      businessDetails.googleMapsUrl !== ""
+    ) {
+      doc.setTextColor(59, 130, 246);
+      doc.textWithLink("View on Google Maps", 20, y + 12, {
+        url: businessDetails.googleMapsUrl,
+      });
+      doc.setTextColor(60, 60, 60);
+    }
+  }
 
   // Overall Score
   y = 80;
@@ -531,6 +563,12 @@ export function GbpAuditClient(): React.ReactElement {
   >(new Set());
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [email, setEmail] = useState("");
+  const [selectedBusiness, setSelectedBusiness] =
+    useState<BusinessDetails | null>(null);
+  const [manualMode, setManualMode] = useState(false);
+  const [autoCheckedItems, setAutoCheckedItems] = useState<Set<string>>(
+    new Set(),
+  );
 
   // ── Computed values ──
 
@@ -574,11 +612,13 @@ export function GbpAuditClient(): React.ReactElement {
   const handleStartAudit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      if (businessName.trim() && city.trim()) {
+      if (manualMode) {
+        if (businessName.trim() && city.trim()) setStep("audit");
+      } else if (selectedBusiness) {
         setStep("audit");
       }
     },
-    [businessName, city],
+    [businessName, city, manualMode, selectedBusiness],
   );
 
   const handleShowResults = useCallback(() => {
@@ -596,6 +636,54 @@ export function GbpAuditClient(): React.ReactElement {
     setCheckedItems(new Set());
     setExpandedRecommendations(new Set());
     setEmail("");
+    setSelectedBusiness(null);
+    setManualMode(false);
+    setAutoCheckedItems(new Set());
+  }, []);
+
+  const handleBusinessSelect = useCallback((business: BusinessDetails) => {
+    setSelectedBusiness(business);
+    setBusinessName(business.name);
+    setCity(business.address);
+
+    const autoChecked = new Set<string>();
+    if (
+      business.rating !== undefined &&
+      business.rating !== null &&
+      business.rating >= 4.0
+    )
+      autoChecked.add("review-rating");
+    if (
+      business.reviewCount !== undefined &&
+      business.reviewCount !== null &&
+      business.reviewCount >= 20
+    )
+      autoChecked.add("review-count");
+    if (
+      business.photoCount !== undefined &&
+      business.photoCount !== null &&
+      business.photoCount >= 10
+    )
+      autoChecked.add("photo-count");
+    if (business.hasWebsite) autoChecked.add("website-link");
+    if (business.hasHours) autoChecked.add("hours-accurate");
+    if (
+      business.phone !== undefined &&
+      business.phone !== null &&
+      business.phone !== ""
+    )
+      autoChecked.add("nap-consistency");
+
+    setAutoCheckedItems(autoChecked);
+    setCheckedItems(autoChecked);
+  }, []);
+
+  const handleBusinessClear = useCallback(() => {
+    setSelectedBusiness(null);
+    setBusinessName("");
+    setCity("");
+    setAutoCheckedItems(new Set());
+    setCheckedItems(new Set());
   }, []);
 
   const handleDownloadPdf = useCallback(() => {
@@ -615,9 +703,18 @@ export function GbpAuditClient(): React.ReactElement {
         checkedItems,
         score,
         gradeInfo,
+        selectedBusiness,
       );
     },
-    [businessName, city, checkedItems, score, gradeInfo, email],
+    [
+      businessName,
+      city,
+      checkedItems,
+      score,
+      gradeInfo,
+      email,
+      selectedBusiness,
+    ],
   );
 
   const toggleRecommendation = useCallback((id: string) => {
@@ -666,46 +763,112 @@ export function GbpAuditClient(): React.ReactElement {
           {/* Form */}
           <form onSubmit={handleStartAudit} className="space-y-4">
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 md:p-8 space-y-4">
-              <div>
-                <label
-                  htmlFor="business-name-input"
-                  className="block text-sm font-medium text-zinc-300 mb-2"
-                >
-                  Business Name
-                </label>
-                <Input
-                  id="business-name-input"
-                  type="text"
-                  placeholder="e.g., Joe's Coffee Shop"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
-                  required
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="city-input"
-                  className="block text-sm font-medium text-zinc-300 mb-2"
-                >
-                  City / Location
-                </label>
-                <Input
-                  id="city-input"
-                  type="text"
-                  placeholder="e.g., Dubai, UAE"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
-                  required
-                />
-              </div>
+              {manualMode ? (
+                <>
+                  <div>
+                    <label
+                      htmlFor="business-name-input"
+                      className="block text-sm font-medium text-zinc-300 mb-2"
+                    >
+                      Business Name
+                    </label>
+                    <Input
+                      id="business-name-input"
+                      type="text"
+                      placeholder="e.g., Joe's Coffee Shop"
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="city-input"
+                      className="block text-sm font-medium text-zinc-300 mb-2"
+                    >
+                      City / Location
+                    </label>
+                    <Input
+                      id="city-input"
+                      type="text"
+                      placeholder="e.g., Dubai, UAE"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setManualMode(false);
+                      setBusinessName("");
+                      setCity("");
+                    }}
+                    className="text-sm text-orange-400 hover:text-orange-300 transition-colors"
+                  >
+                    ← Search for your business instead
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-2">
+                      Find Your Business
+                    </label>
+                    <BusinessAutocomplete
+                      onSelect={handleBusinessSelect}
+                      onClear={handleBusinessClear}
+                      selectedBusiness={selectedBusiness}
+                      placeholder="Search for your business name..."
+                    />
+                  </div>
+                  {selectedBusiness && (
+                    <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                      <div className="flex items-center gap-2 text-sm text-emerald-400">
+                        <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                        <span>
+                          We found <strong>{selectedBusiness.name}</strong>
+                          {selectedBusiness.rating !== undefined &&
+                            selectedBusiness.rating !== null && (
+                              <> — {selectedBusiness.rating} stars</>
+                            )}
+                          {selectedBusiness.reviewCount !== undefined &&
+                            selectedBusiness.reviewCount !== null && (
+                              <>, {selectedBusiness.reviewCount} reviews</>
+                            )}
+                          {selectedBusiness.photoCount !== undefined &&
+                            selectedBusiness.photoCount !== null &&
+                            selectedBusiness.photoCount > 0 && (
+                              <>, {selectedBusiness.photoCount} photos</>
+                            )}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setManualMode(true)}
+                    className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
+                  >
+                    Enter manually instead
+                  </button>
+                </>
+              )}
               <Button
                 type="submit"
                 size="lg"
                 className="w-full h-12 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-base"
+                disabled={
+                  manualMode
+                    ? !businessName.trim() || !city.trim()
+                    : !selectedBusiness
+                }
               >
-                Start Free Audit
+                {selectedBusiness && !manualMode
+                  ? `Start Audit for ${selectedBusiness.name}`
+                  : "Start Free Audit"}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -859,6 +1022,14 @@ export function GbpAuditClient(): React.ReactElement {
                                 HIGH IMPACT
                               </span>
                             )}
+                            {autoCheckedItems.has(item.id) && (
+                              <span
+                                className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400"
+                                title="Auto-detected from your Google Business Profile"
+                              >
+                                AUTO-DETECTED
+                              </span>
+                            )}
                           </span>
                         </button>
                       );
@@ -916,6 +1087,51 @@ export function GbpAuditClient(): React.ReactElement {
             Start Over
           </button>
         </div>
+
+        {selectedBusiness && (
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 mb-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-white">
+                  {selectedBusiness.name}
+                </h3>
+                <p className="text-sm text-zinc-400 mt-0.5">
+                  {selectedBusiness.address}
+                </p>
+                <div className="flex items-center gap-3 mt-2 flex-wrap">
+                  {selectedBusiness.rating !== undefined &&
+                    selectedBusiness.rating !== null && (
+                      <span className="flex items-center gap-1 text-sm">
+                        <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
+                        <span className="text-yellow-400 font-medium">
+                          {selectedBusiness.rating}
+                        </span>
+                      </span>
+                    )}
+                  {selectedBusiness.reviewCount !== undefined &&
+                    selectedBusiness.reviewCount !== null && (
+                      <span className="text-sm text-zinc-500">
+                        {selectedBusiness.reviewCount} reviews
+                      </span>
+                    )}
+                </div>
+              </div>
+              {selectedBusiness.googleMapsUrl !== undefined &&
+                selectedBusiness.googleMapsUrl !== null &&
+                selectedBusiness.googleMapsUrl !== "" && (
+                  <a
+                    href={selectedBusiness.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 text-sm text-orange-400 hover:text-orange-300 transition-colors flex-shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    View on Google Maps
+                  </a>
+                )}
+            </div>
+          </div>
+        )}
 
         {/* Score Card */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 md:p-10 text-center mb-8">
@@ -1099,7 +1315,7 @@ export function GbpAuditClient(): React.ReactElement {
             and more.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/auth/signup">
+            <Link href="/signup">
               <Button
                 size="lg"
                 className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"

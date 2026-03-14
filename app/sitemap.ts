@@ -22,6 +22,12 @@ const publicPages: SitemapPage[] = [
   { path: "/compare", changeFrequency: "monthly", priority: 0.85 },
   { path: "/tools", changeFrequency: "monthly", priority: 0.85 },
   { path: "/tools/gbp-audit", changeFrequency: "monthly", priority: 0.9 },
+  {
+    path: "/tools/review-generator",
+    changeFrequency: "monthly",
+    priority: 0.9,
+  },
+  { path: "/tools/seo-checklist", changeFrequency: "monthly", priority: 0.9 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
 ];
