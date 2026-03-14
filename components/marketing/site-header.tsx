@@ -20,8 +20,10 @@ export function SiteHeader(): React.ReactElement {
   const navLinks = [
     { href: "/features", label: t("nav_features") },
     { href: "/pricing", label: t("nav_pricing") },
+    { href: "/compare", label: t("nav_compare") },
+    { href: "/blog", label: t("nav_blog") },
+    { href: "/tools", label: t("nav_tools") },
     { href: "/#how-it-works", label: t("nav_how_it_works") },
-    { href: "/#testimonials", label: t("nav_testimonials") },
   ];
 
   useEffect(() => {

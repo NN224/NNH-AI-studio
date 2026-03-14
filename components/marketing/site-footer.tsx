@@ -19,7 +19,10 @@ export function SiteFooter(): React.ReactElement {
       { label: t("nav_testimonials"), href: "/#testimonials" },
     ],
     resources: [
+      { label: t("footer_blog"), href: "/blog" },
+      { label: t("footer_compare"), href: "/compare" },
       { label: t("footer_faq"), href: "/#faq" },
+      { label: t("nav_tools"), href: "/tools" },
       { label: t("footer_changelog"), href: "/changelog" },
       { label: t("footer_status"), href: "/status" },
       { label: t("footer_support"), href: "mailto:support@nnh.ae" },
