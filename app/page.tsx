@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type React from "react";
 import {
   SiteHeader,
@@ -12,10 +13,48 @@ import {
   CTASection,
   SiteFooter,
 } from "@/components/marketing";
+import { JsonLd } from "@/components/seo/json-ld";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "https://nnh.ae",
+    languages: {
+      en: "https://nnh.ae",
+      ar: "https://nnh.ae/ar",
+      "x-default": "https://nnh.ae",
+    },
+  },
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "NNH AI Studio",
+  url: "https://nnh.ae",
+};
+
+const softwareSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "NNH AI Studio",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+    description: "Free trial",
+  },
+  description:
+    "AI-powered Local SEO and Google Business Profile management platform",
+};
 
 export default function HomePage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+      <JsonLd data={websiteSchema} />
+      <JsonLd data={softwareSchema} />
+
       {/* Ambient Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
