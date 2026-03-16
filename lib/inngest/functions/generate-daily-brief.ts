@@ -16,6 +16,7 @@ import {
   locations,
   reviews,
   reviewDrafts,
+  agentActions,
   suggestedPosts,
   businessDna,
   profiles,
@@ -26,6 +27,7 @@ import { eq, and, desc, gte, ne } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 
 // ============================================================================
 // Types
@@ -410,11 +412,35 @@ export const generateDailyBrief = inngest.createFunction(
         try {
           // Get unreplied reviews
           const unrepliedReviews = await getUnrepliedReviews(location.id);
+          const existingReplyActions = await db
+            .select({
+              actionData: agentActions.actionData,
+            })
+            .from(agentActions)
+            .where(
+              and(
+                eq(agentActions.locationId, location.id),
+                eq(agentActions.actionType, "reply_to_review"),
+              ),
+            );
+
+          const existingReplyActionReviewIds = new Set(
+            existingReplyActions
+              .map((action) => extractReviewIdFromActionData(action.actionData))
+              .filter((reviewId): reviewId is string => reviewId !== null),
+          );
 
           // Generate drafts for each review (max 5 per location per day)
           const reviewsToProcess = unrepliedReviews.slice(0, 5);
 
           for (const review of reviewsToProcess) {
+            const hasSavedReply =
+              typeof review.reply === "string" && review.reply.trim() !== "";
+
+            if (hasSavedReply || existingReplyActionReviewIds.has(review.id)) {
+              continue;
+            }
+
             // Skip if draft already exists
             const hasExisting = await hasDraftForReview(review.id);
             if (hasExisting) {

@@ -49,47 +49,6 @@ interface ViewPlanDialogProps {
   onFilterNegative?: () => void;
 }
 
-// Generate improvement steps based on the issue
-function generateImprovementSteps(topic: string): ImprovementStep[] {
-  const commonSteps: ImprovementStep[] = [
-    {
-      id: "acknowledge",
-      title: "Acknowledge the Issue",
-      description:
-        "Reply to all negative reviews mentioning this topic with empathy and understanding.",
-      aiSuggestion:
-        "Use AI to generate personalized, empathetic responses that address the specific concern.",
-    },
-    {
-      id: "investigate",
-      title: "Investigate Root Cause",
-      description:
-        "Review all feedback to identify patterns and the underlying cause of the issue.",
-    },
-    {
-      id: "action",
-      title: "Take Corrective Action",
-      description: `Implement changes to address the "${topic}" concerns raised by customers.`,
-    },
-    {
-      id: "communicate",
-      title: "Communicate Improvements",
-      description:
-        "Update your Google Business Profile and reply to old reviews about the improvements made.",
-      aiSuggestion:
-        "Create a post announcing the improvements to show customers you listen.",
-    },
-    {
-      id: "monitor",
-      title: "Monitor Progress",
-      description:
-        "Track new reviews to ensure the issue is resolved and customer satisfaction improves.",
-    },
-  ];
-
-  return commonSteps;
-}
-
 export function ViewPlanDialog({
   open,
   onOpenChange,
@@ -103,7 +62,35 @@ export function ViewPlanDialog({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">(
     "idle",
   );
-  const steps = generateImprovementSteps(issue.topic);
+  const steps: ImprovementStep[] = [
+    {
+      id: "acknowledge",
+      title: t("step_acknowledge_title"),
+      description: t("step_acknowledge_description"),
+      aiSuggestion: t("step_acknowledge_ai"),
+    },
+    {
+      id: "investigate",
+      title: t("step_investigate_title"),
+      description: t("step_investigate_description"),
+    },
+    {
+      id: "action",
+      title: t("step_action_title"),
+      description: t("step_action_description", { topic: issue.topic }),
+    },
+    {
+      id: "communicate",
+      title: t("step_communicate_title"),
+      description: t("step_communicate_description"),
+      aiSuggestion: t("step_communicate_ai"),
+    },
+    {
+      id: "monitor",
+      title: t("step_monitor_title"),
+      description: t("step_monitor_description"),
+    },
+  ];
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load saved progress when dialog opens

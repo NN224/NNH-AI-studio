@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  AlertCircle,
 } from "lucide-react";
 import {
   Dialog,
@@ -111,6 +112,7 @@ export function TemplateManagerDialog({
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   // Server Actions
   const { execute: executeDelete, isPending: isDeleting } = useServerAction(
@@ -133,14 +135,26 @@ export function TemplateManagerDialog({
   // Load templates
   const loadTemplates = useCallback(async (): Promise<void> => {
     setIsLoading(true);
-    const result = await getReviewTemplatesAction({
-      locationId,
-      activeOnly: false,
-    });
-    if (result.success === true && result.data !== undefined) {
-      setTemplates(result.data.templates);
+    setLoadError(false);
+    try {
+      const result = await getReviewTemplatesAction({
+        locationId,
+        activeOnly: false,
+      });
+
+      if (result.success === true && result.data !== undefined) {
+        setTemplates(result.data.templates);
+        setLoadError(false);
+      } else {
+        setTemplates([]);
+        setLoadError(true);
+      }
+    } catch {
+      setTemplates([]);
+      setLoadError(true);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, [locationId]);
 
   useEffect(() => {
@@ -253,6 +267,20 @@ export function TemplateManagerDialog({
               {isLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                </div>
+              ) : loadError ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <AlertCircle className="h-12 w-12 mx-auto mb-3 text-amber-500" />
+                  <p>{t("load_templates_failed")}</p>
+                  <p className="text-sm">{t("load_templates_failed_desc")}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => void loadTemplates()}
+                  >
+                    {t("retry")}
+                  </Button>
                 </div>
               ) : templates.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">

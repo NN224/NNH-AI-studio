@@ -43,8 +43,13 @@ interface ReviewCardNewProps {
   onEditReply?: (review: ReviewCardNewProps["review"]) => void;
 }
 
+type ReviewCardTranslations = ReturnType<typeof useTranslations<"review_card">>;
+
 // Format relative time
-function formatRelativeTime(date: Date | null | undefined): string {
+function formatRelativeTime(
+  date: Date | null | undefined,
+  t: ReviewCardTranslations,
+): string {
   // Handle invalid dates
   if (date === null || date === undefined) return "";
 
@@ -59,15 +64,18 @@ function formatRelativeTime(date: Date | null | undefined): string {
   const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
   const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
 
-  if (diffInMinutes < 1) return "Just now";
-  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-  if (diffInHours < 24) return `${diffInHours}h ago`;
-  if (diffInDays === 0) return "Today";
-  if (diffInDays === 1) return "Yesterday";
-  if (diffInDays < 7) return `${diffInDays}d ago`;
-  if (diffInDays < 30) return `${Math.floor(diffInDays / 7)}w ago`;
-  if (diffInDays < 365) return `${Math.floor(diffInDays / 30)}mo ago`;
-  return `${Math.floor(diffInDays / 365)}y ago`;
+  if (diffInMinutes < 1) return t("just_now");
+  if (diffInMinutes < 60) return t("minutes_ago", { count: diffInMinutes });
+  if (diffInHours < 24) return t("hours_ago", { count: diffInHours });
+  if (diffInDays === 1) return t("yesterday");
+  if (diffInDays < 7) return t("days_ago", { count: diffInDays });
+  if (diffInDays < 30) {
+    return t("weeks_ago", { count: Math.floor(diffInDays / 7) });
+  }
+  if (diffInDays < 365) {
+    return t("months_ago", { count: Math.floor(diffInDays / 30) });
+  }
+  return t("years_ago", { count: Math.floor(diffInDays / 365) });
 }
 
 export function ReviewCardNew({
@@ -92,8 +100,10 @@ export function ReviewCardNew({
     .toUpperCase()
     .slice(0, 2);
 
-  const isNegative = review.starRating < 3;
-  const isUrgent = isNegative && !review.isReplied;
+  const hasReplyText = (review.reply ?? "").trim() !== "";
+  const hasDraftReply = hasReplyText && !review.isReplied;
+  const isUrgent =
+    review.starRating <= 2 && !review.isReplied && !hasDraftReply;
 
   const handleCardClick = (): void => {
     if (selectable && onSelectionChange) {
@@ -168,19 +178,23 @@ export function ReviewCardNew({
                 ))}
               </div>
               <span className="text-zinc-500 text-[10px] flex-shrink-0">
-                {formatRelativeTime(review.reviewDate)}
+                {formatRelativeTime(review.reviewDate, t)}
               </span>
             </div>
 
             {/* Status Badge */}
-            {!review.isReplied ? (
-              <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-medium rounded flex-shrink-0">
-                {t("needs_reply")}
-              </span>
-            ) : (
+            {review.isReplied ? (
               <span className="flex items-center gap-0.5 text-emerald-400 text-[9px] flex-shrink-0">
                 <Check className="w-2.5 h-2.5" />
                 {t("replied")}
+              </span>
+            ) : hasDraftReply ? (
+              <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 text-[9px] font-medium rounded flex-shrink-0">
+                {t("pending_approval")}
+              </span>
+            ) : (
+              <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-medium rounded flex-shrink-0">
+                {t("needs_reply")}
               </span>
             )}
           </div>
@@ -191,7 +205,7 @@ export function ReviewCardNew({
           </p>
 
           {/* Collapsible Reply */}
-          {review.reply !== null && review.reply !== "" && (
+          {hasReplyText && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -208,14 +222,40 @@ export function ReviewCardNew({
             </button>
           )}
 
-          {showReply && review.reply !== null && review.reply !== "" && (
+          {showReply && hasReplyText && (
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
               <p className="text-zinc-300 text-xs">{review.reply}</p>
             </div>
           )}
 
           {/* Action Buttons (compact) */}
-          {!review.isReplied ? (
+          {review.isReplied ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditReply?.(review);
+              }}
+              className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+            >
+              <Edit3 className="w-3 h-3 mr-1" />
+              {t("edit_reply")}
+            </Button>
+          ) : hasDraftReply ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditReply?.(review);
+              }}
+              className="h-7 px-2.5 text-[10px] border-amber-500/40 text-amber-300"
+            >
+              <Edit3 className="w-3 h-3 mr-1" />
+              {t("edit_draft")}
+            </Button>
+          ) : (
             <div className="flex items-center gap-2">
               {canUseAI ? (
                 <Button
@@ -244,19 +284,6 @@ export function ReviewCardNew({
                 {t("manual")}
               </Button>
             </div>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEditReply?.(review);
-              }}
-              className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
-            >
-              <Edit3 className="w-3 h-3 mr-1" />
-              {t("edit_reply")}
-            </Button>
           )}
         </div>
       </div>
@@ -337,7 +364,7 @@ export function ReviewCardNew({
                   {review.reviewerName}
                 </h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {formatRelativeTime(review.reviewDate)}
+                  {formatRelativeTime(review.reviewDate, t)}
                 </p>
               </div>
 
@@ -373,10 +400,10 @@ export function ReviewCardNew({
         </div>
 
         {/* Existing Reply Display */}
-        {review.reply !== null && review.reply !== "" && (
+        {hasReplyText && (
           <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30 p-3">
             <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
-              {t("your_reply")}
+              {hasDraftReply ? t("draft_reply") : t("your_reply")}
             </p>
             <p className="text-sm text-foreground">{review.reply}</p>
           </div>
@@ -390,7 +417,41 @@ export function ReviewCardNew({
         )}
 
         {/* Action Buttons */}
-        {!review.isReplied ? (
+        {review.isReplied ? (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
+              <span className="text-sm font-medium">{t("replied")}</span>
+            </div>
+            <Button
+              onClick={() => onEditReply?.(review)}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              {t("edit_reply")}
+            </Button>
+          </div>
+        ) : hasDraftReply ? (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <div className="h-2 w-2 rounded-full bg-amber-600 dark:bg-amber-400"></div>
+              <span className="text-sm font-medium">
+                {t("pending_approval")}
+              </span>
+            </div>
+            <Button
+              onClick={() => onEditReply?.(review)}
+              variant="outline"
+              size="sm"
+              className="gap-2 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              {t("edit_draft")}
+            </Button>
+          </div>
+        ) : (
           <div className="flex flex-col sm:flex-row gap-2">
             {canUseAI ? (
               <Button
@@ -410,22 +471,6 @@ export function ReviewCardNew({
             >
               <PenLine className="h-4 w-4" />
               {t("write_reply")}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-              <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
-              <span className="text-sm font-medium">{t("replied")}</span>
-            </div>
-            <Button
-              onClick={() => onEditReply?.(review)}
-              variant="outline"
-              size="sm"
-              className="gap-2"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-              {t("edit_reply")}
             </Button>
           </div>
         )}

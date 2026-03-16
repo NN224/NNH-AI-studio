@@ -76,6 +76,10 @@ export interface ChatInterfaceProps {
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  onApproveToolAction?: (
+    actionName: string,
+    confirmationData: Record<string, unknown>,
+  ) => Promise<void>;
   onActionClick?: (action: {
     reviewId: string;
     reviewerName: string;
@@ -121,6 +125,7 @@ export function ChatInterface({
   features,
   onApproveReply,
   onPublishPost,
+  onApproveToolAction,
   onActionClick,
   className,
 }: ChatInterfaceProps): React.JSX.Element {
@@ -193,6 +198,7 @@ export function ChatInterface({
             locationId={locationId}
             onApproveReply={onApproveReply}
             onPublishPost={onPublishPost}
+            onApproveToolAction={onApproveToolAction}
             onActionClick={onActionClick}
           />
           {isLoading && <ChatLoading />}
@@ -286,14 +292,7 @@ export function ChatInterface({
         className,
       )}
     >
-      {/* Desktop Header - Simple branding only */}
-      <ChatHeader
-        locationName={locationName}
-        showHistoryControls={false}
-        className="hidden lg:flex"
-      />
-
-      {/* Mobile Header - With history controls */}
+      {/* Shared header - history controls are needed on desktop and mobile */}
       <ChatHeader
         locationName={locationName}
         showHistoryControls={true}
@@ -301,13 +300,13 @@ export function ChatInterface({
         chatList={chatList}
         isLoadingChats={isLoadingChats}
         isCreatingChat={isCreatingChat}
+        isChatBusy={isLoading || isLoadingHistory}
         onChatSelect={(id) => {
           void handleSelectChat(id);
         }}
         onNewChat={() => {
           void createNewChat();
         }}
-        className="lg:hidden"
       />
 
       {/* Chat Content */}

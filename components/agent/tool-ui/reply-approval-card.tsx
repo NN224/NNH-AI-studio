@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Pencil,
   X,
+  XCircle,
   Copy,
   Lock,
   Sparkles,
@@ -45,6 +46,7 @@ export function ReplyApprovalCard({
   const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
+  const [isRejected, setIsRejected] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(replyText);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -89,8 +91,7 @@ export function ReplyApprovalCard({
 
   // 📋 Allow copying text (even for free users)
   const handleCopy = (): void => {
-    const textToCopy = isEditing ? editedReply : replyText;
-    void navigator.clipboard.writeText(textToCopy);
+    void navigator.clipboard.writeText(editedReply);
     toast.success(t("reply_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_post_automatically"),
       icon: canUseAI ? "✅" : "🔒",
@@ -98,7 +99,6 @@ export function ReplyApprovalCard({
   };
 
   const handleEdit = (): void => {
-    setEditedReply(replyText);
     setIsEditing(true);
   };
 
@@ -106,6 +106,15 @@ export function ReplyApprovalCard({
     setEditedReply(replyText);
     setIsEditing(false);
   };
+
+  const handleReject = (): void => {
+    setIsRejected(true);
+    toast(t("action_rejected"));
+  };
+
+  if (isRejected) {
+    return <></>;
+  }
 
   return (
     <>
@@ -167,7 +176,7 @@ export function ReplyApprovalCard({
           ) : (
             <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
               <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
-                {replyText}
+                {editedReply}
               </p>
             </div>
           )}
@@ -212,6 +221,17 @@ export function ReplyApprovalCard({
                 {t("edit")}
               </Button>
             )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReject}
+              disabled={isApproving}
+              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+            >
+              <XCircle className="size-4" />
+              {t("reject")}
+            </Button>
 
             {/* 🚀 Post Button (Locked for Free Users) */}
             <Button

@@ -156,6 +156,7 @@ export const getChatMessagesAction = createSafeAction(
           id: messages.id,
           role: messages.role,
           content: messages.content,
+          toolCalls: messages.toolCalls,
           createdAt: messages.createdAt,
         })
         .from(messages)

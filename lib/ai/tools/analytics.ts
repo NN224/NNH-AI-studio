@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, knowledgeBase, businessDna } from "@/lib/db/schema";
-import { eq, desc, sql, and, or, ilike } from "drizzle-orm";
+import { eq, desc, sql, and, or, ilike, isNull } from "drizzle-orm";
 import {
   GetActivitySummarySchema,
   GetUrgentAlertsSchema,
@@ -60,7 +60,7 @@ export const analyticsTools = {
             .select({
               count: sql<number>`count(*)`,
               positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
-              negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
+              negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 3)`,
             })
             .from(reviews)
             .where(
@@ -76,6 +76,7 @@ export const analyticsTools = {
               and(
                 eq(reviews.locationId, locationId),
                 eq(reviews.isReplied, false),
+                or(isNull(reviews.reply), eq(reviews.reply, "")),
               ),
             ),
         ]);
@@ -161,12 +162,12 @@ export const analyticsTools = {
         .where(
           and(
             eq(reviews.locationId, locationId),
-            sql`${reviews.starRating} <= 2`,
+            sql`${reviews.starRating} <= 3`,
             sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+            or(isNull(reviews.reply), eq(reviews.reply, "")),
           ),
         )
-        .orderBy(desc(reviews.reviewDate))
-        .limit(5);
+        .orderBy(desc(reviews.reviewDate));
 
       for (const review of negativeReviews) {
         const hoursAgo = Math.round(
@@ -175,11 +176,16 @@ export const analyticsTools = {
         );
         alerts.push({
           type: "negative_review",
-          severity: review.isReplied === true ? "medium" : "high",
+          severity:
+            review.isReplied === true || (review.starRating ?? 0) === 3
+              ? "medium"
+              : "high",
           message:
             review.isReplied === true
               ? `${review.starRating}-star from ${review.reviewerName} (${hoursAgo}h ago) - replied`
-              : `🚨 ${review.starRating}-star from ${review.reviewerName} needs response!`,
+              : (review.starRating ?? 0) <= 2
+                ? `🚨 ${review.starRating}-star from ${review.reviewerName} needs response!`
+                : `${review.starRating}-star from ${review.reviewerName} could use a follow-up`,
           reviewId: review.id,
           reviewerName:
             (review.reviewerName ?? "") !== ""
@@ -204,10 +210,10 @@ export const analyticsTools = {
             eq(reviews.isReplied, false),
             sql`${reviews.reviewDate} <= ${oneDayAgo.toISOString()}`,
             sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+            or(isNull(reviews.reply), eq(reviews.reply, "")),
           ),
         )
-        .orderBy(desc(reviews.reviewDate))
-        .limit(5);
+        .orderBy(desc(reviews.reviewDate));
 
       for (const review of unrepliedOld) {
         const hoursAgo = Math.round(
@@ -230,12 +236,13 @@ export const analyticsTools = {
       alerts.sort((a, b) => {
         if (a.severity === "high" && b.severity !== "high") return -1;
         if (a.severity !== "high" && b.severity === "high") return 1;
-        return (a.hoursAgo ?? 0) - (b.hoursAgo ?? 0);
+        return (b.hoursAgo ?? 0) - (a.hoursAgo ?? 0);
       });
+      const limitedAlerts = alerts.slice(0, 5);
       return {
         success: true,
         locationId,
-        alerts,
+        alerts: limitedAlerts,
         hasUrgentItems: alerts.some((a) => a.severity === "high"),
         message:
           alerts.length > 0
@@ -257,7 +264,7 @@ export const analyticsTools = {
             totalReviews: sql<number>`count(*)::int`,
             avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
             positiveCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
-            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
+            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 3)::int`,
           })
           .from(reviews)
           .where(eq(reviews.locationId, locationId));

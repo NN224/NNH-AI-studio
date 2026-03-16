@@ -4,6 +4,7 @@ import React, { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
 import { logError } from "@/lib/logger";
+import { resolveMarkdownHref } from "@/lib/agent/markdown-links";
 
 interface MarkdownRendererProps {
   content: string;
@@ -101,33 +102,29 @@ export function MarkdownRenderer({
             <pre className="mb-2 overflow-hidden">{children}</pre>
           ),
           a: ({ href, children }) => {
-            // Check if it's a relative tab link (e.g., /reviews, /posts)
-            const isTabLink =
-              href?.startsWith("/") === true &&
-              href?.startsWith("//") !== true &&
-              href?.includes(".") !== true;
+            const resolvedLink = resolveMarkdownHref(href, basePath);
+            if (resolvedLink === null) {
+              return <span className="text-muted-foreground">{children}</span>;
+            }
 
-            if (
-              isTabLink === true &&
-              basePath !== undefined &&
-              basePath !== ""
-            ) {
-              // Convert /reviews to /dashboard/locations/123/reviews
-              const fullPath = `${basePath}${href}`;
+            if (resolvedLink.isInternal) {
               return (
                 <Link
-                  href={fullPath}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
+                  href={resolvedLink.href}
+                  className={
+                    resolvedLink.isTabLink
+                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
+                      : "text-primary underline underline-offset-2 hover:text-primary/80"
+                  }
                 >
                   {children}
                 </Link>
               );
             }
 
-            // External links open in new tab
             return (
               <a
-                href={href}
+                href={resolvedLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline underline-offset-2 hover:text-primary/80"

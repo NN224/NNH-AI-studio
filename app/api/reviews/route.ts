@@ -98,7 +98,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } else if (status === "replied") {
       conditions.push(eq(reviews.isReplied, true));
     } else if (status === "negative") {
-      conditions.push(lte(reviews.starRating, 2));
+      conditions.push(lte(reviews.starRating, 3));
     }
 
     // Add search condition
@@ -131,7 +131,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const [{ negativeCount }] = await db
       .select({ negativeCount: count() })
       .from(reviews)
-      .where(and(baseLocationCondition, lte(reviews.starRating, 2)));
+      .where(and(baseLocationCondition, lte(reviews.starRating, 3)));
 
     // Get filtered count
     const [{ filteredCount }] = await db

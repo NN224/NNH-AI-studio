@@ -7,4 +7,5 @@ export interface SelectedReview {
   starRating: number;
   comment: string | null;
   isReplied: boolean;
+  hasDraft: boolean;
 }

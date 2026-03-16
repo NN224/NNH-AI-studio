@@ -2,9 +2,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, desc, asc, count, lt, or, ilike } from "drizzle-orm";
+import {
+  eq,
+  and,
+  desc,
+  asc,
+  count,
+  lte,
+  or,
+  ilike,
+  inArray,
+} from "drizzle-orm";
 import { z } from "zod";
-import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import {
+  agentActions,
+  googleAccounts,
+  locations,
+  reviews,
+} from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import {
   createMyBusinessClient, // <--- استيراد الدالة المصححة
@@ -14,6 +29,8 @@ import {
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { getPendingReplyActionIdsForReview } from "@/lib/reviews/review-agent-actions";
+import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -202,6 +219,44 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       })
       .where(eq(reviews.id, input.reviewId));
 
+    const pendingReplyActions = await db
+      .select({
+        id: agentActions.id,
+        actionData: agentActions.actionData,
+      })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, review[0].locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+          eq(agentActions.status, "pending_approval"),
+        ),
+      );
+
+    const pendingActionIds = getPendingReplyActionIdsForReview(
+      pendingReplyActions,
+      input.reviewId,
+    );
+
+    if (pendingActionIds.length > 0) {
+      await db
+        .update(agentActions)
+        .set({
+          status: "executed",
+          userDecision: "approve",
+          decidedAt: new Date(),
+          decidedBy: user.id,
+          executedAt: new Date(),
+          executionResult: {
+            source: "manual_post_reply",
+            replyText: input.replyText,
+          },
+          outcomeSuccess: true,
+          updatedAt: new Date(),
+        })
+        .where(inArray(agentActions.id, pendingActionIds));
+    }
+
     revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
     logInfo("✅ [Post Reply] Success", {
@@ -328,17 +383,40 @@ export const triggerBatchReplyAction = createSafeAction(
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
+    const reviewSelection = validateReviewBatchSelection(input.reviewIds, []);
+    const matchingReviews = await ctx.db
+      .select({ id: reviews.id })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, input.locationId),
+          inArray(reviews.id, reviewSelection.uniqueReviewIds),
+        ),
+      )
+      .limit(reviewSelection.uniqueReviewIds.length);
+
+    const validatedSelection = validateReviewBatchSelection(
+      reviewSelection.uniqueReviewIds,
+      matchingReviews.map((review) => review.id),
+    );
+
+    if (!validatedSelection.isValid) {
+      throw new Error(
+        "One or more selected reviews do not belong to this location.",
+      );
+    }
+
     // Trigger Inngest event for background processing
     await ctx.helpers.triggerEvent("app/review.batch_reply", {
       locationId: input.locationId,
-      reviewIds: input.reviewIds,
+      reviewIds: validatedSelection.uniqueReviewIds,
       userId: user.id,
     });
 
     return {
       success: true,
-      message: `Generating replies for ${input.reviewIds.length} reviews. This may take a moment.`,
-      reviewCount: input.reviewIds.length,
+      message: `Generating replies for ${validatedSelection.uniqueReviewIds.length} reviews. This may take a moment.`,
+      reviewCount: validatedSelection.uniqueReviewIds.length,
     };
   },
 );
@@ -403,7 +481,7 @@ export const getReviewsPageAction = createSafeAction(
     } else if (filter === "replied") {
       conditions.push(eq(reviews.isReplied, true));
     } else if (filter === "negative") {
-      conditions.push(lt(reviews.starRating, 3));
+      conditions.push(lte(reviews.starRating, 3));
     }
 
     const searchTrimmed = (search ?? "").trim();

@@ -25,6 +25,7 @@ import type {
   OverviewPerformanceData,
 } from "@/app/data/overview";
 import { isErrorCode } from "@/lib/errors";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 // ============================================================================
 // Constants & Validators
@@ -113,20 +114,21 @@ export function LocationOverviewClient({
       }
 
       if (action.itemType === "draft") {
-        const isCurrentlyPending =
-          state.reviewDrafts.find((d) => d.id === action.id)?.status ===
-          "pending";
-        const isResolution =
-          action.type === "approve" || action.type === "reject";
+        const currentStatus = state.reviewDrafts.find(
+          (d) => d.id === action.id,
+        )?.status;
+        const isAwaitingApproval =
+          currentStatus !== undefined && isDraftAwaitingApproval(currentStatus);
+        const shouldReducePendingReplies =
+          action.type === "approve" && isAwaitingApproval;
 
         return {
           ...state,
           quickStats: {
             ...state.quickStats,
-            pendingReplies:
-              isCurrentlyPending && isResolution
-                ? Math.max(0, state.quickStats.pendingReplies - 1)
-                : state.quickStats.pendingReplies,
+            pendingReplies: shouldReducePendingReplies
+              ? Math.max(0, state.quickStats.pendingReplies - 1)
+              : state.quickStats.pendingReplies,
           },
           reviewDrafts: state.reviewDrafts.map((d) =>
             d.id === action.id

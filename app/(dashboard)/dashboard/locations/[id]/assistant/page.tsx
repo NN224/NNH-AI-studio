@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AssistantClient } from "./assistant-client";
 import { db } from "@/lib/db";
 import { reviews } from "@/lib/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, or, isNull } from "drizzle-orm";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -33,12 +33,16 @@ async function computeAgentStats(locationId: string): Promise<{
       .select({
         total: sql<number>`count(*)::int`,
         positive: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
-        negative: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
-        neutral: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} = 3)::int`,
+        negative: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 3)::int`,
+        neutral: sql<number>`0::int`,
       })
       .from(reviews)
       .where(
-        and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+        and(
+          eq(reviews.locationId, locationId),
+          eq(reviews.isReplied, false),
+          or(isNull(reviews.reply), eq(reviews.reply, "")),
+        ),
       ),
 
     // Get reviews from this week

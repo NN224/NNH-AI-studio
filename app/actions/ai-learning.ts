@@ -3,12 +3,18 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { checkAIAccess } from "@/lib/billing-gate";
-import { reviewDrafts, locations, googleAccounts } from "@/lib/db/schema";
+import {
+  reviewDrafts,
+  agentActions,
+  locations,
+  googleAccounts,
+} from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 
 // ============================================================================
 // Schemas
@@ -49,7 +55,11 @@ async function verifyReviewOwnership(
   db: typeof import("@/lib/db").db,
   userId: string,
   draftId: string,
-): Promise<{ isOwner: boolean; locationId?: string }> {
+): Promise<{
+  isOwner: boolean;
+  locationId?: string;
+  source?: "review_draft" | "agent_action";
+}> {
   const result = await db
     .select({ locationId: reviewDrafts.locationId })
     .from(reviewDrafts)
@@ -60,9 +70,43 @@ async function verifyReviewOwnership(
     )
     .limit(1);
 
-  return result.length === 0
-    ? { isOwner: false }
-    : { isOwner: true, locationId: result[0].locationId };
+  if (result.length > 0) {
+    return {
+      isOwner: true,
+      locationId: result[0].locationId,
+      source: "review_draft",
+    };
+  }
+
+  const actionResult = await db
+    .select({
+      locationId: agentActions.locationId,
+      actionData: agentActions.actionData,
+    })
+    .from(agentActions)
+    .innerJoin(locations, eq(agentActions.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(
+        eq(agentActions.id, draftId),
+        eq(agentActions.actionType, "reply_to_review"),
+        eq(googleAccounts.profileId, userId),
+      ),
+    )
+    .limit(1);
+
+  if (
+    actionResult.length > 0 &&
+    (extractReviewIdFromActionData(actionResult[0].actionData) ?? "") !== ""
+  ) {
+    return {
+      isOwner: true,
+      locationId: actionResult[0].locationId,
+      source: "agent_action",
+    };
+  }
+
+  return { isOwner: false };
 }
 
 /**
@@ -262,7 +306,7 @@ export const learnFromEdit = createSafeAction(
 
     try {
       // Step 0: Verify ownership and get locationId
-      const { isOwner, locationId } = await verifyReviewOwnership(
+      const { isOwner, locationId, source } = await verifyReviewOwnership(
         dbClient,
         user.id,
         input.draftId,
@@ -361,13 +405,23 @@ export const learnFromEdit = createSafeAction(
         analysis.editSeverity,
       );
 
-      await dbClient
-        .update(reviewDrafts)
-        .set({
-          confidence: finalConfidence.toString(),
-          updatedAt: new Date(),
-        })
-        .where(eq(reviewDrafts.id, input.draftId));
+      if (source === "agent_action") {
+        await dbClient
+          .update(agentActions)
+          .set({
+            confidenceScore: finalConfidence,
+            updatedAt: new Date(),
+          })
+          .where(eq(agentActions.id, input.draftId));
+      } else {
+        await dbClient
+          .update(reviewDrafts)
+          .set({
+            confidence: finalConfidence.toString(),
+            updatedAt: new Date(),
+          })
+          .where(eq(reviewDrafts.id, input.draftId));
+      }
 
       logInfo("✅ [AI Learning] Learning complete", {
         requestId,

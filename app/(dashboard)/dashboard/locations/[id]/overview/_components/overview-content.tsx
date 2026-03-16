@@ -17,6 +17,7 @@ import type {
   DailyBriefData,
   OverviewPerformanceData,
 } from "@/app/data/overview";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 interface OverviewContentProps {
   headerSlot: React.ReactNode;
@@ -67,7 +68,8 @@ export function OverviewContent({
 
       {/* Daily Brief - Only show if there are pending drafts */}
       {briefData !== null &&
-        memoizedDrafts.filter((d) => d.status === "pending").length > 0 && (
+        memoizedDrafts.filter((d) => isDraftAwaitingApproval(d.status)).length >
+          0 && (
           <DailyBriefCard
             userName={displayName}
             locationId={locationId}

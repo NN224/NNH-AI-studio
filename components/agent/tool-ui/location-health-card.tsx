@@ -66,6 +66,10 @@ export function LocationHealthCard({
   message,
 }: LocationHealthCardProps): React.ReactElement {
   const t = useTranslations("agent");
+  const summaryMessage =
+    urgentIssues.length > 0
+      ? t("location_health_attention_needed", { count: urgentIssues.length })
+      : t("all_systems_optimized");
 
   const trendIcons = {
     improving: {
@@ -87,6 +91,29 @@ export function LocationHealthCard({
       : "stable";
   const trend = trendIcons[trendKey];
   const TrendIcon = trend.icon;
+  const getIssueMessage = (issue: {
+    type: string;
+    message: string;
+  }): string => {
+    switch (issue.type) {
+      case "negative_unreplied":
+        return t("location_health_issue_negative_unreplied", {
+          count: health.negativeUnreplied,
+        });
+      case "low_rating":
+        return t("location_health_issue_low_rating", {
+          rating: health.averageRating.toFixed(1),
+        });
+      case "declining_trend":
+        return t("location_health_issue_declining_trend");
+      case "many_unreplied":
+        return t("location_health_issue_many_unreplied", {
+          count: health.unrepliedCount,
+        });
+      default:
+        return issue.message;
+    }
+  };
 
   const MotionCard = motion(Card);
 
@@ -123,7 +150,9 @@ export function LocationHealthCard({
       <CardContent className="space-y-4 pt-4">
         {/* Main Message */}
         <div className="p-3 rounded-lg bg-white/5 border border-white/5">
-          <p className="text-sm text-zinc-300 leading-relaxed">{message}</p>
+          <p className="text-sm text-zinc-300 leading-relaxed">
+            {summaryMessage || message}
+          </p>
         </div>
 
         {/* Stats Grid */}
@@ -178,7 +207,7 @@ export function LocationHealthCard({
                   )}
                 >
                   <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
-                  <span>{issue.message}</span>
+                  <span>{getIssueMessage(issue)}</span>
                 </div>
               ))}
             </div>

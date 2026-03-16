@@ -10,6 +10,7 @@ import {
   locations,
   reviews,
   reviewDrafts,
+  agentActions,
   suggestedPosts,
   businessDna,
   media,
@@ -19,6 +20,7 @@ import { eq, and, desc, gte, ne } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError } from "@/lib/logger";
+import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 
 /**
  * Helper: Generate AI Reply Draft
@@ -322,6 +324,23 @@ export async function generateDailyBrief(
     // 3. Generate drafts for each review
     let draftsCreated = 0;
     let draftsSkipped = 0;
+    const existingReplyActions = await db
+      .select({
+        actionData: agentActions.actionData,
+      })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+        ),
+      );
+
+    const existingReplyActionReviewIds = new Set(
+      existingReplyActions
+        .map((action) => extractReviewIdFromActionData(action.actionData))
+        .filter((reviewId): reviewId is string => reviewId !== null),
+    );
 
     for (const review of unrepliedReviews) {
       // Check if draft already exists
@@ -332,6 +351,14 @@ export async function generateDailyBrief(
         .limit(1);
 
       if (existingDraft.length > 0) {
+        draftsSkipped++;
+        continue;
+      }
+
+      const hasSavedReply =
+        typeof review.reply === "string" && review.reply.trim() !== "";
+
+      if (hasSavedReply || existingReplyActionReviewIds.has(review.id)) {
         draftsSkipped++;
         continue;
       }

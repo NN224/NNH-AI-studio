@@ -147,6 +147,7 @@ export async function GET(
       createTime: review.reviewDate?.toISOString() ?? new Date().toISOString(),
       updateTime: review.createdAt?.toISOString() ?? new Date().toISOString(),
       reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
+      isReplied: review.isReplied ?? false,
     }));
 
     return NextResponse.json({

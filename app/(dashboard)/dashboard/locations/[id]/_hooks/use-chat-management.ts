@@ -20,6 +20,7 @@ import {
   getOrCreateTabChatAction,
   getChatMessagesAction,
 } from "@/app/actions/chat";
+import { extractPersistedToolInvocations } from "@/lib/chat/persisted-tool-invocations";
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
@@ -44,6 +45,7 @@ interface DBMessage {
   id: string;
   role: string;
   content: string | null;
+  toolCalls?: unknown;
 }
 
 /**
@@ -68,7 +70,12 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
   const message: UIMessage = {
     id,
     role: dbMessage.role,
-    parts: [{ type: "text" as const, text: dbMessage.content ?? "" }],
+    parts: [
+      ...(dbMessage.content !== null && dbMessage.content !== ""
+        ? [{ type: "text" as const, text: dbMessage.content }]
+        : []),
+      ...extractPersistedToolInvocations(dbMessage.toolCalls),
+    ],
   };
   return message;
 }
@@ -223,6 +230,49 @@ export function useChatManagement({
   const isLoading = status === "streaming" || status === "submitted";
   const isChatEmpty = !isLoadingHistory && messages.length === 0;
 
+  const upsertChatListEntry = useCallback(
+    (chat: {
+      id: string;
+      title: string | null;
+      createdAt?: Date | string | null;
+      updatedAt?: Date | string | null;
+      metadata?: Record<string, unknown> | null;
+    }): void => {
+      const createdAt =
+        chat.createdAt instanceof Date
+          ? chat.createdAt
+          : hasValue(chat.createdAt)
+            ? new Date(chat.createdAt)
+            : new Date();
+      const updatedAt =
+        chat.updatedAt instanceof Date
+          ? chat.updatedAt
+          : hasValue(chat.updatedAt)
+            ? new Date(chat.updatedAt)
+            : createdAt;
+      const nextChat: Chat = {
+        id: chat.id,
+        title: chat.title,
+        createdAt,
+        updatedAt,
+        metadata:
+          chat.metadata !== null &&
+          chat.metadata !== undefined &&
+          typeof chat.metadata === "object"
+            ? chat.metadata
+            : { tabName },
+      };
+
+      setChatList((prev) =>
+        [
+          nextChat,
+          ...prev.filter((existingChat) => existingChat.id !== chat.id),
+        ].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
+      );
+    },
+    [tabName],
+  );
+
   // --- History Loading ---
   const loadChatHistory = useCallback(
     async (targetChatId?: string | null): Promise<void> => {
@@ -251,6 +301,10 @@ export function useChatManagement({
               activeChatId = createdChat.id;
               currentChatIdRef.current = createdChat.id;
               setCurrentChatId(createdChat.id);
+              upsertChatListEntry({
+                ...createdChat,
+                metadata: { tabName },
+              });
             }
           } finally {
             isCreatingInternalChatRef.current = false;
@@ -290,7 +344,7 @@ export function useChatManagement({
         }
       }
     },
-    [locationId, tabName, setMessages, t],
+    [locationId, tabName, setMessages, t, upsertChatListEntry],
   );
 
   const ensureChatId = useCallback(async (): Promise<string | null> => {
@@ -308,13 +362,17 @@ export function useChatManagement({
       if (createdChat !== null) {
         currentChatIdRef.current = createdChat.id;
         setCurrentChatId(createdChat.id);
+        upsertChatListEntry({
+          ...createdChat,
+          metadata: { tabName },
+        });
         return createdChat.id;
       }
     } catch (error) {
       logError("[Chat] Failed to ensure chat:", error);
     }
     return null;
-  }, [locationId, tabName]);
+  }, [locationId, tabName, upsertChatListEntry]);
 
   // --- Actions ---
 
@@ -358,6 +416,7 @@ export function useChatManagement({
         setChatList(mappedChats);
 
         if (!hasValue(currentChatIdRef.current) && mappedChats.length > 0) {
+          currentChatIdRef.current = mappedChats[0].id;
           setCurrentChatId(mappedChats[0].id);
         }
       } else {
@@ -371,8 +430,19 @@ export function useChatManagement({
     }
   }, [locationId, tabName]);
 
+  useEffect(() => {
+    void loadChatList();
+  }, [loadChatList]);
+
+  useEffect(() => {
+    if (!historyLoaded && hasValue(currentChatId) && !isLoadingHistory) {
+      void loadChatHistory(currentChatId);
+    }
+  }, [currentChatId, historyLoaded, isLoadingHistory, loadChatHistory]);
+
   const selectChat = useCallback(
     async (chatId: string): Promise<void> => {
+      if (isLoading) return;
       if (!hasValue(chatId) || chatId === currentChatIdRef.current) return;
       currentChatIdRef.current = chatId;
       setCurrentChatId(chatId);
@@ -380,10 +450,11 @@ export function useChatManagement({
       setHistoryLoaded(false);
       await loadChatHistory(chatId);
     },
-    [loadChatHistory, setMessages],
+    [isLoading, loadChatHistory, setMessages],
   );
 
   const createNewChat = useCallback(async (): Promise<void> => {
+    if (isLoading) return;
     setIsCreatingChat(true);
     try {
       const result = await createChatAction({
@@ -410,8 +481,10 @@ export function useChatManagement({
         };
 
         setChatList((prev) => [newChat, ...prev]);
+        currentChatIdRef.current = newChat.id;
         setCurrentChatId(newChat.id);
         setMessages([]);
+        setHistoryError(null);
         setHistoryLoaded(true); // New chat has no history
         toast.success(t("chat_created"));
       } else {
@@ -426,9 +499,10 @@ export function useChatManagement({
     } finally {
       setIsCreatingChat(false);
     }
-  }, [locationId, tabName, t, getErrorMessage, setMessages]);
+  }, [isLoading, locationId, tabName, t, getErrorMessage, setMessages]);
 
   const deleteAllChats = useCallback(async (): Promise<void> => {
+    if (isLoading) return;
     setIsDeleting(true);
     try {
       const result = await deleteAllChatsAction({
@@ -438,8 +512,11 @@ export function useChatManagement({
 
       if (result.success) {
         setChatList([]);
+        currentChatIdRef.current = null;
         setCurrentChatId(null);
         setMessages([]);
+        setHistoryError(null);
+        setHistoryLoaded(true);
         toast.success(t("chats_deleted"));
         router.refresh();
       } else {
@@ -454,7 +531,7 @@ export function useChatManagement({
     } finally {
       setIsDeleting(false);
     }
-  }, [locationId, tabName, router, t, getErrorMessage, setMessages]);
+  }, [isLoading, locationId, tabName, router, t, getErrorMessage, setMessages]);
 
   const refreshChatList = useCallback(async (): Promise<void> => {
     await loadChatList();
@@ -488,6 +565,7 @@ export function useChatManagement({
           role: "user",
           parts: [{ type: "text", text: userMessage }],
         });
+        await loadChatList();
       } catch (error) {
         logError("[Chat] Unexpected error:", error);
         toast.error(t("failed_send_message"));
@@ -502,6 +580,7 @@ export function useChatManagement({
       messages.length,
       loadChatHistory,
       ensureChatId,
+      loadChatList,
     ],
   );
 
@@ -535,6 +614,7 @@ export function useChatManagement({
           role: "user",
           parts: [{ type: "text", text: trimmedPrompt }],
         });
+        await loadChatList();
       } catch (error) {
         logError("[Chat] Error sending suggested prompt:", error);
         toast.error(t("failed_send_message"));
@@ -548,6 +628,7 @@ export function useChatManagement({
       messages.length,
       loadChatHistory,
       ensureChatId,
+      loadChatList,
     ],
   );
 

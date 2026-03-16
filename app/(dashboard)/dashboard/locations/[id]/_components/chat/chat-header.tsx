@@ -28,8 +28,7 @@ export interface ChatHeaderProps {
 
   /**
    * Show history controls (dropdown + new chat button)
-   * Desktop: false (controls in sidebar)
-   * Mobile: true (controls in header)
+   * Used for responsive layouts that need in-header chat switching.
    */
   showHistoryControls: boolean;
 
@@ -54,6 +53,11 @@ export interface ChatHeaderProps {
   isCreatingChat?: boolean;
 
   /**
+   * Whether chat actions should be temporarily locked
+   */
+  isChatBusy?: boolean;
+
+  /**
    * Callback when user selects a chat
    */
   onChatSelect?: (chatId: string) => void;
@@ -76,9 +80,7 @@ export interface ChatHeaderProps {
 /**
  * ChatHeader - Conditional header for chat interface
  *
- * Renders differently based on viewport:
- * - Desktop: Simple branding, no controls (in sidebar)
- * - Mobile: Branding + history dropdown + new chat button
+ * Renders branding plus optional in-header chat history controls.
  *
  * @example
  * // Desktop
@@ -106,6 +108,7 @@ export function ChatHeader({
   chatList = [],
   isLoadingChats = false,
   isCreatingChat = false,
+  isChatBusy = false,
   onChatSelect,
   onNewChat,
   className,
@@ -173,7 +176,7 @@ export function ChatHeader({
                 onChatSelect?.(value);
               }
             }}
-            disabled={isLoadingChats || chatList.length === 0}
+            disabled={isLoadingChats || isChatBusy || chatList.length === 0}
           >
             <SelectTrigger className="h-8 w-[180px] text-xs bg-zinc-900/50 border-white/10 hover:border-brand/30 transition-colors">
               <SelectValue
@@ -196,7 +199,7 @@ export function ChatHeader({
             size="sm"
             className="h-8 border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 hover:border-brand/40"
             onClick={onNewChat}
-            disabled={isCreatingChat}
+            disabled={isCreatingChat || isChatBusy}
           >
             {isCreatingChat ? (
               <Loader2 className="size-4 animate-spin" />

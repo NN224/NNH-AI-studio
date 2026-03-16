@@ -1,10 +1,11 @@
 // app/actions/auto-reply.ts
 "use server";
 
-import { eq, and, or, gte, count } from "drizzle-orm";
+import { eq, and, or, gte, count, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { locations, reviews, agentActions } from "@/lib/db/schema";
+import { normalizeAutoReplyFlags } from "@/lib/reviews/auto-reply-settings";
 import { createSafeAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -52,8 +53,6 @@ export const updateAutoReplyPreferences = createSafeAction(
     }
 
     const currentSettings = location.autonomousSettings ?? {
-      autoReplyPositive: false,
-      autoReplyNegative: false,
       monitorRatings: false,
       createTickets: false,
       notifyOnAnomaly: false,
@@ -61,11 +60,19 @@ export const updateAutoReplyPreferences = createSafeAction(
       requireApprovalFor: ["negative_reply"],
     };
 
+    const normalizedFlags = normalizeAutoReplyFlags({
+      enabled: input.enabled,
+      settings: {
+        autoReplyPositive: input.autoReplyPositive,
+        autoReplyNegative: input.autoReplyNegative,
+      },
+    });
+
     // Update only the auto-reply related fields
     const updatedSettings = {
       ...currentSettings,
-      autoReplyPositive: input.autoReplyPositive,
-      autoReplyNegative: input.autoReplyNegative,
+      autoReplyPositive: normalizedFlags.autoReplyPositive,
+      autoReplyNegative: normalizedFlags.autoReplyNegative,
     };
 
     await db
@@ -82,8 +89,8 @@ export const updateAutoReplyPreferences = createSafeAction(
     return {
       success: true,
       enabled: input.enabled,
-      autoReplyPositive: input.autoReplyPositive,
-      autoReplyNegative: input.autoReplyNegative,
+      autoReplyPositive: normalizedFlags.autoReplyPositive,
+      autoReplyNegative: normalizedFlags.autoReplyNegative,
     };
   },
 );
@@ -120,10 +127,10 @@ export const getAutoReplyPreferences = createSafeAction(
       throw new Error("Location not found");
     }
 
-    const settings = location.autonomousSettings ?? {
-      autoReplyPositive: false,
-      autoReplyNegative: false,
-    };
+    const settings = normalizeAutoReplyFlags({
+      enabled: location.autonomousEnabled,
+      settings: location.autonomousSettings,
+    });
 
     return {
       autonomousEnabled: location.autonomousEnabled,
@@ -172,7 +179,8 @@ export const getUnrepliedReviewsForAutoReply = createSafeAction(
             )
           : undefined; // "all" - no rating filter
 
-    // Get unreplied reviews matching scope
+    // Get unreplied reviews matching scope and skip reviews that already have
+    // a saved draft reply pending approval.
     const unrepliedReviews = await db
       .select({
         id: reviews.id,
@@ -183,6 +191,7 @@ export const getUnrepliedReviewsForAutoReply = createSafeAction(
         and(
           eq(reviews.locationId, input.locationId),
           eq(reviews.isReplied, false),
+          or(isNull(reviews.reply), eq(reviews.reply, "")),
           ratingFilter,
         ),
       );

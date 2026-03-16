@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
 
@@ -57,7 +57,7 @@ const posterStyles: Record<
   }
 > = {
   modern: {
-    name: "Modern Dark",
+    name: "style_modern",
     bg: "#09090b",
     accent: "#FF6B00",
     qrBg: "#ffffff",
@@ -67,7 +67,7 @@ const posterStyles: Record<
     borderColor: "#27272a",
   },
   elegant: {
-    name: "Elegant Gold",
+    name: "style_elegant",
     bg: "#0a0a0a",
     accent: "#FFD700",
     qrBg: "#ffffff",
@@ -77,7 +77,7 @@ const posterStyles: Record<
     borderColor: "#374151",
   },
   minimal: {
-    name: "Clean White",
+    name: "style_minimal",
     bg: "#ffffff",
     accent: "#2563eb",
     qrBg: "#f3f4f6",
@@ -87,6 +87,15 @@ const posterStyles: Record<
     borderColor: "#e5e7eb",
   },
 };
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 export function GetReviewLinkDialog({
   open,
@@ -103,6 +112,7 @@ export function GetReviewLinkDialog({
   const posterRef = useRef<HTMLDivElement>(null);
 
   const style = posterStyles[selectedStyle];
+  const safeLogoUrl = sanitizeUrl(logoUrl);
 
   // Generate the review link
   const reviewLink =
@@ -186,7 +196,7 @@ export function GetReviewLinkDialog({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Review Poster - ${locationName}</title>
+          <title>Review Poster - ${escapeHtml(locationName)}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body {
@@ -308,7 +318,7 @@ export function GetReviewLinkDialog({
                     style={{ padding: "36px 28px 24px", textAlign: "center" }}
                   >
                     {/* Logo */}
-                    {(logoUrl ?? "") !== "" ? (
+                    {(safeLogoUrl ?? "") !== "" ? (
                       <div
                         style={{
                           width: "96px",
@@ -324,7 +334,7 @@ export function GetReviewLinkDialog({
                         }}
                       >
                         <img
-                          src={logoUrl ?? undefined}
+                          src={safeLogoUrl ?? undefined}
                           alt={locationName}
                           crossOrigin="anonymous"
                           style={{
@@ -551,7 +561,7 @@ export function GetReviewLinkDialog({
                             : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20",
                         )}
                       >
-                        {posterStyles[key].name}
+                        {t(posterStyles[key].name)}
                       </button>
                     ))}
                   </div>

@@ -237,63 +237,6 @@ export const getUnaddressedComplaintsAction = createSafeAction(
 );
 
 // =============================================================================
-// GET SENTIMENT FROM STAR RATINGS (Simple fallback without SQL functions)
-// =============================================================================
-
-const getSentimentFromRatingsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-/**
- * Get sentiment distribution from star ratings
- * Simple calculation that doesn't require SQL functions:
- * - 4-5 stars = Positive
- * - 3 stars = Neutral
- * - 1-2 stars = Negative
- */
-export const getSentimentFromRatingsAction = createSafeAction(
-  getSentimentFromRatingsSchema,
-  async (input, ctx) => {
-    // Verify location ownership
-    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
-      throw new Error("You don't have access to this location");
-    }
-
-    // Get ALL reviews for this location (no date filter)
-    const reviewsData = await db
-      .select({
-        starRating: reviews.starRating,
-      })
-      .from(reviews)
-      .where(eq(reviews.locationId, input.locationId));
-
-    // Count by sentiment based on star rating
-    let positiveCount = 0;
-    let neutralCount = 0;
-    let negativeCount = 0;
-
-    reviewsData.forEach((r) => {
-      const rating = r.starRating ?? 0;
-      if (rating >= 4) {
-        positiveCount++;
-      } else if (rating === 3) {
-        neutralCount++;
-      } else {
-        negativeCount++;
-      }
-    });
-
-    return {
-      totalReviews: reviewsData.length,
-      positiveCount,
-      neutralCount,
-      negativeCount,
-    };
-  },
-);
-
-// =============================================================================
 // TOPIC NORMALIZATION MIGRATION
 // =============================================================================
 
