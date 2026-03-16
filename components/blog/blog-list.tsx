@@ -1,28 +1,27 @@
 import type React from "react";
 import type { BlogPostMeta } from "@/lib/blog";
 import { BlogCard } from "./blog-card";
-
-const categoryLabels: Record<string, string> = {
-  "local-seo": "Local SEO",
-  "google-business": "Google Business",
-  reviews: "Reviews",
-  "review-management": "Review Management",
-  "ai-automation": "AI Automation",
-  "multi-location": "Multi-Location",
-  general: "General",
-};
+import {
+  getBlogCategoryLabel,
+  getBlogUiCopy,
+  type BlogLocale,
+} from "@/lib/blog-ui";
 
 type BlogListProps = {
   posts: BlogPostMeta[];
   categories: string[];
+  locale: BlogLocale;
   activeCategory?: string;
 };
 
 export function BlogList({
   posts,
   categories,
+  locale,
   activeCategory,
 }: BlogListProps): React.ReactElement {
+  const copy = getBlogUiCopy(locale);
+
   return (
     <div>
       {categories.length > 0 && (
@@ -37,7 +36,7 @@ export function BlogList({
                 : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white"
             }`}
           >
-            All
+            {copy.allCategories}
           </a>
           {categories.map((cat) => (
             <a
@@ -49,7 +48,7 @@ export function BlogList({
                   : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white"
               }`}
             >
-              {categoryLabels[cat] || cat}
+              {getBlogCategoryLabel(cat, locale)}
             </a>
           ))}
         </div>
@@ -57,9 +56,7 @@ export function BlogList({
 
       {posts.length === 0 ? (
         <div className="py-20 text-center">
-          <p className="text-lg text-zinc-400">
-            No posts yet. Check back soon!
-          </p>
+          <p className="text-lg text-zinc-400">{copy.noPosts}</p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

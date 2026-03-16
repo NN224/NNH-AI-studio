@@ -7,11 +7,17 @@ import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getAppUrl } from "@/lib/utils";
 import { logError } from "@/lib/logger";
+import {
+  SETTINGS_CONNECTED_PATH,
+  appendQueryParam,
+  resolveGoogleOAuthNextPath,
+} from "@/lib/auth/redirect-utils";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
+  const state = searchParams.get("state");
 
   // Use centralized getAppUrl for consistent URL handling
   const baseUrl = getAppUrl(request.url);
@@ -19,13 +25,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     if ((error ?? "").trim() !== "") {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error ?? "unknown")}`,
+        `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", error ?? "unknown")}`,
       );
     }
 
     if ((code ?? "").trim() === "") {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=missing_code`,
+        `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", "missing_code")}`,
       );
     }
 
@@ -49,24 +55,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const uid = authUser?.id;
     const uidStr = (uid ?? "").trim();
     if (uidStr !== "") {
-      // Reset onboarding status to force the sync flow
-      await db
-        .update(profiles)
-        .set({ onboardingCompleted: false, updatedAt: new Date() })
-        .where(eq(profiles.id, uidStr));
+      const profile = await db.query.profiles.findFirst({
+        where: eq(profiles.id, uidStr),
+        columns: {
+          onboardingCompleted: true,
+        },
+      });
+      const nextPath = resolveGoogleOAuthNextPath(
+        state,
+        profile?.onboardingCompleted === true,
+      );
 
-      // Always go to onboarding after OAuth - let the sync flow determine next steps
-      return NextResponse.redirect(`${baseUrl}/onboarding?connected=1`);
+      if (nextPath.startsWith("/onboarding")) {
+        await db
+          .update(profiles)
+          .set({ onboardingCompleted: false, updatedAt: new Date() })
+          .where(eq(profiles.id, uidStr));
+      }
+
+      return NextResponse.redirect(`${baseUrl}${nextPath}`);
     }
 
     // النجاح! توجيه لصفحة الإعدادات لرؤية العلامة الخضراء
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?success=google_connected`,
-    );
+    return NextResponse.redirect(`${baseUrl}${SETTINGS_CONNECTED_PATH}`);
   } catch (err) {
     logError("Callback route error:", err);
     return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=server_error`,
+      `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", "server_error")}`,
     );
   }
 }

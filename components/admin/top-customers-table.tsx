@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import {
   Table,
   TableBody,
@@ -9,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { formatLocaleDate } from "@/lib/utils";
 
 interface TopCustomer {
   profileId: string;
@@ -27,6 +29,8 @@ interface TopCustomersTableProps {
 export function TopCustomersTable({
   customers,
 }: TopCustomersTableProps): React.JSX.Element {
+  const locale = useLocale();
+
   if (customers.length === 0) {
     return (
       <div className="text-center py-8">
@@ -45,7 +49,7 @@ export function TopCustomersTable({
   };
 
   const formatDate = (date: Date): string => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return formatLocaleDate(date, locale, {
       month: "short",
       day: "numeric",
       year: "numeric",

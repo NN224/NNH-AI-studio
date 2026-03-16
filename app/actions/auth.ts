@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
@@ -10,6 +10,7 @@ import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
 import { logError, logger } from "@/lib/logger";
+import { selectPreferredGoogleAccount } from "@/lib/auth/google-account-utils";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -275,11 +276,17 @@ export const handleGoogleCallbackAction = createSafeAction(
         ? new Date(tokens.expiry_date)
         : null;
 
-    // Check if account already exists for this user
+    // Reconnect the same Google account when it exists; otherwise keep existing
+    // accounts intact and add the newly connected Google account.
     const existingAccount = await ctx.db
       .select()
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, ctx.user.id))
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          eq(googleAccounts.googleAccountId, googleUser.id!),
+        ),
+      )
       .limit(1);
 
     if (existingAccount.length > 0) {
@@ -295,7 +302,7 @@ export const handleGoogleCallbackAction = createSafeAction(
           status: "connected",
           updatedAt: new Date(),
         })
-        .where(eq(googleAccounts.profileId, ctx.user.id));
+        .where(eq(googleAccounts.id, existingAccount[0].id));
     } else {
       // Insert new account
       await ctx.db.insert(googleAccounts).values({
@@ -344,13 +351,13 @@ export const getGoogleConnectionStatusAction = createSafeAction(
       throw new Error("Unauthorized");
     }
 
-    const account = await ctx.db
+    const accounts = await ctx.db
       .select()
       .from(googleAccounts)
       .where(eq(googleAccounts.profileId, ctx.user.id))
-      .limit(1);
+      .limit(20);
 
-    const data = account[0];
+    const data = selectPreferredGoogleAccount(accounts);
 
     if (data === null || data === undefined || data.status !== "connected") {
       return {
@@ -360,6 +367,7 @@ export const getGoogleConnectionStatusAction = createSafeAction(
             ? data.status
             : "disconnected",
         email: null,
+        lastSyncAt: data?.updatedAt ?? null,
       };
     }
 
@@ -515,11 +523,13 @@ export const setBusinessTypeAction = createSafeAction(
  * Returns the Google OAuth URL for the client to redirect to.
  * Uses Safe Action pattern with auth verification.
  */
-const initiateGoogleOAuthSchema = z.void();
+const initiateGoogleOAuthSchema = z.object({
+  nextPath: z.string().optional(),
+});
 
 export const signInWithGoogleAction = createSafeAction(
   initiateGoogleOAuthSchema,
-  async (_input, ctx) => {
+  async (input, ctx) => {
     // Verify ownership (user-scoped resource)
     if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
@@ -527,7 +537,7 @@ export const signInWithGoogleAction = createSafeAction(
 
     // Import getAuthUrl here to avoid circular dependencies
     const { getAuthUrl } = await import("@/lib/google/auth");
-    const authUrl = getAuthUrl();
+    const authUrl = getAuthUrl(input.nextPath);
 
     return { authUrl };
   },

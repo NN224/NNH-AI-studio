@@ -2,13 +2,14 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { locations, googleAccounts, media } from "@/lib/db/schema";
+import { eq, and, desc, count } from "drizzle-orm";
 import {
   getValidAccessToken,
   uploadImageToGoogle,
 } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
+import { getMediaUploadMimeConfig } from "@/lib/media/upload-mime";
 import { logError } from "@/lib/logger";
 
 // ============================================================================
@@ -36,6 +37,7 @@ const uploadMediaToGoogleSchema = z.object({
     "ADDITIONAL",
   ]),
   base64Data: z.string().min(1, "Image data is required"),
+  mimeType: z.enum(["image/jpeg", "image/png"]),
 });
 
 /**
@@ -46,7 +48,7 @@ export const uploadMediaToGoogleAction = createSafeAction(
   uploadMediaToGoogleSchema,
   async (input, ctx) => {
     const { db, user: _user, helpers } = ctx;
-    const { locationId, category, base64Data } = input;
+    const { locationId, category, base64Data, mimeType } = input;
 
     // 1. Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -95,13 +97,14 @@ export const uploadMediaToGoogleAction = createSafeAction(
 
     // 5. Upload to Supabase Storage first (to get a public URL for Google)
     try {
+      const { contentType, extension } = getMediaUploadMimeConfig(mimeType);
       const buffer = Buffer.from(base64Data, "base64");
-      const fileName = `${_user.id}/${locationId}/${crypto.randomUUID()}.jpg`;
+      const fileName = `${_user.id}/${locationId}/${crypto.randomUUID()}.${extension}`;
 
       const { error: storageError } = await ctx.supabase.storage
         .from("location-media")
         .upload(fileName, buffer, {
-          contentType: "image/jpeg",
+          contentType,
           upsert: true,
         });
 
@@ -132,6 +135,34 @@ export const uploadMediaToGoogleAction = createSafeAction(
             ? (uploadResult.error as string)
             : "Google upload failed",
         );
+      }
+
+      if (
+        (uploadResult.googleMediaId ?? "").trim() !== "" &&
+        (uploadResult.googleUrl ?? "").trim() !== ""
+      ) {
+        await db
+          .insert(media)
+          .values({
+            locationId,
+            googleMediaId: uploadResult.googleMediaId as string,
+            googleUrl: uploadResult.googleUrl as string,
+            supabaseUrl: publicUrl,
+            category,
+            mediaFormat: "PHOTO",
+            sourceUrl: publicUrl,
+          })
+          .onConflictDoUpdate({
+            target: media.googleMediaId,
+            set: {
+              googleUrl: uploadResult.googleUrl as string,
+              supabaseUrl: publicUrl,
+              category,
+              mediaFormat: "PHOTO",
+              sourceUrl: publicUrl,
+              updatedAt: new Date(),
+            },
+          });
       }
 
       // 7. Update local metadata if logo/cover
@@ -189,9 +220,6 @@ export const uploadMediaToGoogleAction = createSafeAction(
 );
 
 // ==================== GET MEDIA ACTION ====================
-
-import { media } from "@/lib/db/schema";
-import { desc, count } from "drizzle-orm";
 
 const getMediaSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),

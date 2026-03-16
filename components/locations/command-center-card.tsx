@@ -3,7 +3,7 @@
 import type React from "react";
 import { useState, useEffect } from "react";
 import type { ReactElement } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,6 +27,7 @@ import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { getScoreColors } from "@/components/shared/profile-score";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
+import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
 import { logError } from "@/lib/logger";
@@ -38,48 +39,61 @@ interface CommandCenterCardProps {
 // Get Open/Closed status with translations
 function getOpenStatus(
   regularHours: LocationData["regularHours"],
-  t: (key: string) => string,
+  specialHours: LocationData["specialHours"],
+  locale: string,
+  t: (key: string, values?: Record<string, string | number>) => string,
 ): { isOpen: boolean; text: string } | null {
-  if (
-    regularHours?.periods === null ||
-    regularHours?.periods === undefined ||
-    regularHours.periods.length === 0
-  )
+  const normalizedSpecialHours =
+    specialHours?.flatMap((specialHour) =>
+      specialHour.startDate !== undefined
+        ? [
+            {
+              startDate: specialHour.startDate,
+              endDate: specialHour.endDate,
+              isClosed: specialHour.isClosed,
+              openTime: specialHour.openTime,
+              closeTime: specialHour.closeTime,
+            },
+          ]
+        : [],
+    ) ?? [];
+
+  const status = getCurrentHoursStatus(regularHours, normalizedSpecialHours);
+
+  if (status === null) {
     return null;
+  }
 
-  const now = new Date();
-  const days = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
-  const today = days[now.getDay()];
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  if (status.statusKey === "open_24_hours") {
+    return { isOpen: true, text: t("hours_open_24h") };
+  }
 
-  const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
-  if (todayPeriods.length === 0)
+  if (status.statusKey === "closed_today") {
     return { isOpen: false, text: t("hours_closed_today") };
+  }
 
-  for (const period of todayPeriods) {
-    const openHours = period.openTime?.hours ?? 0;
-    const openMinutes = period.openTime?.minutes ?? 0;
-    const closeHours = period.closeTime?.hours ?? 24;
-    const closeMinutes = period.closeTime?.minutes ?? 0;
+  if (status.statusKey === "closes_at" && status.closeTime) {
+    const closingDate = new Date();
+    closingDate.setHours(
+      status.closeTime.hours ?? 0,
+      status.closeTime.minutes ?? 0,
+      0,
+      0,
+    );
 
-    const openTime = openHours * 60 + openMinutes;
-    const closeTime = closeHours * 60 + closeMinutes;
+    return {
+      isOpen: true,
+      text: t("hours_closes_at", {
+        time: closingDate.toLocaleTimeString(locale, {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      }),
+    };
+  }
 
-    if (openHours === 0 && closeHours === 24) {
-      return { isOpen: true, text: t("hours_open_24h") };
-    }
-
-    if (currentMinutes >= openTime && currentMinutes < closeTime) {
-      return { isOpen: true, text: t("hours_open_now") };
-    }
+  if (status.isOpen) {
+    return { isOpen: true, text: t("hours_open_now") };
   }
 
   return { isOpen: false, text: t("hours_closed") };
@@ -133,9 +147,12 @@ function getStatusBadge(
 }
 
 // Helper to format address
-function formatAddress(address: LocationData["address"]): string {
-  if (!address) return "No address";
-  return address.locality ?? address.addressLines?.[0] ?? "No address";
+function formatAddress(
+  address: LocationData["address"],
+  t: (key: string) => string,
+): string {
+  if (!address) return t("no_address");
+  return address.locality ?? address.addressLines?.[0] ?? t("no_address");
 }
 
 // Helper to render rating stars
@@ -210,6 +227,7 @@ export function CommandCenterCard({
   location,
 }: CommandCenterCardProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
+  const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
   const [performanceData, setPerformanceData] = useState<{
     totalViews: number;
@@ -240,7 +258,12 @@ export function CommandCenterCard({
     metadata: location.metadata ?? null,
   });
   const scoreColors = getScoreColors(profileScore.percentage);
-  const openStatus = getOpenStatus(location.regularHours, t);
+  const openStatus = getOpenStatus(
+    location.regularHours,
+    location.specialHours,
+    locale,
+    t,
+  );
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
   // Fetch performance data
@@ -286,13 +309,15 @@ export function CommandCenterCard({
       });
 
       if (result.success) {
-        toast.success(`Syncing ${location.locationName}...`);
+        toast.success(
+          t("syncing_location", { location: location.locationName }),
+        );
       } else {
-        toast.error(result.error ?? "Sync failed");
+        toast.error(result.error ?? t("sync_failed"));
       }
     } catch (err) {
       logError("Sync failed:", err);
-      toast.error("Failed to start sync");
+      toast.error(t("sync_start_failed"));
     } finally {
       setIsSyncing(false);
     }
@@ -317,11 +342,10 @@ export function CommandCenterCard({
           {/* Logo & Image Stack */}
           <div className="relative">
             <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800">
-              {location.metadata?.coverUrl !== null &&
-              location.metadata?.coverUrl !== undefined &&
-              location.metadata.coverUrl !== "" ? (
+              {(location.coverUrl ?? location.metadata?.coverUrl ?? "") !==
+              "" ? (
                 <Image
-                  src={location.metadata.coverUrl}
+                  src={(location.coverUrl ?? location.metadata?.coverUrl)!}
                   alt={location.locationName}
                   width={64}
                   height={64}
@@ -335,19 +359,17 @@ export function CommandCenterCard({
                 </div>
               )}
             </div>
-            {location.metadata?.logoUrl !== null &&
-              location.metadata?.logoUrl !== undefined &&
-              location.metadata.logoUrl !== "" && (
-                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
-                  <Image
-                    src={location.metadata.logoUrl}
-                    alt="Logo"
-                    width={28}
-                    height={28}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
+            {(location.logoUrl ?? location.metadata?.logoUrl ?? "") !== "" && (
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
+                <Image
+                  src={(location.logoUrl ?? location.metadata?.logoUrl)!}
+                  alt="Logo"
+                  width={28}
+                  height={28}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
           </div>
 
           {/* Info */}
@@ -376,7 +398,7 @@ export function CommandCenterCard({
               <span className="text-zinc-700">•</span>
               <span className="text-zinc-400 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
-                {formatAddress(location.address)}
+                {formatAddress(location.address, t)}
               </span>
               {openStatus && (
                 <>
@@ -409,7 +431,7 @@ export function CommandCenterCard({
             className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
             onClick={() => void handleSync()}
             disabled={isSyncing}
-            title="Sync this location"
+            title={t("sync_this_location")}
           >
             <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin")} />
           </Button>
@@ -417,7 +439,7 @@ export function CommandCenterCard({
             variant="ghost"
             size="icon"
             className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
-            title="Settings"
+            title={t("settings")}
             asChild
           >
             <Link href={`/dashboard/locations/${location.id}/settings`}>
@@ -570,7 +592,7 @@ export function CommandCenterCard({
           <span>
             {location.lastSyncAt !== null && location.lastSyncAt !== undefined
               ? t("last_synced", {
-                  time: formatTimeAgo(new Date(location.lastSyncAt)),
+                  time: formatTimeAgo(new Date(location.lastSyncAt), locale, t),
                 })
               : t("never_synced")}
           </span>
@@ -581,16 +603,21 @@ export function CommandCenterCard({
 }
 
 // Helper function to format time ago
-function formatTimeAgo(date: Date): string {
+function formatTimeAgo(
+  date: Date,
+  locale: string,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
+  if (diffMins < 1) return t("just_now");
+  if (diffMins < 60) return t("minutes_ago", { count: diffMins });
+  if (diffHours < 24) return t("hours_ago", { count: diffHours });
+  if (diffDays < 7) return t("days_ago", { count: diffDays });
+
+  return date.toLocaleDateString(locale);
 }

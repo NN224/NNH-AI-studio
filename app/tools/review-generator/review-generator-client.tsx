@@ -15,6 +15,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
+import {
+  generateArabicReviewResponses,
+  getArabicKeywordPhrase,
+  getReviewGeneratorStarLabel,
+  getReviewGeneratorToneOptions,
+  getReviewGeneratorUiCopy,
+} from "@/lib/review-generator-ui";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -177,7 +186,15 @@ function getReviewType(stars: number): ReviewType {
 // RESPONSE TEMPLATES
 // ═══════════════════════════════════════════════════════════════
 
-function generateKeywordPhrase(keywords: string[], type: ReviewType): string {
+function generateKeywordPhrase(
+  keywords: string[],
+  type: ReviewType,
+  locale: "en" | "ar",
+): string {
+  if (locale === "ar") {
+    return getArabicKeywordPhrase(keywords, type);
+  }
+
   const phrases: Record<string, Record<ReviewType, string>> = {
     food: {
       positive: "your kind words about our food",
@@ -360,6 +377,7 @@ function generateNegativeResponses(ctx: TemplateContext): string[] {
 }
 
 function generateResponses(
+  locale: "en" | "ar",
   stars: number,
   reviewText: string,
   businessName: string,
@@ -367,7 +385,7 @@ function generateResponses(
 ): GeneratedResponse[] {
   const keywords = detectKeywords(reviewText);
   const reviewType = getReviewType(stars);
-  const keywordPhrase = generateKeywordPhrase(keywords, reviewType);
+  const keywordPhrase = generateKeywordPhrase(keywords, reviewType, locale);
 
   const ctx: TemplateContext = {
     stars,
@@ -379,7 +397,14 @@ function generateResponses(
   };
 
   let texts: string[];
-  if (reviewType === "positive") {
+  if (locale === "ar") {
+    texts = generateArabicReviewResponses({
+      tone,
+      reviewType,
+      keywordPhrase,
+      businessName,
+    });
+  } else if (reviewType === "positive") {
     texts = generatePositiveResponses(ctx);
   } else if (reviewType === "mixed") {
     texts = generateMixedResponses(ctx);
@@ -398,25 +423,6 @@ function generateResponses(
 // TONE OPTIONS
 // ═══════════════════════════════════════════════════════════════
 
-const TONE_OPTIONS: Array<{
-  value: Tone;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "professional",
-    label: "Professional",
-    description: "Formal & polished",
-  },
-  { value: "friendly", label: "Friendly", description: "Warm & casual" },
-  {
-    value: "empathetic",
-    label: "Empathetic",
-    description: "Understanding & caring",
-  },
-  { value: "brief", label: "Brief", description: "Short & concise" },
-];
-
 // ═══════════════════════════════════════════════════════════════
 // ANIMATION VARIANTS
 // ═══════════════════════════════════════════════════════════════
@@ -432,6 +438,10 @@ const pageVariants = {
 // ═══════════════════════════════════════════════════════════════
 
 export function ReviewGeneratorClient(): React.ReactElement {
+  const locale = useLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getReviewGeneratorUiCopy(contentLocale);
+  const toneOptions = getReviewGeneratorToneOptions(contentLocale);
   const [stars, setStars] = useState(5);
   const [reviewText, setReviewText] = useState("");
   const [businessName, setBusinessName] = useState("");
@@ -439,6 +449,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
   const [responses, setResponses] = useState<GeneratedResponse[]>([]);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [hoveredStar, setHoveredStar] = useState(0);
+  const [failedCopyId, setFailedCopyId] = useState<string | null>(null);
 
   const canGenerate = useMemo(
     () => reviewText.trim().length >= 10,
@@ -447,13 +458,29 @@ export function ReviewGeneratorClient(): React.ReactElement {
 
   const handleGenerate = useCallback(() => {
     if (!canGenerate) return;
-    const generated = generateResponses(stars, reviewText, businessName, tone);
+    const generated = generateResponses(
+      contentLocale,
+      stars,
+      reviewText,
+      businessName,
+      tone,
+    );
     setResponses(generated);
     setHasGenerated(true);
-  }, [stars, reviewText, businessName, tone, canGenerate]);
+  }, [stars, reviewText, businessName, tone, canGenerate, contentLocale]);
 
   const handleCopy = useCallback(async (id: string, text: string) => {
-    await navigator.clipboard.writeText(text);
+    const copied = await copyTextToClipboard(text);
+
+    if (!copied) {
+      setFailedCopyId(id);
+      setTimeout(() => {
+        setFailedCopyId((current) => (current === id ? null : current));
+      }, 2500);
+      return;
+    }
+
+    setFailedCopyId((current) => (current === id ? null : current));
     setResponses((prev) =>
       prev.map((r) => (r.id === id ? { ...r, copied: true } : r)),
     );
@@ -471,6 +498,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
     setTone("professional");
     setResponses([]);
     setHasGenerated(false);
+    setFailedCopyId(null);
   }, []);
 
   return (
@@ -487,18 +515,17 @@ export function ReviewGeneratorClient(): React.ReactElement {
         <div className="text-center mb-12">
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
-            Free Tool — No Sign-up Required
+            {copy.heroBadge}
           </span>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight">
-            Review Response
+            {copy.heroTitle}
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
-              Generator
+              {copy.heroHighlight}
             </span>
           </h1>
           <p className="text-lg text-zinc-400 max-w-lg mx-auto leading-relaxed">
-            Generate professional, personalized responses to Google reviews
-            instantly. Choose your tone and get 3 variations.
+            {copy.heroDescription}
           </p>
         </div>
 
@@ -507,7 +534,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
           {/* Star Rating */}
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-3">
-              Review Rating
+              {copy.reviewRating}
             </label>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((s) => (
@@ -517,7 +544,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                   onMouseEnter={() => setHoveredStar(s)}
                   onMouseLeave={() => setHoveredStar(0)}
                   className="p-0.5 transition-transform hover:scale-110"
-                  aria-label={`${s} star${s !== 1 ? "s" : ""}`}
+                  aria-label={`${s} ${getReviewGeneratorStarLabel(s, contentLocale)}`}
                 >
                   <Star
                     className={`w-8 h-8 ${
@@ -529,7 +556,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                 </button>
               ))}
               <span className="ml-3 text-sm text-zinc-400">
-                {stars} star{stars !== 1 ? "s" : ""}
+                {stars} {getReviewGeneratorStarLabel(stars, contentLocale)}
               </span>
             </div>
           </div>
@@ -540,11 +567,11 @@ export function ReviewGeneratorClient(): React.ReactElement {
               htmlFor="review-text"
               className="block text-sm font-medium text-zinc-300 mb-2"
             >
-              Customer Review Text
+              {copy.reviewTextLabel}
             </label>
             <textarea
               id="review-text"
-              placeholder="Paste the customer review here..."
+              placeholder={copy.reviewTextPlaceholder}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               rows={4}
@@ -552,7 +579,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
             />
             {reviewText.length > 0 && reviewText.trim().length < 10 && (
               <p className="text-xs text-zinc-500 mt-1">
-                Please enter at least 10 characters
+                {copy.minCharactersError}
               </p>
             )}
           </div>
@@ -563,13 +590,15 @@ export function ReviewGeneratorClient(): React.ReactElement {
               htmlFor="biz-name"
               className="block text-sm font-medium text-zinc-300 mb-2"
             >
-              Business Name{" "}
-              <span className="text-zinc-500 font-normal">(optional)</span>
+              {copy.businessNameLabel}{" "}
+              <span className="text-zinc-500 font-normal">
+                ({copy.optional})
+              </span>
             </label>
             <input
               id="biz-name"
               type="text"
-              placeholder="e.g., Joe's Coffee Shop"
+              placeholder={copy.businessNamePlaceholder}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               className="w-full rounded-lg bg-zinc-900/60 border border-zinc-700 text-white placeholder:text-zinc-500 px-4 py-3 h-12 text-sm focus:outline-none focus:border-orange-500/40 focus:ring-1 focus:ring-orange-500/20"
@@ -579,10 +608,10 @@ export function ReviewGeneratorClient(): React.ReactElement {
           {/* Tone Selector */}
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-3">
-              Response Tone
+              {copy.responseTone}
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {TONE_OPTIONS.map((t) => (
+              {toneOptions.map((t) => (
                 <button
                   key={t.value}
                   onClick={() => setTone(t.value)}
@@ -607,7 +636,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
             className="w-full h-12 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <MessageSquare className="w-4 h-4 mr-2" />
-            Generate Responses
+            {copy.generateResponses}
           </Button>
         </div>
 
@@ -616,15 +645,15 @@ export function ReviewGeneratorClient(): React.ReactElement {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-zinc-500">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              No sign-up required
+              {copy.noSignup}
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              100% free
+              {copy.free}
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              Instant results
+              {copy.instantResults}
             </span>
           </div>
         )}
@@ -640,14 +669,14 @@ export function ReviewGeneratorClient(): React.ReactElement {
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white">
-                  Generated Responses
+                  {copy.generatedResponses}
                 </h3>
                 <button
                   onClick={handleReset}
                   className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Start Over
+                  {copy.startOver}
                 </button>
               </div>
 
@@ -661,7 +690,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <span className="text-xs font-medium text-zinc-500">
-                      Variation {index + 1}
+                      {copy.variation} {index + 1}
                     </span>
                     <button
                       onClick={() =>
@@ -670,18 +699,25 @@ export function ReviewGeneratorClient(): React.ReactElement {
                       className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
                         response.copied
                           ? "text-emerald-400"
-                          : "text-zinc-500 hover:text-white"
+                          : failedCopyId === response.id
+                            ? "text-red-400"
+                            : "text-zinc-500 hover:text-white"
                       }`}
                     >
                       {response.copied ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
-                          Copied!
+                          {copy.copied}
+                        </>
+                      ) : failedCopyId === response.id ? (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          {copy.copyFailed}
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          Copy
+                          {copy.copy}
                         </>
                       )}
                     </button>
@@ -700,11 +736,10 @@ export function ReviewGeneratorClient(): React.ReactElement {
                   </div>
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-3">
-                  Want AI to Respond to ALL Your Reviews?
+                  {copy.ctaTitle}
                 </h3>
                 <p className="text-zinc-400 max-w-lg mx-auto mb-6 leading-relaxed">
-                  NNH AI Studio uses AI to craft personalized responses that
-                  match your brand voice — automatically for every review.
+                  {copy.ctaDescription}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link href="/signup">
@@ -712,7 +747,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                       size="lg"
                       className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
                     >
-                      Try NNH AI Studio Free
+                      {copy.ctaPrimary}
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
@@ -722,7 +757,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                       variant="ghost"
                       className="h-12 px-8 text-zinc-400 hover:text-white"
                     >
-                      Learn More
+                      {copy.ctaSecondary}
                     </Button>
                   </Link>
                 </div>

@@ -1,11 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { getAppUrl } from "@/lib/utils";
+import {
+  DASHBOARD_PATH,
+  sanitizeInternalPath,
+} from "@/lib/auth/redirect-utils";
 
 export async function GET(request: Request): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = sanitizeInternalPath(searchParams.get("next"), DASHBOARD_PATH);
 
   // Use centralized getAppUrl for consistent URL handling
   const baseUrl = getAppUrl(request.url);

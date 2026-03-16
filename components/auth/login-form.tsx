@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { createBrowserClient } from "@supabase/ssr";
@@ -34,6 +34,7 @@ import {
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
+import { DASHBOARD_PATH, buildPostLoginPath } from "@/lib/auth/redirect-utils";
 
 function createLoginSchema(
   t: TranslateFn,
@@ -81,6 +82,11 @@ export function LoginForm({
   const [showSuccess, setShowSuccess] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const postLoginPath = buildPostLoginPath(
+    searchParams.get("redirect"),
+    searchParams.get("plan"),
+  );
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -116,6 +122,7 @@ export function LoginForm({
             setShowSuccess={setShowSuccess}
             router={router}
             supabase={supabase}
+            postLoginPath={postLoginPath}
             onSwitchToSignup={() => setActiveTab("signup")}
             t={t}
           />
@@ -126,6 +133,7 @@ export function LoginForm({
             key="signup"
             setSignupSuccess={setSignupSuccess}
             supabase={supabase}
+            postLoginPath={postLoginPath}
             onSwitchToSignin={() => setActiveTab("signin")}
             t={t}
           />
@@ -143,7 +151,11 @@ export function LoginForm({
       <SuccessOverlay
         show={showSuccess}
         title={t("welcome_back")}
-        message={t("redirecting_to_dashboard")}
+        message={
+          postLoginPath === DASHBOARD_PATH
+            ? t("redirecting_to_dashboard")
+            : t("redirecting_after_login")
+        }
       />
     </>
   );
@@ -154,12 +166,14 @@ function SignInForm({
   setShowSuccess,
   router,
   supabase,
+  postLoginPath,
   onSwitchToSignup,
   t,
 }: {
   setShowSuccess: (show: boolean) => void;
   router: RouterInstance;
   supabase: SupabaseClient;
+  postLoginPath: string;
   onSwitchToSignup: () => void;
   t: TranslateFn;
 }): React.JSX.Element {
@@ -176,7 +190,7 @@ function SignInForm({
     onSuccess: () => {
       setShowSuccess(true);
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push(postLoginPath);
       }, 2000);
     },
     showSuccessToast: false,
@@ -204,7 +218,7 @@ function SignInForm({
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/supabase`,
+          redirectTo: `${window.location.origin}/auth/supabase?next=${encodeURIComponent(postLoginPath)}`,
         },
       });
     } catch (error) {
@@ -377,11 +391,13 @@ function SignInForm({
 function SignUpForm({
   setSignupSuccess,
   supabase,
+  postLoginPath,
   onSwitchToSignin,
   t,
 }: {
   setSignupSuccess: (success: boolean) => void;
   supabase: SupabaseClient;
+  postLoginPath: string;
   onSwitchToSignin: () => void;
   t: TranslateFn;
 }): React.JSX.Element {
@@ -435,7 +451,7 @@ function SignUpForm({
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/supabase`,
+          redirectTo: `${window.location.origin}/auth/supabase?next=${encodeURIComponent(postLoginPath)}`,
         },
       });
     } catch (error) {

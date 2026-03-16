@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import type React from "react";
+import { useLocale } from "next-intl";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Search, Loader2, MapPin, Star, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,14 @@ export function BusinessAutocomplete({
   placeholder = "Search for your business...",
   selectedBusiness,
 }: BusinessAutocompleteProps): React.ReactElement {
+  const locale = useLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const resolvedPlaceholder =
+    placeholder === "Search for your business..."
+      ? contentLocale === "ar"
+        ? "ابحث عن اسم نشاطك التجاري..."
+        : placeholder
+      : placeholder;
   const [query, setQuery] = useState("");
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -185,14 +194,16 @@ export function BusinessAutocomplete({
               {selectedBusiness.reviewCount !== undefined &&
                 selectedBusiness.reviewCount !== null && (
                   <span className="text-sm text-zinc-500">
-                    {selectedBusiness.reviewCount} reviews
+                    {selectedBusiness.reviewCount}{" "}
+                    {contentLocale === "ar" ? "مراجعة" : "reviews"}
                   </span>
                 )}
               {selectedBusiness.photoCount !== undefined &&
                 selectedBusiness.photoCount !== null &&
                 selectedBusiness.photoCount > 0 && (
                   <span className="text-sm text-zinc-500">
-                    {selectedBusiness.photoCount} photos
+                    {selectedBusiness.photoCount}{" "}
+                    {contentLocale === "ar" ? "صورة" : "photos"}
                   </span>
                 )}
             </div>
@@ -221,7 +232,7 @@ export function BusinessAutocomplete({
         <Input
           ref={inputRef}
           type="text"
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -248,7 +259,9 @@ export function BusinessAutocomplete({
       {isFetchingDetails && (
         <div className="mt-2 flex items-center gap-2 text-sm text-zinc-400">
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          Fetching business details...
+          {contentLocale === "ar"
+            ? "جاري تحميل تفاصيل النشاط..."
+            : "Fetching business details..."}
         </div>
       )}
 
@@ -258,7 +271,9 @@ export function BusinessAutocomplete({
           !isLoading &&
           debouncedQuery.length >= 2 ? (
             <div className="px-4 py-3 text-sm text-zinc-500">
-              No businesses found
+              {contentLocale === "ar"
+                ? "لم يتم العثور على نشاطات مطابقة"
+                : "No businesses found"}
             </div>
           ) : (
             predictions.map((p, index) => (

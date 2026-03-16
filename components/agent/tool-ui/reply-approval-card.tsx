@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { UpgradeModal } from "@/components/shared/upgrade-modal";
@@ -90,8 +91,14 @@ export function ReplyApprovalCard({
   };
 
   // 📋 Allow copying text (even for free users)
-  const handleCopy = (): void => {
-    void navigator.clipboard.writeText(editedReply);
+  const handleCopy = async (): Promise<void> => {
+    const copiedSuccessfully = await copyTextToClipboard(editedReply);
+
+    if (!copiedSuccessfully) {
+      toast.error(t("copy_failed_to_clipboard"));
+      return;
+    }
+
     toast.success(t("reply_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_post_automatically"),
       icon: canUseAI ? "✅" : "🔒",

@@ -6,6 +6,7 @@ import { notificationSettings } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
+import { getNotificationSettings as getNotificationSettingsService } from "@/lib/services/notification-service";
 
 // ============================================================================
 // Schemas
@@ -17,6 +18,8 @@ const updateNotificationSettingsSchema = z.object({
   digestTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/),
   weeklyReportEnabled: z.boolean(),
 });
+
+const getNotificationSettingsSchema = z.object({});
 
 // ============================================================================
 // Ownership Verification
@@ -33,6 +36,30 @@ function verifyOwnership(userId: string): boolean {
 // ============================================================================
 // Update Notification Settings
 // ============================================================================
+
+export const getNotificationSettingsAction = createSafeAction(
+  getNotificationSettingsSchema,
+  async (_input, ctx) => {
+    const { user } = ctx;
+
+    if (verifyOwnership(user.id) !== true) {
+      throw new Error("Unauthorized");
+    }
+
+    const result = await getNotificationSettingsService(user.id);
+
+    if (!result.success || result.data === undefined) {
+      throw new Error(result.error ?? "Failed to load notification settings");
+    }
+
+    return {
+      urgentReviewsEnabled: result.data.urgentReviews.length > 0,
+      dailyDigestEnabled: result.data.dailyDigest,
+      digestTime: result.data.digestTime,
+      weeklyReportEnabled: result.data.weeklyReport,
+    };
+  },
+);
 
 /**
  * Update user's notification settings

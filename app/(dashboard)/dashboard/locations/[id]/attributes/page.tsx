@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   SectionHeader,
@@ -284,6 +284,10 @@ interface AttributeGroupCardProps {
     value: boolean | string | string[],
   ) => void;
   defaultExpanded?: boolean;
+  isAttributeConfigured: (
+    metadata: AttributeMetadata,
+    value: LocationAttribute | null,
+  ) => boolean;
 }
 
 function AttributeGroupCard({
@@ -292,13 +296,16 @@ function AttributeGroupCard({
   getCurrentValue,
   onAttributeChange,
   defaultExpanded = false,
+  isAttributeConfigured,
 }: AttributeGroupCardProps): React.JSX.Element {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   const Icon = groupIcons[group.groupName] ?? groupIcons.default;
   const colorClass = groupColors[group.groupName] ?? groupColors.default;
 
-  const setCount = group.attributes.filter((a) => a.value !== null).length;
+  const setCount = group.attributes.filter(({ metadata, value }) =>
+    isAttributeConfigured(metadata, value),
+  ).length;
   const modifiedCount = group.attributes.filter((a) =>
     modifiedAttributes.has(a.metadata.attributeId),
   ).length;
@@ -362,7 +369,7 @@ function AttributeGroupCard({
               key={metadata.attributeId}
               metadata={metadata}
               value={getCurrentValue(metadata, value)}
-              isSet={value !== null}
+              isSet={isAttributeConfigured(metadata, value)}
               isModified={modifiedAttributes.has(metadata.attributeId)}
               onChange={(newValue) =>
                 onAttributeChange(
@@ -386,6 +393,7 @@ function AttributeGroupCard({
 export default function AttributesPage(): React.JSX.Element {
   const params = useParams();
   const locationId = params.id as string;
+  const locale = useLocale();
   const t = useTranslations("attributes");
 
   // State
@@ -417,7 +425,7 @@ export default function AttributesPage(): React.JSX.Element {
 
   const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
     updateLocationAttributes,
-    { successMessage: "Attributes saved!" },
+    { successMessage: t("attributes_saved") },
   );
 
   const primaryCategoryId = location?.primaryCategoryId;
@@ -448,13 +456,13 @@ export default function AttributesPage(): React.JSX.Element {
         });
       } catch (error) {
         logError("Error:", error);
-        toast.error("Failed to load location");
+        toast.error(t("failed_to_load_location"));
       } finally {
         setIsLocationLoading(false);
       }
     }
     void fetchLocation();
-  }, [locationId]);
+  }, [locationId, t]);
 
   // Load attributes
   const loadAttributes = useCallback(async (): Promise<void> => {
@@ -464,7 +472,7 @@ export default function AttributesPage(): React.JSX.Element {
       locationId,
       categoryId: primaryCategoryId,
       regionCode: location?.address?.regionCode ?? "AE",
-      languageCode: "en",
+      languageCode: locale.startsWith("ar") ? "ar" : "en",
     });
 
     const groupsData = result?.data?.groups;
@@ -473,6 +481,7 @@ export default function AttributesPage(): React.JSX.Element {
     }
   }, [
     executeFetch,
+    locale,
     locationId,
     primaryCategoryId,
     location?.address?.regionCode,
@@ -541,10 +550,43 @@ export default function AttributesPage(): React.JSX.Element {
     return "";
   };
 
+  const isAttributeConfigured = useCallback(
+    (
+      metadata: AttributeMetadata,
+      existingValue: LocationAttribute | null,
+    ): boolean => {
+      const modified = modifiedAttributes.get(metadata.attributeId);
+      const source = modified ?? existingValue;
+
+      if (source === null || source === undefined) {
+        return false;
+      }
+
+      if (metadata.valueType === "BOOL") {
+        return true;
+      }
+
+      if (metadata.valueType === "ENUM") {
+        return (source.values?.[0]?.toString().trim() ?? "") !== "";
+      }
+
+      if (metadata.valueType === "REPEATED_ENUM") {
+        return (source.repeatedEnumValue?.setValues?.length ?? 0) > 0;
+      }
+
+      if (metadata.valueType === "URL") {
+        return (source.uriValues?.[0]?.uri?.trim() ?? "") !== "";
+      }
+
+      return false;
+    },
+    [modifiedAttributes],
+  );
+
   // Save changes
   const handleSave = async (): Promise<void> => {
     if (modifiedAttributes.size === 0) {
-      toast.info("No changes to save");
+      toast.info(t("no_changes_to_save"));
       return;
     }
 
@@ -566,7 +608,7 @@ export default function AttributesPage(): React.JSX.Element {
   // Discard changes
   const handleDiscard = (): void => {
     setModifiedAttributes(new Map());
-    toast.info("Changes discarded");
+    toast.info(t("changes_discarded"));
   };
 
   // Stats (exclude Place page URLs to match displayed groups)
@@ -579,11 +621,15 @@ export default function AttributesPage(): React.JSX.Element {
       0,
     );
     const set = displayedGroups.reduce(
-      (sum, g) => sum + g.attributes.filter((a) => a.value !== null).length,
+      (sum, g) =>
+        sum +
+        g.attributes.filter(({ metadata, value }) =>
+          isAttributeConfigured(metadata, value),
+        ).length,
       0,
     );
     return { total, set, missing: total - set };
-  }, [groups]);
+  }, [groups, isAttributeConfigured]);
 
   // Filter groups (exclude Place page URLs)
   const filteredGroups = useMemo(() => {
@@ -595,7 +641,7 @@ export default function AttributesPage(): React.JSX.Element {
           const matchesSearch = attr.metadata.displayName
             .toLowerCase()
             .includes(searchQuery.toLowerCase());
-          const isSet = attr.value !== null;
+          const isSet = isAttributeConfigured(attr.metadata, attr.value);
           const matchesFilter =
             activeFilter === "all" ||
             (activeFilter === "set" && isSet) ||
@@ -604,7 +650,7 @@ export default function AttributesPage(): React.JSX.Element {
         }),
       }))
       .filter((group) => group.attributes.length > 0);
-  }, [groups, searchQuery, activeFilter]);
+  }, [groups, searchQuery, activeFilter, isAttributeConfigured]);
 
   // Loading state
   if (isLocationLoading) return <PageSkeleton />;
@@ -635,7 +681,7 @@ export default function AttributesPage(): React.JSX.Element {
                 void handleSave();
               }}
               isLoading={isUpdating}
-              loadingText="Saving..."
+              loadingText={t("saving")}
               className="bg-primary text-black hover:bg-primary/90"
             >
               <Save className="h-4 w-4 mr-2" />
@@ -765,6 +811,7 @@ export default function AttributesPage(): React.JSX.Element {
               getCurrentValue={getCurrentValue}
               onAttributeChange={handleAttributeChange}
               defaultExpanded={index === 0}
+              isAttributeConfigured={isAttributeConfigured}
             />
           ))}
         </div>

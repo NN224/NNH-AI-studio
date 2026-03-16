@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
+import { toGoogleServiceArea } from "@/lib/profile/service-area";
 import { createSafeAction } from "@/lib/safe-action";
 import { getValidAccessToken } from "@/lib/google/api-client";
 import { logger } from "@/lib/logger";
@@ -689,37 +690,14 @@ export const syncLocationToGoogle = createSafeAction(
       }
 
       // Service Area
-      const serviceArea = loc.serviceArea as {
-        businessType?: string | null;
-        places?: {
-          placeInfos?: Array<{
-            placeName?: string | null;
-            placeId?: string | null;
-          }> | null;
-        } | null;
-        regionCode?: string | null;
-      } | null;
+      const googleServiceArea = toGoogleServiceArea(loc.serviceArea);
 
-      if (serviceArea !== null && serviceArea !== undefined) {
-        const businessType = serviceArea.businessType ?? null;
-        const placeInfos = serviceArea.places?.placeInfos ?? [];
-        const hasPlaceInfos = placeInfos.length > 0;
-
-        if (hasValue(businessType)) {
-          updatePayload.serviceArea = {
-            businessType,
-            places: hasPlaceInfos
-              ? {
-                  placeInfos: placeInfos.map((p) => ({
-                    placeName: p.placeName,
-                    placeId: p.placeId,
-                  })),
-                }
-              : undefined,
-            regionCode: serviceArea.regionCode ?? undefined,
-          };
-          updateMaskFields.push("serviceArea");
-        }
+      if (
+        googleServiceArea !== null &&
+        hasValue(googleServiceArea.businessType ?? null)
+      ) {
+        updatePayload.serviceArea = googleServiceArea;
+        updateMaskFields.push("serviceArea");
       }
 
       if (updateMaskFields.length === 0) {

@@ -13,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -150,49 +151,6 @@ function isToday(day: string): boolean {
     "SATURDAY",
   ];
   return days[new Date().getDay()] === day;
-}
-
-function getCurrentStatus(
-  regularHours: RegularHours | null,
-): { isOpen: boolean; text: string } | null {
-  const periods = regularHours?.periods ?? [];
-  if (periods.length === 0) return null;
-
-  const now = new Date();
-  const days = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
-  const today = days[now.getDay()];
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const todayPeriods = periods.filter((p) => p.openDay === today);
-  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
-
-  for (const period of todayPeriods) {
-    const openHours = period.openTime?.hours ?? 0;
-    const openMinutes = period.openTime?.minutes ?? 0;
-    const closeHours = period.closeTime?.hours ?? 24;
-    const closeMinutes = period.closeTime?.minutes ?? 0;
-
-    const openTime = openHours * 60 + openMinutes;
-    const closeTime = closeHours * 60 + closeMinutes;
-
-    if (openHours === 0 && closeHours === 24) {
-      return { isOpen: true, text: "Open 24 hours" };
-    }
-
-    if (currentMinutes >= openTime && currentMinutes < closeTime) {
-      return { isOpen: true, text: `Closes ${formatTime(period.closeTime)}` };
-    }
-  }
-
-  return { isOpen: false, text: "Closed" };
 }
 
 // Convert API format to internal schedule
@@ -358,13 +316,24 @@ export function HoursSection({
   const specialHours = data.specialHours ?? [];
   const hasHours = regularPeriods.length > 0;
   const hasSpecialHours = specialHours.length > 0;
-  const currentStatus = getCurrentStatus(data.regularHours);
+  const currentStatus = getCurrentHoursStatus(
+    data.regularHours,
+    data.specialHours,
+  );
   const statusText =
     currentStatus !== null
       ? currentStatus.isOpen
         ? t("open_now")
-        : t("closed")
+        : currentStatus.statusKey === "closed_today"
+          ? t("closed_today")
+          : t("closed")
       : t("not_set");
+  const currentStatusDetail =
+    currentStatus?.statusKey === "closes_at" && currentStatus.closeTime
+      ? t("closes_at", { time: formatTime(currentStatus.closeTime) })
+      : currentStatus !== null
+        ? t(currentStatus.statusKey)
+        : "";
 
   const isComplete = hasHours;
   const percentage = isComplete ? 100 : 0;
@@ -749,7 +718,7 @@ export function HoursSection({
                   {currentStatus.isOpen ? t("open_now") : t("currently_closed")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {currentStatus.text}
+                  {currentStatusDetail}
                 </p>
               </div>
             </div>
@@ -834,7 +803,7 @@ export function HoursSection({
                     >
                       {formatDate(special.startDate)}
                       {isClosed
-                        ? " - Closed"
+                        ? ` - ${t("closed")}`
                         : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
                     </div>
                   );

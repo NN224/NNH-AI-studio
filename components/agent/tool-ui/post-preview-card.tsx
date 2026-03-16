@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { UpgradeModal } from "@/components/shared/upgrade-modal";
@@ -83,8 +84,14 @@ export function PostPreviewCard({
   };
 
   // 📋 Allow copying text (even for free users)
-  const handleCopy = (): void => {
-    void navigator.clipboard.writeText(content);
+  const handleCopy = async (): Promise<void> => {
+    const copiedSuccessfully = await copyTextToClipboard(content);
+
+    if (!copiedSuccessfully) {
+      toast.error(t("copy_failed_to_clipboard"));
+      return;
+    }
+
     toast.success(t("post_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_publish_automatically"),
       icon: canUseAI ? "✅" : "🔒",

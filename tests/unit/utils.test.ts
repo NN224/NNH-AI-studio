@@ -5,7 +5,14 @@
  */
 
 import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals";
-import { cn, sanitizeUrl, isValidUrl, formatTimeAgo } from "@/lib/utils";
+import {
+  cn,
+  sanitizeUrl,
+  isValidUrl,
+  formatLocaleDate,
+  formatTimeAgo,
+  toSafeFilename,
+} from "@/lib/utils";
 
 describe("Utils", () => {
   let warnSpy: ReturnType<typeof jest.spyOn>;
@@ -157,6 +164,37 @@ describe("Utils", () => {
       const now = new Date();
       const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
       expect(formatTimeAgo(twoDaysAgo.toISOString())).toBe("2d ago");
+    });
+  });
+
+  describe("formatLocaleDate", () => {
+    it("should format English locale dates", () => {
+      expect(formatLocaleDate("2026-03-16T00:00:00.000Z", "en")).toContain(
+        "March",
+      );
+    });
+
+    it("should format Arabic locale dates with Arabic locale rules", () => {
+      expect(formatLocaleDate("2026-03-16T00:00:00.000Z", "ar")).toMatch(
+        /٢٠٢٦|2026/,
+      );
+    });
+
+    it("should return an empty string for invalid dates", () => {
+      expect(formatLocaleDate("invalid-date", "en")).toBe("");
+    });
+  });
+
+  describe("toSafeFilename", () => {
+    it("should normalize human-readable text into a safe filename", () => {
+      expect(toSafeFilename("Joe's Coffee Shop - Dubai")).toBe(
+        "joe-s-coffee-shop-dubai",
+      );
+    });
+
+    it("should fall back when the input becomes empty", () => {
+      expect(toSafeFilename("!!!", "report")).toBe("report");
+      expect(toSafeFilename(undefined, "report")).toBe("report");
     });
   });
 });

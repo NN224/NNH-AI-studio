@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import {
+  formatAlternativeLabel,
+  formatAlternativeTemplate,
+  getAlternativesUiCopy,
+} from "@/lib/alternatives-ui";
 import { getAllAlternativeSlugs, getAlternativeBySlug } from "../alternatives";
 
 interface PageProps {
@@ -18,12 +24,21 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { tool } = await params;
+  const locale = await getLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getAlternativesUiCopy(contentLocale);
   const data = getAlternativeBySlug(tool);
   if (!data) return {};
 
   return {
-    title: data.metaTitle,
-    description: data.metaDescription,
+    title:
+      contentLocale === "ar"
+        ? `${data.tool} ${copy.metaTitleSuffix}`
+        : data.metaTitle,
+    description:
+      contentLocale === "ar"
+        ? `${copy.metaDescriptionPrefix} ${data.tool} ${copy.metaDescriptionSuffix}`
+        : data.metaDescription,
     keywords: [
       `${data.tool} alternative`,
       `best ${data.tool} alternative`,
@@ -47,6 +62,9 @@ export default async function AlternativePage({
   params,
 }: PageProps): Promise<React.ReactElement> {
   const { tool } = await params;
+  const locale = await getLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getAlternativesUiCopy(contentLocale);
   const data = getAlternativeBySlug(tool);
 
   if (!data) {
@@ -71,9 +89,12 @@ export default async function AlternativePage({
       "@type": "Offer",
       price: "29",
       priceCurrency: "USD",
-      description: "Starting price per month",
+      description:
+        contentLocale === "ar"
+          ? "السعر الأساسي الشهري"
+          : "Starting price per month",
     },
-    description: `Best ${data.tool} alternative for local SEO and GBP management`,
+    description: `${copy.schemaDescriptionPrefix} ${data.tool} ${copy.schemaDescriptionSuffix}`,
   };
 
   return (
@@ -96,7 +117,7 @@ export default async function AlternativePage({
           <ol className="flex items-center gap-2 text-sm text-zinc-500">
             <li>
               <Link href="/" className="hover:text-zinc-300 transition-colors">
-                Home
+                {copy.home}
               </Link>
             </li>
             <li>/</li>
@@ -105,11 +126,13 @@ export default async function AlternativePage({
                 href="/compare"
                 className="hover:text-zinc-300 transition-colors"
               >
-                Compare
+                {copy.compare}
               </Link>
             </li>
             <li>/</li>
-            <li className="text-zinc-300">{data.tool} Alternative</li>
+            <li className="text-zinc-300">
+              {formatAlternativeLabel(data.tool, contentLocale)}
+            </li>
           </ol>
         </div>
       </nav>
@@ -118,7 +141,7 @@ export default async function AlternativePage({
       <section className="relative z-10 pb-16 pt-8">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
-            {data.tool} Alternative
+            {formatAlternativeLabel(data.tool, contentLocale)}
           </span>
           <h1 className="text-3xl md:text-5xl font-semibold text-white tracking-tight mb-6">
             {data.heroTitle}
@@ -130,7 +153,7 @@ export default async function AlternativePage({
             href="/pricing"
             className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
           >
-            Try NNH AI Studio Free
+            {copy.ctaPrimary}
           </Link>
         </div>
       </section>
@@ -139,7 +162,7 @@ export default async function AlternativePage({
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Why Switch from {data.tool}?
+            {formatAlternativeTemplate(copy.whySwitch, data.tool)}
           </h2>
           <div className="space-y-6">
             {data.whySwitch.map((paragraph, index) => (
@@ -155,11 +178,10 @@ export default async function AlternativePage({
       <section className="relative z-10 pb-20">
         <div className="max-w-5xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-4">
-            What You Get with NNH AI Studio
+            {copy.topFeaturesTitle}
           </h2>
           <p className="text-zinc-400 text-center mb-10 max-w-2xl mx-auto">
-            Features that make NNH AI Studio the best {data.tool} alternative
-            for local businesses and agencies.
+            {copy.topFeaturesDescription}
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {data.topFeatures.map((feature) => (
@@ -198,7 +220,7 @@ export default async function AlternativePage({
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Pricing: NNH AI Studio vs {data.tool}
+            {formatAlternativeTemplate(copy.pricingComparison, data.tool)}
           </h2>
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-8">
             <p className="text-zinc-400 leading-relaxed">
@@ -217,21 +239,21 @@ export default async function AlternativePage({
               {data.ctaText}
             </h2>
             <p className="text-zinc-400 mb-8 max-w-xl mx-auto">
-              Start your free trial today. No credit card required. See why
-              businesses are choosing NNH AI Studio over {data.tool}.
+              {copy.ctaDescriptionPrefix} {data.tool}
+              {copy.ctaDescriptionSuffix}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/pricing"
                 className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
               >
-                Try NNH AI Studio Free
+                {copy.ctaPrimary}
               </Link>
               <Link
                 href="/compare"
                 className="inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/50 px-8 py-3 text-sm font-medium text-zinc-300 transition-all hover:bg-zinc-800 hover:border-zinc-600"
               >
-                View All Comparisons
+                {copy.viewAllComparisons}
               </Link>
             </div>
           </div>

@@ -30,15 +30,15 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
+import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
 
 // Copy error to clipboard for AI
 const copyError = async (test: DiagnosticTestResult): Promise<void> => {
   const errorText =
     (test.error ?? "").trim() !== "" ? (test.error as string) : test.message;
-  await navigator.clipboard.writeText(
-    `## ${test.name} - FAILED\n\n${errorText}`,
-  );
-  toast.success("Error copied! Paste to AI to fix");
+  await copyTextWithToast(`## ${test.name} - FAILED\n\n${errorText}`, {
+    success: "Error copied! Paste to AI to fix",
+  });
 };
 
 // Copy all errors
@@ -55,8 +55,9 @@ const copyAllErrors = async (tests: DiagnosticTestResult[]): Promise<void> => {
   for (const test of failedTests) {
     errorText += `## ${test.name}\n${test.error}\n\n`;
   }
-  await navigator.clipboard.writeText(errorText);
-  toast.success(`${failedTests.length} error(s) copied! Paste to AI to fix`);
+  await copyTextWithToast(errorText, {
+    success: `${failedTests.length} error(s) copied! Paste to AI to fix`,
+  });
 };
 
 export default function AIDiagnosticsPage(): React.ReactElement {

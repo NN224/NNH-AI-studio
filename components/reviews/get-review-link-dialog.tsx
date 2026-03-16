@@ -27,7 +27,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn, sanitizeUrl } from "@/lib/utils";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
+import { cn, sanitizeUrl, toSafeFilename } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
 
@@ -119,24 +120,28 @@ export function GetReviewLinkDialog({
     (placeId ?? "") !== ""
       ? `https://search.google.com/local/writereview?placeid=${placeId}`
       : (mapsUri ?? undefined);
+  const safeReviewLink = sanitizeUrl(reviewLink);
 
   const handleCopy = async (): Promise<void> => {
-    if (reviewLink === undefined) return;
+    if (safeReviewLink === null) return;
 
-    try {
-      await navigator.clipboard.writeText(reviewLink);
+    const copiedSuccessfully = await copyTextToClipboard(safeReviewLink);
+    if (copiedSuccessfully) {
       setCopied(true);
       toast.success(t("link_copied"));
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toast.error(t("copy_failed"));
     }
   };
 
   const handleShare = (platform: "whatsapp" | "email" | "sms"): void => {
-    if (reviewLink === undefined) return;
+    if (safeReviewLink === null) return;
 
-    const message = t("share_message", { locationName, reviewLink });
+    const message = t("share_message", {
+      locationName,
+      reviewLink: safeReviewLink,
+    });
 
     switch (platform) {
       case "whatsapp":
@@ -169,7 +174,7 @@ export function GetReviewLinkDialog({
       });
 
       const link = document.createElement("a");
-      link.download = `${locationName.replace(/[^a-z0-9]/gi, "-")}-review-poster.png`;
+      link.download = `${toSafeFilename(locationName, "review-link")}-review-poster.png`;
       link.href = dataUrl;
       link.click();
 
@@ -227,7 +232,7 @@ export function GetReviewLinkDialog({
     printWindow.document.close();
   }, [locationName, t, selectedStyle]);
 
-  if (reviewLink === undefined) {
+  if (safeReviewLink === null) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
@@ -440,7 +445,7 @@ export function GetReviewLinkDialog({
                         }}
                       >
                         <QRCodeSVG
-                          value={reviewLink}
+                          value={safeReviewLink}
                           size={150}
                           bgColor={style.qrBg}
                           fgColor={style.qrFg}
@@ -627,7 +632,7 @@ export function GetReviewLinkDialog({
             <div className="flex gap-2">
               <Input
                 readOnly
-                value={reviewLink}
+                value={safeReviewLink}
                 className="bg-zinc-800 border-white/10 text-zinc-300 text-sm font-mono"
               />
               <Button
@@ -697,7 +702,7 @@ export function GetReviewLinkDialog({
               <Button
                 variant="ghost"
                 className="text-zinc-400 hover:text-white"
-                onClick={() => window.open(reviewLink, "_blank")}
+                onClick={() => window.open(safeReviewLink, "_blank")}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 {t("preview_link")}

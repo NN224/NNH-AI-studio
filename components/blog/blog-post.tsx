@@ -11,15 +11,9 @@ import {
 } from "lucide-react";
 import type { BlogPost as BlogPostType, BlogPostMeta } from "@/lib/blog";
 import { extractHeadings } from "@/lib/blog";
+import { getBlogReadTimeLabel, getBlogUiCopy } from "@/lib/blog-ui";
+import { formatLocaleDate } from "@/lib/utils";
 import { mdxComponents } from "./mdx-components";
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 type BlogPostProps = {
   post: BlogPostType;
@@ -32,6 +26,7 @@ export function BlogPostView({
 }: BlogPostProps): React.ReactElement {
   const headings = extractHeadings(post.content);
   const isRtl = post.lang === "ar";
+  const copy = getBlogUiCopy(post.lang);
 
   return (
     <div
@@ -41,11 +36,11 @@ export function BlogPostView({
       {/* Breadcrumbs */}
       <nav className="mb-8 flex items-center gap-2 text-sm text-zinc-500">
         <Link href="/" className="transition-colors hover:text-white">
-          Home
+          {copy.home}
         </Link>
         <ChevronRight className="h-3 w-3" />
         <Link href="/blog" className="transition-colors hover:text-white">
-          Blog
+          {copy.blog}
         </Link>
         <ChevronRight className="h-3 w-3" />
         <span className="text-zinc-300">{post.title}</span>
@@ -65,21 +60,24 @@ export function BlogPostView({
             <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-500">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-4 w-4" />
-                {formatDate(post.date)}
+                {formatLocaleDate(post.date, post.lang)}
               </span>
               {post.updatedAt !== null &&
                 post.updatedAt !== undefined &&
                 post.updatedAt !== "" &&
                 post.updatedAt !== post.date && (
                   <span className="text-zinc-600">
-                    (Updated {formatDate(post.updatedAt)})
+                    ({copy.updated}{" "}
+                    {formatLocaleDate(post.updatedAt, post.lang)})
                   </span>
                 )}
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-4 w-4" />
-                {post.readingTime} min read
+                {getBlogReadTimeLabel(post.readingTime, post.lang)}
               </span>
-              <span className="text-zinc-600">By {post.author}</span>
+              <span className="text-zinc-600">
+                {copy.by} {post.author}
+              </span>
             </div>
           </header>
 
@@ -121,18 +119,14 @@ export function BlogPostView({
           {/* CTA */}
           <div className="mt-12 rounded-xl border border-orange-500/20 bg-gradient-to-r from-orange-500/10 to-transparent p-8">
             <h3 className="mb-2 text-xl font-semibold text-white">
-              Ready to automate your Local SEO?
+              {copy.ctaTitle}
             </h3>
-            <p className="mb-4 text-zinc-400">
-              Join thousands of businesses using NNH AI Studio to manage their
-              Google Business Profile, automate review responses, and boost
-              local rankings.
-            </p>
+            <p className="mb-4 text-zinc-400">{copy.ctaDescription}</p>
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
             >
-              Try NNH AI Studio free
+              {copy.ctaButton}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -144,7 +138,7 @@ export function BlogPostView({
               className="inline-flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-orange-400"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to all posts
+              {copy.backToPosts}
             </Link>
           </div>
         </article>
@@ -156,7 +150,7 @@ export function BlogPostView({
             {headings.length > 0 && (
               <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
-                  Table of Contents
+                  {copy.tableOfContents}
                 </h4>
                 <nav className="space-y-2">
                   {headings.map((heading) => (
@@ -176,7 +170,7 @@ export function BlogPostView({
             {relatedPosts.length > 0 && (
               <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
-                  Related Posts
+                  {copy.relatedPosts}
                 </h4>
                 <div className="space-y-3">
                   {relatedPosts.map((related) => (

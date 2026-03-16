@@ -1,29 +1,36 @@
 import type React from "react";
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BlogPostView } from "@/components/blog/blog-post";
 import { getAllPosts, getPostBySlug, getPostsByCategory } from "@/lib/blog";
+import { getBlogUiCopy } from "@/lib/blog-ui";
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>;
 };
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const posts = getAllPosts("en");
-  return posts.map((post) => ({ slug: post.slug }));
+  const posts = [...getAllPosts("en"), ...getAllPosts("ar")];
+  return [...new Set(posts.map((post) => post.slug))].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPostBySlug(slug, "en");
+  const locale = await getLocale();
+  const preferredLocale = locale === "ar" ? "ar" : "en";
+  const post =
+    getPostBySlug(slug, preferredLocale) ?? getPostBySlug(slug, "en");
 
   if (!post) {
-    return { title: "Post Not Found" };
+    return {
+      title: preferredLocale === "ar" ? "المقال غير موجود" : "Post Not Found",
+    };
   }
 
   return {
@@ -81,15 +88,19 @@ export default async function BlogPostPage({
   params,
 }: BlogPostPageProps): Promise<React.ReactElement> {
   const { slug } = await params;
-  const post = getPostBySlug(slug, "en");
+  const locale = await getLocale();
+  const preferredLocale = locale === "ar" ? "ar" : "en";
+  const post =
+    getPostBySlug(slug, preferredLocale) ?? getPostBySlug(slug, "en");
 
   if (!post) {
     notFound();
   }
 
-  const relatedPosts = getPostsByCategory(post.category, "en")
+  const relatedPosts = getPostsByCategory(post.category, post.lang)
     .filter((p) => p.slug !== post.slug)
     .slice(0, 4);
+  const copy = getBlogUiCopy(post.lang);
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -140,13 +151,13 @@ export default async function BlogPostPage({
       {
         "@type": "ListItem",
         position: 1,
-        name: "Home",
+        name: copy.home,
         item: "https://nnh.ae",
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: "Blog",
+        name: copy.blog,
         item: "https://nnh.ae/blog",
       },
       {

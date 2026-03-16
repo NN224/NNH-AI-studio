@@ -115,6 +115,7 @@ export function MediaUploader({
         locationId,
         category,
         base64Data,
+        mimeType: file.type === "image/png" ? "image/png" : "image/jpeg",
       });
 
       if ((result.success ?? false) !== true) {

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getCompareUiCopy } from "@/lib/compare-ui";
 import { getAllComparisonSlugs, getComparisonBySlug } from "../comparisons";
 import type { FeatureRating } from "../comparisons";
 
@@ -19,11 +21,13 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const locale = await getLocale();
+  const copy = getCompareUiCopy(locale === "ar" ? "ar" : "en");
   const data = getComparisonBySlug(slug);
   if (!data) return {};
 
   return {
-    title: `NNH AI Studio vs ${data.competitor}: Which Local SEO Tool is Better? (2026)`,
+    title: `NNH AI Studio vs ${data.competitor}: ${copy.compareMetaTitle} (2026)`,
     description: data.metaDescription,
     keywords: [
       `NNH AI Studio vs ${data.competitor}`,
@@ -43,7 +47,15 @@ export async function generateMetadata({
   };
 }
 
-function FeatureCell({ value }: { value: FeatureRating }): React.ReactElement {
+function FeatureCell({
+  value,
+  locale,
+}: {
+  value: FeatureRating;
+  locale: "en" | "ar";
+}): React.ReactElement {
+  const copy = getCompareUiCopy(locale);
+
   if (value === "yes") {
     return (
       <span className="inline-flex items-center gap-1.5 text-emerald-400">
@@ -54,7 +66,7 @@ function FeatureCell({ value }: { value: FeatureRating }): React.ReactElement {
             clipRule="evenodd"
           />
         </svg>
-        Yes
+        {copy.yes}
       </span>
     );
   }
@@ -68,7 +80,7 @@ function FeatureCell({ value }: { value: FeatureRating }): React.ReactElement {
             clipRule="evenodd"
           />
         </svg>
-        No
+        {copy.no}
       </span>
     );
   }
@@ -84,7 +96,7 @@ function FeatureCell({ value }: { value: FeatureRating }): React.ReactElement {
             strokeLinecap="round"
           />
         </svg>
-        Partial
+        {copy.partial}
       </span>
     );
   }
@@ -100,7 +112,7 @@ function FeatureCell({ value }: { value: FeatureRating }): React.ReactElement {
             strokeLinecap="round"
           />
         </svg>
-        Coming Soon
+        {copy.comingSoon}
       </span>
     );
   }
@@ -111,6 +123,9 @@ export default async function ComparisonPage({
   params,
 }: PageProps): Promise<React.ReactElement> {
   const { slug } = await params;
+  const locale = await getLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getCompareUiCopy(contentLocale);
   const data = getComparisonBySlug(slug);
 
   if (!data) {
@@ -162,7 +177,7 @@ export default async function ComparisonPage({
           <ol className="flex items-center gap-2 text-sm text-zinc-500">
             <li>
               <Link href="/" className="hover:text-zinc-300 transition-colors">
-                Home
+                {copy.home}
               </Link>
             </li>
             <li>/</li>
@@ -171,7 +186,7 @@ export default async function ComparisonPage({
                 href="/compare"
                 className="hover:text-zinc-300 transition-colors"
               >
-                Compare
+                {copy.compare}
               </Link>
             </li>
             <li>/</li>
@@ -220,14 +235,14 @@ export default async function ComparisonPage({
       <section className="relative z-10 pb-20">
         <div className="max-w-4xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Feature Comparison
+            {copy.featureComparison}
           </h2>
           <div className="overflow-x-auto rounded-2xl border border-zinc-800">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-zinc-800 bg-zinc-900/80">
                   <th className="text-left py-4 px-6 text-sm font-medium text-zinc-400 w-[40%]">
-                    Feature
+                    {copy.feature}
                   </th>
                   <th className="text-left py-4 px-6 text-sm font-medium text-primary w-[30%]">
                     NNH AI Studio
@@ -247,10 +262,13 @@ export default async function ComparisonPage({
                       {feature.name}
                     </td>
                     <td className="py-4 px-6">
-                      <FeatureCell value={feature.nnh} />
+                      <FeatureCell value={feature.nnh} locale={contentLocale} />
                     </td>
                     <td className="py-4 px-6">
-                      <FeatureCell value={feature.competitor} />
+                      <FeatureCell
+                        value={feature.competitor}
+                        locale={contentLocale}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -264,7 +282,7 @@ export default async function ComparisonPage({
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Key Differences
+            {copy.keyDifferences}
           </h2>
           <div className="space-y-6">
             {data.keyDifferences.map((paragraph, index) => (
@@ -280,7 +298,7 @@ export default async function ComparisonPage({
       <section className="relative z-10 pb-20">
         <div className="max-w-4xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Pricing Comparison
+            {copy.pricingComparison}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6">
@@ -309,7 +327,7 @@ export default async function ComparisonPage({
           <div className="grid md:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6">
               <h2 className="text-xl font-semibold text-primary mb-4">
-                Who Should Choose NNH AI Studio?
+                {copy.whoShouldChooseNnh}
               </h2>
               <p className="text-zinc-400 text-sm leading-relaxed">
                 {data.whoShouldChooseNnh}
@@ -317,7 +335,7 @@ export default async function ComparisonPage({
             </div>
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
               <h2 className="text-xl font-semibold text-white mb-4">
-                Who Should Choose {data.competitor}?
+                {copy.whoShouldChooseCompetitorPrefix} {data.competitor}?
               </h2>
               <p className="text-zinc-400 text-sm leading-relaxed">
                 {data.whoShouldChooseCompetitor}
@@ -331,7 +349,7 @@ export default async function ComparisonPage({
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
-            Frequently Asked Questions
+            {copy.faqTitle}
           </h2>
           <div className="space-y-4">
             {data.faqs.map((faq, index) => (
@@ -370,24 +388,24 @@ export default async function ComparisonPage({
           <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
           <div className="relative text-center py-16">
             <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
-              Ready to Try NNH AI Studio?
+              {copy.ctaTitle}
             </h2>
             <p className="text-zinc-400 mb-8 max-w-xl mx-auto">
-              Start your free trial today. No credit card required. See why
-              businesses are switching from {data.competitor} to NNH AI Studio.
+              {copy.ctaDescriptionPrefix} {data.competitor}{" "}
+              {copy.ctaDescriptionSuffix}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/pricing"
                 className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
               >
-                Try NNH AI Studio Free
+                {copy.tryFree}
               </Link>
               <Link
                 href="/compare"
                 className="inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/50 px-8 py-3 text-sm font-medium text-zinc-300 transition-all hover:bg-zinc-800 hover:border-zinc-600"
               >
-                View All Comparisons
+                {copy.viewAllComparisons}
               </Link>
             </div>
           </div>

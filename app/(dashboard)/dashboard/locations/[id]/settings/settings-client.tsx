@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Settings,
   RefreshCw,
@@ -165,6 +165,7 @@ export function SettingsClient({
   lastSyncAt: initialLastSyncAt,
 }: SettingsClientProps): React.ReactElement | null {
   const router = useRouter();
+  const locale = useLocale();
   const t = useTranslations("settings");
 
   const [location, _setLocation] = useState<LocationData | null>({
@@ -179,7 +180,7 @@ export function SettingsClient({
   const [isSaving, setIsSaving] = useState(false);
 
   // Brand DNA state - initialize from initialDna
-  const [brandDNA, _setBrandDNA] = useState<BusinessDNA | null>(
+  const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(
     initialDna as BusinessDNA | null,
   );
   const [isBrandDNALoading, _setIsBrandDNALoading] = useState(false);
@@ -260,10 +261,7 @@ export function SettingsClient({
         throw new Error(
           (result.error ?? "") !== "" ? (result.error ?? "") : t("sync_failed"),
         );
-      toast.success(t("sync_completed"));
-      // Refresh the page to get updated data from Server Component
-      // This ensures we have the latest data after sync
-      window.location.reload();
+      toast.success(t("sync_started"));
     } catch {
       toast.error(t("sync_failed"));
     } finally {
@@ -320,7 +318,11 @@ export function SettingsClient({
             <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
           </div>
         ) : (
-          <BrandDNAEditor locationId={locationId} initialDna={brandDNA} />
+          <BrandDNAEditor
+            locationId={locationId}
+            initialDna={brandDNA}
+            onSaved={setBrandDNA}
+          />
         )}
       </SettingsSection>
 
@@ -545,16 +547,13 @@ export function SettingsClient({
           location.lastSyncAt !== undefined &&
           (location.lastSyncAt ?? "") !== ""
             ? t("last_sync", {
-                date: new Date(location.lastSyncAt).toLocaleDateString(
-                  "en-US",
-                  {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  },
-                ),
+                date: new Date(location.lastSyncAt).toLocaleDateString(locale, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
               })
             : t("not_synced_yet")
         }

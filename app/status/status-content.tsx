@@ -5,7 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/logger";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 interface ServiceHealth {
   name: string;
@@ -35,6 +35,34 @@ const statusColors = {
     barColor: "bg-red-500",
   },
 };
+
+function normalizeHealthStatus(
+  status: string | null | undefined,
+): HealthData["status"] {
+  if (status === "operational" || status === "degraded") {
+    return status;
+  }
+
+  return "down";
+}
+
+function getServiceLabel(
+  serviceName: string,
+  t: (key: string) => string,
+): string {
+  const serviceKeyMap: Record<string, string> = {
+    website: "service_web_app",
+    web_app: "service_web_app",
+    api: "service_api",
+    database: "service_database",
+    auth: "service_auth",
+    jobs: "service_jobs",
+    storage: "service_storage",
+  };
+
+  const translationKey = serviceKeyMap[serviceName];
+  return translationKey ? t(translationKey) : serviceName;
+}
 
 // Generate 90 uptime bars based on status
 function generateUptimeBars(
@@ -150,6 +178,7 @@ function ServiceRow({
 
 export default function StatusContent(): React.JSX.Element {
   const t = useTranslations("status");
+  const locale = useLocale();
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [fetchError, setFetchError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -187,12 +216,12 @@ export default function StatusContent(): React.JSX.Element {
           // Map action response to HealthData format
           const data = result.data;
           setHealthData({
-            status: data.status as HealthData["status"],
+            status: normalizeHealthStatus(data.status),
             lastUpdated: data.timestamp,
             avgResponseTime: data.services.database?.latency ?? 0,
             services: Object.entries(data.services).map(([name, info]) => ({
-              name,
-              status: info.status as ServiceHealth["status"],
+              name: getServiceLabel(name, t),
+              status: normalizeHealthStatus(info.status),
               responseTime: info.latency ?? 0,
             })),
           });
@@ -229,7 +258,7 @@ export default function StatusContent(): React.JSX.Element {
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link
-              href="/dashboard"
+              href="/"
               className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -271,7 +300,9 @@ export default function StatusContent(): React.JSX.Element {
               </div>
               <p className="text-zinc-600 text-sm">
                 {t("as_of")}{" "}
-                {new Date().toLocaleDateString("en-US", {
+                {new Date(
+                  healthData?.lastUpdated ?? Date.now(),
+                ).toLocaleDateString(locale === "ar" ? "ar-AE" : "en-US", {
                   month: "long",
                   day: "numeric",
                   year: "numeric",
@@ -349,7 +380,9 @@ export default function StatusContent(): React.JSX.Element {
               <div className="space-y-8">
                 <div>
                   <h3 className="text-white font-medium mb-3">
-                    {new Date().toLocaleDateString("en-US", {
+                    {new Date(
+                      healthData?.lastUpdated ?? Date.now(),
+                    ).toLocaleDateString(locale === "ar" ? "ar-AE" : "en-US", {
                       month: "long",
                       day: "numeric",
                       year: "numeric",

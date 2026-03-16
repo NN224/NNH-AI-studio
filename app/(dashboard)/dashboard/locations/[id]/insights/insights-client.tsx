@@ -6,6 +6,7 @@
 
 import {
   InsightsHeader,
+  SectionTabs,
   StatsCards,
   PerformanceSection,
   RankTrackingSection,
@@ -54,7 +55,7 @@ export function InsightsClient({
     lastStatsUpdatedAt,
     isAnyRefreshing,
     handlePeriodChange,
-    handleSectionChange: _handleSectionChange,
+    handleSectionChange,
     refresh,
   } = useInsightsState({ locationId });
 
@@ -69,7 +70,7 @@ export function InsightsClient({
     hasPrefetchedCompetitors.current = false;
   }, [locationId]);
 
-  const _handleSectionHover = useCallback(
+  const handleSectionHover = useCallback(
     (section: "performance" | "rankings" | "competitors") => {
       if (section === "competitors" && !hasPrefetchedCompetitors.current) {
         hasPrefetchedCompetitors.current = true;
@@ -104,6 +105,14 @@ export function InsightsClient({
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
           isRefreshing={isAnyRefreshing}
+          middleContent={
+            <SectionTabs
+              activeSection={activeSection}
+              onSectionChange={handleSectionChange}
+              keywordsCount={keywords.length}
+              onSectionHover={handleSectionHover}
+            />
+          }
         />
       </div>
 

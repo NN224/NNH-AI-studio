@@ -27,11 +27,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
+import { useLocale } from "next-intl";
 import {
   BusinessAutocomplete,
   type BusinessDetails,
 } from "@/components/tools/business-autocomplete";
 import { ExternalLink } from "lucide-react";
+import { formatLocaleDate, sanitizeUrl, toSafeFilename } from "@/lib/utils";
+import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -391,12 +394,16 @@ async function generatePdfReport(
   checkedItems: Set<string>,
   score: number,
   gradeInfo: GradeInfo,
+  locale: string,
   businessDetails?: BusinessDetails | null,
 ): Promise<void> {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
+  const safeGoogleMapsUrl = sanitizeUrl(businessDetails?.googleMapsUrl);
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getGbpAuditUiCopy(contentLocale);
 
   // Header
   doc.setFillColor(15, 15, 15);
@@ -408,16 +415,16 @@ async function generatePdfReport(
   doc.setTextColor(200, 200, 200);
   doc.setFontSize(12);
   doc.setFont("helvetica", "normal");
-  doc.text("Google Business Profile Audit Report", 20, y + 15);
+  doc.text(copy.pdf.reportTitle, 20, y + 15);
 
   // Business info
   y = 55;
   doc.setTextColor(60, 60, 60);
   doc.setFontSize(10);
-  doc.text(`Business: ${businessName}`, 20, y);
-  doc.text(`Location: ${city}`, 20, y + 6);
+  doc.text(`${copy.pdf.businessLabel}: ${businessName}`, 20, y);
+  doc.text(`${copy.pdf.locationLabel}: ${city}`, 20, y + 6);
   doc.text(
-    `Date: ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`,
+    `${copy.pdf.dateLabel}: ${formatLocaleDate(new Date(), locale)}`,
     20,
     y + 12,
   );
@@ -429,20 +436,16 @@ async function generatePdfReport(
       businessDetails.rating !== null
     ) {
       doc.text(
-        `Rating: ${businessDetails.rating}/5 (${businessDetails.reviewCount ?? 0} reviews)`,
+        `${copy.pdf.ratingLabel}: ${businessDetails.rating}/5 (${businessDetails.reviewCount ?? 0} ${copy.reviewCountSuffix})`,
         20,
         y + 12,
       );
       y += 6;
     }
-    if (
-      businessDetails.googleMapsUrl !== undefined &&
-      businessDetails.googleMapsUrl !== null &&
-      businessDetails.googleMapsUrl !== ""
-    ) {
+    if (safeGoogleMapsUrl !== null) {
       doc.setTextColor(59, 130, 246);
-      doc.textWithLink("View on Google Maps", 20, y + 12, {
-        url: businessDetails.googleMapsUrl,
+      doc.textWithLink(copy.viewOnGoogleMaps, 20, y + 12, {
+        url: safeGoogleMapsUrl,
       });
       doc.setTextColor(60, 60, 60);
     }
@@ -455,10 +458,14 @@ async function generatePdfReport(
   doc.setTextColor(30, 30, 30);
   doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
-  doc.text(`Overall Score: ${score}%`, 30, y + 8);
+  doc.text(`${copy.pdf.overallScoreLabel}: ${score}%`, 30, y + 8);
   doc.setFontSize(12);
   doc.setFont("helvetica", "normal");
-  doc.text(`Grade: ${gradeInfo.grade} (${gradeInfo.label})`, 30, y + 18);
+  doc.text(
+    `${copy.pdf.gradeLabel}: ${gradeInfo.grade} (${gradeInfo.label})`,
+    30,
+    y + 18,
+  );
 
   // Sections
   y = 120;
@@ -520,23 +527,19 @@ async function generatePdfReport(
   doc.setTextColor(255, 107, 0);
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.text("Want to automate your GBP management?", 20, y);
+  doc.text(copy.pdf.automateTitle, 20, y);
   y += 7;
   doc.setTextColor(100, 100, 100);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  doc.text(
-    "Try NNH AI Studio — AI-powered review responses, automated posting, and more.",
-    20,
-    y,
-  );
+  doc.text(copy.pdf.automateDescription, 20, y);
   y += 6;
   doc.setTextColor(59, 130, 246);
-  doc.textWithLink("Visit https://nnh.ae", 20, y, {
+  doc.textWithLink(copy.pdf.visitLink, 20, y, {
     url: "https://nnh.ae",
   });
 
-  doc.save(`gbp-audit-${businessName.toLowerCase().replace(/\s+/g, "-")}.pdf`);
+  doc.save(`gbp-audit-${toSafeFilename(businessName, "business")}.pdf`);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -554,6 +557,9 @@ const pageVariants = {
 // ═══════════════════════════════════════════════════════════════
 
 export function GbpAuditClient(): React.ReactElement {
+  const locale = useLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getGbpAuditUiCopy(contentLocale);
   const [step, setStep] = useState<Step>("input");
   const [businessName, setBusinessName] = useState("");
   const [city, setCity] = useState("");
@@ -703,6 +709,7 @@ export function GbpAuditClient(): React.ReactElement {
         checkedItems,
         score,
         gradeInfo,
+        locale,
         selectedBusiness,
       );
     },
@@ -713,6 +720,7 @@ export function GbpAuditClient(): React.ReactElement {
       score,
       gradeInfo,
       email,
+      locale,
       selectedBusiness,
     ],
   );
@@ -745,18 +753,17 @@ export function GbpAuditClient(): React.ReactElement {
           <div className="text-center mb-12">
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-6">
               <Sparkles className="w-3.5 h-3.5" />
-              Free Audit Tool — 20-Point Checklist
+              {copy.heroBadge}
             </span>
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight">
-              Google Business Profile
+              {copy.heroTitle}
               <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
-                Audit Tool
+                {copy.heroHighlight}
               </span>
             </h1>
             <p className="text-lg text-zinc-400 max-w-lg mx-auto leading-relaxed">
-              Get a free, comprehensive audit of your Google Business Profile
-              with actionable recommendations to rank higher on Google Maps.
+              {copy.heroDescription}
             </p>
           </div>
 
@@ -770,12 +777,12 @@ export function GbpAuditClient(): React.ReactElement {
                       htmlFor="business-name-input"
                       className="block text-sm font-medium text-zinc-300 mb-2"
                     >
-                      Business Name
+                      {copy.businessNameLabel}
                     </label>
                     <Input
                       id="business-name-input"
                       type="text"
-                      placeholder="e.g., Joe's Coffee Shop"
+                      placeholder={copy.businessNamePlaceholder}
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
@@ -787,12 +794,12 @@ export function GbpAuditClient(): React.ReactElement {
                       htmlFor="city-input"
                       className="block text-sm font-medium text-zinc-300 mb-2"
                     >
-                      City / Location
+                      {copy.cityLabel}
                     </label>
                     <Input
                       id="city-input"
                       type="text"
-                      placeholder="e.g., Dubai, UAE"
+                      placeholder={copy.cityPlaceholder}
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       className="bg-zinc-900/60 border-zinc-700 text-white placeholder:text-zinc-500 h-12"
@@ -808,20 +815,20 @@ export function GbpAuditClient(): React.ReactElement {
                     }}
                     className="text-sm text-orange-400 hover:text-orange-300 transition-colors"
                   >
-                    ← Search for your business instead
+                    ← {copy.searchInstead}
                   </button>
                 </>
               ) : (
                 <>
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-2">
-                      Find Your Business
+                      {copy.searchBusinessLabel}
                     </label>
                     <BusinessAutocomplete
                       onSelect={handleBusinessSelect}
                       onClear={handleBusinessClear}
                       selectedBusiness={selectedBusiness}
-                      placeholder="Search for your business name..."
+                      placeholder={copy.searchBusinessPlaceholder}
                     />
                   </div>
                   {selectedBusiness && (
@@ -829,19 +836,25 @@ export function GbpAuditClient(): React.ReactElement {
                       <div className="flex items-center gap-2 text-sm text-emerald-400">
                         <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
                         <span>
-                          We found <strong>{selectedBusiness.name}</strong>
+                          <strong>{selectedBusiness.name}</strong>
                           {selectedBusiness.rating !== undefined &&
                             selectedBusiness.rating !== null && (
-                              <> — {selectedBusiness.rating} stars</>
+                              <> — {selectedBusiness.rating} / 5</>
                             )}
                           {selectedBusiness.reviewCount !== undefined &&
                             selectedBusiness.reviewCount !== null && (
-                              <>, {selectedBusiness.reviewCount} reviews</>
+                              <>
+                                , {selectedBusiness.reviewCount}{" "}
+                                {copy.reviewCountSuffix}
+                              </>
                             )}
                           {selectedBusiness.photoCount !== undefined &&
                             selectedBusiness.photoCount !== null &&
                             selectedBusiness.photoCount > 0 && (
-                              <>, {selectedBusiness.photoCount} photos</>
+                              <>
+                                , {selectedBusiness.photoCount}{" "}
+                                {copy.photoCountSuffix}
+                              </>
                             )}
                         </span>
                       </div>
@@ -852,7 +865,7 @@ export function GbpAuditClient(): React.ReactElement {
                     onClick={() => setManualMode(true)}
                     className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
                   >
-                    Enter manually instead
+                    {copy.manualInstead}
                   </button>
                 </>
               )}
@@ -867,8 +880,8 @@ export function GbpAuditClient(): React.ReactElement {
                 }
               >
                 {selectedBusiness && !manualMode
-                  ? `Start Audit for ${selectedBusiness.name}`
-                  : "Start Free Audit"}
+                  ? `${copy.startFreeAudit} ${selectedBusiness.name}`
+                  : copy.startFreeAudit}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -878,15 +891,15 @@ export function GbpAuditClient(): React.ReactElement {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-zinc-500">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              No sign-up required
+              {copy.noSignup}
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              100% free
+              {copy.free}
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              PDF report included
+              {copy.pdfIncluded}
             </span>
           </div>
         </motion.div>
@@ -916,7 +929,7 @@ export function GbpAuditClient(): React.ReactElement {
               className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back
+              {copy.back}
             </button>
             <div className="flex items-center gap-2 text-sm text-zinc-400">
               <MapPin className="w-4 h-4" />
@@ -926,11 +939,10 @@ export function GbpAuditClient(): React.ReactElement {
 
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-white mb-2">
-              Audit Your Profile
+              {copy.auditProfileTitle}
             </h2>
             <p className="text-zinc-400 text-sm">
-              Check each item that applies to your Google Business Profile. Be
-              honest for the most accurate results.
+              {copy.auditProfileDescription}
             </p>
           </div>
 
@@ -938,10 +950,10 @@ export function GbpAuditClient(): React.ReactElement {
           <div className="mb-8 p-4 rounded-xl border border-zinc-800 bg-zinc-900/30">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-zinc-400">
-                {checkedItems.size} of {TOTAL_ITEMS} items checked
+                {checkedItems.size} / {TOTAL_ITEMS} {copy.itemsChecked}
               </span>
               <span className={`text-sm font-semibold ${gradeInfo.color}`}>
-                Score: {score}%
+                {copy.scoreLabel}: {score}%
               </span>
             </div>
             <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -1019,15 +1031,15 @@ export function GbpAuditClient(): React.ReactElement {
                             {item.label}
                             {item.weight >= 5 && (
                               <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/10 text-orange-400">
-                                HIGH IMPACT
+                                {copy.highImpact}
                               </span>
                             )}
                             {autoCheckedItems.has(item.id) && (
                               <span
                                 className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400"
-                                title="Auto-detected from your Google Business Profile"
+                                title={copy.autoDetectedTitle}
                               >
-                                AUTO-DETECTED
+                                {copy.autoDetected}
                               </span>
                             )}
                           </span>
@@ -1047,7 +1059,7 @@ export function GbpAuditClient(): React.ReactElement {
               size="lg"
               className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
             >
-              View My Results
+              {copy.viewResults}
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </div>
@@ -1077,7 +1089,7 @@ export function GbpAuditClient(): React.ReactElement {
             className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Edit Answers
+            {copy.editAnswers}
           </button>
           <button
             onClick={handleReset}
@@ -1111,7 +1123,7 @@ export function GbpAuditClient(): React.ReactElement {
                   {selectedBusiness.reviewCount !== undefined &&
                     selectedBusiness.reviewCount !== null && (
                       <span className="text-sm text-zinc-500">
-                        {selectedBusiness.reviewCount} reviews
+                        {selectedBusiness.reviewCount} {copy.reviewCountSuffix}
                       </span>
                     )}
                 </div>
@@ -1126,7 +1138,7 @@ export function GbpAuditClient(): React.ReactElement {
                     className="flex items-center gap-1.5 text-sm text-orange-400 hover:text-orange-300 transition-colors flex-shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    View on Google Maps
+                    {copy.viewOnGoogleMaps}
                   </a>
                 )}
             </div>
@@ -1136,7 +1148,7 @@ export function GbpAuditClient(): React.ReactElement {
         {/* Score Card */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 md:p-10 text-center mb-8">
           <h2 className="text-2xl font-bold text-white mb-6">
-            Audit Results for{" "}
+            {copy.resultsTitlePrefix}{" "}
             <span className="text-orange-400">{businessName}</span>
           </h2>
 
@@ -1193,7 +1205,7 @@ export function GbpAuditClient(): React.ReactElement {
             <div className="flex items-center gap-2 mb-4">
               <AlertTriangle className="w-5 h-5 text-orange-400" />
               <h3 className="text-lg font-semibold text-white">
-                Top Recommendations ({missingItems.length} items)
+                {copy.topRecommendations} ({missingItems.length})
               </h3>
             </div>
             <div className="space-y-2">
@@ -1247,7 +1259,7 @@ export function GbpAuditClient(): React.ReactElement {
                           </div>
                           <div className="mt-2 flex items-center gap-2">
                             <span className="text-[11px] text-zinc-600">
-                              Category: {item.sectionTitle}
+                              {copy.categoryLabel}: {item.sectionTitle}
                             </span>
                             <span className="text-[11px] text-zinc-600">•</span>
                             <span
@@ -1260,11 +1272,10 @@ export function GbpAuditClient(): React.ReactElement {
                               }`}
                             >
                               {item.weight >= 5
-                                ? "High"
+                                ? copy.highPriority
                                 : item.weight >= 4
-                                  ? "Medium"
-                                  : "Low"}{" "}
-                              Priority
+                                  ? copy.mediumPriority
+                                  : copy.lowPriority}
                             </span>
                           </div>
                         </div>
@@ -1286,7 +1297,7 @@ export function GbpAuditClient(): React.ReactElement {
             className="flex-1 h-12 border-zinc-700 hover:border-orange-500/40 text-white"
           >
             <Download className="w-4 h-4 mr-2" />
-            Download PDF Report
+            {copy.downloadPdf}
           </Button>
           <Button
             onClick={handleBackToAudit}
@@ -1295,7 +1306,7 @@ export function GbpAuditClient(): React.ReactElement {
             className="flex-1 h-12 border-zinc-700 hover:border-zinc-600 text-white"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Edit Answers
+            {copy.editAnswers}
           </Button>
         </div>
 
@@ -1307,12 +1318,10 @@ export function GbpAuditClient(): React.ReactElement {
             </div>
           </div>
           <h3 className="text-2xl font-bold text-white mb-3">
-            Want to Automate All This?
+            {copy.ctaTitle}
           </h3>
           <p className="text-zinc-400 max-w-lg mx-auto mb-6 leading-relaxed">
-            NNH AI Studio automatically manages your Google Business Profile —
-            AI-powered review responses, scheduled posts, performance tracking,
-            and more.
+            {copy.ctaDescription}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/signup">
@@ -1320,7 +1329,7 @@ export function GbpAuditClient(): React.ReactElement {
                 size="lg"
                 className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
               >
-                Try NNH AI Studio Free
+                {copy.ctaPrimary}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
@@ -1330,7 +1339,7 @@ export function GbpAuditClient(): React.ReactElement {
                 variant="ghost"
                 className="h-12 px-8 text-zinc-400 hover:text-white"
               >
-                Learn More
+                {copy.ctaSecondary}
               </Button>
             </Link>
           </div>
@@ -1353,7 +1362,7 @@ export function GbpAuditClient(): React.ReactElement {
               >
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="text-lg font-semibold text-white">
-                    Download Your Report
+                    {copy.downloadReport}
                   </h4>
                   <button
                     onClick={() => setShowEmailModal(false)}
@@ -1363,15 +1372,14 @@ export function GbpAuditClient(): React.ReactElement {
                   </button>
                 </div>
                 <p className="text-sm text-zinc-400 mb-4">
-                  Optionally enter your email to receive SEO tips and updates.
-                  Or skip to download immediately.
+                  {copy.downloadReportDescription}
                 </p>
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-zinc-500" />
                     <Input
                       type="email"
-                      placeholder="your@email.com (optional)"
+                      placeholder={copy.emailPlaceholder}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="bg-zinc-800/60 border-zinc-700 text-white placeholder:text-zinc-500"
@@ -1383,7 +1391,7 @@ export function GbpAuditClient(): React.ReactElement {
                       className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
                     >
                       <Download className="w-4 h-4 mr-2" />
-                      {email.trim() ? "Submit & Download" : "Download PDF"}
+                      {email.trim() ? copy.submitAndDownload : copy.downloadPdf}
                     </Button>
                     {!email.trim() && (
                       <Button
@@ -1391,7 +1399,7 @@ export function GbpAuditClient(): React.ReactElement {
                         variant="ghost"
                         className="text-zinc-400 hover:text-white"
                       >
-                        Skip
+                        {copy.skip}
                       </Button>
                     )}
                   </div>

@@ -26,6 +26,7 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
+import { SETTINGS_CONNECTED_PATH } from "@/lib/auth/redirect-utils";
 
 interface ConnectionStatus {
   isConnected: boolean;
@@ -153,7 +154,9 @@ export function GoogleConnectionCard(): React.JSX.Element {
   const handleConnect = async (): Promise<void> => {
     setIsConnecting(true);
     try {
-      const result = await signInWithGoogleAction();
+      const result = await signInWithGoogleAction({
+        nextPath: SETTINGS_CONNECTED_PATH,
+      });
 
       if (
         result.success &&
@@ -180,7 +183,9 @@ export function GoogleConnectionCard(): React.JSX.Element {
   const handleReconnect = async (): Promise<void> => {
     setIsConnecting(true);
     try {
-      const result = await signInWithGoogleAction();
+      const result = await signInWithGoogleAction({
+        nextPath: SETTINGS_CONNECTED_PATH,
+      });
 
       if (
         result.success &&

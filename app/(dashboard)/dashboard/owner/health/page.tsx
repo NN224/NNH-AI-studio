@@ -22,6 +22,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
+import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
 
 export default function SystemHealthPage(): React.ReactElement {
   const [result, setResult] = useState<SystemHealthResult | null>(null);
@@ -93,8 +94,9 @@ export default function SystemHealthPage(): React.ReactElement {
       return;
 
     const errorText = `## ${check.name} Errors\n\n${check.errors.join("\n")}`;
-    await navigator.clipboard.writeText(errorText);
-    toast.success("Errors copied to clipboard - paste to AI to fix!");
+    await copyTextWithToast(errorText, {
+      success: "Errors copied to clipboard - paste to AI to fix!",
+    });
   };
 
   const copyAllErrors = async (): Promise<void> => {
@@ -118,8 +120,9 @@ export default function SystemHealthPage(): React.ReactElement {
       errorText += `${check.errors?.join("\n")}\n\n`;
     }
 
-    await navigator.clipboard.writeText(errorText);
-    toast.success("All errors copied - paste to AI to fix!");
+    await copyTextWithToast(errorText, {
+      success: "All errors copied - paste to AI to fix!",
+    });
   };
 
   return (

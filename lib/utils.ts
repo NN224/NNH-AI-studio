@@ -120,6 +120,56 @@ export function isValidUrl(url: string | null | undefined): boolean {
   return sanitizeUrl(url) !== null;
 }
 
+export function formatLocaleDate(
+  date: Date | string,
+  locale: string,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const parsedDate = typeof date === "string" ? new Date(date) : date;
+
+  if (!(parsedDate instanceof Date) || Number.isNaN(parsedDate.getTime())) {
+    return "";
+  }
+
+  const normalizedLocale = locale.startsWith("ar") ? "ar-AE" : "en-US";
+
+  try {
+    return new Intl.DateTimeFormat(normalizedLocale, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      ...options,
+    }).format(parsedDate);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      ...options,
+    }).format(parsedDate);
+  }
+}
+
+export function toSafeFilename(
+  value: string | null | undefined,
+  fallback = "download",
+): string {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+
+  const normalized = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-{2,}/g, "-")
+    .slice(0, 80);
+
+  return normalized.length > 0 ? normalized : fallback;
+}
+
 export function formatTimeAgo(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();

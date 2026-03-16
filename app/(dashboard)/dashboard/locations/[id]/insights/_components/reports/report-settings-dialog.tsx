@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { saveReportSettings } from "@/app/actions/reports";
+import { getReportSettings, saveReportSettings } from "@/app/actions/reports";
 import { logError } from "@/lib/logger";
 
 interface ReportSettingsDialogProps {
@@ -35,6 +35,7 @@ export function ReportSettingsDialog({
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingSettings, setIsFetchingSettings] = useState(false);
   const [isEnabled, setIsEnabled] = useState(
     currentSettings?.isActive ?? false,
   );
@@ -44,14 +45,54 @@ export function ReportSettingsDialog({
   const [emailError, setEmailError] = useState<string | null>(null);
   const hasEmailError = emailError !== null && emailError !== "";
 
-  // Sync local state only when dialog opens (not on every currentSettings change)
   useEffect(() => {
-    if (open) {
-      setIsEnabled(currentSettings?.isActive ?? false);
-      setEmails(currentSettings?.recipients?.join(", ") ?? "");
-      setEmailError(null);
+    if (!open) {
+      return;
     }
-  }, [open, currentSettings]);
+
+    let isMounted = true;
+
+    const loadSettings = async (): Promise<void> => {
+      setIsFetchingSettings(true);
+      setEmailError(null);
+
+      try {
+        const result = await getReportSettings({ locationId });
+        if (!isMounted) {
+          return;
+        }
+
+        if (result.success && result.data) {
+          setIsEnabled(result.data.isActive ?? false);
+          setEmails(result.data.recipients?.join(", ") ?? "");
+          return;
+        }
+
+        setIsEnabled(currentSettings?.isActive ?? false);
+        setEmails(currentSettings?.recipients?.join(", ") ?? "");
+        toast.error(t("report_settings_load_failed"));
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        logError("[ReportSettingsDialog] Failed to load settings", error);
+        setIsEnabled(currentSettings?.isActive ?? false);
+        setEmails(currentSettings?.recipients?.join(", ") ?? "");
+        toast.error(t("report_settings_load_failed"));
+      } finally {
+        if (isMounted) {
+          setIsFetchingSettings(false);
+        }
+      }
+    };
+
+    void loadSettings();
+
+    return (): void => {
+      isMounted = false;
+    };
+  }, [currentSettings, locationId, open, t]);
 
   // Basic email validation helper
   const isValidEmail = (email: string): boolean => {
@@ -135,7 +176,9 @@ export function ReportSettingsDialog({
         <DialogHeader>
           <DialogTitle>{t("automated_email_reports")}</DialogTitle>
           <DialogDescription>
-            {t("automated_email_reports_desc")}
+            {isFetchingSettings
+              ? t("loading_report_settings")
+              : t("automated_email_reports_desc")}
           </DialogDescription>
         </DialogHeader>
 
@@ -151,6 +194,7 @@ export function ReportSettingsDialog({
               id="reports-active"
               checked={isEnabled}
               onCheckedChange={setIsEnabled}
+              disabled={isFetchingSettings}
             />
           </div>
 
@@ -164,7 +208,7 @@ export function ReportSettingsDialog({
                 setEmails(e.target.value);
                 setEmailError(null); // Clear error on change
               }}
-              disabled={!isEnabled}
+              disabled={!isEnabled || isFetchingSettings}
               className={hasEmailError ? "border-destructive" : ""}
             />
             {hasEmailError && (
@@ -186,10 +230,12 @@ export function ReportSettingsDialog({
             onClick={() => {
               void handleSave();
             }}
-            disabled={isLoading}
+            disabled={isLoading || isFetchingSettings}
           >
-            {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {t("save_settings")}
+            {(isLoading || isFetchingSettings) && (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            )}
+            {isFetchingSettings ? t("loading") : t("save_settings")}
           </Button>
         </DialogFooter>
       </DialogContent>

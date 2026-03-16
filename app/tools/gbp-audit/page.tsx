@@ -1,115 +1,76 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
 import { GbpAuditClient } from "./gbp-audit-client";
 
-export const metadata: Metadata = {
-  title: "Free Google Business Profile Audit Tool | NNH AI Studio",
-  description:
-    "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO and rank higher on Google Maps.",
-  keywords: [
-    "google business profile audit",
-    "gbp audit tool",
-    "google my business audit",
-    "local SEO audit",
-    "GBP optimization",
-    "google maps ranking",
-    "business profile checker",
-    "local search optimization",
-  ],
-  alternates: {
-    canonical: "https://nnh.ae/tools/gbp-audit",
-    languages: {
-      en: "https://nnh.ae/tools/gbp-audit",
-      ar: "https://nnh.ae/ar/tools/gbp-audit",
-      "x-default": "https://nnh.ae/tools/gbp-audit",
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const copy = getGbpAuditUiCopy(locale === "ar" ? "ar" : "en");
+
+  return {
+    title: copy.metadata.title,
+    description: copy.metadata.description,
+    keywords: [...copy.metadata.keywords],
+    alternates: {
+      canonical: "https://nnh.ae/tools/gbp-audit",
+      languages: {
+        en: "https://nnh.ae/tools/gbp-audit",
+        ar: "https://nnh.ae/ar/tools/gbp-audit",
+        "x-default": "https://nnh.ae/tools/gbp-audit",
+      },
     },
-  },
-  openGraph: {
-    title: "Free Google Business Profile Audit Tool | NNH AI Studio",
-    description:
-      "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO and rank higher on Google Maps.",
+    openGraph: {
+      title: copy.metadata.openGraphTitle,
+      description: copy.metadata.openGraphDescription,
+      url: "https://nnh.ae/tools/gbp-audit",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.metadata.twitterTitle,
+      description: copy.metadata.twitterDescription,
+    },
+  };
+}
+
+export default async function GbpAuditPage(): Promise<React.ReactElement> {
+  const locale = await getLocale();
+  const copy = getGbpAuditUiCopy(locale === "ar" ? "ar" : "en");
+  const webAppSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: copy.metadata.schemaName,
+    description: copy.metadata.schemaDescription,
     url: "https://nnh.ae/tools/gbp-audit",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Free Google Business Profile Audit Tool",
-    description:
-      "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO.",
-  },
-};
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "NNH AI Studio",
+      url: "https://nnh.ae",
+    },
+  };
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: copy.faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
 
-const webAppSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Google Business Profile Audit Tool",
-  description:
-    "Free tool to audit your Google Business Profile and get actionable recommendations to improve your local SEO rankings.",
-  url: "https://nnh.ae/tools/gbp-audit",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  publisher: {
-    "@type": "Organization",
-    name: "NNH AI Studio",
-    url: "https://nnh.ae",
-  },
-};
-
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "What is a Google Business Profile audit?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "A Google Business Profile (GBP) audit is a comprehensive review of your business listing on Google. It evaluates key factors like profile completeness, category accuracy, photo quality, review management, posting frequency, and NAP consistency to identify areas for improvement in your local SEO strategy.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "How do I audit my Google Business Profile?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "You can audit your Google Business Profile using our free tool above. Enter your business name and city, then go through our 20-point checklist covering profile basics, visual content, reviews & engagement, activity & updates, and advanced optimization. You'll receive a score and personalized recommendations.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Is this GBP audit tool free?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes, this Google Business Profile audit tool is completely free to use with no sign-up required. You can audit your profile, view your score, and download a PDF report with recommendations — all at no cost.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "How often should I audit my Google Business Profile?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "We recommend auditing your Google Business Profile at least once per quarter (every 3 months). However, if you've recently made changes, received negative reviews, or noticed a drop in local search visibility, you should audit immediately to identify and fix issues.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "What affects my Google Business Profile ranking?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Key ranking factors include: relevance (how well your profile matches search queries), distance (proximity to the searcher), and prominence (how well-known your business is). Specific factors include category accuracy, review quantity and quality, posting frequency, photo count, NAP consistency, and website quality.",
-      },
-    },
-  ],
-};
-
-export default function GbpAuditPage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
       <JsonLd data={webAppSchema} />
@@ -133,7 +94,7 @@ export default function GbpAuditPage(): React.ReactElement {
       <section className="relative z-10 py-20 px-6 border-t border-zinc-800/50">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-12 text-center">
-            Frequently Asked Questions
+            {copy.faqTitle}
           </h2>
           <div className="space-y-6">
             {(

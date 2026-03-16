@@ -5,12 +5,46 @@ import { createSafeAction } from "@/lib/safe-action";
 import { scheduledReports } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
+const getSettingsSchema = z.object({
+  locationId: z.string().uuid(),
+});
+
 const saveSettingsSchema = z.object({
   locationId: z.string().uuid(),
   isActive: z.boolean(),
   recipients: z.array(z.string().email()),
   frequency: z.enum(["weekly", "biweekly", "monthly"]),
 });
+
+export const getReportSettings = createSafeAction(
+  getSettingsSchema,
+  async (input, ctx) => {
+    const { locationId } = input;
+
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Access denied");
+    }
+
+    const [existing] = await ctx.db
+      .select({
+        isActive: scheduledReports.isActive,
+        recipients: scheduledReports.recipients,
+        frequency: scheduledReports.frequency,
+      })
+      .from(scheduledReports)
+      .where(eq(scheduledReports.locationId, locationId))
+      .limit(1);
+
+    return (
+      existing ?? {
+        isActive: false,
+        recipients: [],
+        frequency: "weekly" as const,
+      }
+    );
+  },
+);
 
 export const saveReportSettings = createSafeAction(
   saveSettingsSchema,

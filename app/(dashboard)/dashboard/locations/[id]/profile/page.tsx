@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { getLocation } from "@/app/data/locations";
+import { normalizeServiceArea } from "@/lib/profile/service-area";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
@@ -71,7 +72,7 @@ async function ProfileDataFetcher({
     address: location.address as ProfileData["address"],
     latitude: location.latitude,
     longitude: location.longitude,
-    serviceArea: location.serviceArea as ProfileData["serviceArea"],
+    serviceArea: normalizeServiceArea(location.serviceArea),
     phone: location.phone,
     websiteUrl: location.websiteUrl,
     description: location.description,

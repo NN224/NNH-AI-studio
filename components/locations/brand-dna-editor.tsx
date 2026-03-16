@@ -109,15 +109,20 @@ interface KnowledgeEntry {
 interface BrandDNAEditorProps {
   locationId: string;
   initialDna?: BusinessDNA | null;
+  onSaved?: (dna: BusinessDNA) => void;
 }
 
 export function BrandDNAEditor({
   locationId,
   initialDna,
+  onSaved,
 }: BrandDNAEditorProps): React.JSX.Element {
   const t = useTranslations("brandDna");
   const [activeTab, setActiveTab] = useState("voice");
-  const dnaId = initialDna?.id ?? null;
+  const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(
+    initialDna ?? null,
+  );
+  const dnaId = brandDNA?.id ?? null;
   const hasDnaId = hasValue(dnaId);
   const isNew = !hasDnaId;
 
@@ -147,7 +152,7 @@ export function BrandDNAEditor({
   const [pendingFormData, setPendingFormData] = useState<FormValues | null>(
     null,
   );
-  const initialBusinessType = initialDna?.businessType ?? "";
+  const initialBusinessType = brandDNA?.businessType ?? "";
 
   // Default Values matching business_dna table
   const defaultValues: FormValues = {
@@ -239,6 +244,11 @@ export function BrandDNAEditor({
 
       const savedDna = result.data?.dna;
       const savedDnaId = savedDna?.id ?? null;
+
+      if (savedDna !== undefined && savedDna !== null) {
+        setBrandDNA(savedDna);
+        onSaved?.(savedDna);
+      }
 
       // If user confirmed KB regeneration, trigger it
       if (shouldRegenerate && hasValue(savedDnaId)) {
@@ -344,7 +354,7 @@ export function BrandDNAEditor({
   };
 
   const handleAddFaqEntry = async (): Promise<void> => {
-    const dnaIdValue = initialDna?.id ?? null;
+    const dnaIdValue = dnaId;
     const question = newEntry.question.trim();
     const answer = newEntry.answer.trim();
     const category = newEntry.category.trim();

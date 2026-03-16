@@ -22,6 +22,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import {
+  formatSeoChecklistTemplate,
+  getSeoChecklistUiCopy,
+} from "@/lib/seo-checklist-ui";
+import { formatLocaleDate } from "@/lib/utils";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -400,11 +406,16 @@ const STORAGE_KEY = "nnh-seo-checklist";
 // PDF GENERATION
 // ═══════════════════════════════════════════════════════════════
 
-async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
+async function generateChecklistPdf(
+  checkedItems: Set<string>,
+  locale: string,
+): Promise<void> {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getSeoChecklistUiCopy(contentLocale);
 
   // Header
   doc.setFillColor(15, 15, 15);
@@ -416,7 +427,7 @@ async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
   doc.setTextColor(200, 200, 200);
   doc.setFontSize(12);
   doc.setFont("helvetica", "normal");
-  doc.text("Local SEO Checklist 2026", 20, y + 15);
+  doc.text(copy.pdf.title, 20, y + 15);
 
   // Date and progress
   y = 55;
@@ -425,12 +436,12 @@ async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
   doc.setTextColor(60, 60, 60);
   doc.setFontSize(10);
   doc.text(
-    `Date: ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`,
+    `${copy.pdf.dateLabel}: ${formatLocaleDate(new Date(), locale)}`,
     20,
     y,
   );
   doc.text(
-    `Progress: ${totalChecked} of ${TOTAL_ITEMS} items (${percentage}%)`,
+    `${copy.pdf.progressLabel}: ${totalChecked}/${TOTAL_ITEMS} (${percentage}%)`,
     20,
     y + 6,
   );
@@ -442,7 +453,7 @@ async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
   doc.setTextColor(30, 30, 30);
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.text(`Overall Progress: ${percentage}%`, 30, y + 7);
+  doc.text(`${copy.pdf.overallProgressLabel}: ${percentage}%`, 30, y + 7);
 
   // Sections
   y = 100;
@@ -506,17 +517,17 @@ async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
   doc.setTextColor(255, 107, 0);
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.text("Want to automate your Local SEO?", 20, y);
+  doc.text(copy.pdf.automateTitle, 20, y);
   y += 7;
   doc.setTextColor(100, 100, 100);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  doc.text("Try NNH AI Studio — AI-powered local SEO management.", 20, y);
+  doc.text(copy.pdf.automateDescription, 20, y);
   y += 6;
   doc.setTextColor(59, 130, 246);
-  doc.textWithLink("Visit https://nnh.ae", 20, y, { url: "https://nnh.ae" });
+  doc.textWithLink(copy.pdf.visitLink, 20, y, { url: "https://nnh.ae" });
 
-  doc.save("local-seo-checklist-2026.pdf");
+  doc.save(copy.pdf.fileName);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -524,6 +535,9 @@ async function generateChecklistPdf(checkedItems: Set<string>): Promise<void> {
 // ═══════════════════════════════════════════════════════════════
 
 export function SeoChecklistClient(): React.ReactElement {
+  const locale = useLocale();
+  const contentLocale = locale === "ar" ? "ar" : "en";
+  const copy = getSeoChecklistUiCopy(contentLocale);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
@@ -591,8 +605,8 @@ export function SeoChecklistClient(): React.ReactElement {
   }, []);
 
   const handleExportPdf = useCallback(() => {
-    void generateChecklistPdf(checkedItems);
-  }, [checkedItems]);
+    void generateChecklistPdf(checkedItems, locale);
+  }, [checkedItems, locale]);
 
   const progressColor = useMemo(() => {
     if (overallProgress >= 66) return "bg-emerald-500";
@@ -618,18 +632,19 @@ export function SeoChecklistClient(): React.ReactElement {
         <div className="text-center mb-12">
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
-            {TOTAL_ITEMS} Items — Saves to Your Browser
+            {formatSeoChecklistTemplate(copy.heroBadge, { count: TOTAL_ITEMS })}
           </span>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight">
-            Local SEO
+            {copy.heroTitle}
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
-              Checklist 2026
+              {copy.heroHighlight}
             </span>
           </h1>
           <p className="text-lg text-zinc-400 max-w-lg mx-auto leading-relaxed">
-            Track your local SEO progress across {TOTAL_ITEMS} items in 6
-            categories. Your progress is saved automatically.
+            {formatSeoChecklistTemplate(copy.heroDescription, {
+              count: TOTAL_ITEMS,
+            })}
           </p>
         </div>
 
@@ -637,7 +652,7 @@ export function SeoChecklistClient(): React.ReactElement {
         <div className="mb-8 p-5 rounded-xl border border-zinc-800 bg-zinc-900/30">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-white">
-              Overall Progress
+              {copy.overallProgress}
             </span>
             <span className={`text-sm font-bold ${progressTextColor}`}>
               {checkedItems.size} / {TOTAL_ITEMS} ({overallProgress}%)
@@ -660,7 +675,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 className="border-zinc-700 text-zinc-300 hover:border-orange-500/40 text-xs h-8"
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" />
-                Export PDF
+                {copy.exportPdf}
               </Button>
               <Button
                 onClick={() => setShowResetConfirm(true)}
@@ -669,7 +684,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 className="text-zinc-500 hover:text-red-400 text-xs h-8"
               >
                 <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-                Reset
+                {copy.reset}
               </Button>
             </div>
           </div>
@@ -714,7 +729,10 @@ export function SeoChecklistClient(): React.ReactElement {
                         {category.title}
                       </span>
                       <span className="text-xs text-zinc-500">
-                        {catChecked} of {category.items.length} completed
+                        {formatSeoChecklistTemplate(copy.completed, {
+                          done: catChecked,
+                          total: category.items.length,
+                        })}
                       </span>
                     </div>
                   </div>
@@ -796,7 +814,7 @@ export function SeoChecklistClient(): React.ReactElement {
                                 <button
                                   onClick={() => toggleHowTo(item.id)}
                                   className="flex-shrink-0 text-zinc-600 hover:text-zinc-400 transition-colors"
-                                  title="How to do this"
+                                  title={copy.howTo}
                                 >
                                   <Info className="w-4 h-4" />
                                 </button>
@@ -813,7 +831,7 @@ export function SeoChecklistClient(): React.ReactElement {
                                     <div className="mx-5 mb-3 p-3 bg-zinc-800/30 rounded-lg">
                                       <p className="text-xs text-zinc-400 leading-relaxed">
                                         <span className="text-orange-400 font-medium">
-                                          How to do this:
+                                          {copy.howToPrefix}
                                         </span>{" "}
                                         {item.howTo}
                                       </p>
@@ -841,12 +859,10 @@ export function SeoChecklistClient(): React.ReactElement {
             </div>
           </div>
           <h3 className="text-2xl font-bold text-white mb-3">
-            Want to Automate Your Local SEO?
+            {copy.ctaTitle}
           </h3>
           <p className="text-zinc-400 max-w-lg mx-auto mb-6 leading-relaxed">
-            NNH AI Studio automates Google Business Profile management —
-            AI-powered review responses, scheduled posts, performance tracking,
-            and more.
+            {copy.ctaDescription}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/signup">
@@ -854,7 +870,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 size="lg"
                 className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
               >
-                Try NNH AI Studio Free
+                {copy.ctaPrimary}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
@@ -864,7 +880,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 variant="ghost"
                 className="h-12 px-8 text-zinc-400 hover:text-white"
               >
-                Learn More
+                {copy.ctaSecondary}
               </Button>
             </Link>
           </div>
@@ -886,25 +902,24 @@ export function SeoChecklistClient(): React.ReactElement {
                 exit={{ scale: 0.95, opacity: 0 }}
               >
                 <h4 className="text-lg font-semibold text-white mb-2">
-                  Reset Progress?
+                  {copy.resetTitle}
                 </h4>
                 <p className="text-sm text-zinc-400 mb-4">
-                  This will uncheck all items and reset your progress to 0%.
-                  This action cannot be undone.
+                  {copy.resetDescription}
                 </p>
                 <div className="flex gap-2">
                   <Button
                     onClick={handleReset}
                     className="flex-1 bg-red-500 hover:bg-red-600 text-white"
                   >
-                    Reset All
+                    {copy.resetAll}
                   </Button>
                   <Button
                     onClick={() => setShowResetConfirm(false)}
                     variant="ghost"
                     className="flex-1 text-zinc-400 hover:text-white"
                   >
-                    Cancel
+                    {copy.cancel}
                   </Button>
                 </div>
               </motion.div>

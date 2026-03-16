@@ -3,24 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { Calendar, Clock, Tag } from "lucide-react";
 import type { BlogPostMeta } from "@/lib/blog";
-
-const categoryLabels: Record<string, string> = {
-  "local-seo": "Local SEO",
-  "google-business": "Google Business",
-  reviews: "Reviews",
-  "review-management": "Review Management",
-  "ai-automation": "AI Automation",
-  "multi-location": "Multi-Location",
-  general: "General",
-};
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
+import { getBlogCategoryLabel, getBlogReadTimeLabel } from "@/lib/blog-ui";
+import { formatLocaleDate } from "@/lib/utils";
 
 export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
   return (
@@ -45,7 +29,7 @@ export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-400">
               <Tag className="h-3 w-3" />
-              {categoryLabels[post.category] || post.category}
+              {getBlogCategoryLabel(post.category, post.lang)}
             </span>
           </div>
 
@@ -60,11 +44,11 @@ export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
           <div className="mt-auto flex items-center gap-4 pt-3 text-xs text-zinc-500">
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3 w-3" />
-              {formatDate(post.date)}
+              {formatLocaleDate(post.date, post.lang)}
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {post.readingTime} min read
+              {getBlogReadTimeLabel(post.readingTime, post.lang)}
             </span>
           </div>
         </div>

@@ -1,66 +1,64 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getSeoChecklistUiCopy } from "@/lib/seo-checklist-ui";
 import { SeoChecklistClient } from "./seo-checklist-client";
 
-export const metadata: Metadata = {
-  title: "Free Local SEO Checklist 2026 | NNH AI Studio",
-  description:
-    "Interactive local SEO checklist with 50+ items. Track your progress across GBP optimization, on-page SEO, technical SEO, reviews, citations, and content.",
-  keywords: [
-    "local SEO checklist",
-    "local SEO audit",
-    "google business profile checklist",
-    "local search optimization",
-    "SEO checklist 2026",
-    "local SEO guide",
-  ],
-  alternates: {
-    canonical: "https://nnh.ae/tools/seo-checklist",
-    languages: {
-      en: "https://nnh.ae/tools/seo-checklist",
-      ar: "https://nnh.ae/ar/tools/seo-checklist",
-      "x-default": "https://nnh.ae/tools/seo-checklist",
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const copy = getSeoChecklistUiCopy(locale === "ar" ? "ar" : "en");
+
+  return {
+    title: copy.metadata.title,
+    description: copy.metadata.description,
+    keywords: [...copy.metadata.keywords],
+    alternates: {
+      canonical: "https://nnh.ae/tools/seo-checklist",
+      languages: {
+        en: "https://nnh.ae/tools/seo-checklist",
+        ar: "https://nnh.ae/ar/tools/seo-checklist",
+        "x-default": "https://nnh.ae/tools/seo-checklist",
+      },
     },
-  },
-  openGraph: {
-    title: "Free Local SEO Checklist 2026 | NNH AI Studio",
-    description:
-      "Interactive local SEO checklist with 50+ items. Track your progress across 6 categories.",
+    openGraph: {
+      title: copy.metadata.openGraphTitle,
+      description: copy.metadata.openGraphDescription,
+      url: "https://nnh.ae/tools/seo-checklist",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.metadata.twitterTitle,
+      description: copy.metadata.twitterDescription,
+    },
+  };
+}
+
+export default async function SeoChecklistPage(): Promise<React.ReactElement> {
+  const locale = await getLocale();
+  const copy = getSeoChecklistUiCopy(locale === "ar" ? "ar" : "en");
+  const webAppSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: copy.metadata.schemaName,
+    description: copy.metadata.schemaDescription,
     url: "https://nnh.ae/tools/seo-checklist",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Free Local SEO Checklist 2026",
-    description:
-      "Interactive local SEO checklist with 50+ items. Track and export your progress.",
-  },
-};
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "NNH AI Studio",
+      url: "https://nnh.ae",
+    },
+  };
 
-const webAppSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Local SEO Checklist 2026",
-  description:
-    "Free interactive local SEO checklist with 50+ items across 6 categories. Track your progress, get how-to guides, and export as PDF.",
-  url: "https://nnh.ae/tools/seo-checklist",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  publisher: {
-    "@type": "Organization",
-    name: "NNH AI Studio",
-    url: "https://nnh.ae",
-  },
-};
-
-export default function SeoChecklistPage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
       <JsonLd data={webAppSchema} />

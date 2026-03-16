@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -15,6 +16,7 @@ import {
   type ChartOptions,
 } from "chart.js";
 import { logError } from "@/lib/logger";
+import { formatLocaleDate } from "@/lib/utils";
 
 ChartJS.register(
   CategoryScale,
@@ -40,6 +42,7 @@ interface ChartData {
 export function RevenueLineChart({
   period,
 }: RevenueLineChartProps): React.JSX.Element {
+  const locale = useLocale();
   const [data, setData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -111,8 +114,7 @@ export function RevenueLineChart({
 
   const chartData = {
     labels: data.map((item) => {
-      const date = new Date(item.date);
-      return date.toLocaleDateString("en-US", {
+      return formatLocaleDate(item.date, locale, {
         month: "short",
         day: "numeric",
       });

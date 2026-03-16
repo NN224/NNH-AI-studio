@@ -1,6 +1,11 @@
 "use client";
 
-import type { ReactElement } from "react";
+import {
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactElement,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Mail, MapPin, Clock } from "lucide-react";
@@ -8,6 +13,38 @@ import { useTranslations } from "next-intl";
 
 export default function ContactContent(): ReactElement {
   const t = useTranslations("contact");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: "general",
+    message: "",
+  });
+
+  const handleFieldChange = (
+    event: ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ): void => {
+    const { name, value } = event.target;
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+
+    const subject = `[${formData.subject}] ${formData.name}`.trim();
+    const body = [
+      `Name: ${formData.name}`,
+      `Email: ${formData.email}`,
+      "",
+      formData.message,
+    ].join("\n");
+
+    window.location.href = `mailto:support@nnh.ae?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
 
   return (
     <div className="min-h-screen bg-[#020202] text-zinc-300">
@@ -116,7 +153,7 @@ export default function ContactContent(): ReactElement {
             <h2 className="text-xl font-medium text-white mb-6">
               {t("form_title")}
             </h2>
-            <form className="space-y-5">
+            <form className="space-y-5" onSubmit={handleSubmit}>
               <div>
                 <label
                   htmlFor="name"
@@ -128,6 +165,9 @@ export default function ContactContent(): ReactElement {
                   type="text"
                   id="name"
                   name="name"
+                  value={formData.name}
+                  onChange={handleFieldChange}
+                  required
                   className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors"
                   placeholder={t("form_name_placeholder")}
                 />
@@ -144,6 +184,9 @@ export default function ContactContent(): ReactElement {
                   type="email"
                   id="email"
                   name="email"
+                  value={formData.email}
+                  onChange={handleFieldChange}
+                  required
                   className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors"
                   placeholder={t("form_email_placeholder")}
                 />
@@ -159,6 +202,8 @@ export default function ContactContent(): ReactElement {
                 <select
                   id="subject"
                   name="subject"
+                  value={formData.subject}
+                  onChange={handleFieldChange}
                   className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white focus:outline-none focus:border-zinc-700 transition-colors"
                 >
                   <option value="general">{t("subject_general")}</option>
@@ -180,6 +225,9 @@ export default function ContactContent(): ReactElement {
                   id="message"
                   name="message"
                   rows={5}
+                  value={formData.message}
+                  onChange={handleFieldChange}
+                  required
                   className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors resize-none"
                   placeholder={t("form_message_placeholder")}
                 />

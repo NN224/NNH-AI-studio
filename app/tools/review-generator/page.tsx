@@ -1,115 +1,76 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getReviewGeneratorUiCopy } from "@/lib/review-generator-ui";
 import { ReviewGeneratorClient } from "./review-generator-client";
 
-export const metadata: Metadata = {
-  title: "Free AI Google Review Response Generator | NNH AI Studio",
-  description:
-    "Generate professional, personalized responses to Google reviews instantly. Free tool — no signup required. Choose from multiple tones and styles.",
-  keywords: [
-    "google review response generator",
-    "review reply generator",
-    "ai review response",
-    "google business review reply",
-    "review response templates",
-    "free review response tool",
-  ],
-  alternates: {
-    canonical: "https://nnh.ae/tools/review-generator",
-    languages: {
-      en: "https://nnh.ae/tools/review-generator",
-      ar: "https://nnh.ae/ar/tools/review-generator",
-      "x-default": "https://nnh.ae/tools/review-generator",
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const copy = getReviewGeneratorUiCopy(locale === "ar" ? "ar" : "en");
+
+  return {
+    title: copy.metadata.title,
+    description: copy.metadata.description,
+    keywords: [...copy.metadata.keywords],
+    alternates: {
+      canonical: "https://nnh.ae/tools/review-generator",
+      languages: {
+        en: "https://nnh.ae/tools/review-generator",
+        ar: "https://nnh.ae/ar/tools/review-generator",
+        "x-default": "https://nnh.ae/tools/review-generator",
+      },
     },
-  },
-  openGraph: {
-    title: "Free AI Google Review Response Generator | NNH AI Studio",
-    description:
-      "Generate professional, personalized responses to Google reviews instantly. Free tool — no signup required.",
+    openGraph: {
+      title: copy.metadata.openGraphTitle,
+      description: copy.metadata.openGraphDescription,
+      url: "https://nnh.ae/tools/review-generator",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.metadata.twitterTitle,
+      description: copy.metadata.twitterDescription,
+    },
+  };
+}
+
+export default async function ReviewGeneratorPage(): Promise<React.ReactElement> {
+  const locale = await getLocale();
+  const copy = getReviewGeneratorUiCopy(locale === "ar" ? "ar" : "en");
+  const webAppSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: copy.metadata.schemaName,
+    description: copy.metadata.schemaDescription,
     url: "https://nnh.ae/tools/review-generator",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Free AI Google Review Response Generator",
-    description:
-      "Generate professional responses to Google reviews. Free — no signup required.",
-  },
-};
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "NNH AI Studio",
+      url: "https://nnh.ae",
+    },
+  };
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: copy.faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
 
-// WebApplication schema
-const webAppSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Google Review Response Generator",
-  description:
-    "Free tool to generate professional, personalized responses to Google reviews. Choose from multiple tones and get 3 response variations instantly.",
-  url: "https://nnh.ae/tools/review-generator",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  publisher: {
-    "@type": "Organization",
-    name: "NNH AI Studio",
-    url: "https://nnh.ae",
-  },
-};
-
-// FAQ schema with 5 questions
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "How does the review response generator work?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Our tool analyzes the review text for key topics and sentiment, then generates 3 professional response variations based on your chosen tone. It works entirely in your browser — no AI API calls, instant results.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Is the review response generator free?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes, completely free with no sign-up required. Generate unlimited review responses for any star rating and tone.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Should I respond to all Google reviews?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes! Google recommends responding to all reviews. Responding shows customers you care, improves your local SEO, and builds trust with potential customers who read your reviews.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "How quickly should I respond to reviews?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Ideally within 24-48 hours. Quick responses show you're attentive to customer feedback. For negative reviews, responding promptly can help resolve issues before they escalate.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can I customize the generated responses?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Absolutely! The generated responses are starting points. We recommend personalizing them with specific details about the customer's experience before posting.",
-      },
-    },
-  ],
-};
-
-export default function ReviewGeneratorPage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
       <JsonLd data={webAppSchema} />
@@ -132,7 +93,7 @@ export default function ReviewGeneratorPage(): React.ReactElement {
       <section className="relative z-10 py-20 px-6 border-t border-zinc-800/50">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-12 text-center">
-            Frequently Asked Questions
+            {copy.faqTitle}
           </h2>
           <div className="space-y-6">
             {(
