@@ -81,6 +81,10 @@ export interface LocalPostRequest {
   media?: MediaItem[];
 }
 
+function detectPostLanguageCode(summary: string): "en" | "ar" {
+  return /[\u0600-\u06FF]/.test(summary) ? "ar" : "en";
+}
+
 export interface LocalPost {
   name: string; // accounts/{accountId}/locations/{locationId}/localPosts/{postId}
   languageCode: string;
@@ -305,6 +309,7 @@ export async function deletePost(
 export function convertToGooglePostRequest(post: {
   summary: string;
   topicType: string;
+  languageCode?: string;
   callToAction?: { actionType: string; url?: string } | null;
   event?: {
     title: string;
@@ -323,7 +328,10 @@ export function convertToGooglePostRequest(post: {
   mediaItems?: { googleUrl: string; mediaFormat: string }[] | null;
 }): LocalPostRequest {
   const request: LocalPostRequest = {
-    languageCode: "en",
+    languageCode:
+      (post.languageCode ?? "").trim() !== ""
+        ? post.languageCode
+        : detectPostLanguageCode(post.summary),
     summary: post.summary,
     topicType: post.topicType as LocalPostRequest["topicType"],
   };

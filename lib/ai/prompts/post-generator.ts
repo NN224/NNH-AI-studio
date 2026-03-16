@@ -16,7 +16,10 @@ export interface PostGenerationContext {
   // Business Info
   businessName: string;
   category: string | null;
+  city?: string | null;
   description: string | null;
+  seoKeywords?: string[];
+  locale?: "en" | "ar";
 
   // Business DNA
   dna: EnhancedBusinessDNA | null;
@@ -29,6 +32,16 @@ export interface PostGenerationContext {
   existingContent?: string; // For "improve" mode
   eventTitle?: string;
   offerDetails?: string;
+}
+
+export interface PostImproveContext {
+  businessName: string;
+  category: string | null;
+  city?: string | null;
+  description?: string | null;
+  topicType?: PostTopicType;
+  seoKeywords?: string[];
+  locale?: "en" | "ar";
 }
 
 // ============================================================================
@@ -71,6 +84,45 @@ const TOPIC_INSTRUCTIONS: Record<PostTopicType, string> = {
 - Make the offer irresistible`,
 };
 
+const POST_LENGTH_GUIDANCE: Record<
+  PostTopicType,
+  { target: string; minimum: number; maximum: number }
+> = {
+  STANDARD: {
+    target: "450-900 characters",
+    minimum: 350,
+    maximum: 1200,
+  },
+  EVENT: {
+    target: "350-650 characters",
+    minimum: 300,
+    maximum: 750,
+  },
+  OFFER: {
+    target: "450-900 characters",
+    minimum: 350,
+    maximum: 1200,
+  },
+};
+
+export function cleanGeneratedPostContent(content: string): string {
+  return content
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^Post:\s*/i, "")
+    .trim();
+}
+
+export function isGeneratedPostTooThin(
+  content: string,
+  topicType: PostTopicType,
+): boolean {
+  return (
+    cleanGeneratedPostContent(content).length <
+    POST_LENGTH_GUIDANCE[topicType].minimum
+  );
+}
+
 // ============================================================================
 // System Prompt Builder
 // ============================================================================
@@ -78,19 +130,29 @@ const TOPIC_INSTRUCTIONS: Record<PostTopicType, string> = {
 export function buildPostGeneratorSystemPrompt(
   context: PostGenerationContext,
 ): string {
-  const { dna, tone } = context;
+  const { dna, tone, topicType, locale } = context;
+  const lengthGuidance = POST_LENGTH_GUIDANCE[topicType];
+  const languageInstruction =
+    locale === "ar"
+      ? "Write the final post entirely in natural Arabic unless a business name or trademark should remain in English."
+      : "Write the final post in natural, polished English unless the provided details clearly require another language.";
 
-  let systemPrompt = `You are an expert social media copywriter specializing in Google Business Profile posts.
+  let systemPrompt = `You are an expert Google Business Profile copywriter who specializes in local SEO and conversion-focused posts.
 
-Your task is to write engaging, effective posts that drive customer action.
+Your task is to write category-accurate, locally relevant posts that help the business rank for the right services and convert searchers into customers.
 
 ## CRITICAL RULES:
-1. Keep posts between 100-300 characters (ideal for Google Business)
-2. Never use hashtags (Google Business doesn't support them)
-3. Never use @mentions
-4. Write in first person plural ("we", "our") representing the business
-5. Include a clear value proposition
-6. End with an implicit or explicit call-to-action
+1. Category accuracy is mandatory. The post must clearly fit the real business category, services, and description.
+2. Write a substantial Google Business post, not a short caption.
+3. Target ${lengthGuidance.target}. Never go below ${lengthGuidance.minimum} characters unless the provided details are extremely limited.
+4. Never exceed ${lengthGuidance.maximum} characters.
+5. Never use hashtags, @mentions, markdown, or bullet points.
+6. Write in first person plural ("we", "our") representing the business.
+7. Include a clear value proposition and a strong call-to-action.
+8. Mention concrete services, products, treatments, offerings, or differentiators relevant to the category.
+9. Use local SEO signals naturally: business name, category, city/area, and relevant search phrases when provided.
+10. Do not invent unavailable specifics such as exact prices, dates, percentages, medical claims, or guarantees.
+11. ${languageInstruction}
 
 ## TONE STYLE:
 ${TONE_DESCRIPTIONS[tone]}
@@ -102,7 +164,7 @@ ${TONE_DESCRIPTIONS[tone]}
 ## BRAND VOICE GUIDELINES:
 - Voice Tone: ${dna.voiceTone}
 - Language Style: ${dna.languageStyle}
-- Use Emojis: ${dna.useEmojis ? "Yes, use them naturally" : "No, avoid emojis"}
+- Use Emojis: ${dna.useEmojis ? "Yes, but keep them minimal and relevant" : "No, avoid emojis"}
 ${(dna.signature ?? "").trim() !== "" ? `- Always end with signature: "${dna.signature}"` : ""}
 
 ## BUSINESS CONTEXT:
@@ -126,10 +188,27 @@ ${dna.neverMention.length > 0 ? `- NEVER mention: ${dna.neverMention.join(", ")}
 export function buildPostGeneratorUserPrompt(
   context: PostGenerationContext,
 ): string {
-  const { businessName, category, topicType, eventTitle, offerDetails } =
-    context;
+  const {
+    businessName,
+    category,
+    city,
+    description,
+    topicType,
+    eventTitle,
+    offerDetails,
+    seoKeywords,
+    dna,
+    locale,
+  } = context;
+  const lengthGuidance = POST_LENGTH_GUIDANCE[topicType];
+  const keyServices = dna?.keyServices ?? [];
 
-  let userPrompt = `Write a Google Business Profile post for "${businessName}"${(category ?? "").trim() !== "" ? ` (${category})` : ""}.
+  let userPrompt = `Write a Google Business Profile post for "${businessName}".
+
+## BUSINESS SNAPSHOT:
+- Primary Category: ${(category ?? "").trim() !== "" ? category : "Local business"}
+- City/Area: ${(city ?? "").trim() !== "" ? city : "Not provided"}
+${keyServices.length > 0 ? `- Key Services: ${keyServices.join(", ")}\n` : ""}${(description ?? "").trim() !== "" ? `- Business Description: ${description}\n` : ""}${(seoKeywords ?? []).length > 0 ? `- Target SEO Keywords: ${(seoKeywords ?? []).join(", ")}\n` : "- Target SEO Keywords: Use natural combinations of the business name, category, and local area.\n"}
 
 ## POST TYPE:
 ${TOPIC_INSTRUCTIONS[topicType]}
@@ -150,9 +229,19 @@ ${offerDetails}
   }
 
   userPrompt += `
+## WRITING GOALS:
+1. Make the post unmistakably relevant to this business category.
+2. Mention at least one concrete service, product, treatment, or business benefit tied to the category.
+3. Open with a strong local-business sentence. Mention the business name${(city ?? "").trim() !== "" ? " and city/area" : ""} naturally in the opening if it fits.
+4. Weave in 2-3 relevant SEO keywords naturally when available.
+5. Add a strong call-to-action.
+6. Do not sound generic, vague, or filler-heavy.
+7. Do not invent missing facts, discounts, dates, or claims.
+8. ${locale === "ar" ? "Write the post in natural Arabic." : "Write the post in natural English."}
+
 ## OUTPUT:
 Write ONLY the post content. No explanations, no options, just the final post text.
-Keep it between 100-300 characters for optimal engagement.`;
+Target ${lengthGuidance.target}. Never return fewer than ${lengthGuidance.minimum} characters. Hard maximum ${lengthGuidance.maximum} characters.`;
 
   return userPrompt;
 }
@@ -165,7 +254,14 @@ export function buildImproveContentPrompt(
   content: string,
   tone: AITone,
   dna: EnhancedBusinessDNA | null,
+  context?: PostImproveContext,
 ): { system: string; user: string } {
+  const topicType = context?.topicType ?? "STANDARD";
+  const lengthGuidance = POST_LENGTH_GUIDANCE[topicType];
+  const languageInstruction =
+    context?.locale === "ar"
+      ? "The final post must be written in natural Arabic."
+      : "The final post must be written in natural English.";
   let system = `You are an expert copywriter improving Google Business Profile posts.
 
 ## YOUR TASK:
@@ -175,16 +271,19 @@ Enhance the given post while maintaining its core message.
 1. Make it more engaging and compelling
 2. Improve clarity and flow
 3. Add stronger call-to-action if missing
-4. Optimize length (100-300 characters ideal)
+4. Expand thin drafts into a strong local SEO post when needed
 5. Match the requested tone
+6. Keep the post category-accurate and locally relevant
 
 ## TONE STYLE:
 ${TONE_DESCRIPTIONS[tone]}
 
 ## RULES:
 - Keep the same general message
-- No hashtags or @mentions
+- No hashtags, @mentions, markdown, or bullet points
 - Write in first person plural ("we", "our")
+- Target ${lengthGuidance.target}; minimum ${lengthGuidance.minimum} characters, maximum ${lengthGuidance.maximum}
+- ${languageInstruction}
 `;
 
   if (dna !== undefined && dna !== null) {
@@ -197,9 +296,34 @@ ${(dna.signature ?? "").trim() !== "" ? `- End with: "${dna.signature}"` : ""}
 `;
   }
 
+  const contextLines = [
+    `Business Name: ${context?.businessName ?? "Not provided"}`,
+    `Category: ${(context?.category ?? "").trim() !== "" ? context?.category : "Not provided"}`,
+    `City/Area: ${(context?.city ?? "").trim() !== "" ? context?.city : "Not provided"}`,
+    (context?.description ?? "").trim() !== ""
+      ? `Business Description: ${context?.description}`
+      : null,
+    (context?.seoKeywords ?? []).length > 0
+      ? `Target SEO Keywords: ${(context?.seoKeywords ?? []).join(", ")}`
+      : null,
+  ]
+    .filter((line): line is string => line !== null)
+    .join("\n");
+
   const user = `Improve this Google Business post:
 
+${contextLines}
+
 "${content}"
+
+Requirements:
+- Preserve the core meaning, but make it stronger and more specific.
+- If the draft is too short, expand it into a fuller post with real local SEO substance.
+- Make the post clearly match the business category and services.
+- Mention the business name${(context?.city ?? "").trim() !== "" ? " and local area" : ""} naturally if helpful.
+- Use 2-3 relevant SEO phrases naturally when available.
+- Keep the final post within ${lengthGuidance.target}.
+- ${languageInstruction}
 
 Write ONLY the improved version. No explanations.`;
 

@@ -117,6 +117,13 @@ export const createPostSchema = z
           path: ["eventTitle"],
         });
       }
+      if (data.summary.length > 750) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Event content max 750 characters",
+          path: ["summary"],
+        });
+      }
       const startDate = data.eventSchedule?.startDate;
       if (startDate === undefined || startDate === null || startDate === "") {
         ctx.addIssue({
@@ -128,15 +135,32 @@ export const createPostSchema = z
     }
 
     // Validate scheduled datetime when scheduling
-    if (
-      data.scheduleMode === "scheduled" &&
-      (data.scheduledAt === undefined || data.scheduledAt === null)
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Schedule date and time is required",
-        path: ["scheduledAt"],
-      });
+    if (data.scheduleMode === "scheduled") {
+      const scheduledAt = data.scheduledAt?.trim() ?? "";
+
+      if (scheduledAt === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Schedule date and time is required",
+          path: ["scheduledAt"],
+        });
+      } else {
+        const parsedDate = new Date(scheduledAt);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Schedule date and time is invalid",
+            path: ["scheduledAt"],
+          });
+        } else if (parsedDate.getTime() <= Date.now()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Schedule date and time must be in the future",
+            path: ["scheduledAt"],
+          });
+        }
+      }
     }
 
     // Validate template name when saving as template

@@ -40,6 +40,7 @@ async function PostsDataFetcher({
           locationName: location.locationName,
           googleLocationId: location.googleLocationId,
           googleAccountId: null,
+          timezone: location.settings?.timezone ?? null,
         }}
         initialData={initialPosts || null}
       />

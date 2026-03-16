@@ -9,6 +9,7 @@ interface GenerateOptions {
   locationId: string;
   topicType: PostTopicType;
   tone: AITone;
+  locale?: "en" | "ar";
   businessName?: string;
   eventTitle?: string;
   offerDetails?: string;
@@ -18,6 +19,8 @@ interface ImproveOptions {
   locationId: string;
   content: string;
   tone: AITone;
+  topicType: PostTopicType;
+  locale?: "en" | "ar";
 }
 
 interface UseAIPostGeneratorReturn {
@@ -62,6 +65,7 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
           mode: "generate",
           topicType: options.topicType,
           tone: options.tone,
+          locale: options.locale,
           eventTitle: options.eventTitle,
           offerDetails: options.offerDetails,
         });
@@ -96,8 +100,9 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
         const result = await generatePostContentAction({
           locationId: options.locationId,
           mode: "improve",
-          topicType: "STANDARD", // Not used for improve but required by schema
+          topicType: options.topicType,
           tone: options.tone,
+          locale: options.locale,
           existingContent: options.content,
         });
 
