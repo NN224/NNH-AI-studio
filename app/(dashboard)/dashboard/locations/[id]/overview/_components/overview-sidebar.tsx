@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { DailyBriefData } from "@/app/data/overview";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 // ============================================================================
 // Mock Data for Free Tier Preview
@@ -148,8 +149,8 @@ export function OverviewSidebar({
 
   const pendingCount = useMemo(() => {
     if (!briefData) return 0;
-    const pendingDrafts = briefData.reviewDrafts.filter(
-      (d) => d.status === "pending",
+    const pendingDrafts = briefData.reviewDrafts.filter((d) =>
+      isDraftAwaitingApproval(d.status),
     ).length;
     const pendingPosts = briefData.suggestedPosts.filter(
       (p) => p.status === "pending",
@@ -179,8 +180,8 @@ export function OverviewSidebar({
       {!isFreeTier && briefData !== null && (
         <OverviewErrorBoundary onReset={onRefresh}>
           <ActionItems
-            reviewDrafts={briefData.reviewDrafts.filter(
-              (d) => d.status === "pending",
+            reviewDrafts={briefData.reviewDrafts.filter((d) =>
+              isDraftAwaitingApproval(d.status),
             )}
             suggestedPosts={briefData.suggestedPosts.filter(
               (p) => p.status === "pending",

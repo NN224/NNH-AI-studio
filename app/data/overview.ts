@@ -5,16 +5,22 @@
 import { db } from "@/lib/db";
 import {
   reviewDrafts,
+  agentActions,
   suggestedPosts,
   locations,
   googleAccounts,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte, count, avg } from "drizzle-orm";
+import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
 import { isValidUUID } from "@/lib/utils/validation";
+import { parseReplyReviewActionData } from "@/lib/reviews/review-agent-actions";
+import {
+  dedupeDraftsByReviewIdNewestFirst,
+  getPendingReplyActionDraftStatus,
+} from "@/lib/reviews/overview-review-drafts";
 import {
   getPerformanceComparison,
   getDateRange,
@@ -246,88 +252,113 @@ export async function getDailyBriefData(
   );
 
   // 4. Fetch data in parallel for performance
-  const [draftsData, postsData, stats24hData, pendingRepliesData] =
-    await Promise.all([
-      // Fetch pending review drafts with review details
-      db
-        .select({
-          id: reviewDrafts.id,
-          reviewId: reviewDrafts.reviewId,
-          locationId: reviewDrafts.locationId,
-          draftReply: reviewDrafts.draftReply,
-          confidence: reviewDrafts.confidence,
-          status: reviewDrafts.status,
-          createdAt: reviewDrafts.createdAt,
-          // Join review details
-          reviewerName: reviews.reviewerName,
-          starRating: reviews.starRating,
-          comment: reviews.comment,
-          reviewDate: reviews.reviewDate,
-        })
-        .from(reviewDrafts)
-        .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
-        .where(
-          and(
-            eq(reviewDrafts.locationId, locationId),
-            eq(reviewDrafts.status, "pending"),
-          ),
-        )
-        .orderBy(desc(reviewDrafts.createdAt))
-        .limit(MAX_PENDING_DRAFTS),
-
-      // Fetch pending suggested posts
-      db
-        .select({
-          id: suggestedPosts.id,
-          locationId: suggestedPosts.locationId,
-          content: suggestedPosts.content,
-          imageUrl: suggestedPosts.imageUrl,
-          imagePrompt: suggestedPosts.imagePrompt,
-          status: suggestedPosts.status,
-          scheduledFor: suggestedPosts.scheduledFor,
-          topicType: suggestedPosts.topicType,
-          createdAt: suggestedPosts.createdAt,
-        })
-        .from(suggestedPosts)
-        .where(
-          and(
-            eq(suggestedPosts.locationId, locationId),
-            eq(suggestedPosts.status, "pending"),
-          ),
-        )
-        .orderBy(desc(suggestedPosts.createdAt))
-        .limit(MAX_PENDING_POSTS),
-
-      // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
-      db
-        .select({
-          totalReviews: count(),
-          averageRating: avg(reviews.starRating),
-          // Conditional count still needs raw SQL
-          urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
-        })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            gte(reviews.createdAt, lookbackDate),
-          ),
+  const [
+    draftsData,
+    pendingReplyActions,
+    postsData,
+    stats24hData,
+    pendingRepliesData,
+  ] = await Promise.all([
+    // Fetch pending review drafts with review details
+    db
+      .select({
+        id: reviewDrafts.id,
+        reviewId: reviewDrafts.reviewId,
+        locationId: reviewDrafts.locationId,
+        draftReply: reviewDrafts.draftReply,
+        confidence: reviewDrafts.confidence,
+        status: reviewDrafts.status,
+        createdAt: reviewDrafts.createdAt,
+        // Join review details
+        reviewerName: reviews.reviewerName,
+        starRating: reviews.starRating,
+        comment: reviews.comment,
+        reviewDate: reviews.reviewDate,
+      })
+      .from(reviewDrafts)
+      .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
+      .where(
+        and(
+          eq(reviewDrafts.locationId, locationId),
+          inArray(reviewDrafts.status, ["pending", "edited"]),
         ),
+      )
+      .orderBy(desc(reviewDrafts.createdAt))
+      .limit(MAX_PENDING_DRAFTS),
 
-      // Fetch pending replies count for ALL TIME (not just 24h)
-      // This is needed for accurate onboarding detection
-      db
-        .select({
-          pendingReplies: count(),
-        })
-        .from(reviews)
-        .where(
-          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+    db
+      .select({
+        id: agentActions.id,
+        locationId: agentActions.locationId,
+        actionData: agentActions.actionData,
+        confidenceScore: agentActions.confidenceScore,
+        userDecision: agentActions.userDecision,
+        createdAt: agentActions.createdAt,
+      })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+          eq(agentActions.status, "pending_approval"),
         ),
-    ]);
+      )
+      .orderBy(desc(agentActions.createdAt))
+      .limit(MAX_PENDING_DRAFTS),
+
+    // Fetch pending suggested posts
+    db
+      .select({
+        id: suggestedPosts.id,
+        locationId: suggestedPosts.locationId,
+        content: suggestedPosts.content,
+        imageUrl: suggestedPosts.imageUrl,
+        imagePrompt: suggestedPosts.imagePrompt,
+        status: suggestedPosts.status,
+        scheduledFor: suggestedPosts.scheduledFor,
+        topicType: suggestedPosts.topicType,
+        createdAt: suggestedPosts.createdAt,
+      })
+      .from(suggestedPosts)
+      .where(
+        and(
+          eq(suggestedPosts.locationId, locationId),
+          eq(suggestedPosts.status, "pending"),
+        ),
+      )
+      .orderBy(desc(suggestedPosts.createdAt))
+      .limit(MAX_PENDING_POSTS),
+
+    // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
+    db
+      .select({
+        totalReviews: count(),
+        averageRating: avg(reviews.starRating),
+        // Conditional count still needs raw SQL
+        urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, locationId),
+          gte(reviews.createdAt, lookbackDate),
+        ),
+      ),
+
+    // Fetch pending replies count for ALL TIME (not just 24h)
+    // This is needed for accurate onboarding detection
+    db
+      .select({
+        pendingReplies: count(),
+      })
+      .from(reviews)
+      .where(
+        and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+      ),
+  ]);
 
   // 5. Transform data
-  const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map((draft) => {
+  const legacyDrafts: ReviewDraftData[] = draftsData.map((draft) => {
     const hasReviewData =
       Boolean(draft.reviewerName) ||
       Boolean(draft.comment) ||
@@ -355,6 +386,50 @@ export async function getDailyBriefData(
         : null,
     };
   });
+
+  const agentActionDrafts = pendingReplyActions.reduce<ReviewDraftData[]>(
+    (drafts, action) => {
+      const payload = parseReplyReviewActionData(action.actionData);
+
+      if (
+        (payload.reviewId ?? "") === "" ||
+        (payload.draftReply ?? "") === ""
+      ) {
+        return drafts;
+      }
+
+      const reviewId = payload.reviewId as string;
+      const draftReply = payload.draftReply as string;
+
+      drafts.push({
+        id: action.id,
+        reviewId,
+        locationId: action.locationId,
+        draftReply,
+        confidence:
+          action.confidenceScore !== null &&
+          action.confidenceScore !== undefined
+            ? action.confidenceScore.toString()
+            : null,
+        status: getPendingReplyActionDraftStatus(action.userDecision),
+        createdAt: action.createdAt,
+        review: {
+          reviewerName: payload.reviewerName ?? "Anonymous",
+          starRating: payload.starRating,
+          comment: payload.comment,
+          reviewDate: null,
+        },
+      });
+
+      return drafts;
+    },
+    [],
+  );
+
+  const reviewDraftsFormatted = dedupeDraftsByReviewIdNewestFirst([
+    ...legacyDrafts,
+    ...agentActionDrafts,
+  ]).slice(0, MAX_PENDING_DRAFTS);
 
   // Posts data matches SuggestedPostData shape exactly - cast directly
   // (status is filtered to "pending" in query, satisfies PostStatus)

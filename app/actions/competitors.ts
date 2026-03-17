@@ -151,6 +151,21 @@ export const removeCompetitor = createSafeAction(
       throw new Error("Access denied");
     }
 
+    const existing = await db
+      .select({ id: competitorTracking.id })
+      .from(competitorTracking)
+      .where(
+        and(
+          eq(competitorTracking.id, trackingId),
+          eq(competitorTracking.locationId, locationId),
+        ),
+      )
+      .limit(1);
+
+    if (existing.length === 0) {
+      throw new Error("Competitor not found for this location");
+    }
+
     await db
       .delete(competitorTracking)
       .where(

@@ -7,6 +7,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
   reviewDrafts,
+  agentActions,
   suggestedPosts,
   posts,
   locations,
@@ -14,12 +15,15 @@ import {
   media,
   businessDna,
   keywords,
+  reviews,
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
+import { postReply } from "@/app/actions/reviews";
 import { generatePostSuggestion } from "@/lib/services/daily-brief-service";
 
 // ==================== ZOD SCHEMAS ====================
@@ -57,7 +61,16 @@ const regenerateSuggestedPostSchema = z.object({
 
 // ==================== HELPER FUNCTIONS ====================
 
-type OwnershipResult = { isOwner: boolean; locationId?: string };
+type DraftOwnershipSource = "review_draft" | "agent_action";
+
+type OwnershipResult = {
+  isOwner: boolean;
+  locationId?: string;
+  source?: DraftOwnershipSource;
+  reviewId?: string;
+  actionData?: unknown;
+  actionStatus?: string;
+};
 
 /**
  * Verify user owns a resource through ownership chain:
@@ -98,6 +111,47 @@ async function verifyOwnership(
           )
           .limit(1);
 
+  if (table === "drafts" && result.length > 0) {
+    return {
+      isOwner: true,
+      locationId: result[0].locationId,
+      source: "review_draft",
+    };
+  }
+
+  if (table === "drafts") {
+    const actionResult = await db
+      .select({
+        locationId: agentActions.locationId,
+        actionData: agentActions.actionData,
+        actionStatus: agentActions.status,
+      })
+      .from(agentActions)
+      .innerJoin(locations, eq(agentActions.locationId, locations.id))
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(agentActions.id, recordId),
+          eq(agentActions.actionType, "reply_to_review"),
+          eq(googleAccounts.profileId, userId),
+        ),
+      )
+      .limit(1);
+
+    if (actionResult.length > 0) {
+      return {
+        isOwner: true,
+        locationId: actionResult[0].locationId,
+        source: "agent_action",
+        reviewId:
+          extractReviewIdFromActionData(actionResult[0].actionData) ??
+          undefined,
+        actionData: actionResult[0].actionData,
+        actionStatus: actionResult[0].actionStatus,
+      };
+    }
+  }
+
   return result.length === 0
     ? { isOwner: false }
     : { isOwner: true, locationId: result[0].locationId };
@@ -108,9 +162,9 @@ async function verifyOwnership(
 /**
  * Approve a review draft
  *
- * Changes status from 'pending' to 'approved'.
- * NOTE: This does NOT post to Google - it only marks the draft as approved in our DB.
- * The actual posting to Google should be handled separately (e.g., via a button or scheduled job).
+ * Approves a review draft by posting it to Google.
+ * Legacy review_drafts are marked approved after posting.
+ * agentActions-backed drafts are marked executed by postReply cleanup.
  *
  * @example
  * ```tsx
@@ -127,47 +181,101 @@ export const approveReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyOwnership(
-        db,
-        user.id,
-        input.draftId,
-        "drafts",
-      );
+      const {
+        isOwner,
+        locationId,
+        source,
+        reviewId,
+        actionData,
+        actionStatus,
+      } = await verifyOwnership(db, user.id, input.draftId, "drafts");
 
       if (!isOwner) {
         throw new Error(ERROR_CODES.DRAFT_NOT_FOUND);
       }
 
-      // 2. Update draft status to 'approved' (atomic - only if still pending)
-      const [updatedDraft] = await db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(reviewDrafts.id, input.draftId),
-            eq(reviewDrafts.status, "pending"),
-          ),
-        )
-        .returning();
+      let reviewIdToPost = reviewId ?? "";
+      let replyTextToPost = "";
 
-      if (updatedDraft === undefined) {
-        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+      if (source === "agent_action") {
+        if (actionStatus !== "pending_approval") {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        const payload = actionData as Record<string, unknown>;
+        const draftReply = payload.draftReply;
+        replyTextToPost =
+          typeof draftReply === "string" ? draftReply.trim() : "";
+      } else {
+        const [draft] = await db
+          .select({
+            reviewId: reviewDrafts.reviewId,
+            draftReply: reviewDrafts.draftReply,
+            status: reviewDrafts.status,
+          })
+          .from(reviewDrafts)
+          .where(eq(reviewDrafts.id, input.draftId))
+          .limit(1);
+
+        if (
+          draft === undefined ||
+          !["pending", "edited"].includes(draft.status)
+        ) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        reviewIdToPost = draft.reviewId;
+        replyTextToPost = draft.draftReply.trim();
+      }
+
+      if (reviewIdToPost === "" || replyTextToPost === "") {
+        throw new Error("Draft is missing reply content or review reference");
+      }
+
+      const postResult = await postReply({
+        reviewId: reviewIdToPost,
+        replyText: replyTextToPost,
+      });
+
+      if (!postResult.success) {
+        throw new Error(postResult.error ?? "Failed to post review reply");
+      }
+
+      let updatedStatus = "executed";
+      if (source !== "agent_action") {
+        const [updatedDraft] = await db
+          .update(reviewDrafts)
+          .set({
+            status: "approved",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(reviewDrafts.id, input.draftId),
+              inArray(reviewDrafts.status, ["pending", "edited"]),
+            ),
+          )
+          .returning();
+
+        if (updatedDraft === undefined) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        updatedStatus = updatedDraft.status;
       }
 
       // 3. Revalidate the location-specific page cache
       if (locationId !== undefined && locationId !== "") {
         revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/overview`);
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
       return {
         success: true,
         data: {
-          draftId: updatedDraft.id,
-          status: updatedDraft.status,
+          draftId: input.draftId,
+          status: updatedStatus,
         },
       };
     } catch (error) {
@@ -187,7 +295,7 @@ export const approveReviewDraft = createSafeAction(
 /**
  * Approve multiple review drafts in batch (for "Approve All" flow)
  *
- * Updates status from 'pending' to 'approved' for high-confidence drafts.
+ * Approves multiple review drafts by posting them to Google.
  * SECURITY: Filters by both draftIds AND locationId to prevent cross-tenant approval.
  */
 export const approveReviewDraftsBatch = createSafeAction(
@@ -203,12 +311,14 @@ export const approveReviewDraftsBatch = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      await db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
+      const legacyDraftRows = await db
+        .select({
+          id: reviewDrafts.id,
+          reviewId: reviewDrafts.reviewId,
+          draftReply: reviewDrafts.draftReply,
+          status: reviewDrafts.status,
         })
+        .from(reviewDrafts)
         .where(
           and(
             inArray(reviewDrafts.id, input.draftIds),
@@ -216,12 +326,92 @@ export const approveReviewDraftsBatch = createSafeAction(
           ),
         );
 
+      const actionDraftRows = await db
+        .select({
+          id: agentActions.id,
+          actionData: agentActions.actionData,
+        })
+        .from(agentActions)
+        .where(
+          and(
+            inArray(agentActions.id, input.draftIds),
+            eq(agentActions.locationId, input.locationId),
+            eq(agentActions.actionType, "reply_to_review"),
+            eq(agentActions.status, "pending_approval"),
+          ),
+        );
+
+      let approvedCount = 0;
+      let failedCount = 0;
+
+      for (const draft of legacyDraftRows) {
+        if (!["pending", "edited"].includes(draft.status)) {
+          continue;
+        }
+
+        const postResult = await postReply({
+          reviewId: draft.reviewId,
+          replyText: draft.draftReply,
+        });
+
+        if (!postResult.success) {
+          failedCount += 1;
+          continue;
+        }
+
+        await db
+          .update(reviewDrafts)
+          .set({
+            status: "approved",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(reviewDrafts.id, draft.id),
+              inArray(reviewDrafts.status, ["pending", "edited"]),
+            ),
+          );
+
+        approvedCount += 1;
+      }
+
+      for (const draft of actionDraftRows) {
+        const payload = draft.actionData as Record<string, unknown>;
+        const reviewId = extractReviewIdFromActionData(draft.actionData) ?? "";
+        const draftReply =
+          typeof payload.draftReply === "string"
+            ? payload.draftReply.trim()
+            : "";
+
+        if (reviewId === "" || draftReply === "") {
+          failedCount += 1;
+          continue;
+        }
+
+        const postResult = await postReply({
+          reviewId,
+          replyText: draftReply,
+        });
+
+        if (!postResult.success) {
+          failedCount += 1;
+          continue;
+        }
+
+        approvedCount += 1;
+      }
+
       revalidatePath(`/dashboard/locations/${input.locationId}`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
+
+      if (approvedCount === 0 && failedCount > 0) {
+        throw new Error("Failed to post the selected review replies");
+      }
 
       return {
         success: true,
-        data: { approvedCount: input.draftIds.length },
+        data: { approvedCount, failedCount },
       };
     } catch (error) {
       logger.error({
@@ -248,7 +438,7 @@ export const rejectReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyOwnership(
+      const { isOwner, locationId, source, reviewId } = await verifyOwnership(
         db,
         user.id,
         input.draftId,
@@ -260,22 +450,57 @@ export const rejectReviewDraft = createSafeAction(
       }
 
       // 2. Update draft status to 'rejected' (atomic - only if still pending)
-      const [updatedDraft] = await db
-        .update(reviewDrafts)
-        .set({
-          status: "rejected",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(reviewDrafts.id, input.draftId),
-            eq(reviewDrafts.status, "pending"),
-          ),
-        )
-        .returning();
+      let updatedStatus: string | undefined;
+      if (source === "agent_action") {
+        const [updatedAction] = await db
+          .update(agentActions)
+          .set({
+            status: "rejected",
+            userDecision: "reject",
+            decidedAt: new Date(),
+            decidedBy: user.id,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(agentActions.id, input.draftId),
+              eq(agentActions.status, "pending_approval"),
+            ),
+          )
+          .returning({ id: agentActions.id, status: agentActions.status });
 
-      if (updatedDraft === undefined) {
-        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        if (updatedAction === undefined) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        if ((reviewId ?? "") !== "") {
+          await db
+            .update(reviews)
+            .set({ reply: null })
+            .where(eq(reviews.id, reviewId as string));
+        }
+
+        updatedStatus = updatedAction.status;
+      } else {
+        const [updatedDraft] = await db
+          .update(reviewDrafts)
+          .set({
+            status: "rejected",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(reviewDrafts.id, input.draftId),
+              inArray(reviewDrafts.status, ["pending", "edited"]),
+            ),
+          )
+          .returning();
+
+        if (updatedDraft === undefined) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        updatedStatus = updatedDraft.status;
       }
 
       // 3. Revalidate cache
@@ -287,8 +512,8 @@ export const rejectReviewDraft = createSafeAction(
       return {
         success: true,
         data: {
-          draftId: updatedDraft.id,
-          status: updatedDraft.status,
+          draftId: input.draftId,
+          status: updatedStatus,
         },
       };
     } catch (error) {
@@ -320,35 +545,68 @@ export const updateReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyOwnership(
-        db,
-        user.id,
-        input.draftId,
-        "drafts",
-      );
+      const { isOwner, locationId, source, actionData, reviewId } =
+        await verifyOwnership(db, user.id, input.draftId, "drafts");
 
       if (!isOwner) {
         throw new Error(ERROR_CODES.DRAFT_NOT_FOUND);
       }
 
-      // 2. Update draft text and mark as 'edited' (atomic - only if pending/edited)
-      const [updatedDraft] = await db
-        .update(reviewDrafts)
-        .set({
+      let updatedStatus: string | undefined;
+      if (source === "agent_action") {
+        const updatedActionData = {
+          ...((actionData ?? {}) as Record<string, unknown>),
           draftReply: input.draftReply,
-          status: "edited",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(reviewDrafts.id, input.draftId),
-            inArray(reviewDrafts.status, ["pending", "edited"]),
-          ),
-        )
-        .returning();
+        };
 
-      if (updatedDraft === undefined) {
-        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        const [updatedAction] = await db
+          .update(agentActions)
+          .set({
+            actionData: updatedActionData,
+            userDecision: "modify",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(agentActions.id, input.draftId),
+              eq(agentActions.status, "pending_approval"),
+            ),
+          )
+          .returning({ id: agentActions.id, status: agentActions.status });
+
+        if (updatedAction === undefined) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        if ((reviewId ?? "") !== "") {
+          await db
+            .update(reviews)
+            .set({ reply: input.draftReply })
+            .where(eq(reviews.id, reviewId as string));
+        }
+
+        updatedStatus = "edited";
+      } else {
+        const [updatedDraft] = await db
+          .update(reviewDrafts)
+          .set({
+            draftReply: input.draftReply,
+            status: "edited",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(reviewDrafts.id, input.draftId),
+              inArray(reviewDrafts.status, ["pending", "edited"]),
+            ),
+          )
+          .returning();
+
+        if (updatedDraft === undefined) {
+          throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
+        }
+
+        updatedStatus = updatedDraft.status;
       }
 
       // 3. Revalidate cache
@@ -360,9 +618,9 @@ export const updateReviewDraft = createSafeAction(
       return {
         success: true,
         data: {
-          draftId: updatedDraft.id,
-          status: updatedDraft.status,
-          draftReply: updatedDraft.draftReply,
+          draftId: input.draftId,
+          status: updatedStatus,
+          draftReply: input.draftReply,
         },
       };
     } catch (error) {

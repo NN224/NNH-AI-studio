@@ -1,7 +1,7 @@
 // app/actions/review-templates.ts
 "use server";
 
-import { eq, and, or, gte, lte, desc, sql } from "drizzle-orm";
+import { eq, and, or, gte, lte, desc, sql, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { reviewTemplates, type ReviewTemplate } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
@@ -16,6 +16,10 @@ import {
   type TemplateContent,
   type TargetSentiment,
 } from "@/lib/validations/review-templates";
+import {
+  getConflictingTemplateSentiments,
+  sortTemplatesForReview,
+} from "@/lib/reviews/template-selection";
 import { resolveTemplate } from "@/lib/utils/template-resolver";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -144,6 +148,9 @@ export const createReviewTemplateAction = createSafeAction(
 
     // If setting as default, unset other defaults for same rating range & sentiment
     if (input.isDefault === true) {
+      const conflictingSentiments = getConflictingTemplateSentiments(
+        input.targetSentiment,
+      );
       const locationCondition =
         input.locationId !== undefined && input.locationId.length > 0
           ? eq(reviewTemplates.locationId, input.locationId)
@@ -157,11 +164,7 @@ export const createReviewTemplateAction = createSafeAction(
             eq(reviewTemplates.profileId, user.id),
             eq(reviewTemplates.isDefault, true),
             locationCondition,
-            // Same sentiment scope
-            or(
-              eq(reviewTemplates.targetSentiment, input.targetSentiment),
-              eq(reviewTemplates.targetSentiment, "all"),
-            ),
+            inArray(reviewTemplates.targetSentiment, conflictingSentiments),
             // Overlapping rating range
             lte(reviewTemplates.minRating, input.maxRating),
             gte(reviewTemplates.maxRating, input.minRating),
@@ -242,6 +245,8 @@ export const updateReviewTemplateAction = createSafeAction(
 
     // If setting as default, unset other defaults
     if (input.isDefault === true) {
+      const conflictingSentiments =
+        getConflictingTemplateSentiments(newSentiment);
       const locationCondition =
         existing.locationId !== null
           ? eq(reviewTemplates.locationId, existing.locationId)
@@ -256,11 +261,7 @@ export const updateReviewTemplateAction = createSafeAction(
             eq(reviewTemplates.isDefault, true),
             sql`${reviewTemplates.id} != ${input.templateId}`,
             locationCondition,
-            // Same sentiment scope
-            or(
-              eq(reviewTemplates.targetSentiment, newSentiment),
-              eq(reviewTemplates.targetSentiment, "all"),
-            ),
+            inArray(reviewTemplates.targetSentiment, conflictingSentiments),
             // Overlapping rating range
             lte(reviewTemplates.minRating, newMax),
             gte(reviewTemplates.maxRating, newMin),
@@ -462,13 +463,16 @@ export const getSmartTemplateAction = createSafeAction(
       .select()
       .from(reviewTemplates)
       .where(and(...conditions))
-      .orderBy(
-        desc(reviewTemplates.isDefault),
-        desc(reviewTemplates.usageCount),
-      )
-      .limit(5);
+      .orderBy(desc(reviewTemplates.createdAt))
+      .limit(25);
 
-    if (templates.length === 0) {
+    const rankedTemplates = sortTemplatesForReview(templates, {
+      locationId: input.locationId,
+      rating: input.rating,
+      sentiment,
+    });
+
+    if (rankedTemplates.length === 0) {
       return {
         template: null,
         content: null,
@@ -477,7 +481,7 @@ export const getSmartTemplateAction = createSafeAction(
     }
 
     // Select the first template (default or most used)
-    const selectedTemplate = templates[0];
+    const selectedTemplate = rankedTemplates[0];
     const content = selectedTemplate.content as TemplateContent;
 
     // Extract review snippet
@@ -526,7 +530,7 @@ export const getSmartTemplateAction = createSafeAction(
       language: resolved.languageUsed,
       spintaxResolved: resolved.spintaxResolved,
       variablesReplaced: resolved.variablesReplaced,
-      alternativeCount: templates.length - 1,
+      alternativeCount: rankedTemplates.length - 1,
     };
   },
 );
@@ -556,7 +560,7 @@ export const getDefaultTemplateAction = createSafeAction(
 
     // Try location-specific default first
     if (input.locationId !== undefined && input.locationId.length > 0) {
-      const [locationTemplate] = await db
+      const locationTemplates = await db
         .select()
         .from(reviewTemplates)
         .where(
@@ -572,16 +576,23 @@ export const getDefaultTemplateAction = createSafeAction(
               eq(reviewTemplates.targetSentiment, "all"),
             ),
           ),
-        )
-        .limit(1);
+        );
 
-      if (locationTemplate !== undefined) {
-        return { template: locationTemplate };
+      if (locationTemplates.length > 0) {
+        const [bestLocationTemplate] = sortTemplatesForReview(
+          locationTemplates,
+          {
+            locationId: input.locationId,
+            rating: input.rating,
+            sentiment,
+          },
+        );
+        return { template: bestLocationTemplate ?? null };
       }
     }
 
     // Fall back to global default
-    const [globalTemplate] = await db
+    const globalTemplates = await db
       .select()
       .from(reviewTemplates)
       .where(
@@ -597,9 +608,18 @@ export const getDefaultTemplateAction = createSafeAction(
             eq(reviewTemplates.targetSentiment, "all"),
           ),
         ),
-      )
-      .limit(1);
+      );
 
-    return { template: globalTemplate ?? null };
+    if (globalTemplates.length === 0) {
+      return { template: null };
+    }
+
+    const [bestGlobalTemplate] = sortTemplatesForReview(globalTemplates, {
+      locationId: null,
+      rating: input.rating,
+      sentiment,
+    });
+
+    return { template: bestGlobalTemplate ?? null };
   },
 );

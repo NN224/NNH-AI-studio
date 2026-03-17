@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { createPostAction } from "@/app/actions/posts";
-import { useTranslations } from "next-intl";
+import { createClient as createSupabaseClient } from "@/lib/supabase/client";
+import { useLocale, useTranslations } from "next-intl";
 import { logWarn } from "@/lib/logger";
 import {
   Dialog,
@@ -57,9 +58,6 @@ import {
   type CTAType,
   type AITone,
   defaultPostFormValues,
-  getTopicTypeLabel,
-  getCTALabel,
-  getAIToneLabel,
   ctaTypes,
   aiTones,
 } from "@/lib/validations/post";
@@ -73,6 +71,7 @@ import {
   frameToFile,
   type VideoFrame,
 } from "@/lib/utils/video-frames";
+import { normalizeScheduledAtForTimezone } from "@/lib/posts/schedule-timezone";
 import { cn } from "@/lib/utils";
 import {
   Plus,
@@ -102,6 +101,59 @@ const isDefined = <T,>(value: T | null | undefined): value is T =>
 const hasValue = (value: string | null | undefined): value is string =>
   value !== null && value !== undefined && value.trim() !== "";
 
+function getPublicPostMediaUrls(
+  locationId: string,
+  fileNames: string[],
+): string[] {
+  const supabase = createSupabaseClient();
+
+  return fileNames
+    .map((name) => {
+      const { data } = supabase.storage
+        .from("post-media")
+        .getPublicUrl(`locations/${locationId}/posts/${name}`);
+
+      return data.publicUrl;
+    })
+    .filter(hasValue);
+}
+
+function buildEventDetailsForAi(input: {
+  title?: string;
+  startDate?: string;
+  startTime?: string;
+  endDate?: string;
+  endTime?: string;
+}): string | undefined {
+  const details = [
+    hasValue(input.title) ? `Event: ${input.title}` : null,
+    hasValue(input.startDate)
+      ? `Starts: ${input.startDate}${hasValue(input.startTime) ? ` ${input.startTime}` : ""}`
+      : null,
+    hasValue(input.endDate)
+      ? `Ends: ${input.endDate}${hasValue(input.endTime) ? ` ${input.endTime}` : ""}`
+      : null,
+  ].filter((detail): detail is string => detail !== null);
+
+  return details.length > 0 ? details.join(" | ") : undefined;
+}
+
+function buildOfferDetailsForAi(input: {
+  couponCode?: string;
+  redeemOnlineUrl?: string;
+  termsConditions?: string;
+}): string | undefined {
+  const details = [
+    hasValue(input.couponCode) ? `Coupon code: ${input.couponCode}` : null,
+    hasValue(input.redeemOnlineUrl)
+      ? `Redeem URL: ${input.redeemOnlineUrl}`
+      : null,
+    hasValue(input.termsConditions) ? `Terms: ${input.termsConditions}` : null,
+  ].filter((detail): detail is string => detail !== null);
+
+  return details.length > 0 ? details.join(" | ") : undefined;
+}
+
 interface CreatePostModalProps {
   locationId: string;
   locationName?: string;
@@ -122,6 +174,39 @@ export function CreatePostModal({
   trigger,
 }: CreatePostModalProps): React.JSX.Element {
   const t = useTranslations("create_post");
+  const locale = useLocale();
+  const aiLocale: "en" | "ar" = locale === "ar" ? "ar" : "en";
+  const getTopicTypeLabel = (type: PostTopicType): string =>
+    t(
+      {
+        STANDARD: "topic_type_standard",
+        EVENT: "topic_type_event",
+        OFFER: "topic_type_offer",
+      }[type],
+    );
+  const getCTALabel = (type: CTAType): string =>
+    t(
+      {
+        NONE: "cta_none",
+        BOOK: "cta_book",
+        ORDER: "cta_order",
+        BUY: "cta_buy",
+        LEARN_MORE: "cta_learn_more",
+        SIGN_UP: "cta_sign_up",
+        CALL: "cta_call",
+        GET_OFFER: "cta_get_offer",
+      }[type],
+    );
+  const getAIToneLabel = (tone: AITone): string =>
+    t(
+      {
+        professional: "tone_professional",
+        friendly: "tone_friendly",
+        urgent: "tone_urgent",
+        promotional: "tone_promotional",
+        casual: "tone_casual",
+      }[tone],
+    );
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
@@ -261,14 +346,14 @@ export function CreatePostModal({
         }
       } catch (error) {
         logError("Failed to extract video frames:", error);
-        toast.error("Could not extract frames from video");
+        toast.error(t("failed_extract_video_frames"));
       } finally {
         setIsExtractingFrames(false);
       }
     };
 
     void extractFrames();
-  }, [uploadProps.files]);
+  }, [t, uploadProps.files]);
 
   // Reset form when modal closes
   useEffect(() => {
@@ -286,12 +371,26 @@ export function CreatePostModal({
   // Handle AI content generation
   const handleAIGenerate = async (): Promise<void> => {
     try {
+      const eventDetails = buildEventDetailsForAi({
+        title: watchedValues.eventTitle,
+        startDate: watchedValues.eventSchedule?.startDate,
+        startTime: watchedValues.eventSchedule?.startTime,
+        endDate: watchedValues.eventSchedule?.endDate,
+        endTime: watchedValues.eventSchedule?.endTime,
+      });
+      const offerDetails = buildOfferDetailsForAi({
+        couponCode: watchedValues.offer?.couponCode,
+        redeemOnlineUrl: watchedValues.offer?.redeemOnlineUrl,
+        termsConditions: watchedValues.offer?.termsConditions,
+      });
+
       const content = await generate({
         locationId,
         topicType,
         tone: aiTone,
-        eventTitle: watchedValues.eventTitle,
-        offerDetails: watchedValues.offer?.couponCode,
+        locale: aiLocale,
+        eventTitle: eventDetails,
+        offerDetails,
       });
       setValue("summary", content);
       toast.success(t("content_generated"));
@@ -311,6 +410,8 @@ export function CreatePostModal({
         locationId,
         content: summary,
         tone: aiTone,
+        topicType,
+        locale: aiLocale,
       });
       setValue("summary", improved);
       toast.success(t("content_improved"));
@@ -428,8 +529,7 @@ export function CreatePostModal({
           const sanitizedName = `${baseName}_${timestamp}.${ext}`;
           const uploadPath = `locations/${locationId}/posts/${sanitizedName}`;
 
-          const { createClient } = await import("@/lib/supabase/client");
-          const supabase = createClient();
+          const supabase = createSupabaseClient();
 
           const { error } = await supabase.storage
             .from("post-media")
@@ -446,10 +546,7 @@ export function CreatePostModal({
         const uploadedFiles = await Promise.all(uploadPromises);
         logWarn("[Post] Frame upload returned", { uploadedFiles });
 
-        mediaUrls = uploadedFiles.map(
-          (name: string) =>
-            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
-        );
+        mediaUrls = getPublicPostMediaUrls(locationId, uploadedFiles);
         logWarn("[Post] Media URLs (from frame)", { mediaUrls });
       } else if (uploadProps.files.length > 0) {
         // No video or no selected frame - use regular upload
@@ -459,17 +556,23 @@ export function CreatePostModal({
         const uploadedFiles = await uploadProps.onUpload();
         logWarn("[Post] Upload returned", { uploadedFiles });
 
-        mediaUrls = uploadedFiles.map(
-          (name: string) =>
-            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
-        );
+        mediaUrls = getPublicPostMediaUrls(locationId, uploadedFiles);
         logWarn("[Post] Media URLs", { mediaUrls });
       }
 
       // Build scheduled datetime with location timezone
       let scheduledAt: string | undefined;
-      if (data.scheduleMode === "scheduled" && hasValue(data.scheduledAt)) {
-        scheduledAt = data.scheduledAt;
+      if (data.scheduleMode === "scheduled") {
+        const normalizedScheduledAt = normalizeScheduledAtForTimezone(
+          data.scheduledAt,
+          locationTimezone,
+        );
+
+        if (normalizedScheduledAt === null) {
+          throw new Error(t("schedule_date_and_time"));
+        }
+
+        scheduledAt = normalizedScheduledAt;
       }
 
       // Build the post data
@@ -661,10 +764,8 @@ export function CreatePostModal({
 
                 {/* Media Requirements Info */}
                 <div className="mt-2 text-[10px] text-zinc-500 space-y-0.5">
-                  <p>Photos: JPG, PNG (10KB - 5MB)</p>
-                  <p>
-                    Videos: MP4, MOV (max 30s, 50MB) - will extract thumbnail
-                  </p>
+                  <p>{t("media_photos_requirement")}</p>
+                  <p>{t("media_videos_requirement")}</p>
                 </div>
 
                 {/* Validation Errors */}
@@ -689,7 +790,7 @@ export function CreatePostModal({
                     <div className="flex items-center gap-2 mb-2">
                       <Film className="w-4 h-4 text-purple-400" />
                       <span className="text-xs font-medium text-purple-300">
-                        Select thumbnail from video
+                        {t("select_video_thumbnail")}
                       </span>
                       {isExtractingFrames && (
                         <Loader2 className="w-3 h-3 animate-spin text-purple-400 ml-auto" />
@@ -698,7 +799,7 @@ export function CreatePostModal({
                     {isExtractingFrames ? (
                       <div className="flex items-center justify-center py-4">
                         <span className="text-xs text-zinc-500">
-                          Extracting frames...
+                          {t("extracting_frames")}
                         </span>
                       </div>
                     ) : (
@@ -737,8 +838,7 @@ export function CreatePostModal({
                       </div>
                     )}
                     <p className="text-[10px] text-zinc-500 mt-2">
-                      This image will be used instead of video (Google API
-                      limitation)
+                      {t("video_thumbnail_note")}
                     </p>
                   </div>
                 )}
@@ -954,7 +1054,7 @@ export function CreatePostModal({
                     onValueChange={(v) => setValue("ctaType", v as CTAType)}
                   >
                     <SelectTrigger className="flex-1 bg-zinc-800/50 border-white/10">
-                      <SelectValue placeholder="No button" />
+                      <SelectValue placeholder={t("cta_none")} />
                     </SelectTrigger>
                     <CustomSelectContent>
                       {ctaTypes.map((type) => (

@@ -11,6 +11,10 @@ import { PostPreviewCard } from "./tool-ui/post-preview-card";
 import { ActionListCard } from "./tool-ui/action-list-card";
 import { BusinessStatsCard } from "./tool-ui/business-stats-card";
 import { LocationHealthCard } from "./tool-ui/location-health-card";
+import { UrgentAlertsCard } from "./tool-ui/urgent-alerts-card";
+import { NotificationsCard } from "./tool-ui/notifications-card";
+import { NotificationPreferencesCard } from "./tool-ui/notification-preferences-card";
+import { ActionApprovalCard } from "./tool-ui/action-approval-card";
 import { Card } from "@/components/ui/card";
 import {
   CheckCircle2,
@@ -110,6 +114,10 @@ interface ToolMessageRendererProps {
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  onApproveToolAction?: (
+    actionName: string,
+    confirmationData: Record<string, unknown>,
+  ) => Promise<void>;
   /**
    * These callbacks are expected to be stable (useCallback in parent) to avoid
    * unnecessary re-renders in tool UI cards.
@@ -150,12 +158,36 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
   audit_profile: CheckCircle2,
 
   // Post tools
+  get_posts: Search,
   create_post: CheckCircle2,
+  delete_post: CheckCircle2,
 
   // Knowledge tools
   search_knowledge_base: Database,
   remember_preference: Database,
   recall_context: Database,
+  get_brand_dna: Brain,
+  get_knowledge_base_entries: Database,
+  add_knowledge_entry: Database,
+  update_knowledge_entry: Database,
+  delete_knowledge_entry: Database,
+  get_tracked_keywords: Search,
+  add_tracked_keyword: Search,
+  delete_tracked_keyword: Search,
+  get_competitors: Search,
+  search_competitors: Search,
+  add_competitor: Search,
+  remove_competitor: Search,
+  get_report_settings: Bell,
+  update_report_settings: Bell,
+  get_grouped_attributes: Wrench,
+  update_location_attributes: Wrench,
+  get_media_library: Database,
+  get_geo_grid_status: BarChart3,
+  setup_geo_grid: Wrench,
+  run_geo_grid_check: Wrench,
+  update_brand_dna: Brain,
+  sync_location_to_google: Wrench,
 
   // Action tools
   get_pending_actions: Bell,
@@ -183,14 +215,75 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   get_daily_briefing: "tool_label_get_daily_briefing",
   get_business_insights: "tool_label_get_business_insights",
   audit_profile: "tool_label_audit_profile",
+  get_posts: "tool_label_get_posts",
   create_post: "tool_label_create_post",
+  delete_post: "tool_label_delete_post",
   search_knowledge_base: "tool_label_search_knowledge_base",
   remember_preference: "tool_label_remember_preference",
   recall_context: "tool_label_recall_context",
+  get_brand_dna: "tool_label_get_brand_dna",
+  update_brand_dna: "tool_label_update_brand_dna",
+  get_knowledge_base_entries: "tool_label_get_knowledge_base_entries",
+  add_knowledge_entry: "tool_label_add_knowledge_entry",
+  update_knowledge_entry: "tool_label_update_knowledge_entry",
+  delete_knowledge_entry: "tool_label_delete_knowledge_entry",
+  get_tracked_keywords: "tool_label_get_tracked_keywords",
+  add_tracked_keyword: "tool_label_add_tracked_keyword",
+  delete_tracked_keyword: "tool_label_delete_tracked_keyword",
+  get_competitors: "tool_label_get_competitors",
+  search_competitors: "tool_label_search_competitors",
+  add_competitor: "tool_label_add_competitor",
+  remove_competitor: "tool_label_remove_competitor",
+  get_report_settings: "tool_label_get_report_settings",
+  update_report_settings: "tool_label_update_report_settings",
+  get_grouped_attributes: "tool_label_get_grouped_attributes",
+  update_location_attributes: "tool_label_update_location_attributes",
+  get_media_library: "tool_label_get_media_library",
+  get_geo_grid_status: "tool_label_get_geo_grid_status",
+  setup_geo_grid: "tool_label_setup_geo_grid",
+  run_geo_grid_check: "tool_label_run_geo_grid_check",
+  sync_location_to_google: "tool_label_sync_location_to_google",
   get_pending_actions: "tool_label_get_pending_actions",
   get_pending_agent_actions: "tool_label_get_pending_agent_actions",
   get_urgent_alerts: "tool_label_get_urgent_alerts",
   get_notifications: "tool_label_get_notifications",
+};
+
+const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
+  execute_location_update: "approval_action_execute_location_update",
+  execute_profile_field_update: "approval_action_execute_profile_field_update",
+  execute_notification_preferences_update:
+    "approval_action_execute_notification_preferences_update",
+  execute_auto_reply_toggle: "approval_action_execute_auto_reply_toggle",
+  execute_review_sync: "approval_action_execute_review_sync",
+  execute_mark_notification_read:
+    "approval_action_execute_mark_notification_read",
+  execute_mark_all_notifications_read:
+    "approval_action_execute_mark_all_notifications_read",
+  execute_remember_preference: "approval_action_execute_remember_preference",
+  execute_create_internal_ticket:
+    "approval_action_execute_create_internal_ticket",
+  execute_mark_pattern_addressed:
+    "approval_action_execute_mark_pattern_addressed",
+  execute_delete_post: "approval_action_execute_delete_post",
+  execute_save_brand_dna: "approval_action_execute_save_brand_dna",
+  execute_add_knowledge_entry: "approval_action_execute_add_knowledge_entry",
+  execute_update_knowledge_entry:
+    "approval_action_execute_update_knowledge_entry",
+  execute_delete_knowledge_entry:
+    "approval_action_execute_delete_knowledge_entry",
+  execute_add_tracked_keyword: "approval_action_execute_add_tracked_keyword",
+  execute_add_competitor: "approval_action_execute_add_competitor",
+  execute_remove_competitor: "approval_action_execute_remove_competitor",
+  execute_save_report_settings: "approval_action_execute_save_report_settings",
+  execute_delete_tracked_keyword:
+    "approval_action_execute_delete_tracked_keyword",
+  execute_setup_geo_grid: "approval_action_execute_setup_geo_grid",
+  execute_run_geo_grid_check: "approval_action_execute_run_geo_grid_check",
+  execute_update_location_attributes:
+    "approval_action_execute_update_location_attributes",
+  execute_sync_location_to_google:
+    "approval_action_execute_sync_location_to_google",
 };
 
 // ============================================================================
@@ -207,12 +300,109 @@ interface ToolResultRendererProps {
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  onApproveToolAction?: (
+    actionName: string,
+    confirmationData: Record<string, unknown>,
+  ) => Promise<void>;
   onActionClick?: (action: {
     reviewId: string;
     reviewerName: string;
     rating: number;
     comment: string;
   }) => void;
+}
+
+function getReplyApprovalPayload(data: Record<string, unknown>): {
+  reviewId: string;
+  reply: string;
+} | null {
+  const nestedData =
+    typeof data.data === "object" &&
+    data.data !== null &&
+    !Array.isArray(data.data)
+      ? (data.data as Record<string, unknown>)
+      : null;
+
+  const reviewId =
+    typeof data.reviewId === "string"
+      ? data.reviewId
+      : typeof nestedData?.reviewId === "string"
+        ? nestedData.reviewId
+        : "";
+
+  const reply =
+    typeof data.reply === "string"
+      ? data.reply
+      : typeof data.preview === "string"
+        ? data.preview
+        : typeof nestedData?.replyText === "string"
+          ? nestedData.replyText
+          : Array.isArray(data.strategies) &&
+              data.strategies[0] !== undefined &&
+              typeof data.strategies[0] === "object" &&
+              data.strategies[0] !== null &&
+              "reply" in data.strategies[0] &&
+              typeof data.strategies[0].reply === "string"
+            ? data.strategies[0].reply
+            : "";
+
+  if (reviewId === "" || reply === "") {
+    return null;
+  }
+
+  return { reviewId, reply };
+}
+
+function getPostPreviewPayload(data: Record<string, unknown>): {
+  content: string;
+  callToAction?: "BOOK" | "ORDER" | "LEARN_MORE" | "SIGN_UP" | "CALL";
+} | null {
+  const nestedData =
+    typeof data.data === "object" &&
+    data.data !== null &&
+    !Array.isArray(data.data)
+      ? (data.data as Record<string, unknown>)
+      : null;
+  const preview =
+    typeof data.preview === "object" &&
+    data.preview !== null &&
+    !Array.isArray(data.preview)
+      ? (data.preview as Record<string, unknown>)
+      : null;
+
+  const content =
+    typeof data.content === "string"
+      ? data.content
+      : typeof preview?.content === "string"
+        ? preview.content
+        : typeof nestedData?.content === "string"
+          ? nestedData.content
+          : "";
+
+  if (content === "") {
+    return null;
+  }
+
+  const callToActionValue =
+    typeof data.callToAction === "string"
+      ? data.callToAction
+      : typeof preview?.callToAction === "string"
+        ? preview.callToAction
+        : typeof nestedData?.callToAction === "string"
+          ? nestedData.callToAction
+          : undefined;
+
+  return {
+    content,
+    callToAction:
+      callToActionValue === "BOOK" ||
+      callToActionValue === "ORDER" ||
+      callToActionValue === "LEARN_MORE" ||
+      callToActionValue === "SIGN_UP" ||
+      callToActionValue === "CALL"
+        ? callToActionValue
+        : undefined,
+  };
 }
 
 const toolResultPropsEqual = (
@@ -224,6 +414,7 @@ const toolResultPropsEqual = (
   prev.result === next.result &&
   prev.onApproveReply === next.onApproveReply &&
   prev.onPublishPost === next.onPublishPost &&
+  prev.onApproveToolAction === next.onApproveToolAction &&
   prev.onActionClick === next.onActionClick;
 
 const ToolResultRenderer = memo(function ToolResultRenderer({
@@ -232,9 +423,14 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   locationId,
   onApproveReply,
   onPublishPost,
+  onApproveToolAction,
   onActionClick,
 }: ToolResultRendererProps) {
   const t = useTranslations("agent");
+  const toolBasePath =
+    locationId !== undefined && locationId !== null && locationId !== ""
+      ? `/dashboard/locations/${locationId}`
+      : undefined;
   if (result === null || result === undefined) {
     return (
       <Card className="p-3 border-red-500/20 bg-red-950/10">
@@ -257,40 +453,32 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     toolName === "reply_to_review" ||
     toolName === "generate_multi_strategy_reply"
   ) {
-    // Check if we have a generated reply
-    if (
-      (data?.reply !== undefined && data?.reply !== null) ||
-      (data?.strategies !== undefined && data?.strategies !== null)
-    ) {
-      const reply =
-        ((data.reply as string) ?? "") !== ""
-          ? (data.reply as string)
-          : ((data.strategies as Array<{ reply: string }>)?.[0]?.reply ?? "");
-      const reviewId = (data.reviewId as string) ?? "";
+    const approvalPayload = getReplyApprovalPayload(data);
 
-      if (reply !== "" && reviewId !== "") {
-        return (
-          <ReplyApprovalCard
-            reviewId={reviewId}
-            replyText={reply}
-            usedDNA={{
-              tone:
-                ((data.tone as string) ?? "") !== ""
-                  ? (data.tone as string)
-                  : "friendly",
-              emojis: (data.usedEmojis as boolean) ?? false,
-              discount: (data.offeredDiscount as boolean) ?? false,
-            }}
-            onApprove={onApproveReply}
-          />
-        );
-      }
+    if (approvalPayload !== null) {
+      return (
+        <ReplyApprovalCard
+          reviewId={approvalPayload.reviewId}
+          replyText={approvalPayload.reply}
+          usedDNA={{
+            tone:
+              ((data.tone as string) ?? "") !== ""
+                ? (data.tone as string)
+                : "friendly",
+            emojis: (data.usedEmojis as boolean) ?? false,
+            discount: (data.offeredDiscount as boolean) ?? false,
+          }}
+          onApprove={onApproveReply}
+        />
+      );
     }
   }
 
   // Handle post creation
   if (toolName === "create_post") {
-    if (data?.content !== undefined && data?.content !== null) {
+    const postPreviewPayload = getPostPreviewPayload(data);
+
+    if (postPreviewPayload !== null) {
       if (
         locationId !== undefined &&
         locationId !== null &&
@@ -299,16 +487,8 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
         return (
           <PostPreviewCard
             locationId={locationId}
-            content={data.content as string}
-            callToAction={
-              data.callToAction as
-                | "BOOK"
-                | "ORDER"
-                | "LEARN_MORE"
-                | "SIGN_UP"
-                | "CALL"
-                | undefined
-            }
+            content={postPreviewPayload.content}
+            callToAction={postPreviewPayload.callToAction}
             onPublish={onPublishPost}
           />
         );
@@ -408,6 +588,108 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     }
   }
 
+  if (
+    toolName === "get_urgent_alerts" &&
+    data?.alerts !== undefined &&
+    data?.alerts !== null &&
+    Array.isArray(data.alerts)
+  ) {
+    return (
+      <UrgentAlertsCard
+        alerts={
+          data.alerts as Array<{
+            type: "negative_review" | "trending_issue" | "no_reply_24h";
+            severity: "high" | "medium";
+            message: string;
+            reviewId?: string;
+            reviewerName?: string;
+            rating?: number;
+            hoursAgo?: number;
+          }>
+        }
+      />
+    );
+  }
+
+  if (toolName === "get_notifications" && Array.isArray(data.notifications)) {
+    return (
+      <NotificationsCard
+        notifications={
+          data.notifications as Array<{
+            id: string;
+            title: string;
+            body: string;
+            priority: "low" | "medium" | "high" | "urgent";
+            category: string;
+            actionUrl?: string | null;
+            isRead: boolean;
+            createdAt?: Date | string | null;
+          }>
+        }
+        unreadCount={(data.unreadCount as number) ?? 0}
+        basePath={toolBasePath}
+      />
+    );
+  }
+
+  if (
+    data.requiresConfirmation === true &&
+    typeof data.action === "string" &&
+    data.action !== "" &&
+    typeof data.confirmationData === "object" &&
+    data.confirmationData !== null &&
+    !Array.isArray(data.confirmationData)
+  ) {
+    const approvalLabelKey = APPROVAL_ACTION_LABEL_KEYS[data.action];
+
+    return (
+      <ActionApprovalCard
+        title={
+          approvalLabelKey
+            ? t(approvalLabelKey)
+            : t("tool_label_unknown", {
+                tool: data.action.replace(/_/g, " "),
+              })
+        }
+        description={
+          typeof data.message === "string" && data.message !== ""
+            ? data.message
+            : t("approval_required")
+        }
+        actionName={data.action}
+        confirmationData={data.confirmationData as Record<string, unknown>}
+        preview={data.preview}
+        onApprove={onApproveToolAction}
+      />
+    );
+  }
+
+  if (
+    (toolName === "get_notification_preferences" ||
+      (toolName === "update_notification_preferences" &&
+        data.requiresConfirmation !== true)) &&
+    data.preferences !== undefined &&
+    data.preferences !== null &&
+    typeof data.preferences === "object" &&
+    !Array.isArray(data.preferences)
+  ) {
+    return (
+      <NotificationPreferencesCard
+        preferences={
+          data.preferences as {
+            emailEnabled: boolean;
+            pushEnabled: boolean;
+            dailyDigest: boolean;
+            digestTime: string;
+            negativeReviewAlerts: boolean;
+            weeklyReport: boolean;
+          }
+        }
+        updated={toolName === "update_notification_preferences"}
+      />
+    );
+  }
+
   // Default: Show success/error card for other tools
   const success = data?.success !== false;
   const message =
@@ -479,9 +761,14 @@ function ToolMessageRendererComponent({
   locationId,
   onApproveReply,
   onPublishPost,
+  onApproveToolAction,
   onActionClick,
 }: ToolMessageRendererProps): React.JSX.Element | null {
   const t = useTranslations("agent");
+  const basePath =
+    locationId !== undefined && locationId !== null && locationId !== ""
+      ? `/dashboard/locations/${locationId}`
+      : undefined;
   // Parse message into text and tool parts
   const { textContent, toolInvocations } = useMemo(() => {
     let text = "";
@@ -516,14 +803,18 @@ function ToolMessageRendererComponent({
 
   // If no tool invocations, just render text
   if (toolInvocations.length === 0) {
-    return textContent ? <MarkdownRenderer content={textContent} /> : null;
+    return textContent ? (
+      <MarkdownRenderer content={textContent} basePath={basePath} />
+    ) : null;
   }
 
   // Render text + tool cards
   return (
     <div className="space-y-3" aria-live="polite" aria-atomic="false">
       {/* Text content first */}
-      {textContent && <MarkdownRenderer content={textContent} />}
+      {textContent && (
+        <MarkdownRenderer content={textContent} basePath={basePath} />
+      )}
 
       {/* Tool invocations */}
       {toolInvocations.map((tool) => (
@@ -546,6 +837,7 @@ function ToolMessageRendererComponent({
               locationId={locationId}
               onApproveReply={onApproveReply}
               onPublishPost={onPublishPost}
+              onApproveToolAction={onApproveToolAction}
               onActionClick={onActionClick}
             />
           )}
@@ -563,6 +855,7 @@ export const ToolMessageRenderer = memo(
     prev.locationId === next.locationId &&
     prev.onApproveReply === next.onApproveReply &&
     prev.onPublishPost === next.onPublishPost &&
+    prev.onApproveToolAction === next.onApproveToolAction &&
     prev.onActionClick === next.onActionClick,
 );
 

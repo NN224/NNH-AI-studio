@@ -40,39 +40,6 @@ interface ImprovementPlanCardProps {
   onViewFullPlan?: () => void;
 }
 
-// Generate improvement steps based on the issue
-function generateImprovementSteps(topic: string): ImprovementStep[] {
-  return [
-    {
-      id: "acknowledge",
-      title: "Acknowledge the Issue",
-      description: "Reply to all negative reviews mentioning this topic.",
-      aiSuggestion: "Use AI to generate empathetic responses.",
-    },
-    {
-      id: "investigate",
-      title: "Investigate Root Cause",
-      description: "Review feedback to identify patterns.",
-    },
-    {
-      id: "action",
-      title: "Take Corrective Action",
-      description: `Implement changes to address "${topic}" concerns.`,
-    },
-    {
-      id: "communicate",
-      title: "Communicate Improvements",
-      description: "Update your profile about improvements made.",
-      aiSuggestion: "Create a post announcing the changes.",
-    },
-    {
-      id: "monitor",
-      title: "Monitor Progress",
-      description: "Track new reviews to ensure improvement.",
-    },
-  ];
-}
-
 export function ImprovementPlanCard({
   locationId,
   issue,
@@ -86,8 +53,37 @@ export function ImprovementPlanCard({
     "idle",
   );
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const steps = issue ? generateImprovementSteps(issue.topic) : [];
+  const steps: ImprovementStep[] = issue
+    ? [
+        {
+          id: "acknowledge",
+          title: t("step_acknowledge_title"),
+          description: t("step_acknowledge_description"),
+          aiSuggestion: t("step_acknowledge_ai"),
+        },
+        {
+          id: "investigate",
+          title: t("step_investigate_title"),
+          description: t("step_investigate_description"),
+        },
+        {
+          id: "action",
+          title: t("step_action_title"),
+          description: t("step_action_description", { topic: issue.topic }),
+        },
+        {
+          id: "communicate",
+          title: t("step_communicate_title"),
+          description: t("step_communicate_description"),
+          aiSuggestion: t("step_communicate_ai"),
+        },
+        {
+          id: "monitor",
+          title: t("step_monitor_title"),
+          description: t("step_monitor_description"),
+        },
+      ]
+    : [];
 
   // Load saved progress
   const loadProgress = useCallback(async () => {
@@ -183,12 +179,8 @@ export function ImprovementPlanCard({
           <div className="w-10 h-10 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-2">
             <CheckCircle2 className="w-5 h-5 text-emerald-400" />
           </div>
-          <p className="text-zinc-400 text-sm">
-            {t("no_issues") || "No issues to address"}
-          </p>
-          <p className="text-zinc-500 text-xs mt-1">
-            {t("great_job") || "Great job!"}
-          </p>
+          <p className="text-zinc-400 text-sm">{t("no_issues")}</p>
+          <p className="text-zinc-500 text-xs mt-1">{t("great_job")}</p>
         </div>
       </div>
     );

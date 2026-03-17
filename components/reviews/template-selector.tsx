@@ -10,6 +10,7 @@ import {
   MapPin,
   Clock3,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -192,6 +193,7 @@ export function TemplateSelector({
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const { execute: executeUseTemplate, isPending: isApplying } =
     useServerAction(useReviewTemplateAction, {
@@ -205,18 +207,26 @@ export function TemplateSelector({
     }
 
     setIsLoading(true);
+    setLoadError(false);
 
-    const result = await getReviewTemplatesAction({
-      locationId,
-      rating,
-      sentiment,
-      activeOnly: true,
-    });
+    try {
+      const result = await getReviewTemplatesAction({
+        locationId,
+        rating,
+        sentiment,
+        activeOnly: true,
+      });
 
-    if (result.success === true && result.data !== undefined) {
-      setTemplates(result.data.templates);
-    } else {
+      if (result.success === true && result.data !== undefined) {
+        setTemplates(result.data.templates);
+        setLoadError(false);
+      } else {
+        setTemplates([]);
+        setLoadError(true);
+      }
+    } catch {
       setTemplates([]);
+      setLoadError(true);
     }
 
     setHasLoaded(true);
@@ -549,6 +559,29 @@ export function TemplateSelector({
         {isLoading ? (
           <div className="flex items-center justify-center rounded-xl border border-dashed border-orange-500/60 py-8">
             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
+          </div>
+        ) : loadError ? (
+          <div className="rounded-xl border border-dashed border-orange-500/60 bg-zinc-900/50 p-5 text-sm">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 font-medium">
+                  <AlertCircle className="h-4 w-4 text-amber-500" />
+                  <span>{t("load_templates_failed")}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("load_templates_failed_desc")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => void loadTemplates()}
+                disabled={disabled}
+                variant="outline"
+                className="gap-2 self-start"
+              >
+                {t("retry")}
+              </Button>
+            </div>
           </div>
         ) : suggestedTemplates.length === 0 ? (
           <div className="rounded-xl border border-dashed border-orange-500/60 bg-zinc-900/50 p-5 text-sm">

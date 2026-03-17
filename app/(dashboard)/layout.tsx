@@ -6,6 +6,10 @@ import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DashboardLayoutClient } from "./layout-client";
 import { logError, logWarn } from "@/lib/logger";
+import {
+  hasConnectedGoogleAccount,
+  hasExpiredGoogleAccount,
+} from "@/lib/auth/google-account-utils";
 
 export default async function DashboardLayout({
   children,
@@ -70,31 +74,25 @@ export default async function DashboardLayout({
     referer.includes("/dashboard/settings");
 
   // Fetch Google account including status to verify it's actually connected
-  let googleAccount;
+  let googleAccountStatuses: Array<{
+    status: "connected" | "expired" | "disconnected";
+    updatedAt: Date;
+  }> = [];
   try {
-    googleAccount = await db.query.googleAccounts.findFirst({
+    googleAccountStatuses = await db.query.googleAccounts.findMany({
       where: eq(googleAccounts.profileId, user.id),
       columns: {
-        id: true,
-        status: true, // ensure we only count connected accounts
+        status: true,
+        updatedAt: true,
       },
     });
   } catch (dbError) {
     logError("[Dashboard Layout] Google account query failed:", dbError);
     // Continue without Google account info - will redirect to onboarding
-    googleAccount = null;
   }
 
-  const hasConnectedAccount =
-    Boolean(googleAccount) &&
-    googleAccount !== null &&
-    googleAccount !== undefined &&
-    googleAccount.status === "connected";
-  const hasExpiredAccount =
-    Boolean(googleAccount) &&
-    googleAccount !== null &&
-    googleAccount !== undefined &&
-    googleAccount.status === "expired";
+  const hasConnectedAccount = hasConnectedGoogleAccount(googleAccountStatuses);
+  const hasExpiredAccount = hasExpiredGoogleAccount(googleAccountStatuses);
 
   // STRICT MODE: Require both connected account AND completed onboarding
   // This ensures users go through the sync flow before accessing dashboard

@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/rank-tracking-section.tsx
 // Main Rank Tracking section with Geo-Grid and Keywords table
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -131,16 +131,20 @@ export function RankTrackingSection({
   const canRefreshAll = onRefreshAll !== undefined;
   const canAddKeyword = onAddKeyword !== undefined;
 
-  // Track if we've done initial selection to avoid re-selecting
-  const hasInitialSelectionRef = useRef(false);
-
-  // Auto-select first keyword with geo-grid config (only once)
   useEffect(() => {
-    if (keywords.length > 0 && !hasInitialSelectionRef.current) {
-      setSelectedKeywordId(keywords[0].id);
-      hasInitialSelectionRef.current = true;
+    if (keywords.length === 0) {
+      setSelectedKeywordId(null);
+      return;
     }
-  }, [keywords]);
+
+    const selectionStillExists =
+      selectedKeywordId !== null &&
+      keywords.some((keyword) => keyword.id === selectedKeywordId);
+
+    if (!selectionStillExists) {
+      setSelectedKeywordId(keywords[0].id);
+    }
+  }, [keywords, selectedKeywordId]);
 
   // Show loading skeleton
   if (isLoading) {

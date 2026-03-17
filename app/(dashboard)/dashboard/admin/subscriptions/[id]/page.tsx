@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { isOwnerEmail } from "@/lib/config/owner";
 import { getSubscription } from "@/app/actions/admin/revenue";
@@ -17,6 +18,7 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SubscriptionActions } from "@/components/admin/subscription-actions";
+import { formatLocaleDate } from "@/lib/utils";
 
 export const metadata = {
   title: "Subscription Details | Admin",
@@ -35,6 +37,7 @@ interface PageProps {
 export default async function SubscriptionDetailPage({
   params,
 }: PageProps): Promise<React.JSX.Element> {
+  const locale = await getLocale();
   const supabase = await createClient();
   const {
     data: { user },
@@ -107,7 +110,7 @@ export default async function SubscriptionDetailPage({
   };
 
   const formatDate = (date: Date): string => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return formatLocaleDate(date, locale, {
       month: "long",
       day: "numeric",
       year: "numeric",
@@ -117,7 +120,7 @@ export default async function SubscriptionDetailPage({
   };
 
   const formatDateShort = (date: Date): string => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return formatLocaleDate(date, locale, {
       month: "short",
       day: "numeric",
       year: "numeric",

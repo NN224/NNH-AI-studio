@@ -19,6 +19,8 @@ import {
 import { EmptyLocationsState } from "@/components/locations/empty-state";
 import { motion, AnimatePresence } from "framer-motion";
 import { logError } from "@/lib/logger";
+import { selectPreferredGoogleAccount } from "@/lib/auth/google-account-utils";
+import { ONBOARDING_CONNECTED_PATH } from "@/lib/auth/redirect-utils";
 
 // Types
 import type {
@@ -504,25 +506,23 @@ export function OnboardingClient(): React.ReactElement {
       const hasCode = Boolean(searchParams.get("code"));
       const isConnectedParam = searchParams.get("connected") === "1";
 
-      const { data: googleAccount } = await supabase
+      const { data: googleAccounts } = await supabase
         .from("google_accounts")
         .select("id, status, google_email")
         .eq("profile_id", user.id)
-        .limit(1)
-        .maybeSingle();
+        .limit(10);
 
-      const hasConnectedAccount = Boolean(
-        googleAccount !== null &&
-        googleAccount !== undefined &&
-        googleAccount.status === "connected",
-      );
+      const preferredGoogleAccount =
+        selectPreferredGoogleAccount(googleAccounts);
+      const hasConnectedAccount =
+        preferredGoogleAccount?.status === "connected";
 
       if (hasCode || isConnectedParam || hasConnectedAccount) {
         setOnboardingStep("connect-google");
         setIsConnected(true);
         void startSyncProcess(
-          (googleAccount?.google_email ?? "") !== ""
-            ? (googleAccount?.google_email ?? "")
+          (preferredGoogleAccount?.google_email ?? "") !== ""
+            ? (preferredGoogleAccount?.google_email ?? "")
             : "your account",
         );
       }
@@ -651,7 +651,9 @@ export function OnboardingClient(): React.ReactElement {
     addLog(`  ${t("terminal_initializing_oauth")}`, "info");
 
     try {
-      const result = await signInWithGoogleAction();
+      const result = await signInWithGoogleAction({
+        nextPath: ONBOARDING_CONNECTED_PATH,
+      });
       if (result.success && (result.data?.authUrl ?? "") !== "") {
         addLog(`  ✓ ${t("terminal_redirecting_google")}`, "success");
         setTimeout(() => {

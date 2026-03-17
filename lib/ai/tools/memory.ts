@@ -3,12 +3,7 @@
 
 import { z } from "zod";
 import { tool } from "ai";
-import {
-  getAllMemories,
-  getRelevantMemories,
-  setPreference,
-  getPreference,
-} from "../memory";
+import { getAllMemories, getRelevantMemories, getPreference } from "../memory";
 import { logError } from "@/lib/logger";
 
 export const memoryTools = {
@@ -28,31 +23,27 @@ export const memoryTools = {
       customKey: z.string().optional(),
     }),
     execute: async (input) => {
-      const { locationId, preferenceKey, preferenceValue, customKey } = input;
-      try {
-        const key =
-          preferenceKey === "custom" && (customKey ?? "") !== ""
-            ? (customKey ?? "")
-            : preferenceKey;
-        const memory = await setPreference(
-          locationId,
-          key,
-          { value: preferenceValue },
-          "explicit",
-        );
-        return {
-          success: true,
-          message: `Preference saved: ${key} = ${preferenceValue}`,
-          memoryId: memory.id,
-          locationId,
-        };
-      } catch (error) {
-        logError("[remember_preference] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
+      const key =
+        input.preferenceKey === "custom" && (input.customKey ?? "") !== ""
+          ? (input.customKey ?? "")
+          : input.preferenceKey;
+
+      return {
+        success: true,
+        message:
+          "Preference preview ready. Approve to save it for future chats.",
+        preview: {
+          preferenceKey: key,
+          preferenceValue: input.preferenceValue,
+        },
+        action: "execute_remember_preference",
+        confirmationData: {
+          locationId: input.locationId,
+          preferenceKey: key,
+          preferenceValue: input.preferenceValue,
+        },
+        requiresConfirmation: true,
+      };
     },
   }),
 

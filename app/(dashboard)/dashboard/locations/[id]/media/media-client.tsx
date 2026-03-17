@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertCircle,
@@ -17,14 +17,12 @@ import {
   Calendar,
   Tag,
   MoreVertical,
-  Trash2,
   Play,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatLocaleDate, sanitizeUrl } from "@/lib/utils";
 import { getMediaAction } from "@/app/actions/media";
-import { format } from "date-fns";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,7 +51,9 @@ function Lightbox({
   createdAt,
   onClose,
 }: LightboxProps): React.JSX.Element {
+  const locale = useLocale();
   const t = useTranslations("media");
+  const safeSrc = sanitizeUrl(src);
   const hasDescription = description !== null && description !== "";
   const hasCategory = category !== null && category !== "";
 
@@ -88,14 +88,16 @@ function Lightbox({
       >
         {/* Image */}
         <div className="relative flex-1 flex items-center justify-center">
-          <Image
-            src={src}
-            alt={alt}
-            fill
-            className="object-contain"
-            sizes="90vw"
-            unoptimized
-          />
+          {safeSrc !== null && (
+            <Image
+              src={safeSrc}
+              alt={alt}
+              fill
+              className="object-contain"
+              sizes="90vw"
+              unoptimized
+            />
+          )}
         </div>
 
         {/* Info Bar */}
@@ -116,7 +118,11 @@ function Lightbox({
                 )}
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
-                  {format(new Date(createdAt), "MMM d, yyyy")}
+                  {formatLocaleDate(createdAt, locale, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </span>
               </div>
             </div>
@@ -124,23 +130,38 @@ function Lightbox({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => window.open(src, "_blank")}
+                onClick={() =>
+                  safeSrc !== null && window.open(safeSrc, "_blank")
+                }
+                disabled={safeSrc === null}
                 className="border-white/10"
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 {t("open_original")}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                asChild
-                className="border-white/10"
-              >
-                <a href={src} download>
+              {safeSrc !== null ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="border-white/10"
+                >
+                  <a href={safeSrc} download>
+                    <Download className="w-4 h-4 mr-2" />
+                    {t("download")}
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  className="border-white/10"
+                >
                   <Download className="w-4 h-4 mr-2" />
                   {t("download")}
-                </a>
-              </Button>
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -164,16 +185,22 @@ function MediaCard({
   priority = false,
   onClick,
 }: MediaCardProps): React.JSX.Element {
+  const locale = useLocale();
+  const t = useTranslations("media");
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const imageUrl = item.supabaseUrl ?? item.googleUrl;
+  const imageUrl = sanitizeUrl(item.supabaseUrl ?? item.googleUrl) ?? "";
   const hasImageUrl = imageUrl !== "";
   const hasCategory = item.category !== null && item.category !== "";
   const isVideo = item.mediaFormat === "VIDEO";
   const displayDescription =
     item.description !== null && item.description !== ""
       ? item.description
-      : format(new Date(item.createdAt), "MMM d, yyyy");
+      : formatLocaleDate(item.createdAt, locale, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
 
   return (
     <div
@@ -273,18 +300,14 @@ function MediaCard({
               <DropdownMenuItem asChild>
                 <a href={imageUrl} download>
                   <Download className="w-4 h-4 mr-2" />
-                  Download
+                  {t("download")}
                 </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a href={imageUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="w-4 h-4 mr-2" />
-                  Open Original
+                  {t("open_original")}
                 </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-red-400 focus:text-red-400">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

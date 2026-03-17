@@ -7,6 +7,7 @@ import {
   calculateProfileScore,
   type ProfileScoreResult,
 } from "@/lib/profile/score-calculator";
+import { normalizeServiceArea } from "@/lib/profile/service-area";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 
 // ============================================================================
@@ -20,7 +21,10 @@ export interface ServiceAreaPlace {
 
 export interface ServiceAreaBusiness {
   businessType?: "CUSTOMER_LOCATION_ONLY" | "CUSTOMER_AND_BUSINESS_LOCATION";
-  places?: { places?: ServiceAreaPlace[] };
+  places?: {
+    places?: ServiceAreaPlace[];
+    placeInfos?: ServiceAreaPlace[];
+  };
   regionCode?: string;
 }
 
@@ -135,7 +139,7 @@ export function useProfileData(
         address: loc.address as ProfileData["address"],
         latitude: loc.latitude,
         longitude: loc.longitude,
-        serviceArea: loc.serviceArea as ProfileData["serviceArea"],
+        serviceArea: normalizeServiceArea(loc.serviceArea),
         phone: loc.phone,
         websiteUrl: loc.websiteUrl,
         description: loc.description,

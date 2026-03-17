@@ -290,9 +290,21 @@ export function LocationsContainer({
       loc.lastSyncAt !== undefined &&
       loc.isSyncing !== true,
   );
-  const lastSyncTime = initialLocations[0]?.lastSyncAt
-    ? new Date(initialLocations[0].lastSyncAt)
-    : null;
+  const lastSyncTime = initialLocations.reduce<Date | null>(
+    (latest, location) => {
+      if (location.lastSyncAt === null || location.lastSyncAt === undefined) {
+        return latest;
+      }
+
+      const syncedAt = new Date(location.lastSyncAt);
+      if (latest === null || syncedAt > latest) {
+        return syncedAt;
+      }
+
+      return latest;
+    },
+    null,
+  );
 
   return (
     <div className="space-y-6">
@@ -373,7 +385,7 @@ export function LocationsContainer({
             className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
             asChild
           >
-            <Link href="/dashboard/settings?tab=integrations">
+            <Link href="/dashboard/settings?tab=connected">
               {t("reconnect_google")}
             </Link>
           </Button>

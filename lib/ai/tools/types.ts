@@ -114,19 +114,11 @@ export const UpdateLocationInfoSchema = z
 export const UpdateProfileFieldSchema = z.object({
   locationId: z.string().uuid().describe("The UUID of the location to update"),
   field: z
-    .enum([
-      "description",
-      "phone",
-      "websiteUrl",
-      "primaryCategory",
-      "additionalCategories",
-      "socialProfiles",
-    ])
+    .enum(["description", "phone", "websiteUrl", "socialProfiles"])
     .describe("The field to update"),
   value: z
     .union([
       z.string(),
-      z.array(z.string()),
       z.object({
         facebook: z.string().url().optional(),
         instagram: z.string().url().optional(),
@@ -267,6 +259,8 @@ export interface UpdateLocationInfoResult {
   updatedFields: string[];
   message: string;
   preview?: Record<string, unknown>;
+  action?: string;
+  confirmationData?: Record<string, unknown>;
   requiresConfirmation?: boolean;
 }
 

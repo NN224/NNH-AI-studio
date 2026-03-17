@@ -10,6 +10,8 @@ import { logError } from "@/lib/logger";
 interface Location {
   id: string;
   locationName: string;
+  latitude?: string | null;
+  longitude?: string | null;
   address: {
     addressLines?: string[] | null;
     locality?: string | null;
@@ -247,6 +249,22 @@ export function LocationsMap({
           return;
         }
 
+        const latitude =
+          location.latitude !== null &&
+          location.latitude !== undefined &&
+          location.latitude !== ""
+            ? Number(location.latitude)
+            : Number.NaN;
+        const longitude =
+          location.longitude !== null &&
+          location.longitude !== undefined &&
+          location.longitude !== ""
+            ? Number(location.longitude)
+            : Number.NaN;
+
+        const hasCoordinates =
+          Number.isFinite(latitude) && Number.isFinite(longitude);
+
         const parts = [
           ...(location.address?.addressLines || []),
           location.address?.locality,
@@ -254,29 +272,39 @@ export function LocationsMap({
           location.address?.regionCode,
         ].filter((p) => p !== null && p !== undefined && p !== "");
 
-        if (parts.length === 0) {
+        if (!hasCoordinates && parts.length === 0) {
           processed++;
           if (processed === total) fitBounds();
           return;
         }
 
         try {
-          const { results } = await geocoder.geocode({
-            address: parts.join(", "),
-          });
-          if (
-            results === null ||
-            results === undefined ||
-            results.length === 0 ||
-            results[0] === null ||
-            results[0] === undefined
-          ) {
+          const position = hasCoordinates
+            ? new google.maps.LatLng(latitude, longitude)
+            : await (async (): Promise<google.maps.LatLng | null> => {
+                const { results } = await geocoder.geocode({
+                  address: parts.join(", "),
+                });
+
+                if (
+                  results === null ||
+                  results === undefined ||
+                  results.length === 0 ||
+                  results[0] === null ||
+                  results[0] === undefined
+                ) {
+                  return null;
+                }
+
+                return results[0].geometry.location;
+              })();
+
+          if (position === null) {
             processed++;
             if (processed === total) fitBounds();
             return;
           }
 
-          const position = results[0].geometry.location;
           bounds.extend(position);
 
           const color = getMarkerColor(location.averageRating);

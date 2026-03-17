@@ -41,7 +41,6 @@ import {
   RecoveryActions,
   generateRecoveryActions,
 } from "@/components/reviews/recovery-actions";
-import type { ReviewTopic } from "@/components/reviews/review-insights-sidebar";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import {
   getReviewTopicsAction,
@@ -128,6 +127,15 @@ type SortBy =
   | "rating_asc"
   | "pending_first";
 
+type ReplyDialogMode = "template" | "ai" | "manual";
+
+type ReviewTopic = {
+  emoji: string;
+  name: string;
+  count: number;
+  sentiment: "positive" | "negative" | "neutral";
+};
+
 interface Review {
   id: string;
   reviewerName: string;
@@ -137,6 +145,7 @@ interface Review {
   createTime: string;
   updateTime: string;
   reply?: string | null;
+  isReplied: boolean;
 }
 
 interface Stats {
@@ -160,6 +169,8 @@ interface ReviewsClientProps {
   };
   initialCanUseAI: boolean;
   initialReviewsData?: LocationReviewsResult | null;
+  initialFilter?: "all" | "pending" | "replied" | "negative";
+  initialSortBy?: SortBy;
 }
 
 // ============================================================================
@@ -173,6 +184,7 @@ type ReviewActionRow = {
   starRating?: number | null;
   comment?: string | null;
   reply?: string | null;
+  isReplied?: boolean | null;
   createTime?: string | null;
   updateTime?: string | null;
   reviewDate?: string | Date | null;
@@ -205,7 +217,22 @@ function normalizeReviewRow(review: ReviewActionRow): Review {
     createTime: toIsoString(review.createTime ?? review.reviewDate),
     updateTime: toIsoString(review.updateTime ?? review.createdAt),
     reply: (review.reply ?? "").trim() !== "" ? (review.reply ?? null) : null,
+    isReplied: review.isReplied === true,
   };
+}
+
+function hasDraftReply(review: Pick<Review, "reply" | "isReplied">): boolean {
+  return (review.reply ?? "").trim() !== "" && review.isReplied !== true;
+}
+
+function canGenerateReplyDraft(
+  review: Pick<Review, "reply" | "isReplied">,
+): boolean {
+  return review.isReplied !== true && !hasDraftReply(review);
+}
+
+function isNegativeReview(starRating: number): boolean {
+  return starRating <= 3;
 }
 
 function useInfiniteReviews(
@@ -401,16 +428,19 @@ export function ReviewsClient({
   initialLocationData,
   initialCanUseAI,
   initialReviewsData = null,
+  initialFilter = "all",
+  initialSortBy = "date_desc",
 }: ReviewsClientProps): React.ReactElement {
   const t = useTranslations("reviews_page");
+  const tRecovery = useTranslations("recovery");
   const tTemplates = useTranslations("review_templates");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState<
     "all" | "pending" | "replied" | "negative"
-  >("all");
-  const [sortBy, setSortBy] = useState<SortBy>("date_desc");
+  >(initialFilter);
+  const [sortBy, setSortBy] = useState<SortBy>(initialSortBy);
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [templateManagerOpen, setTemplateManagerOpen] = useState(false);
@@ -422,7 +452,10 @@ export function ReviewsClient({
     comment: string | null;
   } | null>(null);
   const [existingReply, setExistingReply] = useState<string | null>(null);
+  const [replyDialogInitialMode, setReplyDialogInitialMode] =
+    useState<ReplyDialogMode>("template");
   const [activeTemplates, setActiveTemplates] = useState<ReviewTemplate[]>([]);
+  const [templateStatsLoadError, setTemplateStatsLoadError] = useState(false);
 
   // Get Review Link Dialog
   const [reviewLinkDialogOpen, setReviewLinkDialogOpen] = useState(false);
@@ -506,17 +539,24 @@ export function ReviewsClient({
   }, [searchQuery]);
 
   const loadTemplateStats = useCallback(async (): Promise<void> => {
-    const result = await getReviewTemplatesAction({
-      locationId,
-      activeOnly: true,
-    });
+    try {
+      const result = await getReviewTemplatesAction({
+        locationId,
+        activeOnly: true,
+      });
 
-    if (result.success === true && result.data !== undefined) {
-      setActiveTemplates(result.data.templates);
-      return;
+      if (result.success === true && result.data !== undefined) {
+        setActiveTemplates(result.data.templates);
+        setTemplateStatsLoadError(false);
+        return;
+      }
+    } catch (error) {
+      logWarn("Failed to load template stats for reviews page", {
+        locationId,
+        error,
+      });
     }
-
-    setActiveTemplates([]);
+    setTemplateStatsLoadError(true);
   }, [locationId]);
 
   useEffect((): (() => void) => {
@@ -691,19 +731,24 @@ export function ReviewsClient({
   // Select all unreplied reviews in one click
   const selectAllUnreplied = useCallback(() => {
     const unreplied: SelectedReview[] = reviews
-      .filter((r) => (r.reply ?? "") === "")
+      .filter((review) => canGenerateReplyDraft(review))
       .map((r) => ({
         id: r.id,
         reviewerName: r.reviewerName,
         starRating: r.starRating,
         comment: r.comment ?? null,
-        isReplied: Boolean(r.reply),
+        isReplied: r.isReplied,
+        hasDraft: hasDraftReply(r),
       }));
     setSelectedReviews(unreplied);
     if (selectionMode === false) setSelectionMode(true);
   }, [reviews, selectionMode]);
 
-  const handleGenerateAI = (review: Review): void => {
+  const openReplyDialog = (
+    review: Review,
+    mode: ReplyDialogMode,
+    currentReply: string | null,
+  ): void => {
     setSelectedReview({
       id: review.id,
       locationId: locationId,
@@ -711,20 +756,21 @@ export function ReviewsClient({
       starRating: review.starRating,
       comment: review.comment,
     });
-    setExistingReply(null);
+    setReplyDialogInitialMode(mode);
+    setExistingReply(currentReply);
     setAiReplyDialogOpen(true);
   };
 
+  const handleGenerateAI = (review: Review): void => {
+    openReplyDialog(review, "ai", null);
+  };
+
+  const handleWriteReply = (review: Review): void => {
+    openReplyDialog(review, "manual", null);
+  };
+
   const handleEditReply = (review: Review): void => {
-    setSelectedReview({
-      id: review.id,
-      locationId: locationId,
-      reviewerName: review.reviewerName,
-      starRating: review.starRating,
-      comment: review.comment,
-    });
-    setExistingReply(review.reply ?? null);
-    setAiReplyDialogOpen(true);
+    openReplyDialog(review, "manual", review.reply ?? null);
   };
 
   const handleReplySuccess = (): void => {
@@ -757,7 +803,8 @@ export function ReviewsClient({
           reviewerName: review.reviewerName,
           starRating: review.starRating,
           comment: review.comment,
-          isReplied: Boolean(review.reply),
+          isReplied: review.isReplied,
+          hasDraft: hasDraftReply(review),
         };
         toggleReviewSelection(selectedReview);
       };
@@ -775,11 +822,11 @@ export function ReviewsClient({
     }
 
     const unrepliedReviewIds = selectedReviews
-      .filter((r) => !r.isReplied)
+      .filter((r) => !r.isReplied && !r.hasDraft)
       .map((r) => r.id);
 
     if (unrepliedReviewIds.length === 0) {
-      toast.info(t("all_have_replies"));
+      toast.info(t("all_have_replies_or_drafts"));
       return;
     }
 
@@ -818,8 +865,9 @@ export function ReviewsClient({
 
   // Count unreplied negative reviews
   const unrepliedNegativeCount = useMemo(() => {
-    return reviews.filter((r) => r.starRating <= 2 && (r.reply ?? "") === "")
-      .length;
+    return reviews.filter(
+      (review) => isNegativeReview(review.starRating) && !review.isReplied,
+    ).length;
   }, [reviews]);
 
   // Generate recovery actions
@@ -834,13 +882,22 @@ export function ReviewsClient({
           ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count }
           : undefined;
 
-    return generateRecoveryActions({
-      pendingCount: unrepliedNegativeCount,
-      totalReviews: stats?.totalCount ?? 0,
-      currentRating: stats?.averageRating ?? 0,
-      topIssue,
-    });
-  }, [stats, hurtingTopics, unaddressedComplaints, unrepliedNegativeCount]);
+    return generateRecoveryActions(
+      {
+        pendingCount: unrepliedNegativeCount,
+        totalReviews: stats?.totalCount ?? 0,
+        currentRating: stats?.averageRating ?? 0,
+        topIssue,
+      },
+      tRecovery,
+    );
+  }, [
+    stats,
+    hurtingTopics,
+    tRecovery,
+    unaddressedComplaints,
+    unrepliedNegativeCount,
+  ]);
 
   // Reply rate
   const replyRate =
@@ -1037,21 +1094,27 @@ export function ReviewsClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {templateCoverage.map((coverageItem) => (
-                <Badge
-                  key={coverageItem.key}
-                  className={
-                    coverageItem.ready === true
-                      ? "border border-orange-500/60 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
-                      : "border border-orange-500/60 bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
-                  }
-                >
-                  {coverageItem.label}:{" "}
-                  {coverageItem.ready === true
-                    ? tTemplates("coverage_ready")
-                    : tTemplates("coverage_missing")}
+              {templateStatsLoadError === true && templateCount === 0 ? (
+                <Badge className="border border-orange-500/60 bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300">
+                  {tTemplates("load_templates_failed")}
                 </Badge>
-              ))}
+              ) : (
+                templateCoverage.map((coverageItem) => (
+                  <Badge
+                    key={coverageItem.key}
+                    className={
+                      coverageItem.ready === true
+                        ? "border border-orange-500/60 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                        : "border border-orange-500/60 bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                    }
+                  >
+                    {coverageItem.label}:{" "}
+                    {coverageItem.ready === true
+                      ? tTemplates("coverage_ready")
+                      : tTemplates("coverage_missing")}
+                  </Badge>
+                ))
+              )}
             </div>
 
             {missingCoverage !== undefined && (
@@ -1066,10 +1129,25 @@ export function ReviewsClient({
                 {tTemplates("coverage_complete")}
               </p>
             )}
-            {templateCount === 0 && (
+            {templateCount === 0 && templateStatsLoadError !== true && (
               <p className="text-xs text-zinc-400">
                 {tTemplates("template_system_empty_hint")}
               </p>
+            )}
+            {templateStatsLoadError === true && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs text-amber-400">
+                  {tTemplates("load_templates_failed")}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void loadTemplateStats()}
+                  className="h-7 px-2 text-xs text-amber-400 hover:text-amber-300"
+                >
+                  {tTemplates("retry")}
+                </Button>
+              </div>
             )}
           </div>
 
@@ -1087,28 +1165,30 @@ export function ReviewsClient({
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          {templateCoverage.map((coverageItem) => (
-            <div
-              key={`${coverageItem.key}-panel`}
-              className={cn(
-                "rounded-xl border border-orange-500/60 p-3",
-                coverageItem.ready === true
-                  ? "bg-emerald-500/5"
-                  : "bg-rose-500/5",
-              )}
-            >
-              <p className="text-sm font-medium text-white">
-                {coverageItem.label}
-              </p>
-              <p className="mt-1 text-xs text-zinc-400">
-                {coverageItem.ready === true
-                  ? tTemplates("coverage_panel_ready")
-                  : tTemplates("coverage_panel_missing")}
-              </p>
-            </div>
-          ))}
-        </div>
+        {(templateStatsLoadError !== true || templateCount > 0) && (
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {templateCoverage.map((coverageItem) => (
+              <div
+                key={`${coverageItem.key}-panel`}
+                className={cn(
+                  "rounded-xl border border-orange-500/60 p-3",
+                  coverageItem.ready === true
+                    ? "bg-emerald-500/5"
+                    : "bg-rose-500/5",
+                )}
+              >
+                <p className="text-sm font-medium text-white">
+                  {coverageItem.label}
+                </p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {coverageItem.ready === true
+                    ? tTemplates("coverage_panel_ready")
+                    : tTemplates("coverage_panel_missing")}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Recovery Actions */}
@@ -1117,7 +1197,8 @@ export function ReviewsClient({
           actions={recoveryActions}
           onActionClick={(action) => {
             if (action.id === "reply-negative") {
-              setFilter("pending");
+              setFilter("negative");
+              setSortBy("pending_first");
             } else if (
               action.id === "fix-issue" &&
               (action.topic ?? "").trim() !== ""
@@ -1364,7 +1445,9 @@ export function ReviewsClient({
                 >
                   {reviews.map((review) => {
                     const isUrgentReview =
-                      review.starRating <= 2 && (review.reply ?? "") === "";
+                      review.starRating <= 2 &&
+                      !review.isReplied &&
+                      !hasDraftReply(review);
                     return (
                       <div
                         key={review.id}
@@ -1383,7 +1466,7 @@ export function ReviewsClient({
                             starRating: review.starRating,
                             comment: review.comment,
                             reply: review.reply ?? null,
-                            isReplied: Boolean(review.reply),
+                            isReplied: review.isReplied,
                             reviewDate: new Date(review.createTime),
                           }}
                           compact={true}
@@ -1391,7 +1474,7 @@ export function ReviewsClient({
                           isSelected={selectedReviewIds.has(review.id)}
                           onSelectionChange={getReviewSelectionHandler(review)}
                           onGenerateAIReply={() => handleGenerateAI(review)}
-                          onWriteReply={() => handleGenerateAI(review)}
+                          onWriteReply={() => handleWriteReply(review)}
                           onEditReply={() => handleEditReply(review)}
                           canUseAI={canUseAI}
                         />
@@ -1440,6 +1523,7 @@ export function ReviewsClient({
           }
           locationId={locationId}
           existingReply={existingReply}
+          initialComposerMode={replyDialogInitialMode}
           onSuccess={handleReplySuccess}
           onManageTemplates={() => setTemplateManagerOpen(true)}
         />

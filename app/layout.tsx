@@ -8,7 +8,22 @@ import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
 import { ChatWidget } from "@/components/chat-widget";
+import { JsonLd } from "@/components/seo/json-ld";
 import "./globals.css";
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "NNH AI Studio",
+  url: "https://nnh.ae",
+  logo: "https://nnh.ae/nnh-logo.png",
+  sameAs: [
+    // TODO: Add social media URLs when created
+    // "https://twitter.com/nnhaistudio",
+    // "https://www.linkedin.com/company/nnh-ai-studio",
+    // "https://www.instagram.com/nnhaistudio",
+  ],
+};
 
 const inter = Inter({
   subsets: ["latin"],
@@ -91,7 +106,12 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL("https://nnh.ae"),
   alternates: {
-    canonical: "/",
+    canonical: "https://nnh.ae",
+    languages: {
+      en: "https://nnh.ae",
+      ar: "https://nnh.ae/ar",
+      "x-default": "https://nnh.ae",
+    },
   },
 };
 
@@ -116,6 +136,7 @@ export default async function RootLayout({
         className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning
       >
+        <JsonLd data={organizationSchema} />
         <NextTopLoader
           color="#F97316"
           height={3}

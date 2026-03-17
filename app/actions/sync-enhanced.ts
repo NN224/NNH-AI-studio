@@ -325,14 +325,9 @@ export const checkSyncStatus = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Mark Location as Synced (Updates lastSyncAt timestamp)
+// Location Sync Shortcut (Triggers a real background sync)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-/**
- * Mark a location as synced (updates lastSyncAt timestamp)
- * Note: Full sync happens via the global sync button which triggers Inngest
- * This action just marks the location as "sync requested"
- */
 const markLocationSyncedSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
 });
@@ -357,13 +352,27 @@ export const syncLocationAction = createSafeAction(
         throw new Error("Location not found or access denied");
       }
 
-      // Update lastSyncAt to indicate sync was triggered
-      // Note: Full sync happens via the global sync button which triggers Inngest
-      // This action just marks the location as "sync requested"
-      await db
-        .update(locations)
-        .set({ lastSyncAt: new Date() })
+      const location = await db
+        .select({
+          accountId: locations.accountId,
+          locationName: locations.locationName,
+        })
+        .from(locations)
         .where(eq(locations.id, locationId));
+
+      if (location.length === 0) {
+        throw new Error("Location not found");
+      }
+
+      await ctx.helpers.triggerEvent("app/sync.location_reviews", {
+        locationId,
+        accountId: location[0].accountId,
+      });
+
+      revalidatePath("/dashboard/locations");
+      revalidatePath(`/dashboard/locations/${locationId}`);
+      revalidatePath(`/dashboard/locations/${locationId}/reviews`);
+      revalidatePath(`/dashboard/locations/${locationId}/settings`);
 
       logInfo("✅ [Sync Location Action] Success", {
         requestId,
@@ -374,9 +383,10 @@ export const syncLocationAction = createSafeAction(
 
       return {
         success: true,
-        message: "Sync completed",
+        message: "Sync started",
         locationId,
-        syncedAt: new Date().toISOString(),
+        locationName: location[0].locationName,
+        triggeredAt: new Date().toISOString(),
       };
     } catch (error) {
       logError("❌ [Sync Location Action] Failed", {

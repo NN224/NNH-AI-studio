@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
@@ -46,18 +46,20 @@ export interface AttributeGroup {
   }>;
 }
 
+type GoogleAccountAccessRecord = {
+  id: string;
+  accessToken: string;
+  refreshToken: string;
+  tokenExpiresAt: Date | null;
+};
+
 // ============================================
 // HELPER: Get Valid Access Token
 // ============================================
 
 async function getValidAccessToken(
   db: PostgresJsDatabase<typeof schema>,
-  account: {
-    id: string;
-    accessToken: string;
-    refreshToken: string;
-    tokenExpiresAt: Date | null;
-  },
+  account: GoogleAccountAccessRecord,
 ): Promise<string | null> {
   const now = new Date();
   const bufferMs = 5 * 60 * 1000;
@@ -95,6 +97,44 @@ async function getValidAccessToken(
   return account.accessToken;
 }
 
+async function getGoogleAccountForLocation(
+  db: PostgresJsDatabase<typeof schema>,
+  locationId: string,
+): Promise<GoogleAccountAccessRecord> {
+  const [locationRecord] = await db
+    .select({
+      accountId: locations.accountId,
+    })
+    .from(locations)
+    .where(eq(locations.id, locationId))
+    .limit(1);
+
+  if (
+    locationRecord === undefined ||
+    locationRecord.accountId === null ||
+    locationRecord.accountId === undefined
+  ) {
+    throw new Error("Location not found");
+  }
+
+  const [account] = await db
+    .select({
+      id: googleAccounts.id,
+      accessToken: googleAccounts.accessToken,
+      refreshToken: googleAccounts.refreshToken,
+      tokenExpiresAt: googleAccounts.tokenExpiresAt,
+    })
+    .from(googleAccounts)
+    .where(eq(googleAccounts.id, locationRecord.accountId))
+    .limit(1);
+
+  if (account === undefined) {
+    throw new Error("Google account not found");
+  }
+
+  return account;
+}
+
 // ============================================
 // GET AVAILABLE ATTRIBUTES FOR A CATEGORY
 // ============================================
@@ -116,6 +156,7 @@ interface GoogleAttributeResponse {
 
 const getAvailableAttributesSchema = z.object({
   categoryId: z.string().min(1, "Category ID is required"),
+  locationId: z.string().uuid("Invalid location ID").optional(),
   regionCode: z.string().default("AE"),
   languageCode: z.string().default("en"),
 });
@@ -124,25 +165,38 @@ const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
-    const { categoryId, regionCode, languageCode } = input;
+    const { categoryId, locationId, regionCode, languageCode } = input;
 
     try {
-      const googleAccount = await ctx.db
-        .select({
-          id: googleAccounts.id,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
-        })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
-        .limit(1);
+      let account: GoogleAccountAccessRecord | null = null;
 
-      if (googleAccount.length === 0) {
-        throw new Error("No Google account connected");
+      if (locationId !== undefined) {
+        if ((await ctx.helpers.verifyLocationOwnership(locationId)) !== true) {
+          throw new Error(
+            "Location not found or you don't have permission to access it.",
+          );
+        }
+
+        account = await getGoogleAccountForLocation(ctx.db, locationId);
+      } else {
+        const googleAccount = await ctx.db
+          .select({
+            id: googleAccounts.id,
+            accessToken: googleAccounts.accessToken,
+            refreshToken: googleAccounts.refreshToken,
+            tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          })
+          .from(googleAccounts)
+          .where(eq(googleAccounts.profileId, ctx.user.id))
+          .limit(1);
+
+        if (googleAccount.length === 0) {
+          throw new Error("No Google account connected");
+        }
+
+        account = googleAccount[0];
       }
 
-      const account = googleAccount[0];
       const accessToken = await getValidAccessToken(ctx.db, account);
 
       if ((accessToken ?? "").trim() === "") {
@@ -363,6 +417,7 @@ export const getGroupedAttributes = createSafeAction(
     const [availableResult, locationResult] = await Promise.all([
       getAvailableAttributesAction({
         categoryId: input.categoryId,
+        locationId: input.locationId,
         regionCode: input.regionCode,
         languageCode: input.languageCode,
       }),
@@ -504,24 +559,13 @@ const updateLocationAttributesSchema = z.object({
 export const updateLocationAttributes = createSafeAction(
   updateLocationAttributesSchema,
   async (input, ctx) => {
-    const googleAccount = await ctx.db
-      .select({
-        id: googleAccounts.id,
-        accessToken: googleAccounts.accessToken,
-        refreshToken: googleAccounts.refreshToken,
-        tokenExpiresAt: googleAccounts.tokenExpiresAt,
-      })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, ctx.user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
+    if (
+      (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+    ) {
       throw new Error(
-        "No Google account connected. Please connect your account first.",
+        "Location not found or you don't have permission to update it.",
       );
     }
-
-    const account = googleAccount[0];
 
     // Step 2: Verify location ownership and get Google location ID
     const locationData = await ctx.db
@@ -530,12 +574,7 @@ export const updateLocationAttributes = createSafeAction(
         accountId: locations.accountId,
       })
       .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, account.id), // ✅ Ownership check
-        ),
-      )
+      .where(eq(locations.id, input.locationId))
       .limit(1);
 
     if (locationData.length === 0) {
@@ -545,6 +584,7 @@ export const updateLocationAttributes = createSafeAction(
     }
 
     const location = locationData[0];
+    const account = await getGoogleAccountForLocation(ctx.db, input.locationId);
 
     // Step 3: Get valid access token
     const accessToken = await getValidAccessToken(ctx.db, account);

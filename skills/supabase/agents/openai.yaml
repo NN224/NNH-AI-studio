@@ -1,0 +1,4 @@
+interface:
+  display_name: "Supabase"
+  short_description: "Project-specific Supabase workflows"
+  default_prompt: "Use $supabase to implement a Supabase-backed change that respects auth, RLS, and safe-action patterns."

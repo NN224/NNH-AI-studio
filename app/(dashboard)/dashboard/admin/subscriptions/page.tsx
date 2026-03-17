@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { isOwnerEmail } from "@/lib/config/owner";
 import { listSubscriptions } from "@/app/actions/admin/revenue";
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Search, ChevronLeft, ChevronRight, DollarSign } from "lucide-react";
 import Link from "next/link";
+import { formatLocaleDate } from "@/lib/utils";
 
 export const metadata = {
   title: "Subscriptions | Admin",
@@ -44,6 +46,7 @@ interface PageProps {
 export async function SubscriptionsPage({
   searchParams,
 }: PageProps): Promise<React.JSX.Element> {
+  const locale = await getLocale();
   const supabase = await createClient();
   const {
     data: { user },
@@ -147,7 +150,7 @@ export async function SubscriptionsPage({
   };
 
   const formatDate = (date: Date): string => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return formatLocaleDate(date, locale, {
       month: "short",
       day: "numeric",
       year: "numeric",

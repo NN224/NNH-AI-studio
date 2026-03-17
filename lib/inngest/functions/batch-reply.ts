@@ -16,15 +16,16 @@ import {
   agentActions,
   type BusinessDNA,
 } from "@/lib/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
 import {
   getValidAccessToken,
   createMyBusinessClient,
   buildResourceName,
 } from "@/lib/google/api-client";
-import { logger } from "@/lib/logger";
-import { logError } from "@/lib/logger";
+import { logger, logError } from "@/lib/logger";
+import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
+import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-drafts";
 
 interface BatchReplyResult {
   reviewId: string;
@@ -55,6 +56,8 @@ export const batchGenerateReplies = inngest.createFunction(
   { event: "app/review.batch_reply" },
   async ({ event, step }) => {
     const { locationId, reviewIds, userId: _userId } = event.data;
+    const reviewSelection = validateReviewBatchSelection(reviewIds, []);
+    const requestedReviewIds = reviewSelection.uniqueReviewIds;
 
     // Step 1: Fetch location, business DNA, and Google account
     const locationData = await step.run("fetch-location-data", async () => {
@@ -111,8 +114,40 @@ export const batchGenerateReplies = inngest.createFunction(
           googleReviewName: reviews.googleReviewName,
         })
         .from(reviews)
-        .where(inArray(reviews.id, reviewIds));
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            inArray(reviews.id, requestedReviewIds),
+          ),
+        )
+        .limit(requestedReviewIds.length);
     });
+
+    const validatedSelection = validateReviewBatchSelection(
+      requestedReviewIds,
+      reviewsToProcess.map((review) => review.id),
+    );
+
+    if (!validatedSelection.isValid) {
+      logger.warn({
+        action: "batch-reply",
+        message: "Rejected batch reply with cross-location review IDs",
+        locationId,
+        invalidReviewIds: validatedSelection.invalidReviewIds,
+      });
+
+      return {
+        status: "error",
+        message: "One or more selected reviews do not belong to this location.",
+        totalRequested: requestedReviewIds.length,
+        results: validatedSelection.invalidReviewIds.map((reviewId) => ({
+          reviewId,
+          success: false,
+          posted: false,
+          error: "Review does not belong to the requested location",
+        })),
+      };
+    }
 
     if (reviewsToProcess.length === 0) {
       return {
@@ -143,9 +178,22 @@ export const batchGenerateReplies = inngest.createFunction(
         continue;
       }
 
+      const hasExistingDraft = (review.reply ?? "").trim() !== "";
+      if (hasExistingDraft) {
+        results.push({
+          reviewId: review.id,
+          success: false,
+          posted: false,
+          error: "Review already has a draft reply pending approval",
+        });
+        continue;
+      }
+
       const result = await step.run(
         `generate-and-post-${review.id}`,
         async () => {
+          let generatedReply = "";
+
           try {
             // Generate reply using AI
             const aiResult = await generateReviewReply(
@@ -171,32 +219,22 @@ export const batchGenerateReplies = inngest.createFunction(
               };
             }
 
-            const generatedReply = reply as string;
+            generatedReply = reply as string;
             const isNegative = review.starRating <= 3;
 
             // Negative reviews: save as draft only (requires manual approval)
             if (isNegative) {
-              await db
-                .update(reviews)
-                .set({ reply: generatedReply })
-                .where(eq(reviews.id, review.id));
-
-              await db.insert(agentActions).values({
+              await saveReviewReplyDraftForApproval({
+                database: db,
                 locationId,
-                actionType: "reply_to_review",
-                actionData: {
-                  reviewId: review.id,
-                  reviewerName: review.reviewerName,
-                  starRating: review.starRating,
-                  comment: review.comment,
-                  draftReply: generatedReply,
-                },
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                draftReply: generatedReply,
                 reasoning: `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Requires approval because the rating is ${review.starRating}/5 stars.`,
                 confidenceScore: 0.7,
                 priority: review.starRating <= 1 ? "high" : "medium",
-                status: "pending_approval",
-                requiresApproval: true,
-                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
               });
 
               logger.info({
@@ -220,11 +258,21 @@ export const batchGenerateReplies = inngest.createFunction(
               locationData.account !== undefined &&
               locationData.account !== null;
             if (canPost !== true || !hasAccount) {
-              // Can't post — save as draft
-              await db
-                .update(reviews)
-                .set({ reply: generatedReply })
-                .where(eq(reviews.id, review.id));
+              await saveReviewReplyDraftForApproval({
+                database: db,
+                locationId,
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                draftReply: generatedReply,
+                reasoning: `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Saved as draft because no connected Google account was available for auto-posting.`,
+                confidenceScore: 0.7,
+                priority: "medium",
+                metadata: {
+                  autoPostFailureReason: "google_account_unavailable",
+                },
+              });
 
               return {
                 reviewId: review.id,
@@ -246,10 +294,21 @@ export const batchGenerateReplies = inngest.createFunction(
                   : null,
             });
             if (accessToken === undefined || accessToken === null) {
-              await db
-                .update(reviews)
-                .set({ reply: generatedReply })
-                .where(eq(reviews.id, review.id));
+              await saveReviewReplyDraftForApproval({
+                database: db,
+                locationId,
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                draftReply: generatedReply,
+                reasoning: `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Saved as draft because refreshing the Google token failed.`,
+                confidenceScore: 0.7,
+                priority: "medium",
+                metadata: {
+                  autoPostFailureReason: "token_refresh_failed",
+                },
+              });
 
               return {
                 reviewId: review.id,
@@ -324,6 +383,33 @@ export const batchGenerateReplies = inngest.createFunction(
           } catch (error) {
             logError(`[BatchReply] Failed for review ${review.id}:`, error);
 
+            if ((generatedReply ?? "").trim() !== "") {
+              await saveReviewReplyDraftForApproval({
+                database: db,
+                locationId,
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                draftReply: generatedReply,
+                reasoning: `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Saved as draft because posting to Google failed.`,
+                confidenceScore: 0.7,
+                priority: "medium",
+                metadata: {
+                  autoPostFailureReason:
+                    error instanceof Error ? error.message : "unknown_error",
+                },
+              });
+
+              return {
+                reviewId: review.id,
+                success: true,
+                draftReply: generatedReply,
+                posted: false,
+                error: "Posting to Google failed — saved as draft",
+              };
+            }
+
             return {
               reviewId: review.id,
               success: false,
@@ -357,13 +443,13 @@ export const batchGenerateReplies = inngest.createFunction(
       action: "batch-reply",
       message: `Batch complete: ${postedCount} posted, ${draftCount} drafts, ${failureCount} failed`,
       locationId,
-      totalRequested: reviewIds.length,
+      totalRequested: requestedReviewIds.length,
     });
 
     return {
       status: "completed",
       message: `Posted ${postedCount} replies, ${draftCount} saved as drafts, ${failureCount} failed`,
-      totalRequested: reviewIds.length,
+      totalRequested: requestedReviewIds.length,
       successCount,
       postedCount,
       draftCount,

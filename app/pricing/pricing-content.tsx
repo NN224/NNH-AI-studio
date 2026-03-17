@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator";
 import { createCheckoutSession } from "@/app/actions/stripe";
 import { cn } from "@/lib/utils";
 import { SUBSCRIPTION_PLANS } from "@/lib/config/subscription-plans";
+import { buildPostLoginPath } from "@/lib/auth/redirect-utils";
 
 // ============================================================================
 // Plan Configuration
@@ -365,45 +366,71 @@ const highlights: Highlight[] = [
 export function PricingContent(): React.ReactElement {
   const t = useTranslations("pricing_page");
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const autoCheckoutTriggeredRef = useRef(false);
 
   const plans = getPlans(t);
+  const requestedPlanId = searchParams.get("plan");
 
-  const handleSubscribe = async (planId: string): Promise<void> => {
-    const plan = plans.find((p) => p.id === planId);
-    if (plan === undefined || (plan.stripePriceId ?? "") === "") return;
+  const handleSubscribe = useCallback(
+    async (planId: string): Promise<void> => {
+      const plan = plans.find((p) => p.id === planId);
+      if (plan === undefined || (plan.stripePriceId ?? "") === "") return;
 
-    setError(null);
-    setLoadingPlanId(planId);
+      setError(null);
+      setLoadingPlanId(planId);
 
-    startTransition(async () => {
-      try {
-        const result = await createCheckoutSession({
-          priceId: plan.stripePriceId!,
-        });
+      startTransition(async () => {
+        try {
+          const result = await createCheckoutSession({
+            priceId: plan.stripePriceId!,
+          });
 
-        if (result.success && (result.data?.url ?? "") !== "") {
-          router.push(result.data!.url);
-        } else {
-          if ((result.error ?? "") === "Unauthorized") {
-            router.push(`/login?redirect=/pricing&plan=${planId}`);
+          if (result.success && (result.data?.url ?? "") !== "") {
+            window.location.href = result.data!.url;
           } else {
-            setError(
-              (result.error ?? "").trim() !== ""
-                ? (result.error as string)
-                : t("something_went_wrong"),
-            );
+            if ((result.error ?? "") === "Unauthorized") {
+              router.push(
+                `/login?redirect=${encodeURIComponent(buildPostLoginPath("/pricing", planId))}`,
+              );
+            } else {
+              setError(
+                (result.error ?? "").trim() !== ""
+                  ? (result.error as string)
+                  : t("something_went_wrong"),
+              );
+            }
           }
+        } catch {
+          setError(t("something_went_wrong"));
+        } finally {
+          setLoadingPlanId(null);
         }
-      } catch {
-        setError(t("something_went_wrong"));
-      } finally {
-        setLoadingPlanId(null);
-      }
-    });
-  };
+      });
+    },
+    [plans, router, startTransition, t],
+  );
+
+  useEffect(() => {
+    if (autoCheckoutTriggeredRef.current || (requestedPlanId ?? "") === "") {
+      return;
+    }
+
+    const requestedPlan = plans.find(
+      (plan) =>
+        plan.id === requestedPlanId && (plan.stripePriceId ?? "").trim() !== "",
+    );
+
+    if (requestedPlan === undefined) {
+      return;
+    }
+
+    autoCheckoutTriggeredRef.current = true;
+    void handleSubscribe(requestedPlan.id);
+  }, [handleSubscribe, plans, requestedPlanId]);
 
   return (
     <div className="min-h-screen bg-background">

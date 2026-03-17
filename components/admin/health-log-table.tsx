@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import {
   Table,
   TableBody,
@@ -11,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { SystemHealthLog } from "@/lib/db/schema";
+import { formatLocaleDate } from "@/lib/utils";
 
 interface HealthLogTableProps {
   logs: SystemHealthLog[];
@@ -19,6 +21,8 @@ interface HealthLogTableProps {
 export function HealthLogTable({
   logs,
 }: HealthLogTableProps): React.JSX.Element {
+  const locale = useLocale();
+
   return (
     <Card>
       <CardHeader>
@@ -58,7 +62,13 @@ export function HealthLogTable({
                     : "N/A"}
                 </TableCell>
                 <TableCell>
-                  {new Date(log.checkedAt).toLocaleString("en-US")}
+                  {formatLocaleDate(log.checkedAt, locale, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {(log.errorMessage ?? "") !== "" ? log.errorMessage : "-"}

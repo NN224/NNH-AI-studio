@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { MapPin, AlertCircle, Search, Plus, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
+import { getServiceAreaPlaces } from "@/lib/profile/service-area";
 import type {
   ProfileData,
   ServiceAreaBusiness,
@@ -87,31 +88,6 @@ function formatAddress(address: ProfileData["address"]): string {
   return parts.join(", ");
 }
 
-function getServiceAreaDescription(
-  serviceArea: ProfileData["serviceArea"],
-): string {
-  if (serviceArea === null || serviceArea === undefined) return "";
-
-  if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
-    return "Service area business (visits customers)";
-  }
-
-  if (serviceArea.businessType === "CUSTOMER_AND_BUSINESS_LOCATION") {
-    return "Serves at business & customer locations";
-  }
-
-  const places = serviceArea.places?.places ?? [];
-  const placeNames = places
-    .map((place) => place.placeName ?? "")
-    .filter((name) => name !== "");
-
-  if (placeNames.length > 0) {
-    return placeNames.join(", ");
-  }
-
-  return "";
-}
-
 function getRegionFlag(regionCode: string | undefined | null): string {
   if (regionCode === null || regionCode === undefined || regionCode === "") {
     return "🌍";
@@ -160,7 +136,21 @@ export function LocationSection({
   const latitude = data.latitude ?? "";
   const longitude = data.longitude ?? "";
   const hasCoordinates = latitude !== "" && longitude !== "";
-  const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
+  const existingPlaces = useMemo(
+    (): ServiceAreaPlace[] => getServiceAreaPlaces(data.serviceArea),
+    [data.serviceArea],
+  );
+  const serviceAreaNames = existingPlaces
+    .map((place) => place.placeName ?? "")
+    .filter((name) => name !== "");
+  const serviceAreaDesc =
+    serviceAreaNames.length > 0
+      ? serviceAreaNames.join(", ")
+      : data.serviceArea?.businessType === "CUSTOMER_LOCATION_ONLY"
+        ? t("service_area_business_visits")
+        : data.serviceArea?.businessType === "CUSTOMER_AND_BUSINESS_LOCATION"
+          ? t("serves_at_business_customer")
+          : "";
   const hasServiceArea =
     data.serviceArea !== null && data.serviceArea !== undefined;
   const hasSearchQuery = searchQuery.trim() !== "";
@@ -170,19 +160,17 @@ export function LocationSection({
 
   // Initialize from data
   useEffect((): void => {
-    const existingPlaces = data.serviceArea?.places?.places ?? [];
     setSelectedPlaces(existingPlaces);
-  }, [data.serviceArea]);
+  }, [existingPlaces]);
 
   // Reset when editing mode changes
   useEffect((): void => {
     if (isEditing) {
       setSearchQuery("");
       setSearchResults([]);
-      const existingPlaces = data.serviceArea?.places?.places ?? [];
       setSelectedPlaces(existingPlaces);
     }
-  }, [isEditing, data.serviceArea]);
+  }, [existingPlaces, isEditing]);
 
   // Calculate completion
   const completedFields = Number(hasAddress) + Number(hasCoordinates);
@@ -289,7 +277,6 @@ export function LocationSection({
 
   // Handle cancel
   const handleCancel = (): void => {
-    const existingPlaces = data.serviceArea?.places?.places ?? [];
     setSelectedPlaces(existingPlaces);
     setSearchQuery("");
     setSearchResults([]);

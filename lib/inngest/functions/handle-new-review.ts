@@ -34,6 +34,8 @@ import { logger } from "@/lib/logger";
 import { logError } from "@/lib/logger";
 import { analyzeReviewSmart } from "@/lib/ai/review-analysis/enhanced-analyzer";
 import { routeToTemplate } from "@/lib/ai/review-analysis/template-router";
+import { normalizeAutoReplyFlags } from "@/lib/reviews/auto-reply-settings";
+import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-drafts";
 import type { TemplateVariables } from "@/lib/utils/template-resolver";
 
 // ============================================================================
@@ -141,13 +143,12 @@ export const handleNewReview = inngest.createFunction(
     // ─── Step 2: Check if auto-reply is applicable ──────────────────
     const isPositive = starRating >= 4;
     const isNegative = starRating <= 3;
-    const settings = locationData.location.autonomousSettings;
+    const settings = normalizeAutoReplyFlags({
+      enabled: locationData.location.autonomousEnabled,
+      settings: locationData.location.autonomousSettings,
+    });
 
-    if (
-      !locationData.location.autonomousEnabled ||
-      settings === null ||
-      settings === undefined
-    ) {
+    if (!locationData.location.autonomousEnabled) {
       logger.info({
         action: "auto-reply",
         message: "Autonomous disabled, skipping",
@@ -155,6 +156,15 @@ export const handleNewReview = inngest.createFunction(
         reviewId,
       });
       return { status: "skipped", reason: "autonomous_disabled", reviewId };
+    }
+
+    if (settings.usedFallbackScope) {
+      logger.warn({
+        action: "auto-reply",
+        message: "Auto-reply settings invalid, defaulting to positive_only",
+        locationId,
+        reviewId,
+      });
     }
 
     if (isPositive && !settings.autoReplyPositive) {
@@ -331,35 +341,24 @@ export const handleNewReview = inngest.createFunction(
     // ─── Step 6a: Negative → save draft + create pending action ─────
     if (isNegative) {
       await step.run("save-draft-for-approval", async () => {
-        // Save draft to review
-        await db
-          .update(reviews)
-          .set({ reply: generatedReply })
-          .where(eq(reviews.id, reviewId));
-
-        // Create agent action for approval
-        await db.insert(agentActions).values({
+        await saveReviewReplyDraftForApproval({
+          database: db,
           locationId,
-          actionType: "reply_to_review",
-          actionData: {
-            reviewId,
-            reviewerName,
-            starRating,
-            comment,
-            draftReply: generatedReply,
-            // Enhanced metadata
+          reviewId,
+          reviewerName,
+          starRating,
+          comment,
+          draftReply: generatedReply,
+          reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Requires approval because the rating is ${starRating}/5 stars.`,
+          confidenceScore: replySource === "template" ? 0.8 : 0.7,
+          priority: starRating <= 1 ? "high" : "medium",
+          metadata: {
             replySource,
             templateId: templateResult.template?.id,
             reviewLanguage: reviewAnalysis.language,
             reviewSentiment: reviewAnalysis.sentiment,
             staffMentioned: reviewAnalysis.staffNames,
           },
-          reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Requires approval because the rating is ${starRating}/5 stars.`,
-          confidenceScore: replySource === "template" ? 0.8 : 0.7,
-          priority: starRating <= 1 ? "high" : "medium",
-          status: "pending_approval",
-          requiresApproval: true,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
         });
 
         logger.info({
@@ -406,9 +405,30 @@ export const handleNewReview = inngest.createFunction(
 
           const account = accountRows[0];
           if (account === undefined) {
+            await saveReviewReplyDraftForApproval({
+              database: db,
+              locationId,
+              reviewId,
+              reviewerName,
+              starRating,
+              comment,
+              draftReply: generatedReply,
+              reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Saved as draft because no connected Google account was available for auto-posting.`,
+              confidenceScore: replySource === "template" ? 0.75 : 0.7,
+              priority: "medium",
+              metadata: {
+                replySource,
+                templateId: templateResult.template?.id,
+                reviewLanguage: reviewAnalysis.language,
+                reviewSentiment: reviewAnalysis.sentiment,
+                staffMentioned: reviewAnalysis.staffNames,
+                autoPostFailureReason: "google_account_not_found",
+              },
+            });
             return {
               success: false as const,
               error: "Google account not found",
+              savedAsDraft: true,
             };
           }
 
@@ -416,17 +436,59 @@ export const handleNewReview = inngest.createFunction(
             account.status === "disconnected" ||
             account.status === "expired"
           ) {
+            await saveReviewReplyDraftForApproval({
+              database: db,
+              locationId,
+              reviewId,
+              reviewerName,
+              starRating,
+              comment,
+              draftReply: generatedReply,
+              reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Saved as draft because the Google account status is ${account.status}.`,
+              confidenceScore: replySource === "template" ? 0.75 : 0.7,
+              priority: "medium",
+              metadata: {
+                replySource,
+                templateId: templateResult.template?.id,
+                reviewLanguage: reviewAnalysis.language,
+                reviewSentiment: reviewAnalysis.sentiment,
+                staffMentioned: reviewAnalysis.staffNames,
+                autoPostFailureReason: `account_${account.status}`,
+              },
+            });
             return {
               success: false as const,
               error: `Account status: ${account.status}`,
+              savedAsDraft: true,
             };
           }
 
           const accessToken = await getValidAccessToken(account);
           if (accessToken === null || accessToken === undefined) {
+            await saveReviewReplyDraftForApproval({
+              database: db,
+              locationId,
+              reviewId,
+              reviewerName,
+              starRating,
+              comment,
+              draftReply: generatedReply,
+              reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Saved as draft because refreshing the Google token failed.`,
+              confidenceScore: replySource === "template" ? 0.75 : 0.7,
+              priority: "medium",
+              metadata: {
+                replySource,
+                templateId: templateResult.template?.id,
+                reviewLanguage: reviewAnalysis.language,
+                reviewSentiment: reviewAnalysis.sentiment,
+                staffMentioned: reviewAnalysis.staffNames,
+                autoPostFailureReason: "token_refresh_failed",
+              },
+            });
             return {
               success: false as const,
               error: "Failed to refresh token",
+              savedAsDraft: true,
             };
           }
 
@@ -504,11 +566,27 @@ export const handleNewReview = inngest.createFunction(
         } catch (error) {
           logError("[AutoReply] Failed to post reply to Google:", error);
 
-          // Fallback: save as draft so the reply isn't lost
-          await db
-            .update(reviews)
-            .set({ reply: generatedReply })
-            .where(eq(reviews.id, reviewId));
+          await saveReviewReplyDraftForApproval({
+            database: db,
+            locationId,
+            reviewId,
+            reviewerName,
+            starRating,
+            comment,
+            draftReply: generatedReply,
+            reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Saved as draft because posting to Google failed.`,
+            confidenceScore: replySource === "template" ? 0.75 : 0.7,
+            priority: "medium",
+            metadata: {
+              replySource,
+              templateId: templateResult.template?.id,
+              reviewLanguage: reviewAnalysis.language,
+              reviewSentiment: reviewAnalysis.sentiment,
+              staffMentioned: reviewAnalysis.staffNames,
+              autoPostFailureReason:
+                error instanceof Error ? error.message : "unknown_error",
+            },
+          });
 
           return {
             success: false as const,
@@ -520,6 +598,20 @@ export const handleNewReview = inngest.createFunction(
     );
 
     if (!postResult.success) {
+      if (postResult.savedAsDraft !== true) {
+        return {
+          status: "error",
+          reason: "auto_post_failed",
+          error: postResult.error,
+          reviewId,
+          locationId,
+          starRating,
+          replySource,
+          sentiment: reviewAnalysis.sentiment,
+          language: reviewAnalysis.language,
+        };
+      }
+
       return {
         status: "draft_saved",
         autoPosted: false,

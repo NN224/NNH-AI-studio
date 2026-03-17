@@ -38,11 +38,23 @@ interface AIReplyDialogProps {
   locationName: string;
   locationId: string;
   existingReply?: string | null;
+  initialComposerMode?: ComposerMode;
   onSuccess?: () => void;
   onManageTemplates: () => void;
 }
 
 type ComposerMode = "template" | "ai" | "manual";
+
+function getInitialComposerMode(
+  existingReply: string | null | undefined,
+  initialComposerMode: ComposerMode | undefined,
+): ComposerMode {
+  if ((existingReply ?? "").trim() !== "") {
+    return "manual";
+  }
+
+  return initialComposerMode ?? "template";
+}
 
 export function AIReplyDialog({
   open,
@@ -51,6 +63,7 @@ export function AIReplyDialog({
   locationName,
   locationId,
   existingReply,
+  initialComposerMode,
   onSuccess,
   onManageTemplates,
 }: AIReplyDialogProps): React.JSX.Element {
@@ -58,7 +71,9 @@ export function AIReplyDialog({
   const [replyText, setReplyText] = useState(existingReply ?? "");
   const [hasGenerated, setHasGenerated] = useState(false);
   const [usedTemplate, setUsedTemplate] = useState(false);
-  const [composerMode, setComposerMode] = useState<ComposerMode>("template");
+  const [composerMode, setComposerMode] = useState<ComposerMode>(() =>
+    getInitialComposerMode(existingReply, initialComposerMode),
+  );
   const [appliedTemplateName, setAppliedTemplateName] = useState<string | null>(
     null,
   );
@@ -77,10 +92,10 @@ export function AIReplyDialog({
       setAppliedTemplateName(null);
       setAppliedTemplateId(null);
       setComposerMode(
-        (existingReply ?? "").trim() !== "" ? "manual" : "template",
+        getInitialComposerMode(existingReply, initialComposerMode),
       );
     }
-  }, [open, existingReply]);
+  }, [open, existingReply, initialComposerMode]);
 
   const handleTemplateSelect = (selection: TemplateSelectionResult): void => {
     setReplyText(selection.content);
@@ -133,7 +148,7 @@ export function AIReplyDialog({
       setAppliedTemplateId(null);
       setAppliedTemplateName(null);
       setComposerMode(
-        (existingReply ?? "").trim() !== "" ? "manual" : "template",
+        getInitialComposerMode(existingReply, initialComposerMode),
       );
     }
 
@@ -257,7 +272,7 @@ export function AIReplyDialog({
                 onClick={() =>
                   void (hasGenerated ? handleRegenerate() : handleGenerateAI())
                 }
-                disabled={isSubmitting}
+                disabled={isGenerating || isSubmitting}
                 className={workflowCardClass("ai")}
               >
                 <Sparkles className="h-4 w-4 text-blue-500" />

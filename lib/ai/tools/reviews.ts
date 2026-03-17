@@ -4,8 +4,8 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
-import { reviews, internalTickets } from "@/lib/db/schema";
-import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
+import { reviews } from "@/lib/db/schema";
+import { eq, desc, sql, and, isNotNull, gte, or, isNull } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
 import {
   GetRecentReviewsSchema,
@@ -303,12 +303,12 @@ export const reviewTools = {
           and(
             eq(reviews.locationId, locationId),
             eq(reviews.isReplied, false),
+            or(isNull(reviews.reply), eq(reviews.reply, "")),
             isNotNull(reviews.reviewDate),
             gte(reviews.reviewDate, cutoff),
           ),
         )
-        .orderBy(desc(reviews.reviewDate))
-        .limit(limit);
+        .orderBy(desc(reviews.reviewDate));
       const actions: PendingAction[] = unreplied.map((review) => {
         const reviewDate =
           review.reviewDate !== null && review.reviewDate !== undefined
@@ -330,7 +330,7 @@ export const reviewTools = {
         const priority: "high" | "medium" | "low" =
           urgencyScore >= 100 ? "high" : urgencyScore >= 70 ? "medium" : "low";
         const type: "needs_reply" | "low_rating_unreplied" =
-          rating <= 2 ? "low_rating_unreplied" : "needs_reply";
+          rating <= 3 ? "low_rating_unreplied" : "needs_reply";
         return {
           type,
           reviewId: review.id,
@@ -348,10 +348,11 @@ export const reviewTools = {
         return b.daysSinceReview - a.daysSinceReview;
       });
       const highPriority = actions.filter((a) => a.priority === "high").length;
+      const limitedActions = actions.slice(0, limit);
       return {
         success: true,
         locationId,
-        actions,
+        actions: limitedActions,
         totalPending: actions.length,
         message:
           actions.length === 0
@@ -373,78 +374,27 @@ export const reviewTools = {
       success: true,
       requiresApproval: true,
       action: "reply_to_review",
+      reviewId: input.reviewId,
+      reply: input.replyText,
       data: input,
       preview: input.replyText,
-      message: "Reply ready for approval. Say 'yes' to post.",
+      message: "Reply preview ready. Review it, then approve or reject it.",
     }),
   }),
 
   sync_reviews_from_google: tool({
-    description: `Sync/refresh reviews from Google Business Profile.`,
+    description: `Preview syncing/refreshing reviews from Google Business Profile.`,
     inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => {
-      try {
-        const { fetchAndSyncReviews } = await import("@/app/actions/reviews");
-        const result = await fetchAndSyncReviews({
-          locationId: input.locationId,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Failed to sync",
-          };
-        return {
-          success: true,
-          message:
-            result.data?.message ??
-            "Review sync started. Updates may take a few minutes.",
-          data: result.data,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  execute_reply: tool({
-    description: `Post a reply to Google Business Profile. ONLY use after user confirms.`,
-    inputSchema: z.object({
-      reviewId: z.string().uuid(),
-      replyText: z.string().min(1),
+    execute: async (input) => ({
+      success: true,
+      message: "Preview ready. Approve to start review sync from Google.",
+      preview: {
+        locationId: input.locationId,
+      },
+      action: "execute_review_sync",
+      confirmationData: input,
+      requiresConfirmation: true,
     }),
-    execute: async (input) => {
-      try {
-        const { postReply } = await import("@/app/actions/reviews");
-        const result = await postReply({
-          reviewId: input.reviewId,
-          replyText: input.replyText,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Failed to post",
-          };
-        return {
-          success: true,
-          message: "Reply posted successfully!",
-          reviewId: input.reviewId,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
   }),
 
   toggle_auto_reply_setting: tool({
@@ -459,78 +409,33 @@ export const reviewTools = {
       scope: z.enum(["all", "positive_only", "negative_only"]).optional(),
     }),
     execute: async (input) => {
-      try {
-        const { updateAutoReplyPreferences, getAutoReplyPreferences } =
-          await import("@/app/actions/auto-reply");
+      const scope = input.scope ?? "positive_only";
+      const scopeDesc =
+        scope === "all"
+          ? "all reviews"
+          : scope === "negative_only"
+            ? "negative reviews (1-3 stars)"
+            : "positive reviews (4-5 stars)";
 
-        // Get current preferences to preserve scope when just toggling
-        let autoReplyPositive = true;
-        let autoReplyNegative = false;
-
-        if (input.scope) {
-          // User specified a scope
-          switch (input.scope) {
-            case "all":
-              autoReplyPositive = true;
-              autoReplyNegative = true;
-              break;
-            case "positive_only":
-              autoReplyPositive = true;
-              autoReplyNegative = false;
-              break;
-            case "negative_only":
-              autoReplyPositive = false;
-              autoReplyNegative = true;
-              break;
-          }
-        } else {
-          // Preserve current scope
-          const currentResult = await getAutoReplyPreferences({
-            locationId: input.locationId,
-          });
-          if (currentResult.success && currentResult.data) {
-            autoReplyPositive = currentResult.data.autoReplyPositive;
-            autoReplyNegative = currentResult.data.autoReplyNegative;
-          }
-        }
-
-        const result = await updateAutoReplyPreferences({
+      return {
+        success: true,
+        enabled: input.enabled,
+        scope,
+        preview: {
+          enabled: input.enabled,
+          scope,
+        },
+        message: input.enabled
+          ? `Preview ready. Approve to enable auto-reply for ${scopeDesc}.`
+          : "Preview ready. Approve to disable auto-reply.",
+        action: "execute_auto_reply_toggle",
+        confirmationData: {
           locationId: input.locationId,
           enabled: input.enabled,
-          autoReplyPositive,
-          autoReplyNegative,
-        });
-
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Failed",
-          };
-
-        const scopeDesc =
-          autoReplyPositive && autoReplyNegative
-            ? "all reviews"
-            : autoReplyPositive
-              ? "positive reviews (4-5 stars)"
-              : "negative reviews (1-3 stars)";
-
-        return {
-          success: true,
-          enabled: input.enabled,
-          scope: input.scope,
-          message: input.enabled
-            ? `Auto-reply enabled for ${scopeDesc}!`
-            : "Auto-reply disabled.",
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
+          scope,
+        },
+        requiresConfirmation: true,
+      };
     },
   }),
 
@@ -631,7 +536,7 @@ export const reviewTools = {
           .where(
             and(
               eq(reviews.locationId, input.locationId),
-              sql`${reviews.starRating} <= 2`,
+              sql`${reviews.starRating} <= 3`,
               isNotNull(reviews.comment),
             ),
           )
@@ -685,7 +590,7 @@ export const reviewTools = {
   }),
 
   create_internal_ticket: tool({
-    description: `Create an internal ticket for a review issue.`,
+    description: `Preview creating an internal ticket for a review issue.`,
     inputSchema: z.object({
       reviewId: z.string().uuid(),
       title: z.string().max(200),
@@ -695,68 +600,37 @@ export const reviewTools = {
         .default("medium")
         .optional(),
     }),
-    execute: async (input) => {
-      try {
-        const review = await db.query.reviews.findFirst({
-          where: eq(reviews.id, input.reviewId),
-          with: { location: true },
-        });
-        if (review === null || review === undefined)
-          return { success: false, message: "Review not found" };
-        const [ticket] = await db
-          .insert(internalTickets)
-          .values({
-            locationId: review.locationId,
-            reviewId: input.reviewId,
-            title: input.title,
-            description: input.description,
-            priority: input.priority ?? "medium",
-            category: "other",
-            status: "open",
-          })
-          .returning();
-        return {
-          success: true,
-          ticket: {
-            id: ticket.id,
-            title: ticket.title,
-            priority: ticket.priority,
-            status: ticket.status,
-          },
-          message: `Ticket created: ${input.title}`,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
+    execute: async (input) => ({
+      success: true,
+      message: "Ticket preview ready. Approve to create it.",
+      preview: {
+        title: input.title,
+        description: input.description,
+        priority: input.priority ?? "medium",
+      },
+      action: "execute_create_internal_ticket",
+      confirmationData: input,
+      requiresConfirmation: true,
+    }),
   }),
 
   mark_pattern_addressed: tool({
-    description: `Mark a review pattern as addressed.`,
+    description: `Preview marking a review pattern as addressed.`,
     inputSchema: z.object({
       patternId: z.string().uuid(),
       resolution: z.string().max(500).optional(),
     }),
-    execute: async (input) => {
-      try {
-        const { markPatternAddressed } =
-          await import("../review-analysis/pattern-detector");
-        await markPatternAddressed(input.patternId, input.resolution);
-        return {
-          success: true,
-          patternId: input.patternId,
-          message: "Pattern marked as addressed",
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
+    execute: async (input) => ({
+      success: true,
+      message:
+        "Pattern resolution preview ready. Approve to mark it as addressed.",
+      preview: {
+        resolution: input.resolution ?? "Mark as addressed without notes",
+      },
+      action: "execute_mark_pattern_addressed",
+      confirmationData: input,
+      requiresConfirmation: true,
+    }),
   }),
 
   hybrid_search_reviews: tool({

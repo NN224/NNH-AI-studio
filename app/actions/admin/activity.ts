@@ -7,6 +7,26 @@ import { isOwnerEmail } from "@/lib/config/owner";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+export const getRecentAdminActivity = createSafeAction(
+  z.object({
+    limit: z.number().int().positive().max(20).default(10),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const logs = await db
+      .select()
+      .from(adminActivityLogs)
+      .orderBy(desc(adminActivityLogs.createdAt))
+      .limit(input.limit);
+
+    return { logs };
+  },
+);
 
 /**
  * Get activity logs for a specific user

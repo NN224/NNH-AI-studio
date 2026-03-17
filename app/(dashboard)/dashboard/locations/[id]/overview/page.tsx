@@ -14,6 +14,7 @@ import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import type { PlanId } from "@/lib/config/subscription-plans";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 // Constants for review actions
 const TRUNCATION_LENGTH = 100;
@@ -26,7 +27,7 @@ function buildPendingReviewActions(
 ): PendingAction[] {
   return (
     briefData?.reviewDrafts
-      .filter((draft) => draft.status === "pending")
+      .filter((draft) => isDraftAwaitingApproval(draft.status))
       .map((draft) => {
         const review = draft.review;
         const reviewerName = review?.reviewerName?.trim();

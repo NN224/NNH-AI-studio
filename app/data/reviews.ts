@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { and, asc, count, desc, eq, ilike, lt, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, lte, or } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
 
@@ -21,6 +21,7 @@ export interface ReviewListItem {
   createTime: string;
   updateTime: string;
   reply: string | null;
+  isReplied: boolean;
 }
 
 export interface LocationReviewsResult {
@@ -104,7 +105,7 @@ export async function getLocationReviews({
   } else if (filter === "replied") {
     conditions.push(eq(reviews.isReplied, true));
   } else if (filter === "negative") {
-    conditions.push(lt(reviews.starRating, 3));
+    conditions.push(lte(reviews.starRating, 3));
   }
 
   const searchTrimmed = (search ?? "").trim();
@@ -151,6 +152,7 @@ export async function getLocationReviews({
           reviewDate: reviews.reviewDate,
           createdAt: reviews.createdAt,
           reply: reviews.reply,
+          isReplied: reviews.isReplied,
         })
         .from(reviews)
         .where(whereClause)
@@ -173,6 +175,7 @@ export async function getLocationReviews({
     createTime: review.reviewDate?.toISOString() ?? "",
     updateTime: review.createdAt?.toISOString() ?? "",
     reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
+    isReplied: review.isReplied === true,
   }));
 
   return {

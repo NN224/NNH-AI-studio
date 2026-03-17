@@ -15,7 +15,7 @@ import { test, expect } from "@playwright/test";
 
 const TEST_EMAIL = process.env.TEST_EMAIL || "test@nnh.com";
 const TEST_PASSWORD = process.env.TEST_PASSWORD || "a123321a";
-const _TARGET_LOCATION_ID =
+const TARGET_LOCATION_ID =
   process.env.TEST_LOCATION_ID || "a2a017d2-c8fc-4687-b4a0-b9048762f572";
 
 test.describe("📅 Advanced Post Scheduling Journey", () => {
@@ -57,7 +57,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should navigate to posts page", async ({ page }) => {
     await test.step("Open posts management", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
 
       // Wait for page to load
       await page.waitForTimeout(2000);
@@ -74,7 +74,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should show create post button", async ({ page }) => {
     await test.step("Find create post action", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       // Look for create/new post button
@@ -98,7 +98,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
     page,
   }) => {
     await test.step("Access scheduling interface", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       const createButton = page
@@ -133,7 +133,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should filter scheduled posts", async ({ page }) => {
     await test.step("View scheduled posts only", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       // Look for filter/tab for scheduled posts
@@ -156,7 +156,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should show scheduled post with future date", async ({ page }) => {
     await test.step("Verify scheduled posts display", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       // Look for scheduled posts
@@ -187,7 +187,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should show post status indicator", async ({ page }) => {
     await test.step("Check status badges", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       // Look for status badges/indicators
@@ -205,7 +205,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should prevent scheduling in the past", async ({ page }) => {
     await test.step("Test date validation", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(1000);
 
       const createButton = page
@@ -237,7 +237,7 @@ test.describe("📅 Advanced Post Scheduling Journey", () => {
 
   test("should show scheduled posts count", async ({ page }) => {
     await test.step("Check scheduled posts summary", async () => {
-      await page.goto("/dashboard/posts");
+      await page.goto(`/dashboard/locations/${TARGET_LOCATION_ID}/posts`);
       await page.waitForTimeout(2000);
 
       // Look for count of scheduled posts

@@ -10,6 +10,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("changelog_title"),
     description: t("changelog_description"),
+    alternates: {
+      canonical: "https://nnh.ae/changelog",
+      languages: {
+        en: "https://nnh.ae/changelog",
+        ar: "https://nnh.ae/ar/changelog",
+        "x-default": "https://nnh.ae/changelog",
+      },
+    },
   };
 }
 

@@ -5,6 +5,7 @@
 import type {
   LocationAddress,
   RegularHours,
+  SpecialHourPeriod,
   SocialProfiles as SocialProfilesType,
   AdditionalCategory as AdditionalCategoryType,
   ServiceArea as ServiceAreaType,
@@ -35,7 +36,10 @@ export interface LocationData {
   phone?: string | null;
   websiteUrl?: string | null;
   regularHours?: RegularHours | null;
+  specialHours?: SpecialHourPeriod[] | null;
   description?: string | null;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
   // Additional fields for profile score calculation
   additionalCategories?: AdditionalCategory[] | null;
   latitude?: string | null;

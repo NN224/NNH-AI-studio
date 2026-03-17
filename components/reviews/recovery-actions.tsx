@@ -21,6 +21,8 @@ interface RecoveryActionsProps {
   onActionClick?: (action: RecoveryAction) => void;
 }
 
+type RecoveryTranslations = ReturnType<typeof useTranslations>;
+
 const actionConfig = {
   urgent: {
     icon: Reply,
@@ -165,12 +167,15 @@ export function RecoveryActions({
 }
 
 // Helper function to generate recovery actions based on stats
-export function generateRecoveryActions(stats: {
-  pendingCount: number;
-  totalReviews: number;
-  currentRating: number;
-  topIssue?: { topic: string; count: number };
-}): RecoveryAction[] {
+export function generateRecoveryActions(
+  stats: {
+    pendingCount: number;
+    totalReviews: number;
+    currentRating: number;
+    topIssue?: { topic: string; count: number };
+  },
+  t: RecoveryTranslations,
+): RecoveryAction[] {
   const actions: RecoveryAction[] = [];
 
   // HIGH RATING (4.5+): Only growth suggestions, no urgency
@@ -179,8 +184,8 @@ export function generateRecoveryActions(stats: {
       actions.push({
         id: "reply-negative",
         type: "growth", // NOT urgent — just a suggestion
-        title: `Reply to ${stats.pendingCount} Pending Review${stats.pendingCount > 1 ? "s" : ""}`,
-        description: "Keep your response rate high",
+        title: t("reply_pending_counted_title", { count: stats.pendingCount }),
+        description: t("keep_response_rate_high"),
         impact: 0.05,
         count: stats.pendingCount,
       });
@@ -189,8 +194,8 @@ export function generateRecoveryActions(stats: {
     actions.push({
       id: "get-reviews",
       type: "growth",
-      title: "Get More 5-Star Reviews",
-      description: "Maintain your excellent reputation",
+      title: t("get_more_five_star_reviews"),
+      description: t("maintain_excellent_reputation"),
       impact: 0.1,
       count: 10,
     });
@@ -205,8 +210,10 @@ export function generateRecoveryActions(stats: {
       actions.push({
         id: "reply-negative",
         type: "high-impact",
-        title: "Reply to Pending Review" + (stats.pendingCount > 1 ? "s" : ""),
-        description: `${stats.pendingCount} customer${stats.pendingCount > 1 ? "s" : ""} waiting for your response`,
+        title: t("reply_pending_title", { count: stats.pendingCount }),
+        description: t("customers_waiting_for_response", {
+          count: stats.pendingCount,
+        }),
         impact: 0.15,
         count: stats.pendingCount,
       });
@@ -217,8 +224,10 @@ export function generateRecoveryActions(stats: {
       actions.push({
         id: "fix-issue",
         type: "high-impact",
-        title: `Improve "${stats.topIssue.topic}"`,
-        description: `Mentioned in ${stats.topIssue.count} reviews`,
+        title: t("improve_topic", { topic: stats.topIssue.topic }),
+        description: t("mentioned_in_reviews", {
+          count: stats.topIssue.count,
+        }),
         impact: 0.25,
         topic: stats.topIssue.topic,
         count: stats.topIssue.count,
@@ -229,8 +238,8 @@ export function generateRecoveryActions(stats: {
     actions.push({
       id: "get-reviews",
       type: "growth",
-      title: "Get More 5-Star Reviews",
-      description: "Request reviews from happy customers",
+      title: t("get_more_five_star_reviews"),
+      description: t("request_reviews_from_happy_customers"),
       impact: 0.2,
       count: 10,
     });
@@ -244,8 +253,10 @@ export function generateRecoveryActions(stats: {
     actions.push({
       id: "reply-negative",
       type: "urgent",
-      title: "Reply to Negative Review" + (stats.pendingCount > 1 ? "s" : ""),
-      description: `${stats.pendingCount} unhappy customer${stats.pendingCount > 1 ? "s" : ""} waiting for your response`,
+      title: t("reply_negative_title", { count: stats.pendingCount }),
+      description: t("unhappy_customers_waiting_for_response", {
+        count: stats.pendingCount,
+      }),
       impact: 0.1,
       count: stats.pendingCount,
     });
@@ -256,8 +267,10 @@ export function generateRecoveryActions(stats: {
     actions.push({
       id: "fix-issue",
       type: "high-impact",
-      title: `Fix "${stats.topIssue.topic}" Issue`,
-      description: `Mentioned negatively in ${stats.topIssue.count} reviews`,
+      title: t("fix_topic_issue", { topic: stats.topIssue.topic }),
+      description: t("mentioned_negatively_in_reviews", {
+        count: stats.topIssue.count,
+      }),
       impact: 0.3,
       topic: stats.topIssue.topic,
       count: stats.topIssue.count,
@@ -269,8 +282,8 @@ export function generateRecoveryActions(stats: {
   actions.push({
     id: "get-reviews",
     type: "growth",
-    title: `Get ${targetReviews} More 5-Star Reviews`,
-    description: "Request reviews from happy customers",
+    title: t("get_target_more_five_star_reviews", { count: targetReviews }),
+    description: t("request_reviews_from_happy_customers"),
     impact: 0.2,
     count: targetReviews,
   });
@@ -282,8 +295,8 @@ export function generateRecoveryActions(stats: {
       actions.unshift({
         id: "maintain-replies",
         type: "high-impact",
-        title: "Keep Up Fast Responses",
-        description: "Respond to all new reviews within 24 hours",
+        title: t("keep_up_fast_responses"),
+        description: t("respond_to_new_reviews_within_24_hours"),
         impact: 0.15,
       });
     }

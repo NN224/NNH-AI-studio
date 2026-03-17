@@ -1,7 +1,7 @@
 // app/api/chat/route.ts
 import { google } from "@ai-sdk/google";
 import { anthropic } from "@ai-sdk/anthropic";
-import { streamText, type LanguageModel, stepCountIs } from "ai";
+import { streamText, tool, type LanguageModel, stepCountIs } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
 import {
@@ -18,6 +18,13 @@ import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
 import { GRACEFUL_FALLBACK_RESPONSES } from "@/lib/ai/adapter";
 import { generateEmbedding } from "@/lib/ai/embeddings";
+import {
+  buildModelMessagesForChatRequest,
+  extractIncomingMessageText,
+} from "@/lib/chat/chat-request-messages";
+import { generateChatTitle, shouldAutotitleChat } from "@/lib/chat/chat-titles";
+import { authorizeToolInput } from "@/lib/ai/tools/access";
+import { buildPersistedToolInvocations } from "@/lib/chat/persisted-tool-invocations";
 // NEW: Modular prompts system
 import {
   buildSystemPrompt,
@@ -129,18 +136,8 @@ interface ChatRequestBody {
 
 // ==================== HELPER FUNCTIONS ====================
 
-function isPartsMessage(message: IncomingMessage): message is PartsMessage {
-  return "parts" in message && Array.isArray(message.parts);
-}
-
 function extractTextContent(message: IncomingMessage): string {
-  if (isPartsMessage(message)) {
-    return message.parts
-      .filter((part) => part.type === "text" && typeof part.text === "string")
-      .map((part) => part.text)
-      .join("");
-  }
-  return message.content ?? "";
+  return extractIncomingMessageText(message);
 }
 
 function isUuid(value: string | undefined): value is string {
@@ -148,31 +145,6 @@ function isUuid(value: string | undefined): value is string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     value,
   );
-}
-
-/**
- * Filters out empty messages to prevent Gemini 400 Errors
- */
-function convertToModelMessages(messages: IncomingMessage[]): ModelMessage[] {
-  return messages
-    .map((msg) => {
-      const content = extractTextContent(msg);
-      // Ensure role is strictly typed
-      const role = (
-        ["user", "assistant", "system"].includes(msg.role) ? msg.role : "user"
-      ) as "user" | "assistant" | "system";
-
-      return { role, content };
-    })
-    .filter((msg) => msg.content.trim() !== ""); // Remove empty messages
-}
-
-function generateChatTitle(firstMessage: string): string {
-  const cleaned = firstMessage.replace(/\s+/g, " ").trim().slice(0, 50);
-  if (cleaned.length <= 40) return cleaned.length > 0 ? cleaned : "New Chat";
-  const truncated = cleaned.slice(0, 40);
-  const lastSpace = truncated.lastIndexOf(" ");
-  return (lastSpace > 20 ? truncated.slice(0, lastSpace) : truncated) + "...";
 }
 
 async function getOrCreateChat(
@@ -183,12 +155,32 @@ async function getOrCreateChat(
 ): Promise<Chat> {
   if (hasValue(chatId)) {
     const existingChat = await db
-      .select()
+      .select({
+        id: chats.id,
+        userId: chats.userId,
+        locationId: chats.locationId,
+        title: chats.title,
+        metadata: chats.metadata,
+        createdAt: chats.createdAt,
+        updatedAt: chats.updatedAt,
+      })
       .from(chats)
       .where(and(eq(chats.id, chatId), eq(chats.userId, userId)))
       .limit(1);
 
-    if (existingChat.length > 0) return existingChat[0];
+    if (existingChat.length > 0) {
+      const chat = existingChat[0];
+
+      if (
+        hasValue(locationId) &&
+        chat.locationId !== null &&
+        chat.locationId !== locationId
+      ) {
+        throw new Error("CHAT_LOCATION_MISMATCH");
+      }
+
+      return chat;
+    }
   }
 
   const title = hasValue(firstMessage)
@@ -542,11 +534,46 @@ interface InteractionTrackingContext {
   routeConfidence?: number;
 }
 
+type GuardableTool = {
+  description: string;
+  inputSchema: Parameters<typeof tool>[0]["inputSchema"];
+  execute: (input: Record<string, unknown>) => Promise<unknown> | unknown;
+};
+
+function createScopedAgentTools(params: {
+  userId: string;
+  activeLocationId?: string;
+}): typeof agentTools {
+  return Object.fromEntries(
+    Object.entries(agentTools).map(([toolName, definition]) => {
+      const guardableTool = definition as unknown as GuardableTool;
+
+      return [
+        toolName,
+        tool({
+          description: guardableTool.description,
+          inputSchema: guardableTool.inputSchema,
+          execute: async (input: Record<string, unknown>) => {
+            const authorizedInput = await authorizeToolInput({
+              userId: params.userId,
+              activeLocationId: params.activeLocationId,
+              input,
+            });
+
+            return guardableTool.execute(authorizedInput);
+          },
+        }),
+      ];
+    }),
+  ) as typeof agentTools;
+}
+
 async function generateResponseWithFallback(
   providers: ProviderConfig[],
   systemPrompt: string,
   messages: ModelMessage[],
   chatId: string,
+  scopedTools: typeof agentTools,
   trackingContext?: InteractionTrackingContext,
   user?: { id: string },
 ): Promise<{ response: Response; providerName: string } | null> {
@@ -575,16 +602,27 @@ async function generateResponseWithFallback(
         model: provider.model,
         system: systemWithCaching,
         messages: validMessages,
-        tools: agentTools,
+        tools: scopedTools,
         stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
-        onFinish: async ({ text, toolCalls, usage, finishReason }) => {
+        onFinish: async ({
+          text,
+          toolCalls,
+          toolResults,
+          usage,
+          finishReason,
+        }) => {
           try {
+            const persistedToolInvocations = buildPersistedToolInvocations(
+              toolCalls,
+              toolResults,
+            );
+
             await saveMessage(
               chatId,
               "assistant",
               text ?? "",
-              Array.isArray(toolCalls) && toolCalls.length > 0
-                ? toolCalls
+              persistedToolInvocations.length > 0
+                ? { toolInvocations: persistedToolInvocations }
                 : undefined,
             );
             await db
@@ -799,20 +837,52 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
 
-    const chat = await getOrCreateChat(
-      user.id,
-      resolvedChatId,
-      locationId,
-      !isDefined(resolvedChatId) ? firstMessageContent : undefined,
-    );
+    const authorizedLocationContext = hasValue(locationId)
+      ? await fetchLocationContext(locationId, user.id)
+      : null;
+
+    if (hasValue(locationId) && authorizedLocationContext === null) {
+      return NextResponse.json(
+        {
+          error: "Location not found or unauthorized",
+          code: "LOCATION_UNAUTHORIZED",
+        },
+        { status: 404 },
+      );
+    }
+
+    const authorizedLocationId = authorizedLocationContext?.id;
+
+    let chat: Chat;
+    try {
+      chat = await getOrCreateChat(
+        user.id,
+        resolvedChatId,
+        authorizedLocationId,
+        !isDefined(resolvedChatId) ? firstMessageContent : undefined,
+      );
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "CHAT_LOCATION_MISMATCH"
+      ) {
+        return NextResponse.json(
+          {
+            error: "Chat does not belong to this location",
+            code: "CHAT_LOCATION_MISMATCH",
+          },
+          { status: 400 },
+        );
+      }
+
+      throw error;
+    }
 
     // ========================================
     // PARALLEL DATA FETCHING (Performance Optimization)
     // ========================================
     // Run independent queries in parallel to reduce latency
-    const [locationContext, , historyMessages] = await Promise.all([
-      // Fetch location context if locationId provided
-      hasValue(locationId) ? fetchLocationContext(locationId, user.id) : null,
+    const [, historyMessages] = await Promise.all([
       // Initialize intent embeddings (lazy, cached after first call)
       initializeIntentEmbeddings(),
       // Load chat history once (reuse for routing + full context)
@@ -820,6 +890,7 @@ export async function POST(req: Request): Promise<Response> {
         ? loadChatHistory(chat.id, 50)
         : Promise.resolve([]),
     ]);
+    const locationContext = authorizedLocationContext;
     const chatHistoryForRouter: ChatMessage[] = historyMessages
       .slice(-10)
       .filter((m) => m.role === "user" || m.role === "assistant")
@@ -1034,11 +1105,11 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     let memoryContext: string | undefined;
     let learnedPatternsContext: string | undefined;
 
-    if (hasValue(locationId)) {
+    if (hasValue(authorizedLocationId)) {
       // Run memory and learned patterns queries in parallel
       const [memoryResult, learnedPatsResult] = await Promise.all([
         // Memory context for personalization
-        buildMemoryContextSection(locationId, {
+        buildMemoryContextSection(authorizedLocationId, {
           userMessage: lastMessageContent,
           maxPerSection: 5,
           language: "en", // TODO: Detect from user preferences or DNA
@@ -1046,9 +1117,11 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
 
         // Learned patterns for self-learning
         hasValue(lastMessageContent)
-          ? fetchLearnedPatterns(locationId, lastMessageContent, 3).catch(
-              () => [],
-            )
+          ? fetchLearnedPatterns(
+              authorizedLocationId,
+              lastMessageContent,
+              3,
+            ).catch(() => [])
           : Promise.resolve([]),
       ]);
 
@@ -1107,15 +1180,16 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
       systemPrompt += `\n\nCURRENT CONTEXT: ${tabContext}`;
     }
 
-    const convertedIncoming = convertToModelMessages(safeMessages);
+    const allMessages = buildModelMessagesForChatRequest({
+      historyMessages,
+      incomingMessages: safeMessages,
+      hasPersistedHistory: historyMessages.length > 0,
+    }).filter((message) => {
+      if (typeof message.content === "string") {
+        return message.content.trim() !== "";
+      }
 
-    // Ensure ALL messages combined are also filtered
-    const allMessages: ModelMessage[] = [
-      ...historyMessages,
-      ...convertedIncoming,
-    ].filter((m) => {
-      if (typeof m.content === "string") return m.content.trim() !== "";
-      return Array.isArray(m.content) && m.content.length > 0;
+      return Array.isArray(message.content) && message.content.length > 0;
     });
 
     // Guard: AI SDK requires at least one message (prevents AI_InvalidPromptError)
@@ -1126,12 +1200,24 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
       );
     }
 
-    // Save incoming user messages
-    for (const msg of safeMessages) {
-      if (msg.role === "user") {
-        const content = extractTextContent(msg);
-        await saveMessage(chat.id, msg.role, content);
-      }
+    // Persist only the newest user message for this request. The client sends
+    // the full transcript, and older messages are already stored in chat history.
+    if (
+      historyMessages.length === 0 &&
+      shouldAutotitleChat(chat.title, activeTab) &&
+      lastContentTrimmed !== ""
+    ) {
+      await db
+        .update(chats)
+        .set({
+          title: generateChatTitle(lastContentTrimmed),
+          updatedAt: new Date(),
+        })
+        .where(eq(chats.id, chat.id));
+    }
+
+    if (lastContentTrimmed !== "") {
+      await saveMessage(chat.id, "user", lastContentTrimmed);
     }
 
     const providers = getAvailableProviders();
@@ -1145,7 +1231,9 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     // Build tracking context for agent interactions (includes route info)
     const trackingContext: InteractionTrackingContext = {
       startTime,
-      locationId: hasValue(locationId) ? locationId : undefined,
+      locationId: hasValue(authorizedLocationId)
+        ? authorizedLocationId
+        : undefined,
       messageCount: allMessages.length,
       routedAgent: routeResult.agent,
       routeConfidence: routeResult.confidence,
@@ -1156,6 +1244,12 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
       systemPrompt,
       allMessages,
       chat.id,
+      createScopedAgentTools({
+        userId: user.id,
+        activeLocationId: hasValue(authorizedLocationId)
+          ? authorizedLocationId
+          : undefined,
+      }),
       trackingContext,
       user,
     );

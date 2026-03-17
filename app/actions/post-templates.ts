@@ -62,11 +62,18 @@ function verifyOwnership(userId: string): boolean {
 export const getTemplatesAction = createSafeAction(
   getTemplatesSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, helpers } = ctx;
 
     // Verify ownership (user-scoped resource)
     if (!verifyOwnership(user.id)) {
       throw new Error("Unauthorized");
+    }
+
+    if (
+      (input.locationId ?? "").trim() !== "" &&
+      !(await helpers.verifyLocationOwnership(input.locationId as string))
+    ) {
+      throw new Error("Location not found or unauthorized");
     }
 
     // Fetch templates belonging to user (global or location-specific)
@@ -97,11 +104,18 @@ export const getTemplatesAction = createSafeAction(
 export const createTemplateAction = createSafeAction(
   createTemplateSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, helpers } = ctx;
 
     // Verify ownership (user-scoped resource)
     if (!verifyOwnership(user.id)) {
       throw new Error("Unauthorized");
+    }
+
+    if (
+      (input.locationId ?? "").trim() !== "" &&
+      !(await helpers.verifyLocationOwnership(input.locationId as string))
+    ) {
+      throw new Error("Location not found or unauthorized");
     }
 
     const [template] = await db

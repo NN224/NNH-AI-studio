@@ -2,7 +2,11 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getLocation } from "@/app/data/locations";
-import { getLocationReviews } from "@/app/data/reviews";
+import {
+  getLocationReviews,
+  type ReviewsFilter,
+  type ReviewsSortBy,
+} from "@/app/data/reviews";
 import { notFound } from "next/navigation";
 import ReviewsLoading from "./reviews-loading";
 
@@ -14,6 +18,9 @@ export const metadata: Metadata = {
 interface ReviewsPageProps {
   params: Promise<{
     id: string;
+  }>;
+  searchParams: Promise<{
+    showPending?: string;
   }>;
 }
 
@@ -27,8 +34,12 @@ interface ReviewsPageProps {
  */
 async function ReviewsDataFetcher({
   locationId,
+  initialFilter,
+  initialSortBy,
 }: {
   locationId: string;
+  initialFilter: ReviewsFilter;
+  initialSortBy: ReviewsSortBy;
 }): Promise<React.JSX.Element> {
   // Dynamically import client component (keeps bundle clean)
   const { ReviewsClient } = await import("./reviews-client");
@@ -40,8 +51,8 @@ async function ReviewsDataFetcher({
       locationId,
       page: 1,
       pageSize: 20,
-      filter: "all",
-      sortBy: "date_desc",
+      filter: initialFilter,
+      sortBy: initialSortBy,
     }),
     (async (): Promise<{ canUseAI: boolean }> => {
       const supabase = await createClient();
@@ -80,18 +91,32 @@ async function ReviewsDataFetcher({
       }}
       initialCanUseAI={subscriptionData.canUseAI}
       initialReviewsData={initialReviewsData}
+      initialFilter={initialFilter}
+      initialSortBy={initialSortBy}
     />
   );
 }
 
 export default async function ReviewsPage({
   params,
+  searchParams,
 }: ReviewsPageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
+  const resolvedSearchParams = await searchParams;
+
+  const showPending = resolvedSearchParams.showPending === "true";
+  const initialFilter: ReviewsFilter = showPending ? "pending" : "all";
+  const initialSortBy: ReviewsSortBy = showPending
+    ? "pending_first"
+    : "date_desc";
 
   return (
     <Suspense fallback={<ReviewsLoading />}>
-      <ReviewsDataFetcher locationId={locationId} />
+      <ReviewsDataFetcher
+        locationId={locationId}
+        initialFilter={initialFilter}
+        initialSortBy={initialSortBy}
+      />
     </Suspense>
   );
 }

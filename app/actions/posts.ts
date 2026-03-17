@@ -8,6 +8,7 @@ import {
   googleAccounts,
   businessDna,
   knowledgeBase,
+  keywords,
 } from "@/lib/db/schema";
 import { eq, desc, count, and, type SQL } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
@@ -16,11 +17,14 @@ import {
   buildPostGeneratorSystemPrompt,
   buildPostGeneratorUserPrompt,
   buildImproveContentPrompt,
+  cleanGeneratedPostContent,
+  isGeneratedPostTooThin,
   type PostGenerationContext,
 } from "@/lib/ai/prompts/post-generator";
 import type { EnhancedBusinessDNA } from "@/lib/ai/prompts/context-builder";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { postTopicTypes, aiTones } from "@/lib/validations/post";
+import { extractKeywords } from "@/lib/business-dna/extractors";
 
 // ============================================================================
 // Shared Types
@@ -46,6 +50,45 @@ const ctaActionTypes = [
   "GET_OFFER",
   "SHOP",
 ] as const;
+
+type LocationAddress = {
+  locality?: string | null;
+  city?: string | null;
+  administrativeArea?: string | null;
+};
+
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+function getLocationCity(address: LocationAddress | null): string | null {
+  if (address === null) {
+    return null;
+  }
+
+  if (hasValue(address.locality)) {
+    return address.locality.trim();
+  }
+
+  if (hasValue(address.city)) {
+    return address.city.trim();
+  }
+
+  if (hasValue(address.administrativeArea)) {
+    return address.administrativeArea.trim();
+  }
+
+  return null;
+}
+
+function mergeSeoKeywords(
+  trackedKeywords: string[],
+  derivedKeywords: string[],
+): string[] {
+  return [...new Set([...trackedKeywords, ...derivedKeywords])]
+    .map((keyword) => keyword.trim())
+    .filter((keyword) => keyword !== "")
+    .slice(0, 8);
+}
 
 // ============================================================================
 // GET POSTS (List with pagination and filters)
@@ -187,40 +230,92 @@ export const getPostsAction = createSafeAction(
 // CREATE POST
 // ============================================================================
 
-const createPostSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  summary: z
-    .string()
-    .min(1, "Post content is required")
-    .max(1500, "Post content too long"),
-  topicType: z.enum(topicTypes),
-  callToAction: z
-    .object({
-      actionType: z.enum(ctaActionTypes),
-      url: z.string().url().optional(),
-    })
-    .optional(),
-  event: z
-    .object({
-      title: z.string(),
-      schedule: z.object({
-        startDate: z.string(),
-        startTime: z.string().optional(),
-        endDate: z.string().optional(),
-        endTime: z.string().optional(),
-      }),
-    })
-    .optional(),
-  offer: z
-    .object({
-      couponCode: z.string().optional(),
-      redeemOnlineUrl: z.string().url().optional(),
-      termsConditions: z.string().optional(),
-    })
-    .optional(),
-  mediaUrls: z.array(z.string().url()).optional(),
-  scheduledAt: z.string().datetime().optional(),
-});
+const createPostSchema = z
+  .object({
+    locationId: z.string().uuid("Invalid location ID"),
+    summary: z
+      .string()
+      .min(1, "Post content is required")
+      .max(1500, "Post content too long"),
+    topicType: z.enum(topicTypes),
+    callToAction: z
+      .object({
+        actionType: z.enum(ctaActionTypes),
+        url: z.string().url().optional(),
+      })
+      .optional(),
+    event: z
+      .object({
+        title: z.string(),
+        schedule: z.object({
+          startDate: z.string(),
+          startTime: z.string().optional(),
+          endDate: z.string().optional(),
+          endTime: z.string().optional(),
+        }),
+      })
+      .optional(),
+    offer: z
+      .object({
+        couponCode: z.string().optional(),
+        redeemOnlineUrl: z.string().url().optional(),
+        termsConditions: z.string().optional(),
+      })
+      .optional(),
+    mediaUrls: z.array(z.string().url()).optional(),
+    scheduledAt: z.string().datetime().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.topicType === "EVENT") {
+      if (data.summary.length > 750) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Event content too long",
+          path: ["summary"],
+        });
+      }
+
+      if ((data.event?.title ?? "").trim() === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Event title is required",
+          path: ["event", "title"],
+        });
+      }
+
+      if ((data.event?.schedule.startDate ?? "").trim() === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Event start date is required",
+          path: ["event", "schedule", "startDate"],
+        });
+      }
+    }
+
+    const ctaType = data.callToAction?.actionType ?? "NONE";
+    const ctaUrl = data.callToAction?.url?.trim() ?? "";
+    if (ctaType !== "NONE" && ctaType !== "CALL" && ctaUrl === "") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "URL is required for this action",
+        path: ["callToAction", "url"],
+      });
+    }
+
+    if ((data.scheduledAt ?? "").trim() !== "") {
+      const scheduledDate = new Date(data.scheduledAt ?? "");
+      if (
+        Number.isNaN(scheduledDate.getTime()) ||
+        scheduledDate.getTime() <= Date.now()
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Scheduled time must be in the future",
+          path: ["scheduledAt"],
+        });
+      }
+    }
+  });
 
 export const createPostAction = createSafeAction(
   createPostSchema,
@@ -364,6 +459,7 @@ const generatePostContentSchema = z.object({
   mode: z.enum(["generate", "improve"]),
   topicType: z.enum(postTopicTypes),
   tone: z.enum(aiTones),
+  locale: z.enum(["en", "ar"]).optional(),
   existingContent: z.string().optional(),
   eventTitle: z.string().optional(),
   offerDetails: z.string().optional(),
@@ -378,6 +474,7 @@ export const generatePostContentAction = createSafeAction(
       mode,
       topicType,
       tone,
+      locale,
       existingContent,
       eventTitle,
       offerDetails,
@@ -407,6 +504,7 @@ export const generatePostContentAction = createSafeAction(
       .select({
         id: locations.id,
         locationName: locations.locationName,
+        address: locations.address,
         primaryCategory: locations.primaryCategory,
         description: locations.description,
       })
@@ -424,6 +522,31 @@ export const generatePostContentAction = createSafeAction(
     }
 
     const location = locationData[0];
+    const address = (location.address ?? null) as LocationAddress | null;
+    const city = getLocationCity(address);
+
+    const trackedKeywords = await db
+      .select({ term: keywords.term })
+      .from(keywords)
+      .where(
+        and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+      )
+      .limit(8);
+
+    const seoKeywords = mergeSeoKeywords(
+      trackedKeywords.map((row) => row.term),
+      extractKeywords(
+        location.locationName,
+        location.description,
+        location.primaryCategory,
+        {
+          locality: hasValue(address?.locality) ? address.locality : city,
+          administrativeArea: hasValue(address?.administrativeArea)
+            ? address.administrativeArea
+            : null,
+        },
+      ),
+    );
 
     // Get Business DNA (optional but recommended)
     const dnaData = await db
@@ -455,7 +578,7 @@ export const generatePostContentAction = createSafeAction(
         signature: dna.signature,
         businessType: dna.businessType ?? "business",
         keyServices: (dna.keyServices as string[]) ?? [],
-        keywords: [],
+        keywords: seoKeywords,
         contactPhone: dna.contactPhone,
         contactEmail: dna.contactEmail,
         refundPolicy: dna.refundPolicy,
@@ -467,26 +590,38 @@ export const generatePostContentAction = createSafeAction(
       };
     }
 
+    const postContext = {
+      businessName: location.locationName,
+      category: location.primaryCategory,
+      city,
+      description: location.description,
+      seoKeywords,
+      topicType,
+      locale,
+    } as const;
+
     // Build context and generate content
     let generatedContent: string;
 
     if (mode === "improve" && (existingContent ?? "").trim() !== "") {
       // Improve existing content
       const { system, user: userPrompt } = buildImproveContentPrompt(
-        existingContent as string,
+        existingContent ?? "",
         tone,
         enhancedDna,
+        postContext,
       );
 
-      generatedContent = await generateAIResponse(system, userPrompt, "smart");
+      generatedContent = await generateAIResponse(system, userPrompt, "smart", {
+        userId: user.id,
+        locationId,
+        actionType: "post",
+      });
     } else {
       // Generate new content
       const context: PostGenerationContext = {
-        businessName: location.locationName,
-        category: location.primaryCategory,
-        description: location.description,
+        ...postContext,
         dna: enhancedDna,
-        topicType,
         tone,
         eventTitle,
         offerDetails,
@@ -499,15 +634,33 @@ export const generatePostContentAction = createSafeAction(
         systemPrompt,
         userPrompt,
         "smart",
+        {
+          userId: user.id,
+          locationId,
+          actionType: "post",
+        },
       );
     }
 
     // Clean up the response
-    const cleanedContent = generatedContent
-      .trim()
-      .replace(/^["']|["']$/g, "")
-      .replace(/^Post:\s*/i, "")
-      .trim();
+    let cleanedContent = cleanGeneratedPostContent(generatedContent);
+
+    if (isGeneratedPostTooThin(cleanedContent, topicType)) {
+      const { system, user: userPrompt } = buildImproveContentPrompt(
+        cleanedContent,
+        tone,
+        enhancedDna,
+        postContext,
+      );
+
+      cleanedContent = cleanGeneratedPostContent(
+        await generateAIResponse(system, userPrompt, "smart", {
+          userId: user.id,
+          locationId,
+          actionType: "post",
+        }),
+      );
+    }
 
     return {
       content: cleanedContent,

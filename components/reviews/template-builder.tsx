@@ -153,81 +153,105 @@ function countVariables(content: string): number {
     : 0;
 }
 
-const templateBuilderSchema = z
-  .object({
-    name: z.string().trim().min(1, "Template name is required").max(100),
-    description: z.string().max(500),
-    minRating: z.number().int().min(1).max(5),
-    maxRating: z.number().int().min(1).max(5),
-    targetSentiment: z.enum(targetSentiments),
-    contentEn: z.string(),
-    contentAr: z.string(),
-    contentRu: z.string(),
-    isDefault: z.boolean(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.minRating > data.maxRating) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["minRating"],
-        message: "Minimum rating cannot be greater than maximum",
-      });
-    }
+type TemplateBuilderFormData = {
+  name: string;
+  description: string;
+  minRating: number;
+  maxRating: number;
+  targetSentiment: TargetSentiment;
+  contentEn: string;
+  contentAr: string;
+  contentRu: string;
+  isDefault: boolean;
+};
 
-    const contentEntries: Array<[ContentFieldKey, string]> = [
-      ["contentEn", data.contentEn],
-      ["contentAr", data.contentAr],
-      ["contentRu", data.contentRu],
-    ];
-
-    let hasAnyContent = false;
-
-    for (const [field, value] of contentEntries) {
-      const variants = getVariants(value);
-
-      if (variants.length > 0) {
-        hasAnyContent = true;
-      }
-
-      if (variants.length > MAX_VARIANTS_PER_LANGUAGE) {
+// Let Zod infer the exact schema type so zodResolver keeps strong typing.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+function createTemplateBuilderSchema(t: ReturnType<typeof useTranslations>) {
+  return z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, t("name_required"))
+        .max(100, t("name_too_long")),
+      description: z.string().max(500, t("description_too_long")),
+      minRating: z.number().int().min(1).max(5),
+      maxRating: z.number().int().min(1).max(5),
+      targetSentiment: z.enum(targetSentiments),
+      contentEn: z.string(),
+      contentAr: z.string(),
+      contentRu: z.string(),
+      isDefault: z.boolean(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.minRating > data.maxRating) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: [field],
-          message: `Maximum ${MAX_VARIANTS_PER_LANGUAGE} variants per language`,
+          path: ["minRating"],
+          message: t("invalid_rating_range"),
         });
       }
 
-      for (const variant of variants) {
-        if (variant.length < MIN_VARIANT_LENGTH) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [field],
-            message: `Each variant must be at least ${MIN_VARIANT_LENGTH} characters`,
-          });
-          break;
+      const contentEntries: Array<[ContentFieldKey, string]> = [
+        ["contentEn", data.contentEn],
+        ["contentAr", data.contentAr],
+        ["contentRu", data.contentRu],
+      ];
+
+      let hasAnyContent = false;
+
+      for (const [field, value] of contentEntries) {
+        const variants = getVariants(value);
+
+        if (variants.length > 0) {
+          hasAnyContent = true;
         }
 
-        if (variant.length > MAX_VARIANT_LENGTH) {
+        if (variants.length > MAX_VARIANTS_PER_LANGUAGE) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: [field],
-            message: `Each variant must be less than ${MAX_VARIANT_LENGTH} characters`,
+            message: t("max_variants_per_language", {
+              count: MAX_VARIANTS_PER_LANGUAGE,
+            }),
           });
-          break;
+        }
+
+        for (const variant of variants) {
+          if (variant.length < MIN_VARIANT_LENGTH) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: [field],
+              message: t("variant_min_length", {
+                count: MIN_VARIANT_LENGTH,
+              }),
+            });
+            break;
+          }
+
+          if (variant.length > MAX_VARIANT_LENGTH) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: [field],
+              message: t("variant_max_length", {
+                count: MAX_VARIANT_LENGTH,
+              }),
+            });
+            break;
+          }
         }
       }
-    }
 
-    if (!hasAnyContent) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["contentEn"],
-        message: "Template content is required",
-      });
-    }
-  });
-
-type TemplateBuilderFormData = z.infer<typeof templateBuilderSchema>;
+      if (!hasAnyContent) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contentEn"],
+          message: t("content_required"),
+        });
+      }
+    });
+}
 
 const defaultFormData: TemplateBuilderFormData = {
   name: "",
@@ -350,6 +374,10 @@ export function TemplateBuilder({
   const t = useTranslations("review_templates");
   const locale = useLocale();
   const isEditing = template !== undefined;
+  const templateBuilderSchema = useMemo(
+    () => createTemplateBuilderSchema(t),
+    [t],
+  );
 
   const textareaEnRef = useRef<HTMLTextAreaElement>(null);
   const textareaArRef = useRef<HTMLTextAreaElement>(null);
@@ -447,12 +475,15 @@ export function TemplateBuilder({
     createReviewTemplateAction,
     {
       showSuccessToast: false,
-      showErrorToast: true,
+      showErrorToast: false,
       onSuccess: (data) => {
         if (data.template !== undefined) {
           toast.success(t("template_created"));
           onSave(data.template);
         }
+      },
+      onError: () => {
+        toast.error(t("save_failed"));
       },
     },
   );
@@ -461,12 +492,15 @@ export function TemplateBuilder({
     updateReviewTemplateAction,
     {
       showSuccessToast: false,
-      showErrorToast: true,
+      showErrorToast: false,
       onSuccess: (data) => {
         if (data.template !== undefined) {
           toast.success(t("template_updated"));
           onSave(data.template);
         }
+      },
+      onError: () => {
+        toast.error(t("save_failed"));
       },
     },
   );
@@ -475,7 +509,7 @@ export function TemplateBuilder({
     optimizeTemplateAction,
     {
       showSuccessToast: false,
-      showErrorToast: true,
+      showErrorToast: false,
       onSuccess: (data) => {
         if (data.optimizedContent !== undefined) {
           setValue(currentContentKey, data.optimizedContent, {
@@ -484,6 +518,9 @@ export function TemplateBuilder({
           });
           toast.success(t("ai_optimized"));
         }
+      },
+      onError: () => {
+        toast.error(t("optimize_failed"));
       },
     },
   );
@@ -532,11 +569,17 @@ export function TemplateBuilder({
   );
 
   const handleOptimize = async (): Promise<void> => {
-    if (
-      !hasValue(currentContent) ||
-      currentContent.length < MIN_VARIANT_LENGTH
-    ) {
+    if (!hasValue(currentContent)) {
       toast.error(t("content_required"));
+      return;
+    }
+
+    if (
+      getVariants(currentContent).some(
+        (variant) => variant.length < MIN_VARIANT_LENGTH,
+      )
+    ) {
+      toast.error(t("variant_min_length", { count: MIN_VARIANT_LENGTH }));
       return;
     }
 
@@ -884,7 +927,7 @@ export function TemplateBuilder({
                               : variable.description}
                           </p>
                           <p className="mt-1 text-xs">
-                            Example:{" "}
+                            {t("variable_example_label")}:{" "}
                             <span className="font-mono">
                               {locale === "ar"
                                 ? variable.exampleAr

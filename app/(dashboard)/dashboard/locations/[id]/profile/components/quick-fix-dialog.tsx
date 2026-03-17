@@ -308,7 +308,7 @@ export function QuickFixDialog({
                 regionCode={
                   (data.address?.regionCode ?? "").trim() !== ""
                     ? (data.address?.regionCode as string)
-                    : "US"
+                    : "AE"
                 }
               />
               <p className="text-xs text-muted-foreground">
@@ -383,6 +383,7 @@ export function QuickFixDialog({
             <SocialProfilesEditor
               value={socialProfilesValue}
               onChange={setSocialProfilesValue}
+              locationId={locationId}
             />
           </div>
         );

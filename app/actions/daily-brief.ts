@@ -7,6 +7,7 @@ import {
   locations,
   reviews,
   reviewDrafts,
+  agentActions,
   suggestedPosts,
   businessDna,
 } from "@/lib/db/schema";
@@ -17,6 +18,7 @@ import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 
 // ============================================================================
 // Schemas
@@ -211,6 +213,7 @@ export const triggerDailyBrief = createSafeAction(
         reviewerName: reviews.reviewerName,
         starRating: reviews.starRating,
         comment: reviews.comment,
+        reply: reviews.reply,
         reviewDate: reviews.reviewDate,
       })
       .from(reviews)
@@ -228,9 +231,44 @@ export const triggerDailyBrief = createSafeAction(
       `📊 [Daily Brief] Found ${unrepliedReviews.length} unreplied reviews`,
     );
 
+    const existingReplyActions = await dbClient
+      .select({
+        actionData: agentActions.actionData,
+      })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, input.locationId),
+          eq(agentActions.actionType, "reply_to_review"),
+        ),
+      );
+
+    const existingReplyActionReviewIds = new Set(
+      existingReplyActions
+        .map((action) => extractReviewIdFromActionData(action.actionData))
+        .filter((reviewId): reviewId is string => reviewId !== null),
+    );
+
     // 4. Generate reply drafts
     let draftsCreated = 0;
     for (const review of unrepliedReviews) {
+      const existingDraft = await dbClient
+        .select({ id: reviewDrafts.id })
+        .from(reviewDrafts)
+        .where(eq(reviewDrafts.reviewId, review.id))
+        .limit(1);
+
+      const hasSavedReply =
+        typeof review.reply === "string" && review.reply.trim() !== "";
+
+      if (
+        existingDraft.length > 0 ||
+        hasSavedReply ||
+        existingReplyActionReviewIds.has(review.id)
+      ) {
+        continue;
+      }
+
       const draft = await generateReplyDraft(review, dna);
 
       if (

@@ -959,6 +959,7 @@ export async function uploadImageToGoogle(
   category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL",
 ): Promise<{
   success: boolean;
+  googleMediaId?: string;
   googleUrl?: string;
   error?: string;
   isRetryable?: boolean;
@@ -1008,6 +1009,9 @@ export async function uploadImageToGoogle(
 
     return {
       success: true,
+      googleMediaId: hasValue(data.name ?? null)
+        ? (data.name ?? undefined)
+        : undefined,
       googleUrl: hasValue(googleUrl) ? googleUrl : undefined,
     };
   } catch (error) {

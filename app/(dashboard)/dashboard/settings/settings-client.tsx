@@ -36,6 +36,7 @@ import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
+import { getNotificationSettingsAction } from "@/app/actions/notification-settings";
 import { createPortalSession } from "@/app/actions/stripe";
 import {
   SUBSCRIPTION_PLANS,
@@ -72,7 +73,21 @@ interface NotificationPreferences {
   dailyDigestEnabled: boolean;
 }
 
+interface OverviewNotificationSettingsState {
+  urgentReviewsEnabled: boolean;
+  dailyDigestEnabled: boolean;
+  digestTime: string;
+  weeklyReportEnabled: boolean;
+}
+
 type TabId = "profile" | "security" | "notifications" | "billing" | "connected";
+
+const isTabId = (value: string | null): value is TabId =>
+  value === "profile" ||
+  value === "security" ||
+  value === "notifications" ||
+  value === "billing" ||
+  value === "connected";
 
 interface NavItem {
   id: TabId;
@@ -160,11 +175,15 @@ export function SettingsClient(): React.JSX.Element {
   const disconnectError = searchParams.get("error") === "google_disconnected";
   const tokenExpiredError = searchParams.get("error") === "token_expired";
   const hasError = disconnectError || tokenExpiredError;
+  const requestedTab = searchParams.get("tab");
+  const initialTab: TabId = isTabId(requestedTab)
+    ? requestedTab
+    : hasError
+      ? "connected"
+      : "profile";
 
   // Default to connected tab if there's an error
-  const [activeTab, setActiveTab] = useState<TabId>(
-    hasError ? "connected" : "profile",
-  );
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -209,6 +228,13 @@ export function SettingsClient(): React.JSX.Element {
       dailyDigestEnabled: true,
     });
   const [isSavingNotifications, setIsSavingNotifications] = useState(false);
+  const [overviewNotificationSettings, setOverviewNotificationSettings] =
+    useState<OverviewNotificationSettingsState>({
+      urgentReviewsEnabled: true,
+      dailyDigestEnabled: true,
+      digestTime: "08:00",
+      weeklyReportEnabled: true,
+    });
 
   const contentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -337,6 +363,15 @@ export function SettingsClient(): React.JSX.Element {
           logError("[Settings] Notification preferences error:", error);
           // Notification preferences may not exist yet - continue with defaults
         }
+
+        try {
+          const overviewNotifResult = await getNotificationSettingsAction({});
+          if (overviewNotifResult.success && overviewNotifResult.data) {
+            setOverviewNotificationSettings(overviewNotifResult.data);
+          }
+        } catch (error) {
+          logError("[Settings] Overview notification settings error:", error);
+        }
       } catch (error) {
         logError("[Settings] Unexpected error loading user data:", error);
       } finally {
@@ -358,6 +393,14 @@ export function SettingsClient(): React.JSX.Element {
       }, 300);
     }
   }, [isLoading, hasError]);
+
+  useEffect(() => {
+    if (isTabId(requestedTab)) {
+      setActiveTab(requestedTab);
+    } else if (hasError) {
+      setActiveTab("connected");
+    }
+  }, [hasError, requestedTab]);
 
   // Handle tab click with smooth scroll
   const handleTabClick = (tabId: TabId): void => {
@@ -1338,12 +1381,7 @@ export function SettingsClient(): React.JSX.Element {
                 </div>
 
                 <OverviewNotificationSettings
-                  initialSettings={{
-                    urgentReviewsEnabled: true,
-                    dailyDigestEnabled: true,
-                    digestTime: "08:00",
-                    weeklyReportEnabled: true,
-                  }}
+                  initialSettings={overviewNotificationSettings}
                 />
               </section>
 

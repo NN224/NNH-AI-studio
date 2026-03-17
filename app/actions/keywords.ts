@@ -73,6 +73,18 @@ export const deleteKeyword = createSafeAction(
       throw new Error("Access denied");
     }
 
+    const existingKeyword = await ctx.db
+      .select({ id: keywords.id })
+      .from(keywords)
+      .where(
+        and(eq(keywords.id, keywordId), eq(keywords.locationId, locationId)),
+      )
+      .limit(1);
+
+    if (existingKeyword.length === 0) {
+      throw new Error("Keyword not found for this location");
+    }
+
     await ctx.db
       .delete(keywords)
       .where(

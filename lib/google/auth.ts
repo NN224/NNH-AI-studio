@@ -1,6 +1,7 @@
 // lib/google/auth.ts
 import { google } from "googleapis";
 import { logError } from "@/lib/logger";
+import { sanitizeInternalPath } from "@/lib/auth/redirect-utils";
 
 // ✅ Scopes فقط لـ Google My Business (بدون YouTube)
 const SCOPES = [
@@ -33,15 +34,20 @@ export function getOAuth2Client(): InstanceType<typeof google.auth.OAuth2> {
 /**
  * Generate the Google OAuth2 authorization URL
  */
-export function getAuthUrl(): string {
+export function getAuthUrl(nextPath?: string): string {
   try {
     const oauth2Client = getOAuth2Client();
+    const safeNextPath = sanitizeInternalPath(
+      nextPath,
+      "/onboarding?connected=1",
+    );
 
     return oauth2Client.generateAuthUrl({
       access_type: "offline", // Required to get refresh_token
       scope: SCOPES,
       // ❌ إزالة include_granted_scopes لمنع إضافة صلاحيات YouTube القديمة
       prompt: "consent", // Force consent to always get refresh_token
+      state: safeNextPath,
     });
   } catch (error) {
     logError("Failed to generate Auth URL:", error);

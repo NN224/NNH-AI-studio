@@ -34,6 +34,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
+import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
 
 const categoryConfig: Record<
   string,
@@ -136,9 +137,13 @@ ${(issue.code ?? "") !== "" ? issue.code : "N/A"}
 **Suggested Fix:**
 ${(issue.fix ?? "") !== "" ? issue.fix : "Review and fix the issue"}`;
 
-    await navigator.clipboard.writeText(prompt);
+    const copiedSuccessfully = await copyTextWithToast(prompt, {
+      success: "Copied to clipboard",
+    });
+    if (!copiedSuccessfully) {
+      return;
+    }
     setCopiedId(issue.id);
-    toast.success("Copied to clipboard");
     setTimeout(() => setCopiedId(null), 2000);
   };
 

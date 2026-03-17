@@ -15,8 +15,10 @@ import {
   Sparkles,
   Copy,
   Image as ImageIcon,
+  XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { UpgradeModal } from "@/components/shared/upgrade-modal";
@@ -46,7 +48,8 @@ export function PostPreviewCard({
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(initialContent);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [isPublished, setIsPublished] = useState(false);
+  const [isQueued, setIsQueued] = useState(false);
+  const [isRejected, setIsRejected] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // 🔒 FREEMIUM: Check user's plan
@@ -68,9 +71,9 @@ export function PostPreviewCard({
     setIsPublishing(true);
     try {
       await onPublish(locationId, content, callToAction);
-      setIsPublished(true);
+      setIsQueued(true);
       setIsEditing(false);
-      toast.success(t("post_published_success"));
+      toast.success(t("post_publish_started"));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : t("error_publish_post"),
@@ -81,8 +84,14 @@ export function PostPreviewCard({
   };
 
   // 📋 Allow copying text (even for free users)
-  const handleCopy = (): void => {
-    void navigator.clipboard.writeText(content);
+  const handleCopy = async (): Promise<void> => {
+    const copiedSuccessfully = await copyTextToClipboard(content);
+
+    if (!copiedSuccessfully) {
+      toast.error(t("copy_failed_to_clipboard"));
+      return;
+    }
+
     toast.success(t("post_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_publish_automatically"),
       icon: canUseAI ? "✅" : "🔒",
@@ -97,6 +106,15 @@ export function PostPreviewCard({
     CALL: t("cta_call_now"),
   };
 
+  const handleReject = (): void => {
+    setIsRejected(true);
+    toast(t("action_rejected"));
+  };
+
+  if (isRejected) {
+    return <></>;
+  }
+
   return (
     <>
       <motion.div
@@ -104,7 +122,7 @@ export function PostPreviewCard({
         animate={{ opacity: 1, scale: 1 }}
         className={cn(
           "p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500",
-          isPublished && "border-green-500/30 bg-green-950/20",
+          isQueued && "border-green-500/30 bg-green-950/20",
         )}
       >
         {/* Header */}
@@ -115,9 +133,7 @@ export function PostPreviewCard({
           <div className="flex-1">
             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
               {t("google_business_post")}
-              {isPublished && (
-                <CheckCircle2 className="size-4 text-green-400" />
-              )}
+              {isQueued && <CheckCircle2 className="size-4 text-green-400" />}
             </h4>
             {callToAction && (
               <Badge
@@ -173,7 +189,7 @@ export function PostPreviewCard({
         </div>
 
         {/* Actions */}
-        {!isPublished && (
+        {!isQueued && (
           <div className="flex items-center gap-2">
             {/* 📋 Copy Button (Always Available) */}
             <Button
@@ -185,6 +201,17 @@ export function PostPreviewCard({
             >
               <Copy className="size-4" />
               {t("copy_message")}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReject}
+              disabled={isPublishing}
+              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+            >
+              <XCircle className="size-4" />
+              {t("reject")}
             </Button>
 
             {isEditing ? (
@@ -267,10 +294,10 @@ export function PostPreviewCard({
           </div>
         )}
 
-        {isPublished && (
+        {isQueued && (
           <div className="flex items-center gap-2 text-green-400 text-sm">
             <CheckCircle2 className="size-4" />
-            <span>{t("post_published_to_gbp")}</span>
+            <span>{t("post_publish_processing")}</span>
           </div>
         )}
       </motion.div>

@@ -11,9 +11,7 @@ import {
   media,
   googleCategories,
 } from "@/lib/db/schema";
-import { eq, sql, and, gte, lt, max, ilike } from "drizzle-orm";
-import { updateLocation } from "@/app/actions/locations";
-import { revalidatePath } from "next/cache";
+import { eq, sql, and, gte, lt, max, ilike, or, isNull } from "drizzle-orm";
 import {
   GetBusinessStatsSchema,
   GetLocationHealthSchema,
@@ -75,7 +73,7 @@ export const profileTools = {
           .select({
             totalReviews: sql<number>`count(*)::int`,
             avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
-            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false)::int`,
+            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false AND (${reviews.reply} IS NULL OR ${reviews.reply} = ''))::int`,
           })
           .from(reviews)
           .where(eq(reviews.locationId, locationId));
@@ -103,7 +101,8 @@ export const profileTools = {
             and(
               eq(reviews.locationId, locationId),
               eq(reviews.isReplied, false),
-              sql`${reviews.starRating} <= 2`,
+              sql`${reviews.starRating} <= 3`,
+              or(isNull(reviews.reply), eq(reviews.reply, "")),
             ),
           );
         const [positiveStats] = await db
@@ -229,7 +228,7 @@ export const profileTools = {
           .select({
             totalReviews: sql<number>`count(*)::int`,
             avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
-            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false)::int`,
+            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false AND (${reviews.reply} IS NULL OR ${reviews.reply} = ''))::int`,
           })
           .from(reviews)
           .where(eq(reviews.locationId, locationId));
@@ -240,7 +239,7 @@ export const profileTools = {
           .select({
             recentCount: sql<number>`count(*)::int`,
             positiveCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
-            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
+            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 3)::int`,
           })
           .from(reviews)
           .where(
@@ -257,7 +256,8 @@ export const profileTools = {
             and(
               eq(reviews.locationId, locationId),
               eq(reviews.isReplied, false),
-              sql`${reviews.starRating} <= 2`,
+              sql`${reviews.starRating} <= 3`,
+              or(isNull(reviews.reply), eq(reviews.reply, "")),
             ),
           );
 
@@ -493,15 +493,13 @@ export const profileTools = {
           updatedFields.push("regularHours");
         }
         if (primaryCategory !== undefined) {
-          previewData.primaryCategory = primaryCategory;
+          previewData.primaryCategory =
+            formatCategoryDisplayName(primaryCategory);
           updatedFields.push("primaryCategory");
         }
         if (additionalCategories !== undefined) {
-          previewData.additionalCategories = additionalCategories.map(
-            (cat: string) => ({
-              displayName: formatCategoryDisplayName(cat),
-              categoryId: cat,
-            }),
+          previewData.additionalCategories = additionalCategories.map((cat) =>
+            formatCategoryDisplayName(cat),
           );
           updatedFields.push("additionalCategories");
         }
@@ -509,96 +507,14 @@ export const profileTools = {
           success: true,
           locationId,
           updatedFields,
-          message: `Preview: ${updatedFields.join(", ")}. Say "yes" to apply.`,
+          message: `Preview ready for ${updatedFields.join(", ")}. Use approve or reject to continue.`,
           preview: previewData,
+          action: "execute_location_update",
+          confirmationData: input,
           requiresConfirmation: true,
         };
       } catch (error) {
         logError("[update_location_info] Error:", error);
-        return {
-          success: false,
-          locationId,
-          updatedFields: [],
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  execute_location_update: tool({
-    description: `Execute location update after user confirms. ACTUALLY UPDATES DATABASE.`,
-    inputSchema: UpdateLocationInfoSchema,
-    execute: async (
-      input: UpdateLocationInfoInput,
-    ): Promise<UpdateLocationInfoResult> => {
-      const {
-        locationId,
-        description,
-        phone,
-        websiteUrl,
-        primaryCategory,
-        additionalCategories,
-        regularHours,
-      } = input;
-      try {
-        const updateData: Record<string, unknown> = {};
-        const updatedFields: string[] = [];
-        if (description !== undefined) {
-          updateData.description = description;
-          updatedFields.push("description");
-        }
-        if (phone !== undefined) {
-          updateData.phone = phone;
-          updatedFields.push("phone");
-        }
-        if (websiteUrl !== undefined) {
-          updateData.websiteUrl = websiteUrl;
-          updatedFields.push("websiteUrl");
-        }
-        if (regularHours !== undefined) {
-          updateData.regularHours = regularHours;
-          updatedFields.push("regularHours");
-        }
-        if (primaryCategory !== undefined) {
-          if (!primaryCategory.startsWith("categories/gcid:"))
-            throw new Error(`Invalid primaryCategory format`);
-          updateData.primaryCategory = primaryCategory;
-          updateData.primaryCategoryId = primaryCategory;
-          updatedFields.push("primaryCategory");
-        }
-        if (additionalCategories !== undefined) {
-          const invalid = additionalCategories.filter(
-            (cat: string) => !cat.startsWith("categories/gcid:"),
-          );
-          if (invalid.length > 0)
-            throw new Error(`Invalid additionalCategories format`);
-          updateData.additionalCategories = additionalCategories.map(
-            (cat: string) => ({
-              displayName: formatCategoryDisplayName(cat),
-              categoryId: cat,
-            }),
-          );
-          updatedFields.push("additionalCategories");
-        }
-        const result = await updateLocation({ locationId, data: updateData });
-        if (!result.success)
-          return {
-            success: false,
-            locationId,
-            updatedFields: [],
-            message: `Failed: ${(result.error ?? "") !== "" ? result.error : "Unknown error"}`,
-          };
-        revalidatePath(`/dashboard/locations/${locationId}/profile`);
-        revalidatePath(`/dashboard/locations/${locationId}`);
-        revalidatePath("/dashboard/locations");
-        return {
-          success: true,
-          locationId,
-          updatedFields,
-          message: `Updated ${updatedFields.join(", ")} successfully.`,
-        };
-      } catch (error) {
-        logError("[execute_location_update] Error:", error);
         return {
           success: false,
           locationId,
@@ -647,32 +563,22 @@ export const profileTools = {
   }),
 
   update_profile_field: tool({
-    description: `Update a single profile field (safer, granular approach).`,
+    description: `Preview a single profile field update before applying it.`,
     inputSchema: UpdateProfileFieldSchema,
     execute: async (input) => {
-      const { locationId, field, value } = input;
-      try {
-        const updateData: Record<string, unknown> = { [field]: value };
-        const result = await updateLocation({ locationId, data: updateData });
-        if (!result.success)
-          return {
-            success: false,
-            message: `Failed: ${(result.error ?? "") !== "" ? result.error : "Unknown error"}`,
-          };
-        revalidatePath(`/dashboard/locations/${locationId}/profile`);
-        return {
-          success: true,
-          locationId,
-          field,
-          message: `Updated ${field} successfully.`,
-        };
-      } catch (error) {
-        logError("[update_profile_field] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
+      return {
+        success: true,
+        locationId: input.locationId,
+        field: input.field,
+        preview: {
+          field: input.field,
+          value: input.value,
+        },
+        message: `Preview ready for ${input.field}. Approve to apply this change.`,
+        action: "execute_profile_field_update",
+        confirmationData: input,
+        requiresConfirmation: true,
+      };
     },
   }),
 

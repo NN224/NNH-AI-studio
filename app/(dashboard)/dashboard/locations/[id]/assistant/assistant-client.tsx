@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { ChatInterface } from "../_components/chat";
 import { useChatManagement } from "../_hooks/use-chat-management";
 import { useUserPlan } from "@/hooks/use-user-plan";
@@ -12,6 +11,11 @@ import { postReply } from "@/app/actions/reviews";
 import { createPostAction } from "@/app/actions/posts";
 import { isErrorCode } from "@/lib/errors";
 import type { LocationStats } from "@/components/agent/empty-chat-state";
+import {
+  executeApprovedAgentToolAction,
+  type ApprovedAgentToolActionInput,
+  type ApprovedAgentToolActionName,
+} from "@/app/actions/agent-tool-actions";
 
 interface AssistantClientProps {
   locationId: string;
@@ -42,7 +46,7 @@ export function AssistantClient({
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const { features } = useUserPlan();
-  const [_isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const {
     currentChatId,
@@ -105,23 +109,17 @@ export function AssistantClient({
 
   const handleApproveReply = useCallback(
     async (reviewId: string, replyText: string): Promise<void> => {
-      startTransition(async () => {
-        try {
-          const result = await postReply({ reviewId, replyText });
-          if (result.success) {
-            toast.success(t("reply_posted"));
-            router.refresh();
-          } else {
-            const errorMessage = getErrorMessage(result.error);
-            toast.error(
-              errorMessage !== "" ? errorMessage : t("failed_post_reply"),
-            );
-          }
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : t("failed_post_reply"),
-          );
-        }
+      const result = await postReply({ reviewId, replyText });
+
+      if (!result.success) {
+        const errorMessage = getErrorMessage(result.error);
+        throw new Error(
+          errorMessage !== "" ? errorMessage : t("failed_post_reply"),
+        );
+      }
+
+      startTransition(() => {
+        router.refresh();
       });
     },
     [getErrorMessage, router, t, startTransition],
@@ -134,7 +132,12 @@ export function AssistantClient({
       rating: number;
       comment: string;
     }): void => {
-      const prompt = `Help me draft a reply for the ${action.rating}-star review by ${action.reviewerName}`;
+      const reviewComment = action.comment.trim();
+      const commentContext =
+        reviewComment !== ""
+          ? `The review says: "${reviewComment}".`
+          : "The review has no written comment.";
+      const prompt = `Help me draft a reply for review ${action.reviewId} by ${action.reviewerName}. This is a ${action.rating}-star review. ${commentContext}`;
       void handleSuggestedPrompt(prompt);
     },
     [handleSuggestedPrompt],
@@ -163,34 +166,53 @@ export function AssistantClient({
           ? (callToAction as ValidActionType)
           : undefined;
 
-      startTransition(async () => {
-        try {
-          const result = await createPostAction({
-            locationId: targetLocationId,
-            summary: content,
-            topicType: "STANDARD",
-            callToAction: validatedAction
-              ? { actionType: validatedAction }
-              : undefined,
-          });
+      const result = await createPostAction({
+        locationId: targetLocationId,
+        summary: content,
+        topicType: "STANDARD",
+        callToAction: validatedAction
+          ? { actionType: validatedAction }
+          : undefined,
+      });
 
-          if (result.success) {
-            toast.success(t("post_published"));
-            router.refresh();
-          } else {
-            const errorMessage = getErrorMessage(result.error);
-            toast.error(
-              errorMessage !== "" ? errorMessage : t("failed_publish_post"),
-            );
-          }
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : t("failed_publish_post"),
-          );
-        }
+      if (!result.success) {
+        const errorMessage = getErrorMessage(result.error);
+        throw new Error(
+          errorMessage !== "" ? errorMessage : t("failed_publish_post"),
+        );
+      }
+
+      startTransition(() => {
+        router.refresh();
       });
     },
     [getErrorMessage, router, t, startTransition],
+  );
+
+  const handleApproveToolAction = useCallback(
+    async (
+      actionName: string,
+      confirmationData: Record<string, unknown>,
+    ): Promise<void> => {
+      const approvedAction = {
+        action: actionName as ApprovedAgentToolActionName,
+        payload: confirmationData,
+      } as ApprovedAgentToolActionInput;
+
+      const result = await executeApprovedAgentToolAction(approvedAction);
+
+      if (!result.success) {
+        const errorMessage = getErrorMessage(result.error);
+        throw new Error(
+          errorMessage !== "" ? errorMessage : t("tool_execution_failed"),
+        );
+      }
+
+      startTransition(() => {
+        router.refresh();
+      });
+    },
+    [getErrorMessage, router, startTransition, t],
   );
 
   return (
@@ -221,6 +243,7 @@ export function AssistantClient({
         features={features}
         onApproveReply={handleApproveReply}
         onPublishPost={handlePublishPost}
+        onApproveToolAction={handleApproveToolAction}
         onActionClick={handleActionClick}
         className="flex-1"
       />

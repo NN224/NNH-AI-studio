@@ -38,6 +38,10 @@ export interface ChatMessagesProps {
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  onApproveToolAction?: (
+    actionName: string,
+    confirmationData: Record<string, unknown>,
+  ) => Promise<void>;
 
   /**
    * Callback when user clicks a pending action (e.g. from ActionListCard)
@@ -105,6 +109,7 @@ export function ChatMessages({
   locationId,
   onApproveReply,
   onPublishPost,
+  onApproveToolAction,
   onActionClick,
   className,
 }: ChatMessagesProps): React.JSX.Element {
@@ -151,6 +156,7 @@ export function ChatMessages({
                   locationId={locationId}
                   onApproveReply={onApproveReply}
                   onPublishPost={onPublishPost}
+                  onApproveToolAction={onApproveToolAction}
                   onActionClick={onActionClick}
                 />
               ) : (

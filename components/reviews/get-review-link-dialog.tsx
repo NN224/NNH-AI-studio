@@ -27,7 +27,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { copyTextToClipboard } from "@/lib/client/clipboard";
+import { cn, sanitizeUrl, toSafeFilename } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
 
@@ -57,7 +58,7 @@ const posterStyles: Record<
   }
 > = {
   modern: {
-    name: "Modern Dark",
+    name: "style_modern",
     bg: "#09090b",
     accent: "#FF6B00",
     qrBg: "#ffffff",
@@ -67,7 +68,7 @@ const posterStyles: Record<
     borderColor: "#27272a",
   },
   elegant: {
-    name: "Elegant Gold",
+    name: "style_elegant",
     bg: "#0a0a0a",
     accent: "#FFD700",
     qrBg: "#ffffff",
@@ -77,7 +78,7 @@ const posterStyles: Record<
     borderColor: "#374151",
   },
   minimal: {
-    name: "Clean White",
+    name: "style_minimal",
     bg: "#ffffff",
     accent: "#2563eb",
     qrBg: "#f3f4f6",
@@ -87,6 +88,15 @@ const posterStyles: Record<
     borderColor: "#e5e7eb",
   },
 };
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 export function GetReviewLinkDialog({
   open,
@@ -103,30 +113,35 @@ export function GetReviewLinkDialog({
   const posterRef = useRef<HTMLDivElement>(null);
 
   const style = posterStyles[selectedStyle];
+  const safeLogoUrl = sanitizeUrl(logoUrl);
 
   // Generate the review link
   const reviewLink =
     (placeId ?? "") !== ""
       ? `https://search.google.com/local/writereview?placeid=${placeId}`
       : (mapsUri ?? undefined);
+  const safeReviewLink = sanitizeUrl(reviewLink);
 
   const handleCopy = async (): Promise<void> => {
-    if (reviewLink === undefined) return;
+    if (safeReviewLink === null) return;
 
-    try {
-      await navigator.clipboard.writeText(reviewLink);
+    const copiedSuccessfully = await copyTextToClipboard(safeReviewLink);
+    if (copiedSuccessfully) {
       setCopied(true);
       toast.success(t("link_copied"));
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toast.error(t("copy_failed"));
     }
   };
 
   const handleShare = (platform: "whatsapp" | "email" | "sms"): void => {
-    if (reviewLink === undefined) return;
+    if (safeReviewLink === null) return;
 
-    const message = t("share_message", { locationName, reviewLink });
+    const message = t("share_message", {
+      locationName,
+      reviewLink: safeReviewLink,
+    });
 
     switch (platform) {
       case "whatsapp":
@@ -159,7 +174,7 @@ export function GetReviewLinkDialog({
       });
 
       const link = document.createElement("a");
-      link.download = `${locationName.replace(/[^a-z0-9]/gi, "-")}-review-poster.png`;
+      link.download = `${toSafeFilename(locationName, "review-link")}-review-poster.png`;
       link.href = dataUrl;
       link.click();
 
@@ -186,7 +201,7 @@ export function GetReviewLinkDialog({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Review Poster - ${locationName}</title>
+          <title>Review Poster - ${escapeHtml(locationName)}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body {
@@ -217,7 +232,7 @@ export function GetReviewLinkDialog({
     printWindow.document.close();
   }, [locationName, t, selectedStyle]);
 
-  if (reviewLink === undefined) {
+  if (safeReviewLink === null) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
@@ -308,7 +323,7 @@ export function GetReviewLinkDialog({
                     style={{ padding: "36px 28px 24px", textAlign: "center" }}
                   >
                     {/* Logo */}
-                    {(logoUrl ?? "") !== "" ? (
+                    {(safeLogoUrl ?? "") !== "" ? (
                       <div
                         style={{
                           width: "96px",
@@ -324,7 +339,7 @@ export function GetReviewLinkDialog({
                         }}
                       >
                         <img
-                          src={logoUrl ?? undefined}
+                          src={safeLogoUrl ?? undefined}
                           alt={locationName}
                           crossOrigin="anonymous"
                           style={{
@@ -430,7 +445,7 @@ export function GetReviewLinkDialog({
                         }}
                       >
                         <QRCodeSVG
-                          value={reviewLink}
+                          value={safeReviewLink}
                           size={150}
                           bgColor={style.qrBg}
                           fgColor={style.qrFg}
@@ -551,7 +566,7 @@ export function GetReviewLinkDialog({
                             : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20",
                         )}
                       >
-                        {posterStyles[key].name}
+                        {t(posterStyles[key].name)}
                       </button>
                     ))}
                   </div>
@@ -617,7 +632,7 @@ export function GetReviewLinkDialog({
             <div className="flex gap-2">
               <Input
                 readOnly
-                value={reviewLink}
+                value={safeReviewLink}
                 className="bg-zinc-800 border-white/10 text-zinc-300 text-sm font-mono"
               />
               <Button
@@ -687,7 +702,7 @@ export function GetReviewLinkDialog({
               <Button
                 variant="ghost"
                 className="text-zinc-400 hover:text-white"
-                onClick={() => window.open(reviewLink, "_blank")}
+                onClick={() => window.open(safeReviewLink, "_blank")}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 {t("preview_link")}

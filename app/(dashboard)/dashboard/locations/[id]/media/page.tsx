@@ -1,9 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { db } from "@/lib/db";
-import { locations } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { getLocation } from "@/app/data/locations";
 import { MediaClient } from "./media-client";
 import { MediaUploader } from "@/components/locations/media-uploader";
 import { BulkMediaUploader } from "@/components/locations/bulk-media-uploader";
@@ -29,16 +27,7 @@ async function MediaDataFetcher({
 }): Promise<React.JSX.Element> {
   const t = await getTranslations("media");
 
-  const location = await db.query.locations.findFirst({
-    where: eq(locations.id, locationId),
-    columns: {
-      id: true,
-      locationName: true,
-      logoUrl: true,
-      coverUrl: true,
-      googleLocationId: true,
-    },
-  });
+  const location = await getLocation(locationId);
 
   if (!location) {
     return notFound();

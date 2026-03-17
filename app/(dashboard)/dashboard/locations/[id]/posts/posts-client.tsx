@@ -33,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CreatePostModal } from "@/components/posts";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { toast } from "sonner";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
@@ -109,6 +109,7 @@ interface PostsClientProps {
     locationName: string;
     googleLocationId: string | null;
     googleAccountId: string | null;
+    timezone: string | null;
   };
   initialData?: LocationPostsResult | null; // Initial data from Server Component (DAL)
 }
@@ -296,8 +297,9 @@ function PostCard({
   const hasCouponCode = couponCode !== "";
   const scheduledAt = post.scheduledAt ?? "";
   const hasScheduledAt = scheduledAt !== "";
-  const searchUrl = post.searchUrl ?? "";
-  const hasSearchUrl = searchUrl !== "";
+  const safeSearchUrl = sanitizeUrl(post.searchUrl);
+  const safeMediaUrl = sanitizeUrl(mediaItem?.googleUrl);
+  const hasSearchUrl = safeSearchUrl !== null;
   const [imageError, setImageError] = useState(false);
 
   return (
@@ -309,11 +311,11 @@ function PostCard({
     >
       {/* Media */}
       <div className="aspect-video bg-zinc-800 relative overflow-hidden">
-        {hasMedia && !imageError ? (
+        {hasMedia && !imageError && safeMediaUrl !== null ? (
           isVideo ? (
             // Video: Show play button overlay (Google's video URLs require viewing on Google)
             <a
-              href={hasSearchUrl ? searchUrl : mediaItem!.googleUrl}
+              href={safeSearchUrl ?? safeMediaUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-900 hover:from-zinc-700 hover:to-zinc-800 transition-colors group/video"
@@ -323,13 +325,13 @@ function PostCard({
                   <Play className="w-8 h-8 text-primary fill-primary" />
                 </div>
                 <span className="text-xs text-zinc-400 group-hover/video:text-zinc-300">
-                  View on Google
+                  {t("view_on_google")}
                 </span>
               </div>
             </a>
           ) : (
             <Image
-              src={mediaItem!.googleUrl}
+              src={safeMediaUrl}
               alt={post.summary.slice(0, 50)}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -458,7 +460,7 @@ function PostCard({
                 {hasSearchUrl && (
                   <DropdownMenuItem asChild>
                     <a
-                      href={searchUrl}
+                      href={safeSearchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -675,6 +677,7 @@ export function PostsClient({
   const handleDelete = (postId: string): void => {
     void (async (): Promise<void> => {
       try {
+        const deletedPost = posts.find((post) => post.id === postId);
         const result = await deletePostAction({
           locationId: location.id,
           postId,
@@ -687,6 +690,23 @@ export function PostsClient({
 
         toast.success(t("post_deleted"));
         setPosts((prev) => prev.filter((p) => p.id !== postId));
+        setTotalCount((prev) => Math.max(0, prev - 1));
+        setFilteredCount((prev) => Math.max(0, prev - 1));
+        setStats((prev) => ({
+          ...prev,
+          live:
+            deletedPost?.state === "LIVE"
+              ? Math.max(0, prev.live - 1)
+              : prev.live,
+          scheduled:
+            deletedPost?.state === "SCHEDULED"
+              ? Math.max(0, prev.scheduled - 1)
+              : prev.scheduled,
+          totalViews: Math.max(
+            0,
+            prev.totalViews - (deletedPost?.viewCount ?? 0),
+          ),
+        }));
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Failed to delete post",
@@ -730,6 +750,7 @@ export function PostsClient({
         <CreatePostModal
           locationId={location.id}
           locationName={location.locationName}
+          locationTimezone={location.timezone ?? "Asia/Dubai"}
           canUseAI={canUseAI}
           onUpgradeClick={() => router.push("/pricing")}
           onSuccess={refreshPosts}

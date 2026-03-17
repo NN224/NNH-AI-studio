@@ -60,6 +60,41 @@ export function BusinessStatsCard({
   greeting,
 }: BusinessStatsCardProps): React.ReactElement {
   const t = useTranslations("agent");
+  const localizedGreeting =
+    summary.newReviewsToday > 0
+      ? t("activity_summary_new_reviews_today", {
+          count: summary.newReviewsToday,
+        })
+      : t("activity_summary_overview_greeting");
+  const localizedInsights = [
+    summary.newReviewsToday > 0
+      ? t("activity_summary_new_reviews_insight", {
+          count: summary.newReviewsToday,
+        })
+      : null,
+    summary.recentNegative > 0
+      ? t("activity_summary_negative_reviews_week", {
+          count: summary.recentNegative,
+        })
+      : null,
+    summary.pendingReplies > 0
+      ? t("activity_summary_pending_replies_insight", {
+          count: summary.pendingReplies,
+        })
+      : null,
+    summary.recentPositive > 3
+      ? t("activity_summary_positive_reviews_week", {
+          count: summary.recentPositive,
+        })
+      : null,
+    summary.averageRating >= 4.5
+      ? t("activity_summary_excellent_rating", {
+          rating: summary.averageRating.toFixed(1),
+        })
+      : null,
+  ].filter((insight): insight is string => insight !== null);
+  const displayedInsights =
+    localizedInsights.length > 0 ? localizedInsights : insights;
 
   const stats = [
     {
@@ -118,7 +153,9 @@ export function BusinessStatsCard({
 
       <CardContent className="space-y-4 pt-4">
         {/* Greeting */}
-        <p className="text-sm text-zinc-300 font-medium">{greeting}</p>
+        <p className="text-sm text-zinc-300 font-medium">
+          {localizedGreeting || greeting}
+        </p>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3">
@@ -148,13 +185,13 @@ export function BusinessStatsCard({
         </div>
 
         {/* Quick Insights List */}
-        {insights.length > 0 && (
+        {displayedInsights.length > 0 && (
           <div className="space-y-2">
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider px-1">
               {t("key_observations")}
             </p>
             <div className="space-y-1.5">
-              {insights.map((insight, i) => (
+              {displayedInsights.map((insight, i) => (
                 <div
                   key={i}
                   className="flex items-start gap-2 text-xs text-zinc-400 bg-white/5 p-2 rounded-md"

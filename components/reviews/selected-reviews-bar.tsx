@@ -42,7 +42,7 @@ export function SelectedReviewsBar({
             className={cn(
               "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
               "bg-zinc-800 border border-white/10",
-              review.starRating < 3 && "border-red-500/30 bg-red-500/10",
+              review.starRating <= 3 && "border-red-500/30 bg-red-500/10",
               review.starRating >= 4 &&
                 "border-emerald-500/30 bg-emerald-500/10",
             )}

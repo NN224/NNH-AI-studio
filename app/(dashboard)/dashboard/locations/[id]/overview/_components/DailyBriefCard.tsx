@@ -24,6 +24,7 @@ import {
 } from "@/app/actions/overview";
 import type { BriefDraftDisplay, BriefPostDisplay } from "@/app/data/overview";
 import { logWarn } from "@/lib/logger";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 // ============================================================================
 // Constants
@@ -118,7 +119,9 @@ export function DailyBriefCard({
     [posts, approvedPostIds],
   );
 
-  const pendingDrafts = visibleDrafts.filter((d) => d.status === "pending");
+  const pendingDrafts = visibleDrafts.filter((d) =>
+    isDraftAwaitingApproval(d.status),
+  );
   const pendingPosts = visiblePosts.filter((p) => p.status === "pending");
   const highConfidenceDrafts = pendingDrafts.filter(
     (d) => parseConfidence(d.confidence) >= HIGH_CONFIDENCE_THRESHOLD,
