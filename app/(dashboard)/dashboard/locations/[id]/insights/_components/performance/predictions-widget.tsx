@@ -43,6 +43,59 @@ interface PredictionRow {
   high?: number;
 }
 
+/**
+ * Parse YYYY-MM-DD date string to local Date object
+ * Avoids timezone issues where new Date("2024-11-25") is interpreted as UTC midnight,
+ * causing off-by-one day errors in negative UTC timezones (e.g., America GMT-4)
+ */
+function parseDateString(dateString: string | Date): Date {
+  if (dateString instanceof Date) return dateString;
+  const parts = dateString.split("-");
+  if (parts.length !== 3) return new Date(dateString);
+  const year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1; // JS months are 0-indexed
+  const day = parseInt(parts[2], 10);
+  return new Date(year, month, day);
+}
+
+/**
+ * Calculate linear regression slope to determine overall trend direction
+ * This is more accurate than comparing first/last points, as it considers
+ * the entire dataset and is resistant to outliers at endpoints.
+ *
+ * Formula: slope = (n * Σ(xy) - Σx * Σy) / (n * Σ(x²) - (Σx)²)
+ * Where x = index (0, 1, 2, ...) and y = value
+ *
+ * @returns normalized slope (-1 to 1 range for comparison)
+ */
+function calculateTrendSlope(values: number[]): number {
+  const n = values.length;
+  if (n < 2) return 0;
+
+  let sumX = 0;
+  let sumY = 0;
+  let sumXY = 0;
+  let sumX2 = 0;
+
+  for (let i = 0; i < n; i++) {
+    sumX += i;
+    sumY += values[i];
+    sumXY += i * values[i];
+    sumX2 += i * i;
+  }
+
+  const denominator = n * sumX2 - sumX * sumX;
+  if (denominator === 0) return 0;
+
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+
+  // Normalize slope relative to average value to get percentage change per period
+  const avgValue = sumY / n;
+  if (avgValue === 0) return 0;
+
+  return slope / avgValue;
+}
+
 export function PredictionsWidget({
   locationId,
 }: PredictionsWidgetProps): React.JSX.Element {
@@ -51,12 +104,19 @@ export function PredictionsWidget({
   const [metric, setMetric] = useState<"views" | "actions">("views");
   const [loading, setLoading] = useState(true);
 
+  // Calculate trend using linear regression slope for accurate direction
+  // This considers the entire dataset, not just first/last points
   const trend = useMemo<"up" | "down" | "stable">(() => {
     if (data.length < 2) return "stable";
-    const first = data[0].value;
-    const last = data[data.length - 1].value;
-    if (last > first) return "up";
-    if (last < first) return "down";
+
+    const values = data.map((d) => d.value);
+    const slope = calculateTrendSlope(values);
+
+    // Threshold: ~1% change per period is considered significant
+    const TREND_THRESHOLD = 0.01;
+
+    if (slope > TREND_THRESHOLD) return "up";
+    if (slope < -TREND_THRESHOLD) return "down";
     return "stable";
   }, [data]);
 
@@ -79,10 +139,13 @@ export function PredictionsWidget({
         ) {
           const predictions = (result.data ?? []) as InsightPrediction[];
           const rows = predictions.map((p) => ({
-            date: new Date(p.predictionDate).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-            }),
+            date: parseDateString(p.predictionDate).toLocaleDateString(
+              undefined,
+              {
+                month: "short",
+                day: "numeric",
+              },
+            ),
             value: Number(p.predictedValue),
             low:
               p.confidenceIntervalLow !== null &&

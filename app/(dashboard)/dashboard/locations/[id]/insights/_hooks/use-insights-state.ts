@@ -6,31 +6,32 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getQuickStats, type QuickStats } from "@/app/actions/insights";
 import { useThrottledAction } from "@/hooks/use-throttled-action";
-import type { Period, InsightsSection } from "../_components";
+import {
+  UI_VISIBLE_PERIODS,
+  INSIGHTS_SECTIONS,
+  type InsightsPeriod,
+  type InsightsSection,
+} from "@/lib/types/insights";
 import { logError } from "@/lib/logger";
 
 const REFRESH_THROTTLE_MS = 2000;
-const VALID_SECTIONS: InsightsSection[] = [
-  "performance",
-  "rankings",
-  "competitors",
-];
-const VALID_PERIODS: Period[] = ["7d", "30d", "90d"];
+const VALID_SECTIONS = INSIGHTS_SECTIONS;
+const VALID_PERIODS = UI_VISIBLE_PERIODS;
 const DEFAULT_SECTION: InsightsSection = "performance";
-const DEFAULT_PERIOD: Period = "30d";
+const DEFAULT_PERIOD: InsightsPeriod = "30d";
 
 interface UseInsightsStateParams {
   locationId: string;
 }
 
 interface UseInsightsStateReturn {
-  period: Period;
+  period: InsightsPeriod;
   activeSection: InsightsSection;
   quickStats: QuickStats | null;
   isStatsLoading: boolean;
   lastStatsUpdatedAt: Date | null;
   isAnyRefreshing: boolean;
-  handlePeriodChange: (newPeriod: Period) => void;
+  handlePeriodChange: (newPeriod: InsightsPeriod) => void;
   handleSectionChange: (section: InsightsSection) => void;
   refresh: () => void;
 }
@@ -52,15 +53,19 @@ export function useInsightsState({
     : DEFAULT_SECTION;
 
   const periodParam = searchParams.get("period");
-  const period: Period = VALID_PERIODS.includes(periodParam as Period)
-    ? (periodParam as Period)
+  const period: InsightsPeriod = VALID_PERIODS.includes(
+    periodParam as InsightsPeriod,
+  )
+    ? (periodParam as InsightsPeriod)
     : DEFAULT_PERIOD;
 
   const updateSearchParams = useCallback(
-    (updates: { tab?: InsightsSection; period?: Period }): void => {
+    (updates: { tab?: InsightsSection; period?: InsightsPeriod }): void => {
       const params = new URLSearchParams(searchParams.toString());
+
       if (updates.tab !== undefined) params.set("tab", updates.tab);
       if (updates.period !== undefined) params.set("period", updates.period);
+
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams],
@@ -82,13 +87,16 @@ export function useInsightsState({
   }, [quickStats]);
 
   const isMountedRef = useRef(true);
-  const abortControllersRef = useRef<AbortController[]>([]);
+  // Use Set instead of Array to avoid race conditions in async operations
+  const abortControllersRef = useRef<Set<AbortController>>(new Set());
   useEffect((): (() => void) => {
     isMountedRef.current = true;
+    // Capture ref value for cleanup
+    const controllers = abortControllersRef.current;
     return () => {
       isMountedRef.current = false;
-      abortControllersRef.current.forEach((controller) => controller.abort());
-      abortControllersRef.current = [];
+      controllers.forEach((controller) => controller.abort());
+      controllers.clear();
     };
   }, []);
 
@@ -101,7 +109,7 @@ export function useInsightsState({
       () => controller.abort(),
       REFRESH_TIMEOUT_MS,
     );
-    abortControllersRef.current.push(controller);
+    abortControllersRef.current.add(controller);
 
     setIsRefreshing(true);
     setIsStatsLoading(true);
@@ -109,7 +117,10 @@ export function useInsightsState({
     const previousStats = quickStatsRef.current;
 
     try {
-      const statsResult = await getQuickStats({ locationId });
+      const statsResult = await getQuickStats({
+        locationId,
+        period,
+      });
 
       if (controller.signal.aborted || !isMountedRef.current) return;
 
@@ -138,14 +149,13 @@ export function useInsightsState({
       }
     } finally {
       clearTimeout(abortTimeoutId);
-      const idx = abortControllersRef.current.indexOf(controller);
-      if (idx > -1) abortControllersRef.current.splice(idx, 1);
+      abortControllersRef.current.delete(controller);
       if (isMountedRef.current) {
         setIsStatsLoading(false);
         setIsRefreshing(false);
       }
     }
-  }, [locationId, router, t]);
+  }, [locationId, period, router, t]);
 
   useEffect((): (() => void) => {
     let cancelled = false;
@@ -153,8 +163,12 @@ export function useInsightsState({
 
     const loadInitialStats = async (): Promise<void> => {
       setIsStatsLoading(true);
+
       try {
-        const result = await getQuickStats({ locationId });
+        const result = await getQuickStats({
+          locationId,
+          period,
+        });
         if (cancelled || controller.signal.aborted || !isMountedRef.current) {
           return;
         }
@@ -183,7 +197,7 @@ export function useInsightsState({
       cancelled = true;
       controller.abort();
     };
-  }, [locationId]);
+  }, [locationId, period]);
 
   const throttledRefresh = useThrottledAction(
     handleRefresh,
@@ -191,7 +205,9 @@ export function useInsightsState({
   );
 
   const handlePeriodChange = useCallback(
-    (newPeriod: Period): void => updateSearchParams({ period: newPeriod }),
+    (newPeriod: InsightsPeriod): void => {
+      updateSearchParams({ period: newPeriod });
+    },
     [updateSearchParams],
   );
 

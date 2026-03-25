@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { eq, and } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
+import { INSIGHTS_PERIODS } from "@/lib/types/insights";
 import {
   getLocationPerformance,
   getPerformanceComparison,
@@ -70,16 +71,13 @@ async function verifyLocationOwnership(
 
 const getInsightsPerformanceSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  period: z
-    .enum(["7d", "30d", "90d", "thisMonth", "lastMonth", "thisYear"])
-    .default("30d"),
+  period: z.enum(INSIGHTS_PERIODS).default("30d"),
   forceRefresh: z.boolean().optional().default(false),
-  // Note: AbortSignal cannot be serialized across server boundary
-  // Use client-side cancellation or a separate cancel endpoint instead
 });
 
 const quickStatsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
+  period: z.enum(INSIGHTS_PERIODS).default("30d"),
 });
 
 // ============================================================================
@@ -161,7 +159,9 @@ export const getInsightsPerformance = createSafeAction(
     }
 
     // Get date range for the period
-    const { start, end } = getDateRange(period);
+    const range = getDateRange(period);
+    const start = range.start;
+    const end = range.end;
 
     // Fetch performance data
     const result = await getLocationPerformance(locationId, start, end, {
@@ -197,7 +197,7 @@ export const getInsightsPerformance = createSafeAction(
 export const getQuickStats = createSafeAction(
   quickStatsSchema,
   async (input, ctx) => {
-    const { locationId } = input;
+    const { locationId, period } = input;
     const { db, user } = ctx;
 
     // Verify user owns this location
@@ -207,12 +207,26 @@ export const getQuickStats = createSafeAction(
       throw new Error("Location not found or unauthorized");
     }
 
-    // Get 30-day comparison
-    const { start: currentStart, end: currentEnd } = getDateRange("30d");
-    const previousEnd = new Date(currentStart.getTime() - 24 * 60 * 60 * 1000);
-    const previousStart = new Date(
-      previousEnd.getTime() - 30 * 24 * 60 * 60 * 1000,
+    // Get date range for the period
+    const range = getDateRange(period);
+    const currentStart = range.start;
+    const currentEnd = range.end;
+
+    // Calculate previous period (same duration, immediately before)
+    // For single-day periods, duration is 0, so we need at least 1 day
+    const daysDiff = Math.max(
+      1,
+      Math.round(
+        (currentEnd.getTime() - currentStart.getTime()) / (24 * 60 * 60 * 1000),
+      ) + 1,
     );
+
+    // Use date arithmetic instead of milliseconds (DST-safe)
+    const previousEnd = new Date(currentStart);
+    previousEnd.setDate(previousEnd.getDate() - 1);
+
+    const previousStart = new Date(previousEnd);
+    previousStart.setDate(previousStart.getDate() - daysDiff + 1);
 
     const comparison = await getPerformanceComparison(
       locationId,
