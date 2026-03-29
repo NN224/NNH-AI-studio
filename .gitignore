@@ -103,3 +103,7 @@ full_export.sql
 *.bak
 /.vscode/
 /.cursor/
+
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
