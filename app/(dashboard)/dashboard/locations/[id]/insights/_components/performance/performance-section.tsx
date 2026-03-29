@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/performance-section.tsx
 // Main Performance section with chart and action breakdown
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
@@ -51,9 +51,26 @@ const HIGH_VISIBILITY_THRESHOLD = 1000;
 const GOOD_CONVERSION_THRESHOLD = 5; // %
 const LOW_CONVERSION_THRESHOLD = 2; // %
 
+/** Period to days mapping for consistent data fetching */
+const PERIOD_TO_DAYS: Record<Period, number> = {
+  "1d": 1,
+  "7d": 7,
+  "14d": 14,
+  "30d": 30,
+  "90d": 90,
+  thisMonth: 31, // Approximate, events will be filtered by actual dates
+  lastMonth: 31,
+  thisYear: 365,
+};
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
+
+/** Convert period to number of days */
+function periodToDays(period: Period): number {
+  return PERIOD_TO_DAYS[period] ?? 30;
+}
 
 /** Safely calculate percentage avoiding division by zero */
 function calculatePercentage(value: number, total: number): number {
@@ -293,6 +310,11 @@ export function PerformanceSection({
   const hasError = error !== null && error !== undefined && error !== "";
   const hasData = data !== null && data !== undefined;
 
+  // Store callback in ref to prevent infinite loops if parent passes inline function
+  // This ensures effect doesn't re-run when callback reference changes
+  const onDataLoadedRef = useRef(onDataLoaded);
+  onDataLoadedRef.current = onDataLoaded;
+
   useEffect((): (() => void) => {
     let mounted = true;
     let controller: AbortController | null = null;
@@ -320,13 +342,12 @@ export function PerformanceSection({
           result.data !== undefined
         ) {
           setData(result.data);
-          if (onDataLoaded !== undefined) {
-            onDataLoaded({
-              views: result.data.views,
-              actions: result.data.actions,
-              dailyBreakdown: result.data.dailyBreakdown,
-            });
-          }
+          // Use ref to call callback (avoids stale closure and infinite loop issues)
+          onDataLoadedRef.current?.({
+            views: result.data.views,
+            actions: result.data.actions,
+            dailyBreakdown: result.data.dailyBreakdown,
+          });
         } else {
           setError(result.error ?? "Failed to load performance data");
         }
@@ -351,7 +372,7 @@ export function PerformanceSection({
       try {
         const result = await getInsightEvents({
           locationId,
-          days: 30,
+          days: periodToDays(period),
         });
         if (!mounted || eventsController.signal.aborted) return;
         const eventsPayload = result.data?.events;
@@ -376,7 +397,7 @@ export function PerformanceSection({
       controller?.abort(); // Cancel any pending request
       eventsController?.abort();
     };
-  }, [locationId, period, onDataLoaded]);
+  }, [locationId, period]);
 
   // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
   const insights = useMemo((): Array<{

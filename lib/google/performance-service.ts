@@ -253,28 +253,29 @@ async function fetchPerformanceFromGoogle(
     `${PERFORMANCE_API_BASE}/${locationPath}:fetchMultiDailyMetricsTimeSeries`,
   );
 
-  // Add date range query parameters (using dot notation as per API spec)
+  // Add date range query parameters (using snake_case as per Google API spec)
+  // See: https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries
   url.searchParams.set(
-    "dailyRange.startDate.year",
+    "dailyRange.start_date.year",
     startDate.getFullYear().toString(),
   );
   url.searchParams.set(
-    "dailyRange.startDate.month",
+    "dailyRange.start_date.month",
     (startDate.getMonth() + 1).toString(),
   );
   url.searchParams.set(
-    "dailyRange.startDate.day",
+    "dailyRange.start_date.day",
     startDate.getDate().toString(),
   );
   url.searchParams.set(
-    "dailyRange.endDate.year",
+    "dailyRange.end_date.year",
     endDate.getFullYear().toString(),
   );
   url.searchParams.set(
-    "dailyRange.endDate.month",
+    "dailyRange.end_date.month",
     (endDate.getMonth() + 1).toString(),
   );
-  url.searchParams.set("dailyRange.endDate.day", endDate.getDate().toString());
+  url.searchParams.set("dailyRange.end_date.day", endDate.getDate().toString());
 
   // Add each metric as a separate dailyMetrics parameter (repeated parameter)
   metrics.forEach((metric) => {
@@ -454,6 +455,7 @@ function processGoogleResponse(
 
 /**
  * Get cached performance data if available and not expired
+ * If cache contains a superset of the requested range, re-aggregates from dailyBreakdown
  */
 async function getCachedPerformance(
   locationId: string,
@@ -475,19 +477,116 @@ async function getCachedPerformance(
 
     // Convert cache entry to AggregatedMetrics
     const metrics = cached.metrics as CachedPerformanceMetrics;
+    const dailyBreakdown = metrics.dailyBreakdown || [];
+
+    // Check if this is an exact match or a superset
+    const cachedStartTime = cached.periodStart.getTime();
+    const cachedEndTime = cached.periodEnd.getTime();
+    const requestedStartTime = startDate.getTime();
+    const requestedEndTime = endDate.getTime();
+
+    const isExactMatch =
+      cachedStartTime === requestedStartTime &&
+      cachedEndTime === requestedEndTime;
+
+    // If exact match, return cached totals directly
+    if (isExactMatch) {
+      return {
+        periodStart: cached.periodStart,
+        periodEnd: cached.periodEnd,
+        views: metrics.views,
+        actions: metrics.actions,
+        dailyBreakdown,
+        expiresAt: cached.expiresAt,
+      };
+    }
+
+    // For superset, filter dailyBreakdown and re-aggregate totals
+    // Format dates to YYYY-MM-DD for comparison
+    const formatDateStr = (d: Date): string => {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
+
+    const startStr = formatDateStr(startDate);
+    const endStr = formatDateStr(endDate);
+
+    // Filter dailyBreakdown to only include dates in the requested range
+    const filteredBreakdown = dailyBreakdown.filter((day) => {
+      const dayDate = day.date;
+      return dayDate >= startStr && dayDate <= endStr;
+    });
+
+    // Re-aggregate totals from filtered breakdown
+    const aggregated = aggregateFromDailyBreakdown(filteredBreakdown);
+
+    logger.info({
+      action: "performance-cache-subset",
+      locationId,
+      cachedRange: `${formatDateStr(cached.periodStart)} to ${formatDateStr(cached.periodEnd)}`,
+      requestedRange: `${startStr} to ${endStr}`,
+      filteredDays: filteredBreakdown.length,
+    });
 
     return {
-      periodStart: cached.periodStart,
-      periodEnd: cached.periodEnd,
-      views: metrics.views,
-      actions: metrics.actions,
-      dailyBreakdown: metrics.dailyBreakdown || [],
+      periodStart: startDate,
+      periodEnd: endDate,
+      views: aggregated.views,
+      actions: aggregated.actions,
+      dailyBreakdown: filteredBreakdown,
       expiresAt: cached.expiresAt,
     };
   } catch (error) {
     logError("[Performance Service] Error reading cache:", error);
     return null;
   }
+}
+
+/**
+ * Aggregate totals from daily breakdown data
+ */
+function aggregateFromDailyBreakdown(
+  breakdown: Array<{
+    date: string;
+    views: ViewMetrics;
+    actions: ActionMetrics;
+  }>,
+): { views: ViewMetrics; actions: ActionMetrics } {
+  const views: ViewMetrics = {
+    total: 0,
+    maps_desktop: 0,
+    maps_mobile: 0,
+    search_desktop: 0,
+    search_mobile: 0,
+  };
+
+  const actions: ActionMetrics = {
+    total: 0,
+    calls: 0,
+    website: 0,
+    directions: 0,
+    bookings: 0,
+  };
+
+  for (const day of breakdown) {
+    // Aggregate views
+    views.total += day.views.total;
+    views.maps_desktop += day.views.maps_desktop;
+    views.maps_mobile += day.views.maps_mobile;
+    views.search_desktop += day.views.search_desktop;
+    views.search_mobile += day.views.search_mobile;
+
+    // Aggregate actions
+    actions.total += day.actions.total;
+    actions.calls += day.actions.calls;
+    actions.website += day.actions.website;
+    actions.directions += day.actions.directions;
+    actions.bookings += day.actions.bookings;
+  }
+
+  return { views, actions };
 }
 
 /**
@@ -1085,49 +1184,95 @@ function calculatePeriodComparison(
 }
 
 /**
+ * Subtract days from a date safely (handles DST transitions correctly)
+ * Using setDate() instead of millisecond arithmetic avoids DST issues
+ * where a day might be 23 or 25 hours
+ */
+function subtractDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setDate(result.getDate() - days);
+  return result;
+}
+
+/**
+ * Google Business Profile Performance API has a data delay of 2-3 days.
+ * Data for "today" or "yesterday" is typically not available yet.
+ * We offset dates to ensure we always get available data.
+ */
+const GOOGLE_DATA_DELAY_DAYS = 2;
+
+/**
  * Get date range for common periods
+ * Note: Dates are offset by GOOGLE_DATA_DELAY_DAYS to account for API data delay
  */
 export function getDateRange(
-  period: "7d" | "30d" | "90d" | "thisMonth" | "lastMonth" | "thisYear",
+  period:
+    | "1d"
+    | "7d"
+    | "14d"
+    | "30d"
+    | "90d"
+    | "thisMonth"
+    | "lastMonth"
+    | "thisYear",
 ): { start: Date; end: Date } {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Latest available data is typically 2-3 days ago
+  const latestAvailable = subtractDays(today, GOOGLE_DATA_DELAY_DAYS);
 
   switch (period) {
+    case "1d": {
+      // Most recent available day (accounting for Google's data delay)
+      return {
+        start: latestAvailable,
+        end: latestAvailable,
+      };
+    }
     case "7d":
       return {
-        start: new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000),
-        end: today,
+        start: subtractDays(latestAvailable, 6), // 7 days ending at latestAvailable
+        end: latestAvailable,
+      };
+    case "14d":
+      return {
+        start: subtractDays(latestAvailable, 13), // 14 days ending at latestAvailable
+        end: latestAvailable,
       };
     case "30d":
       return {
-        start: new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000),
-        end: today,
+        start: subtractDays(latestAvailable, 29), // 30 days ending at latestAvailable
+        end: latestAvailable,
       };
     case "90d":
       return {
-        start: new Date(today.getTime() - 90 * 24 * 60 * 60 * 1000),
-        end: today,
+        start: subtractDays(latestAvailable, 89), // 90 days ending at latestAvailable
+        end: latestAvailable,
       };
-    case "thisMonth":
+    case "thisMonth": {
+      // This month up to latest available data
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       return {
-        start: new Date(now.getFullYear(), now.getMonth(), 1),
-        end: today,
+        start: monthStart,
+        end: latestAvailable > monthStart ? latestAvailable : monthStart,
       };
+    }
     case "lastMonth":
       return {
         start: new Date(now.getFullYear(), now.getMonth() - 1, 1),
         end: new Date(now.getFullYear(), now.getMonth(), 0),
       };
-    case "thisYear":
+    case "thisYear": {
+      const yearStart = new Date(now.getFullYear(), 0, 1);
       return {
-        start: new Date(now.getFullYear(), 0, 1),
-        end: today,
+        start: yearStart,
+        end: latestAvailable,
       };
+    }
     default:
       return {
-        start: new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000),
-        end: today,
+        start: subtractDays(latestAvailable, 29),
+        end: latestAvailable,
       };
   }
 }
