@@ -51,11 +51,11 @@ const ctaActionTypes = [
   "SHOP",
 ] as const;
 
-type LocationAddress = {
+interface LocationAddress {
   locality?: string | null;
   city?: string | null;
   administrativeArea?: string | null;
-};
+}
 
 const hasValue = (value: string | null | undefined): value is string =>
   typeof value === "string" && value.trim().length > 0;

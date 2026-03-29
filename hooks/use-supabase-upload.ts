@@ -6,7 +6,7 @@ import { logError, logInfo, logWarn } from "@/lib/logger";
 
 const supabase = createClient();
 
-type UseSupabaseUploadOptions = {
+interface UseSupabaseUploadOptions {
   /**
    * Name of bucket to upload files to in your Supabase project
    */
@@ -45,7 +45,7 @@ type UseSupabaseUploadOptions = {
    * When set to false, an error is thrown if the object already exists. Defaults to `false`
    */
   upsert?: boolean;
-};
+}
 
 const useSupabaseUpload = (
   options: UseSupabaseUploadOptions,

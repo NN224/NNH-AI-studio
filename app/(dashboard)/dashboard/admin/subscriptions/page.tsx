@@ -98,8 +98,7 @@ export async function SubscriptionsPage({
   const buildUrl = (updates: Record<string, string>): string => {
     const newParams = new URLSearchParams();
     const currentPage = updates.page || page.toString();
-    const currentStatus =
-      updates.status !== undefined ? updates.status : status;
+    const currentStatus = updates.status ?? status;
     const currentTier = updates.tier !== undefined ? updates.tier : tier;
     const currentSearch =
       updates.search !== undefined ? updates.search : search;

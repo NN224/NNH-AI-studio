@@ -311,7 +311,7 @@ export const normalizeExistingPatternsAction = createSafeAction(
       .where(eq(reviewPatterns.locationId, input.locationId));
 
     // Group patterns by normalized topic + patternType
-    const patternGroups = new Map<string, Array<(typeof patterns)[0]>>();
+    const patternGroups = new Map<string, (typeof patterns)[0][]>();
 
     for (const pattern of patterns) {
       const normalizedTopic = normalizeTopicName(pattern.topic);

@@ -30,7 +30,7 @@ export function SyncProgressBar({
 
   // Poll for progress while syncing
   useEffect(() => {
-    if (isSyncing !== true || dismissed === true) {
+    if (!isSyncing || dismissed === true) {
       return;
     }
 
@@ -99,7 +99,7 @@ export function SyncProgressBar({
   // Don't show if dismissed or not syncing with no progress
   if (
     dismissed === true ||
-    (isSyncing !== true && (progress === null || progress === undefined))
+    (!isSyncing && (progress === null || progress === undefined))
   ) {
     return null;
   }
@@ -205,7 +205,7 @@ export function SyncProgressBar({
                 progress?.currentLocation !== undefined &&
                 progress.currentLocation !== ""
                   ? progress.currentLocation
-                  : isComplete === true
+                  : isComplete
                     ? `${progress?.syncedLocations !== null && progress?.syncedLocations !== undefined ? progress.syncedLocations : 0} ${(t("locations_synced") ?? "") !== "" ? t("locations_synced") : "locations synced"}`
                     : (t("preparing_sync") ?? "") !== ""
                       ? t("preparing_sync")
@@ -221,7 +221,7 @@ export function SyncProgressBar({
             </div>
 
             {/* Error Summary */}
-            {hasErrors === true &&
+            {hasErrors &&
             progress?.errors !== null &&
             progress?.errors !== undefined ? (
               <div className="mt-2 text-xs text-amber-400">

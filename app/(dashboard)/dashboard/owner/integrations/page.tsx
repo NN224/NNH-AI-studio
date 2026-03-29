@@ -146,7 +146,7 @@ export default function IntegrationsPage(): React.ReactElement {
     );
   };
 
-  if (loading === true && (result === null || result === undefined)) {
+  if (loading && (result === null || result === undefined)) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">

@@ -116,7 +116,9 @@ export function HandoffPrompt({
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                  }}
                   placeholder={t("handoff_form_email")}
                   required
                   className={cn(

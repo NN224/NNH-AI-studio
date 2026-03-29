@@ -308,7 +308,9 @@ export function ReviewCardNew({
         {selectable && (
           <div
             className="absolute top-3 left-3 z-10"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
           >
             <Checkbox
               checked={isSelected}

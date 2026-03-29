@@ -87,7 +87,7 @@ export function NotificationSettings({
   const [isPending, startTransition] = useTransition();
 
   const timeOptions = useMemo(
-    (): Array<{ value: string; label: string }> =>
+    (): { value: string; label: string }[] =>
       DIGEST_TIME_VALUES.map((value): { value: string; label: string } => ({
         value,
         label: formatTimeLabel(value, locale),

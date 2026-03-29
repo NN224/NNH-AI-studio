@@ -67,7 +67,9 @@ export function PaginationControls({
                 key={pageNum}
                 variant={currentPage === pageNum ? "default" : "outline"}
                 size="sm"
-                onClick={() => navigateToPage(pageNum)}
+                onClick={() => {
+                  navigateToPage(pageNum);
+                }}
               >
                 {pageNum}
               </Button>

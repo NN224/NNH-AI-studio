@@ -6,7 +6,6 @@ import { normalizeServiceArea } from "@/lib/profile/service-area";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
-import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 import ProfileLoading from "./loading";
 
 // ============================================================================
@@ -76,7 +75,7 @@ async function ProfileDataFetcher({
     phone: location.phone,
     websiteUrl: location.websiteUrl,
     description: location.description,
-    socialProfiles: location.socialProfiles as SocialProfiles | null,
+    socialProfiles: location.socialProfiles,
     regularHours: location.regularHours as ProfileData["regularHours"],
     specialHours: location.specialHours as ProfileData["specialHours"],
     metadata: location.metadata as ProfileData["metadata"],

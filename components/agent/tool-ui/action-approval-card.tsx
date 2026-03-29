@@ -124,7 +124,7 @@ export function ActionApprovalCard({
     }
     if (typeof preview === "object" && !Array.isArray(preview)) {
       return Object.entries(preview as Record<string, unknown>)
-        .filter(([key]) => key.toLowerCase().endsWith("id") === false)
+        .filter(([key]) => !key.toLowerCase().endsWith("id"))
         .map(([key, value]) => ({
           key:
             PREVIEW_FIELD_LABEL_KEYS[key] !== undefined

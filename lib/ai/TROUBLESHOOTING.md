@@ -28,7 +28,7 @@ This will test all configured AI providers and show which ones are working.
 
 **Solution:**
 
-1. Go to https://aistudio.google.com/
+1. Go to <https://aistudio.google.com/>
 2. Sign in with your Google account
 3. Check if you can access Gemini models in the UI
 4. If not, you may need to:
@@ -43,7 +43,7 @@ This will test all configured AI providers and show which ones are working.
    ```env
    GOOGLE_AI_API_KEY=AIzaSy...  # Should start with "AIza"
    ```
-2. Regenerate your API key at https://aistudio.google.com/app/apikey
+2. Regenerate your API key at <https://aistudio.google.com/app/apikey>
 3. Copy the entire key (including "AIza" prefix)
 
 #### C. Model Name Changed or Deprecated
@@ -57,7 +57,7 @@ Our system automatically tries fallback models:
 
 If all fail, check Google's current model list:
 
-- Visit: https://ai.google.dev/models/gemini
+- Visit: <https://ai.google.dev/models/gemini>
 
 ---
 
@@ -71,7 +71,7 @@ OpenAI quota exceeded. Please check your billing.
 
 **Solution:**
 
-1. Check your OpenAI billing: https://platform.openai.com/account/billing
+1. Check your OpenAI billing: <https://platform.openai.com/account/billing>
 2. Add payment method or increase quota
 3. Temporary workaround: Switch to Gemini or Claude
 
@@ -95,7 +95,7 @@ Invalid Claude API key.
    ```env
    ANTHROPIC_API_KEY=sk-ant-...  # Should start with "sk-ant-"
    ```
-2. Generate new key: https://console.anthropic.com/settings/keys
+2. Generate new key: <https://console.anthropic.com/settings/keys>
 3. Ensure you're using an API key, not an organization ID
 
 ---
@@ -150,7 +150,7 @@ Rate limit exceeded. Please try again later.
 ### Google Gemini Setup
 
 1. **Get API Key:**
-   - Visit: https://aistudio.google.com/app/apikey
+   - Visit: <https://aistudio.google.com/app/apikey>
    - Click "Create API Key"
    - Copy the key (starts with "AIza")
 
@@ -169,7 +169,7 @@ Rate limit exceeded. Please try again later.
 ### OpenAI Setup
 
 1. **Get API Key:**
-   - Visit: https://platform.openai.com/api-keys
+   - Visit: <https://platform.openai.com/api-keys>
    - Click "Create new secret key"
    - Copy the key (starts with "sk-proj-" or "sk-")
 
@@ -188,7 +188,7 @@ Rate limit exceeded. Please try again later.
 ### Anthropic Claude Setup
 
 1. **Get API Key:**
-   - Visit: https://console.anthropic.com/settings/keys
+   - Visit: <https://console.anthropic.com/settings/keys>
    - Click "Create Key"
    - Copy the key (starts with "sk-ant-")
 
@@ -290,14 +290,14 @@ Switch providers dynamically if you hit rate limits.
 ## Still Having Issues?
 
 1. **Check Provider Status:**
-   - Gemini: https://status.cloud.google.com/
-   - OpenAI: https://status.openai.com/
-   - Claude: https://status.anthropic.com/
+   - Gemini: <https://status.cloud.google.com/>
+   - OpenAI: <https://status.openai.com/>
+   - Claude: <https://status.anthropic.com/>
 
 2. **Review API Documentation:**
-   - Gemini: https://ai.google.dev/gemini-api/docs
-   - OpenAI: https://platform.openai.com/docs
-   - Claude: https://docs.anthropic.com/
+   - Gemini: <https://ai.google.dev/gemini-api/docs>
+   - OpenAI: <https://platform.openai.com/docs>
+   - Claude: <https://docs.anthropic.com/>
 
 3. **Run Diagnostic:**
 

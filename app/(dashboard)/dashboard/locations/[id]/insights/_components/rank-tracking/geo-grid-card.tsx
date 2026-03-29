@@ -107,7 +107,7 @@ const GridCell = memo(function GridCell({
       )}
       style={{ zIndex: 1 }}
     >
-      <span aria-hidden="true">{rank === null ? "-" : rank}</span>
+      <span aria-hidden="true">{rank ?? "-"}</span>
     </motion.div>
   );
 });

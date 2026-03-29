@@ -164,7 +164,9 @@ function AttributeItem({
           metadata.valueMetadata !== undefined && (
             <Select
               value={(value as string) || "__not_set__"}
-              onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
+              onValueChange={(v) => {
+                onChange(v === "__not_set__" ? "" : v);
+              }}
             >
               <SelectTrigger className="w-[160px] h-9 bg-zinc-800/50 border-zinc-700 text-sm">
                 <SelectValue placeholder={t("select")} />
@@ -257,7 +259,9 @@ function AttributeItem({
           <Input
             type="url"
             value={value as string}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              onChange(e.target.value);
+            }}
             placeholder={t("enter_url")}
             className="w-[200px] h-9 bg-zinc-800/50 border-zinc-700 text-sm"
           />
@@ -314,7 +318,9 @@ function AttributeGroupCard({
     <div className="rounded-2xl border border-orange-500 bg-zinc-900/50 overflow-hidden">
       {/* Header */}
       <button
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={() => {
+          setIsExpanded(!isExpanded);
+        }}
         className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-3">
@@ -721,7 +727,9 @@ export default function AttributesPage(): React.JSX.Element {
               type="search"
               placeholder={t("search_attributes")}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+              }}
               className="pl-10 bg-zinc-900/50 border-white/10"
             />
           </div>

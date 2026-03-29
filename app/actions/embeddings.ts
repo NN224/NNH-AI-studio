@@ -21,7 +21,9 @@ import {
 } from "@/lib/ai/embeddings";
 
 // Helper type for raw SQL query results
-type RawSQLResult = { rows: Record<string, unknown>[] };
+interface RawSQLResult {
+  rows: Record<string, unknown>[];
+}
 
 const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;

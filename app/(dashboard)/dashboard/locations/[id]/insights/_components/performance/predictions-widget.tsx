@@ -196,7 +196,9 @@ export function PredictionsWidget({
               variant={metric === "views" ? "secondary" : "ghost"}
               size="sm"
               className="h-7 text-xs"
-              onClick={() => setMetric("views")}
+              onClick={() => {
+                setMetric("views");
+              }}
             >
               {t("views_label")}
             </Button>

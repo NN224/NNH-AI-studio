@@ -340,7 +340,7 @@ async function getRevenueByPeriodHandler(
     ORDER BY date ASC
   `);
 
-  const rows = result as unknown as Array<Record<string, unknown>>;
+  const rows = result as unknown as Record<string, unknown>[];
   return rows.map((row) => ({
     date: row.date as Date,
     subscriptions: Number(row.subscriptions ?? 0),

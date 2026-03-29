@@ -962,7 +962,9 @@ export function BrandDNAEditor({
                                       type="button"
                                       size="icon"
                                       variant="ghost"
-                                      onClick={() => setEditingEntry(entry)}
+                                      onClick={() => {
+                                        setEditingEntry(entry);
+                                      }}
                                     >
                                       <Edit2 className="h-4 w-4" />
                                     </Button>

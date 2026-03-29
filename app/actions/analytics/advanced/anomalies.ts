@@ -243,11 +243,11 @@ export const getLocationInsightsAction = createSafeAction(
 
       // Parse rating anomalies
       const ratingAnomalies = parseRatingAnomalies(
-        ratingAnomaliesResult.rows || [],
+        ratingAnomaliesResult.rows ?? [],
       );
 
       // Parse volume anomalies
-      const volumeAnomalies = (volumeAnomaliesResult.rows || []).map((r) => {
+      const volumeAnomalies = (volumeAnomaliesResult.rows ?? []).map((r) => {
         const row = r as Record<string, unknown>;
         return {
           anomalyDate: new Date(row.anomaly_date as string),

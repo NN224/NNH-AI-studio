@@ -640,7 +640,9 @@ function SignUpForm({
             type="checkbox"
             id="terms"
             checked={acceptTerms}
-            onChange={(e) => setAcceptTerms(e.target.checked)}
+            onChange={(e) => {
+              setAcceptTerms(e.target.checked);
+            }}
             className="w-4 h-4 mt-0.5 rounded border-zinc-700 bg-zinc-900 text-primary focus:ring-primary focus:ring-offset-0"
           />
           <label

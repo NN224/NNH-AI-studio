@@ -904,7 +904,9 @@ export function TemplateBuilder({
                         <TooltipTrigger asChild>
                           <Button
                             className="h-8 gap-1.5 text-xs font-mono"
-                            onClick={() => insertVariable(variable.key)}
+                            onClick={() => {
+                              insertVariable(variable.key);
+                            }}
                             size="sm"
                             type="button"
                             variant="outline"

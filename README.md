@@ -16,27 +16,32 @@
 ## ✨ Key Features
 
 ### 🤖 AI-Powered Review Management
+
 - **Automatic Review Replies** - AI-generated responses matching your brand voice
 - **Sentiment Analysis** - Understand customer emotions and trends
 - **Multi-language Support** - English and Arabic with context-aware translations
 
 ### 📊 Business Intelligence
+
 - **Performance Dashboard** - Real-time metrics and KPIs
 - **Daily AI Briefings** - Automated insights delivered every 8 hours
 - **Trend Analysis** - Identify patterns in customer behavior
 - **Competitor Tracking** - Monitor and compare with competitors
 
 ### 🧬 Business DNA
+
 - **Brand Voice Profiling** - AI learns your unique business personality
 - **Contextual Learning** - Improves response quality over time
 - **Smart Memory System** - Remembers customer interactions and preferences
 
 ### 🔄 Automation & Sync
+
 - **Real-time Sync** - Keep Google Business Profile data up-to-date
 - **Background Jobs** - Powered by Inngest for reliable task execution
 - **Scheduled Reports** - Automatic performance summaries
 
 ### 🎯 Local SEO Tools
+
 - **Rank Tracking** - Monitor local search positions
 - **Geo-Grid Analysis** - Track performance across geographic regions
 - **Keyword Insights** - Discover what customers search for
@@ -46,6 +51,7 @@
 ## 🛠️ Tech Stack
 
 ### Frontend
+
 - **Framework:** Next.js 16 (App Router)
 - **Language:** TypeScript 5.9 (Strict Mode)
 - **UI Components:** Shadcn/ui + Radix UI
@@ -54,6 +60,7 @@
 - **Internationalization:** next-intl (English + Arabic)
 
 ### Backend
+
 - **Database:** PostgreSQL 15+ (Supabase)
 - **ORM:** Drizzle with Row-Level Security (RLS)
 - **Authentication:** Supabase Auth
@@ -61,6 +68,7 @@
 - **API Integration:** Google Business Profile API
 
 ### AI & Analytics
+
 - **Primary AI:** Google Gemini 2.0 Flash
 - **Fallback AI:** Anthropic Claude Haiku 4.5
 - **Embeddings:** Google Text Embedding 004 (768 dimensions)
@@ -68,6 +76,7 @@
 - **Analytics:** Vercel Analytics + Speed Insights
 
 ### Development Tools
+
 - **Testing:** Jest + Playwright + React Testing Library
 - **Linting:** ESLint 9 + TypeScript ESLint
 - **Formatting:** Prettier
@@ -87,22 +96,26 @@
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/NN224/nnh-ai-studio.git
    cd nnh-ai-studio
    ```
 
 2. **Install dependencies**
+
    ```bash
    pnpm install
    ```
 
 3. **Set up environment variables**
+
    ```bash
    cp .env.example .env.local
    ```
-   
+
    Configure the following required variables:
+
    ```env
    # Supabase
    NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
@@ -124,6 +137,7 @@
    ```
 
 4. **Validate configuration**
+
    ```bash
    pnpm run validate:config
    ```
@@ -140,21 +154,27 @@
 ### Start Development Server
 
 **Option 1: Next.js only**
+
 ```bash
 pnpm dev
 ```
+
 Server runs at: `http://localhost:5050`
 
 **Option 2: Full stack (Next.js + Inngest)**
+
 ```bash
 pnpm run dev:full
 ```
+
 - App: `http://localhost:5050`
+
 - Inngest Dev Server: `http://localhost:9288`
 
 ### Available Scripts
 
 #### Development
+
 ```bash
 pnpm dev                  # Start Next.js dev server (port 5050)
 pnpm dev:full            # Start both Next.js and Inngest dev server
@@ -162,6 +182,7 @@ pnpm inngest             # Start Inngest dev server only
 ```
 
 #### Building & Testing
+
 ```bash
 pnpm build               # Production build with validation
 pnpm start               # Start production server
@@ -174,6 +195,7 @@ pnpm test:coverage       # Generate test coverage report
 ```
 
 #### Code Quality
+
 ```bash
 pnpm lint                # Run ESLint
 pnpm type-check          # TypeScript type checking
@@ -183,6 +205,7 @@ pnpm audit               # Security and performance audit
 ```
 
 #### Pre-deployment
+
 ```bash
 pnpm pre-deploy          # Full validation before deploy
 pnpm pre-deploy:quick    # Quick pre-deploy checks
@@ -190,6 +213,7 @@ pnpm pre-deploy:full     # Comprehensive validation
 ```
 
 #### Database
+
 ```bash
 pnpm db:push             # Push schema changes
 pnpm db:studio           # Open Drizzle Studio
@@ -197,6 +221,7 @@ pnpm db:generate         # Generate migrations
 ```
 
 #### Internationalization
+
 ```bash
 pnpm i18n:generate-arabic   # Generate Arabic translations
 pnpm i18n:audit             # Audit translation keys
@@ -245,12 +270,14 @@ nnh-ai-studio/
 ## 🏗️ Architecture Highlights
 
 ### Server-First Architecture
+
 - **Server Components by default** - Minimize client-side JavaScript
 - **Server Actions** - Type-safe mutations with automatic validation
 - **Data Layer** - Cached reads via `app/data/`
 - **No REST API** - Internal operations use Server Actions; `/api/` only for webhooks
 
 ### Security
+
 - **Row-Level Security (RLS)** - Database-level access control
 - **Safe Actions** - Automatic auth, validation, and error handling
 - **Billing Gates** - Feature access based on subscription tier
@@ -258,11 +285,13 @@ nnh-ai-studio/
 - **Rate Limiting** - Upstash Redis for API protection
 
 ### Background Processing
+
 - **Inngest v3** - Reliable job execution with retries
 - **Event-driven** - Decoupled async operations
 - **Job Types:** Sync jobs, AI jobs, notifications, cleanup
 
 ### AI Integration
+
 - **Multi-provider** - Fallback strategy for reliability
 - **Structured Output** - Type-safe AI responses
 - **Memory System** - Context-aware AI with long-term memory
@@ -273,11 +302,13 @@ nnh-ai-studio/
 ## 🧪 Testing
 
 ### Test Strategy
+
 - **Unit Tests:** Business logic, utilities, components
 - **Integration Tests:** Database operations, API integrations
 - **E2E Tests:** Critical user flows (Playwright)
 
 ### Running Tests
+
 ```bash
 # All tests
 pnpm test
@@ -295,6 +326,7 @@ pnpm test:coverage
 ```
 
 ### Coverage Thresholds
+
 - **Branches:** 30%
 - **Functions:** 70%
 - **Lines:** 60%
@@ -305,10 +337,12 @@ pnpm test:coverage
 ## 🌍 Internationalization (i18n)
 
 ### Supported Languages
+
 - **English (en)** - Default
 - **Arabic (ar)** - RTL support
 
 ### Adding Translations
+
 1. Add keys to `messages/en.json`
 2. Generate Arabic translations:
    ```bash
@@ -320,6 +354,7 @@ pnpm test:coverage
    ```
 
 ### Usage in Code
+
 ```typescript
 import { useTranslations } from 'next-intl';
 
@@ -334,10 +369,12 @@ function MyComponent() {
 ## 🚢 Deployment
 
 ### Platform
+
 - **Production:** Railway → [www.nnh.ae](https://www.nnh.ae)
 - **Automatic deploys** from `main` branch
 
 ### Pre-deployment Checklist
+
 ```bash
 # 1. Validate configuration
 pnpm run validate:config
@@ -353,8 +390,11 @@ pnpm run build
 ```
 
 ### Environment Variables
+
 Ensure all production environment variables are set on Railway:
+
 - Supabase credentials
+
 - AI API keys
 - Google OAuth credentials
 - Stripe keys (if billing enabled)
@@ -365,13 +405,16 @@ Ensure all production environment variables are set on Railway:
 ## 📚 Documentation
 
 ### For Developers
+
 - **[.ai-docs/README.md](.ai-docs/README.md)** - Start here
 - **[AGENTS.md](AGENTS.md)** - Build, lint, test commands
 - **[.ai-docs/ARCHITECTURE.md](.ai-docs/ARCHITECTURE.md)** - System design
 - **[.ai-docs/PATTERNS.md](.ai-docs/PATTERNS.md)** - Code patterns
 
 ### For AI Agents
+
 All AI agent documentation is in `.ai-docs/` directory. Read files in this order:
+
 1. **MEMORY.md** - Owner preferences
 2. **SKILL.md** - Tech stack & workflow
 3. **RULES.md** - Critical rules
@@ -383,12 +426,14 @@ All AI agent documentation is in `.ai-docs/` directory. Read files in this order
 ## 🤝 Contributing
 
 ### Code Style
+
 - **TypeScript strict mode** - No `any` types
 - **ESLint enforced** - `console.log` not allowed (use `logger`)
 - **Prefer `const`** - Immutable by default
 - **Format on save** - Prettier integration
 
 ### Workflow
+
 1. Create feature branch from `main`
 2. Make changes following existing patterns
 3. Run validation: `pnpm run check:fast`
@@ -396,6 +441,7 @@ All AI agent documentation is in `.ai-docs/` directory. Read files in this order
 5. Open PR with detailed description
 
 ### Testing Requirements
+
 - Unit tests for new utility functions
 - Integration tests for database operations
 - E2E tests for critical user flows
@@ -420,6 +466,7 @@ This is a **private repository**. All rights reserved.
 ## 🙏 Acknowledgments
 
 Built with:
+
 - [Next.js](https://nextjs.org) - React framework
 - [Supabase](https://supabase.com) - Backend platform
 - [Drizzle ORM](https://orm.drizzle.team) - TypeScript ORM

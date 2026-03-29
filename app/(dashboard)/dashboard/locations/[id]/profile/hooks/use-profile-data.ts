@@ -143,7 +143,7 @@ export function useProfileData(
         phone: loc.phone,
         websiteUrl: loc.websiteUrl,
         description: loc.description,
-        socialProfiles: loc.socialProfiles as SocialProfiles | null,
+        socialProfiles: loc.socialProfiles as ProfileData["socialProfiles"],
         regularHours: loc.regularHours as ProfileData["regularHours"],
         specialHours: loc.specialHours as ProfileData["specialHours"],
         metadata: loc.metadata as ProfileData["metadata"],
