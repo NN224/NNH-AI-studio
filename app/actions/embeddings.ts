@@ -1,7 +1,7 @@
 // app/actions/embeddings.ts
 "use server";
 
-import { eq, and, gt, sql, isNull, isNotNull, lt } from "drizzle-orm";
+import { eq, and, gt, sql, isNull, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   reviews,
@@ -488,27 +488,6 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
     return {
       results,
       fromCache: false,
-    };
-  },
-);
-
-/**
- * Clean up expired search cache entries
- */
-const cleanupSearchCacheSchema = z.object({});
-
-export const cleanupSearchCacheAction = createSafeAction(
-  cleanupSearchCacheSchema,
-  async (input, ctx) => {
-    const { db } = ctx;
-
-    const _deletedResult = await db
-      .delete(semanticSearchCache)
-      .where(lt(semanticSearchCache.expiresAt, new Date()));
-
-    return {
-      message: `Cleaned up cache entries`,
-      deletedCount: 0, // TODO: Fix rowCount issue
     };
   },
 );

@@ -15,6 +15,14 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
+   * CRON trigger - Deletes expired semantic search cache rows
+   * Also usable as a manual trigger for testing
+   */
+  "app/cron.cleanup_search_cache": {
+    data: Record<string, never>;
+  };
+
+  /**
    * Account-level sync - Fetches locations for a single Google Account
    * Part of the fan-out pattern from cron-scheduler
    */
@@ -439,6 +447,9 @@ export const inngest = new Inngest({
  */
 export type InngestEvents = {
   "app/cron.sync_all": {
+    data: Record<string, never>;
+  };
+  "app/cron.cleanup_search_cache": {
     data: Record<string, never>;
   };
   "app/sync.account_locations": {
