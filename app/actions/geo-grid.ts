@@ -163,7 +163,7 @@ export const setupGeoGridAction = createSafeAction(
     );
 
     if (
-      isOwner !== true ||
+      !isOwner ||
       locationId === null ||
       locationId === undefined ||
       locationId === ""

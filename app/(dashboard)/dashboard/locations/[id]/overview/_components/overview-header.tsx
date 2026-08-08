@@ -6,7 +6,7 @@ import {
 
 interface OverviewHeaderProps {
   readonly locationId: string;
-  readonly pendingReviewActions: ReadonlyArray<PendingAction>;
+  readonly pendingReviewActions: readonly PendingAction[];
 }
 
 /**

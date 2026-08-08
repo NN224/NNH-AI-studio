@@ -35,6 +35,7 @@ import {
   batchGenerateReplies,
   handleNewReview,
   generateDailyBrief,
+  cleanupSearchCache,
 } from "@/lib/inngest/functions";
 
 /**
@@ -111,6 +112,7 @@ export const { GET, POST, PUT } = serve({
     batchGenerateReplies, // Review: Batch generate AI replies
     handleNewReview, // Review: Auto-reply handler for new reviews
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
+    cleanupSearchCache, // Maintenance: Delete expired search cache (7:30 AM cron)
   ],
   servePath: "/api/inngest",
   // Add logging for debugging body parsing issues

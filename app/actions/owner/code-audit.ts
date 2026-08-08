@@ -59,7 +59,7 @@ async function runESLint(): Promise<CodeIssue[]> {
     );
 
     if (stdout.trim()) {
-      const results = JSON.parse(stdout) as Array<Record<string, unknown>>;
+      const results = JSON.parse(stdout) as Record<string, unknown>[];
       for (const file of results) {
         for (const msg of (file.messages as Array<Record<string, unknown>>) ??
           []) {

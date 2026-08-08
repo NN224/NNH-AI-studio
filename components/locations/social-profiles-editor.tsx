@@ -405,7 +405,9 @@ export function SocialProfilesEditor({
                             type="button"
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleRemove(platform.id)}
+                            onClick={() => {
+                              handleRemove(platform.id);
+                            }}
                             disabled={disabled}
                             className="h-8 w-8 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
                           >

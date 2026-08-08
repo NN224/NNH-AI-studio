@@ -262,10 +262,7 @@ async function getLocationCoordinatesByLocationId(
   const latitude = Number(location?.latitude);
   const longitude = Number(location?.longitude);
 
-  if (
-    Number.isFinite(latitude) === false ||
-    Number.isFinite(longitude) === false
-  ) {
+  if (!Number.isFinite(latitude) || Number.isFinite(longitude) === false) {
     return null;
   }
 

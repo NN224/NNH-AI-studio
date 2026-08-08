@@ -164,7 +164,9 @@ function ReviewDraftCard({
               "AI features require a Starter plan or higher.",
             action: {
               label: tBilling("upgrade") ?? "Upgrade",
-              onClick: () => router.push("/pricing"),
+              onClick: () => {
+                router.push("/pricing");
+              },
             },
           });
         }
@@ -281,7 +283,9 @@ function ReviewDraftCard({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setIsEditing(true);
+              }}
               disabled={isPending || isLoading}
             >
               <Edit3 className="size-4 mr-1" />
@@ -637,7 +641,9 @@ function SuggestedPostCard({
               size="sm"
               variant={postLanguage === "ar" ? "secondary" : "ghost"}
               className="h-7 px-2.5 text-xs"
-              onClick={() => setPostLanguage("ar")}
+              onClick={() => {
+                setPostLanguage("ar");
+              }}
               disabled={isRegenerating}
             >
               AR

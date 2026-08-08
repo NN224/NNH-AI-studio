@@ -97,8 +97,8 @@ async function checkSupabase(): Promise<ServiceHealth> {
     }
 
     const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-      process.env.SUPABASE_SERVICE_ROLE_KEY as string,
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
     );
 
     const { error } = await supabase.from("profiles").select("id").limit(1);
@@ -237,10 +237,7 @@ async function checkInngest(): Promise<ServiceHealth> {
         name: "Background Jobs",
         status: (response?.ok ?? false) === true ? "operational" : "degraded",
         responseTime,
-        message:
-          (response?.ok ?? false) === true
-            ? undefined
-            : "Dev server not running",
+        message: (response?.ok ?? false) ? undefined : "Dev server not running",
       };
     }
 

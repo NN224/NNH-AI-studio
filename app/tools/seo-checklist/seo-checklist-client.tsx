@@ -678,7 +678,9 @@ export function SeoChecklistClient(): React.ReactElement {
                 {copy.exportPdf}
               </Button>
               <Button
-                onClick={() => setShowResetConfirm(true)}
+                onClick={() => {
+                  setShowResetConfirm(true);
+                }}
                 variant="ghost"
                 size="sm"
                 className="text-zinc-500 hover:text-red-400 text-xs h-8"
@@ -784,7 +786,9 @@ export function SeoChecklistClient(): React.ReactElement {
                             <div key={item.id}>
                               <div className="flex items-start gap-3 px-5 py-3.5">
                                 <button
-                                  onClick={() => toggleItem(item.id)}
+                                  onClick={() => {
+                                    toggleItem(item.id);
+                                  }}
                                   className="flex-shrink-0 mt-0.5"
                                 >
                                   <motion.div whileTap={{ scale: 0.85 }}>
@@ -812,7 +816,9 @@ export function SeoChecklistClient(): React.ReactElement {
                                   </button>
                                 </div>
                                 <button
-                                  onClick={() => toggleHowTo(item.id)}
+                                  onClick={() => {
+                                    toggleHowTo(item.id);
+                                  }}
                                   className="flex-shrink-0 text-zinc-600 hover:text-zinc-400 transition-colors"
                                   title={copy.howTo}
                                 >
@@ -915,7 +921,9 @@ export function SeoChecklistClient(): React.ReactElement {
                     {copy.resetAll}
                   </Button>
                   <Button
-                    onClick={() => setShowResetConfirm(false)}
+                    onClick={() => {
+                      setShowResetConfirm(false);
+                    }}
                     variant="ghost"
                     className="flex-1 text-zinc-400 hover:text-white"
                   >

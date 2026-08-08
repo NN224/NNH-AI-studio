@@ -614,7 +614,9 @@ export function ReviewGeneratorClient(): React.ReactElement {
               {toneOptions.map((t) => (
                 <button
                   key={t.value}
-                  onClick={() => setTone(t.value)}
+                  onClick={() => {
+                    setTone(t.value);
+                  }}
                   className={`rounded-lg border px-3 py-2.5 text-left transition-all ${
                     tone === t.value
                       ? "border-orange-500/50 bg-orange-500/10 text-orange-400"

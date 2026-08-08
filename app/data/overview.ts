@@ -134,11 +134,11 @@ export type QuickStats = {
 /**
  * Daily Brief Data (all data needed for overview page)
  */
-export type DailyBriefData = {
+export interface DailyBriefData {
   reviewDrafts: ReviewDraftData[];
   suggestedPosts: SuggestedPostData[];
   quickStats: QuickStats;
-};
+}
 
 /**
  * Performance data for overview dashboard

@@ -154,7 +154,9 @@ export function ProfileClient({
     <>
       <SyncPromptBanner
         show={syncPromptOpen}
-        onClose={() => setSyncPromptOpen(false)}
+        onClose={() => {
+          setSyncPromptOpen(false);
+        }}
         locationId={locationId}
       />
 
@@ -162,7 +164,9 @@ export function ProfileClient({
         <QuickFixDialog
           improvement={activeImprovement}
           isOpen={activeImprovement !== null}
-          onClose={() => setActiveImprovement(null)}
+          onClose={() => {
+            setActiveImprovement(null);
+          }}
           locationId={locationId}
           data={data}
           onUpdate={handleUpdate}

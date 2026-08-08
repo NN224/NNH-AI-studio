@@ -1,6 +1,7 @@
 # AI Integration Documentation
 
 This directory contains the unified AI integration for NNH AI Studio, supporting multiple providers:
+
 - **Google Gemini** (Gemini 2.0 Flash, Gemini 2.0 Pro)
 - **Anthropic Claude** (Claude 4.5 Sonnet, Claude 4.5 Haiku)
 
@@ -25,11 +26,10 @@ GOOGLE_AI_API_KEY=AI...
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-### How Provider Selection Works:
+### How Provider Selection Works
 
 1. **Explicit Selection**: Set `AI_PROVIDER` to `"gemini"` or `"claude"`
 2. **Auto-Detection**: If `AI_PROVIDER` is not set, the system automatically selects the first available provider in this order:
-
    - Gemini (if `GOOGLE_AI_API_KEY` is set)
    - Claude (if `ANTHROPIC_API_KEY` is set)
 
@@ -57,7 +57,7 @@ const result = await generateReviewReply(
     comment: "Great service!",
     rating: 5,
   },
-  "Your Business Name"
+  "Your Business Name",
 );
 
 if (result.success) {
@@ -113,12 +113,14 @@ const claudeResult = await generateText(messages, {
 ## 📊 Available Models
 
 ### Google Gemini
+
 - **Default**: `gemini-2.0-flash-exp` (latest, fastest)
 - **Advanced**: `gemini-2.0-flash-thinking-exp-01-21` (reasoning capabilities)
 - **Stable**: `gemini-2.0-flash` (production-ready)
 - **Pro**: `gemini-2.0-flash` (most capable)
 
 ### Anthropic Claude
+
 - **Default**: `claude-haiku-4-5-20251001` (fast, affordable)
 - **Sonnet**: `claude-sonnet-4-5-20250514` (balanced, most capable)
 
@@ -128,7 +130,7 @@ Modify `lib/ai/config.ts` to change default settings:
 
 ```typescript
 export const AI_CONFIG: Record<AIProvider, AIProviderConfig> = {
- gemini: {
+  gemini: {
     provider: "gemini",
     model: AI_MODELS.gemini.default,
     maxTokens: 500,

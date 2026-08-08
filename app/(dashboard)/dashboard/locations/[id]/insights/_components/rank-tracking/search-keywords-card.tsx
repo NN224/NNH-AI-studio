@@ -169,7 +169,7 @@ function getMonthOptions(locale: string): Array<{
   month: number;
   label: string;
 }> {
-  const options: Array<{ year: number; month: number; label: string }> = [];
+  const options: { year: number; month: number; label: string }[] = [];
   const now = new Date();
 
   const bcp47Locale = getBcp47Locale(locale);
@@ -361,7 +361,9 @@ function KeywordRow({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                   <DropdownMenuItem
-                    onClick={() => onTagChange(keywordId, "relevant")}
+                    onClick={() => {
+                      onTagChange(keywordId, "relevant");
+                    }}
                     className="gap-2"
                   >
                     <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
@@ -381,7 +383,9 @@ function KeywordRow({
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onClick={() => onTagChange(keywordId, "competitor")}
+                    onClick={() => {
+                      onTagChange(keywordId, "competitor");
+                    }}
                     className="gap-2"
                   >
                     <Eye className="w-3.5 h-3.5 text-purple-400" />
@@ -391,7 +395,9 @@ function KeywordRow({
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onClick={() => onTagChange(keywordId, "irrelevant")}
+                    onClick={() => {
+                      onTagChange(keywordId, "irrelevant");
+                    }}
                     className="gap-2"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
@@ -1122,7 +1128,9 @@ export function SearchKeywordsCard({
                     variant="ghost"
                     size="sm"
                     className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
-                    onClick={() => setCurrentPage((p) => p - 1)}
+                    onClick={() => {
+                      setCurrentPage((p) => p - 1);
+                    }}
                     disabled={currentPage === 0}
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1134,7 +1142,9 @@ export function SearchKeywordsCard({
                     variant="ghost"
                     size="sm"
                     className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
-                    onClick={() => setCurrentPage((p) => p + 1)}
+                    onClick={() => {
+                      setCurrentPage((p) => p + 1);
+                    }}
                     disabled={currentPage >= totalPages - 1}
                   >
                     <ChevronRight className="w-4 h-4" />

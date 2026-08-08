@@ -107,3 +107,9 @@ full_export.sql
 
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
+
+# Maestri agent workspace
+.maestri/
+
+# Generated analysis reports
+output/

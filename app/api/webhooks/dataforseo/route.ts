@@ -222,7 +222,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // Search for our domain in the results
       let myRank: number | null = null;
       const items = result.items ?? [];
-      const domain = targetDomain as string;
+      const domain = targetDomain!;
       const targetDomainLower = domain.toLowerCase();
 
       const foundItem = items.find((item: DataForSEOWebhookItem) => {

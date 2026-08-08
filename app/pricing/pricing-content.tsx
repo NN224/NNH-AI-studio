@@ -389,8 +389,14 @@ export function PricingContent(): React.ReactElement {
             priceId: plan.stripePriceId!,
           });
 
-          if (result.success && (result.data?.url ?? "") !== "") {
-            window.location.href = result.data!.url;
+          const checkoutUrl = result.data?.url;
+
+          if (
+            result.success &&
+            typeof checkoutUrl === "string" &&
+            checkoutUrl !== ""
+          ) {
+            window.location.href = checkoutUrl;
           } else {
             if ((result.error ?? "") === "Unauthorized") {
               router.push(

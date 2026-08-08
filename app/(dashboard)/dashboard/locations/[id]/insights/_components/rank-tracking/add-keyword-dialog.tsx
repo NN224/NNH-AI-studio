@@ -95,7 +95,9 @@ export function AddKeywordDialog({
               id="keyword-input"
               type="text"
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+              }}
               placeholder={t("keyword_placeholder")}
               disabled={isSubmitting}
               autoFocus

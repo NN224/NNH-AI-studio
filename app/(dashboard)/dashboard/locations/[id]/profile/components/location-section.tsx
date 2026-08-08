@@ -344,7 +344,9 @@ export function LocationSection({
                 {searchResults.map((result) => (
                   <button
                     key={result.placeId}
-                    onClick={() => handleAddPlace(result)}
+                    onClick={() => {
+                      handleAddPlace(result);
+                    }}
                     className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-orange-500 hover:border-primary/50 hover:bg-zinc-800 transition-colors text-left"
                   >
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -367,7 +369,9 @@ export function LocationSection({
                 {availableSuggestions.slice(0, 4).map((area) => (
                   <button
                     key={area.placeId}
-                    onClick={() => handleAddPlace(area)}
+                    onClick={() => {
+                      handleAddPlace(area);
+                    }}
                     className="flex items-center gap-1 px-2 py-1 rounded-full border border-zinc-600 hover:border-primary/50 hover:bg-primary/10 transition-colors text-[10px] text-white"
                   >
                     <Plus className="h-3 w-3 text-primary" />

@@ -105,7 +105,9 @@ function SearchCommand({
       })();
     }, 300);
 
-    return (): void => clearTimeout(searchTimeout);
+    return (): void => {
+      clearTimeout(searchTimeout);
+    };
   }, [query]);
 
   return (
@@ -128,7 +130,9 @@ function SearchCommand({
           />
           {query && (
             <button
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+              }}
               className="text-zinc-500 hover:text-white"
             >
               <X className="h-4 w-4" />
@@ -155,7 +159,9 @@ function SearchCommand({
                 <Link
                   key={location.id}
                   href={`/dashboard/locations/${location.id}/business-info`}
-                  onClick={() => onOpenChange(false)}
+                  onClick={() => {
+                    onOpenChange(false);
+                  }}
                   className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group"
                 >
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -383,7 +389,9 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return (): void => document.removeEventListener("keydown", handleKeyDown);
+    return (): void => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const initials =
@@ -451,7 +459,9 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
                 </SheetDescription>
               </SheetHeader>
               <MobileSidebarContent
-                onNavigate={() => setMobileMenuOpen(false)}
+                onNavigate={() => {
+                  setMobileMenuOpen(false);
+                }}
                 userEmail={user.email}
               />
             </SheetContent>

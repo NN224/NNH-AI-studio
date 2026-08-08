@@ -422,7 +422,9 @@ export function SemanticSearch({
               <Input
                 placeholder={t("placeholder_query")}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                }}
                 onKeyPress={(e) => {
                   if (e.key === "Enter") void performSearch();
                 }}

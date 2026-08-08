@@ -13,3 +13,4 @@ export { analyzeReviewJob, batchAnalyzeReviews } from "./review-analyzer";
 export { batchGenerateReplies } from "./batch-reply";
 export { handleNewReview } from "./handle-new-review";
 export { generateDailyBrief } from "./generate-daily-brief";
+export { cleanupSearchCache } from "./cleanup-search-cache";

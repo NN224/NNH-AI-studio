@@ -265,7 +265,15 @@ export const handleGoogleCallbackAction = createSafeAction(
     // Get Google user info
     const googleUser = await getGoogleUserInfo(tokens.access_token!);
 
-    if ((googleUser.id ?? "") === "" || (googleUser.email ?? "") === "") {
+    const googleAccountId = googleUser.id;
+    const googleEmail = googleUser.email;
+
+    if (
+      typeof googleAccountId !== "string" ||
+      googleAccountId === "" ||
+      typeof googleEmail !== "string" ||
+      googleEmail === ""
+    ) {
       throw new Error("Failed to retrieve Google user information.");
     }
 
@@ -284,7 +292,7 @@ export const handleGoogleCallbackAction = createSafeAction(
       .where(
         and(
           eq(googleAccounts.profileId, ctx.user.id),
-          eq(googleAccounts.googleAccountId, googleUser.id!),
+          eq(googleAccounts.googleAccountId, googleAccountId),
         ),
       )
       .limit(1);
@@ -297,8 +305,8 @@ export const handleGoogleCallbackAction = createSafeAction(
           accessToken: tokens.access_token!,
           refreshToken: tokens.refresh_token!,
           tokenExpiresAt,
-          googleEmail: googleUser.email!,
-          googleAccountId: googleUser.id!,
+          googleEmail,
+          googleAccountId,
           status: "connected",
           updatedAt: new Date(),
         })
@@ -307,8 +315,8 @@ export const handleGoogleCallbackAction = createSafeAction(
       // Insert new account
       await ctx.db.insert(googleAccounts).values({
         profileId: ctx.user.id,
-        googleAccountId: googleUser.id!,
-        googleEmail: googleUser.email!,
+        googleAccountId,
+        googleEmail,
         accessToken: tokens.access_token!,
         refreshToken: tokens.refresh_token!,
         tokenExpiresAt,

@@ -40,7 +40,7 @@ export function ReportSettingsDialog({
     currentSettings?.isActive ?? false,
   );
   const [emails, setEmails] = useState(
-    currentSettings?.recipients?.join(", ") ?? "",
+    currentSettings?.recipients.join(", ") ?? "",
   );
   const [emailError, setEmailError] = useState<string | null>(null);
   const hasEmailError = emailError !== null && emailError !== "";

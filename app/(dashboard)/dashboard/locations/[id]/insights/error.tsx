@@ -59,7 +59,9 @@ export default function InsightsError({
             <Button
               variant="outline"
               className="gap-2"
-              onClick={() => router.push("/dashboard")}
+              onClick={() => {
+                router.push("/dashboard");
+              }}
             >
               <Home className="h-4 w-4" />
               {t("error.go_to_dashboard")}

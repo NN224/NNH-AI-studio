@@ -217,7 +217,7 @@ const searchPlacesSchema = z.object({
 function getFallbackSuggestions(
   query: string,
   region: string,
-): Array<{ placeId: string; placeName: string; description: string }> {
+): { placeId: string; placeName: string; description: string }[] {
   const uaeAreas = [
     { placeId: "uae-dubai", placeName: "Dubai", description: "Dubai, UAE" },
     {
