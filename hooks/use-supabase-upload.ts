@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { type FileWithPreview } from "@/components/ui/dropzone";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
 const supabase = createClient();
 
@@ -36,7 +37,8 @@ interface UseSupabaseUploadOptions {
   /**
    * The number of seconds the asset is cached in the browser and in the Supabase CDN.
    *
-   * This is set in the Cache-Control: max-age=<seconds> header. Defaults to 3600 seconds.
+   * This is set in the Cache-Control: max-age=<seconds> header. Defaults to
+   * STORAGE_CACHE_CONTROL_SECONDS — every re-fetch is Supabase egress.
    */
   cacheControl?: number;
   /**
@@ -70,7 +72,7 @@ const useSupabaseUpload = (
     allowedMimeTypes = [],
     maxFileSize = Number.POSITIVE_INFINITY,
     maxFiles = 1,
-    cacheControl = 3600,
+    cacheControl = Number(STORAGE_CACHE_CONTROL_SECONDS),
     upsert = false,
   } = options;
 

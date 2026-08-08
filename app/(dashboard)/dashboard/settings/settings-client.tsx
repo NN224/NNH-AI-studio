@@ -44,6 +44,7 @@ import {
 } from "@/lib/config/subscription-plans";
 import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
 import { logError } from "@/lib/logger";
+import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
 // Types
 interface UserProfile {
@@ -500,7 +501,10 @@ export function SettingsClient(): React.JSX.Element {
       // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, file, {
+          upsert: true,
+          cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
+        });
 
       if (uploadError) {
         throw uploadError;

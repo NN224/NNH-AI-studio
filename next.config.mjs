@@ -1,7 +1,11 @@
+import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // 1. إعداد إضافة تعدد اللغات (Internationalization)
 const withNextIntl = createNextIntlPlugin();
+
+const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -11,11 +15,26 @@ const nextConfig = {
   // Enable standalone output for Docker deployment (ممتاز أنك أضفت هذا)
   output: "standalone",
 
+  // يثبّت جذر تتبع الملفات على مجلد المشروع.
+  // بدونه كان Next يصعد لأعلى (بسبب pnpm-workspace.yaml) فيخرج server.js
+  // داخل مسار متداخل يختلف بين الجهاز المحلي وRailway — وهذا ما جعل مسار
+  // مجلد كاش الصور غير موثوق وأدى أصلاً لخطأ Permission Denied.
+  outputFileTracingRoot: projectRoot,
+
   // إعدادات الصور (مهمة جداً لمشروعك)
   images: {
-    // 🚨🚨 الحل الجذري والوحيد لمشكلة Railway Permission Denied 🚨🚨
-    // هذا السطر يمنع Next.js من محاولة الكتابة في مجلد الكاش المحمي ويمنع الانهيار
-    unoptimized: true,
+    // تحسين الصور مُفعّل. مجلد الكاش يُنشأ ويُمنح صلاحيات الكتابة في
+    // nixpacks.toml أثناء البناء، وoutputFileTracingRoot أعلاه يضمن أن
+    // مساره ثابت ومعروف.
+    // بدون هذا كانت الصور تُرسل بحجمها الأصلي مباشرة من Supabase لكل زائر،
+    // وهو سبب استنفاد حصة الـegress.
+
+    // مدة الاحتفاظ بالنسخة المُحسّنة قبل إعادة جلب الأصل من المصدر.
+    // كل إعادة جلب = egress من Supabase، لذلك المدة طويلة عمداً.
+    minimumCacheTTL: 60 * 60 * 24 * 31, // 31 يوماً
+
+    // الصيغ الحديثة أخف بكثير من JPEG/PNG لنفس الجودة.
+    formats: ["image/avif", "image/webp"],
 
     remotePatterns: [
       // 1. صور بروفايلات جوجل (User Avatars)

@@ -16,6 +16,7 @@
 
 import { createServiceRoleClient } from "./server";
 import { logError } from "@/lib/logger";
+import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
 const BUCKET_NAME = "location-media";
 
@@ -106,7 +107,7 @@ export async function uploadLogoToStorage(
       .upload(filePath, imageBuffer, {
         contentType,
         upsert: true,
-        cacheControl: "86400", // 24 hours cache
+        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
       });
 
     if (error) {
@@ -153,7 +154,7 @@ export async function uploadCoverToStorage(
       .upload(filePath, imageBuffer, {
         contentType,
         upsert: true,
-        cacheControl: "86400",
+        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
       });
 
     if (error) {
@@ -202,7 +203,7 @@ async function uploadMediaToStorage(
       .upload(filePath, imageBuffer, {
         contentType,
         upsert: true,
-        cacheControl: "86400",
+        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
       });
 
     if (error) {

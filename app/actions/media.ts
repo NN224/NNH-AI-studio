@@ -11,6 +11,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { getMediaUploadMimeConfig } from "@/lib/media/upload-mime";
 import { logError } from "@/lib/logger";
+import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
 // ============================================================================
 // UPLOAD MEDIA TO GOOGLE (Base64)
@@ -106,6 +107,7 @@ export const uploadMediaToGoogleAction = createSafeAction(
         .upload(fileName, buffer, {
           contentType,
           upsert: true,
+          cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
         });
 
       if (storageError) {
