@@ -110,3 +110,6 @@ full_export.sql
 
 # Maestri agent workspace
 .maestri/
+
+# Generated analysis reports
+output/
