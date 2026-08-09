@@ -28,20 +28,6 @@ const previewTools: Array<{
     input: { reviewId: uuid, replyText: "Thanks for the review." },
   },
   {
-    toolName: "create_post",
-    expectedAction: "create_post",
-    input: {
-      locationId: uuid,
-      content: "New seasonal offer",
-      callToAction: "BOOK",
-    },
-  },
-  {
-    toolName: "delete_post",
-    expectedAction: "execute_delete_post",
-    input: { locationId: uuid, postId: secondUuid },
-  },
-  {
     toolName: "update_profile_field",
     expectedAction: "execute_profile_field_update",
     input: { locationId: uuid, field: "phone", value: "+971500000000" },
@@ -94,16 +80,6 @@ const previewTools: Array<{
     },
   },
   {
-    toolName: "add_tracked_keyword",
-    expectedAction: "execute_add_tracked_keyword",
-    input: { locationId: uuid, keyword: "dental clinic dubai" },
-  },
-  {
-    toolName: "add_competitor",
-    expectedAction: "execute_add_competitor",
-    input: { locationId: uuid, placeId: "places/123", name: "Nearby Dental" },
-  },
-  {
     toolName: "update_report_settings",
     expectedAction: "execute_save_report_settings",
     input: {
@@ -125,25 +101,6 @@ const previewTools: Array<{
           values: [true],
         },
       ],
-    },
-  },
-  {
-    toolName: "setup_geo_grid",
-    expectedAction: "execute_setup_geo_grid",
-    input: {
-      locationId: uuid,
-      keyword: "dental clinic dubai",
-      gridSize: 5,
-      radiusKm: 5,
-      checkFrequency: "weekly",
-    },
-  },
-  {
-    toolName: "run_geo_grid_check",
-    expectedAction: "execute_run_geo_grid_check",
-    input: {
-      locationId: uuid,
-      keyword: "dental clinic dubai",
     },
   },
   {

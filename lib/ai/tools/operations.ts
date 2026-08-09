@@ -4,9 +4,6 @@ import { and, desc, eq, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   businessDna,
-  competitorTracking,
-  geoGridConfigs,
-  geoGridResults,
   knowledgeBase,
   keywords,
   locations,
@@ -15,10 +12,6 @@ import {
 } from "@/lib/db/schema";
 import { getGroupedAttributes } from "@/app/actions/attributes";
 import { logError } from "@/lib/logger";
-import {
-  getCompetitorComparison,
-  searchCompetitors,
-} from "@/lib/services/competitor-service";
 
 const voiceToneEnum = z.enum([
   "formal",
@@ -30,8 +23,6 @@ const voiceToneEnum = z.enum([
 
 const languageStyleEnum = z.enum(["modern", "traditional", "direct"]);
 const reportFrequencyEnum = z.enum(["weekly", "biweekly", "monthly"]);
-const geoGridFrequencyEnum = z.enum(["daily", "twice_weekly", "weekly"]);
-
 export const UpdateBrandDnaPatchSchema = z
   .object({
     locationId: z.string().uuid(),
@@ -85,27 +76,6 @@ export const DeleteKnowledgeEntryToolSchema = z.object({
   entryId: z.string().uuid(),
 });
 
-export const AddTrackedKeywordSchema = z.object({
-  locationId: z.string().uuid(),
-  keyword: z.string().min(2).max(100),
-});
-
-export const DeleteTrackedKeywordSchema = z.object({
-  locationId: z.string().uuid(),
-  keyword: z.string().min(2).max(100),
-});
-
-export const AddCompetitorToolSchema = z.object({
-  locationId: z.string().uuid(),
-  placeId: z.string().min(1),
-  name: z.string().min(1).max(200),
-});
-
-export const RemoveCompetitorToolSchema = z.object({
-  locationId: z.string().uuid(),
-  trackingId: z.string().uuid(),
-});
-
 export const UpdateReportSettingsToolSchema = z
   .object({
     locationId: z.string().uuid(),
@@ -118,31 +88,6 @@ export const UpdateReportSettingsToolSchema = z
       "At least one recipient is required when report delivery is active",
     path: ["recipients"],
   });
-
-export const SetupGeoGridToolSchema = z
-  .object({
-    locationId: z.string().uuid(),
-    keyword: z.string().min(2).max(100),
-    gridSize: z.union([z.literal(3), z.literal(5), z.literal(7)]).default(5),
-    radiusKm: z.number().min(1).max(50).default(5),
-    centerLat: z.number().min(-90).max(90).optional(),
-    centerLng: z.number().min(-180).max(180).optional(),
-    checkFrequency: geoGridFrequencyEnum.default("weekly").optional(),
-  })
-  .refine(
-    (input) =>
-      (input.centerLat === undefined && input.centerLng === undefined) ||
-      (input.centerLat !== undefined && input.centerLng !== undefined),
-    {
-      message: "centerLat and centerLng must both be provided together",
-      path: ["centerLat"],
-    },
-  );
-
-export const RunGeoGridCheckToolSchema = z.object({
-  locationId: z.string().uuid(),
-  keyword: z.string().min(2).max(100),
-});
 
 const attributeValueSchema = z.object({
   name: z.string().min(1),
@@ -178,19 +123,6 @@ const getKnowledgeBaseEntriesSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20).optional(),
 });
 
-const getTrackedKeywordsSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
-const getCompetitorsSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
-const searchCompetitorsToolSchema = z.object({
-  locationId: z.string().uuid(),
-  query: z.string().min(2).max(200),
-});
-
 const getReportSettingsSchema = z.object({
   locationId: z.string().uuid(),
 });
@@ -199,11 +131,6 @@ const getMediaLibrarySchema = z.object({
   locationId: z.string().uuid(),
   category: z.string().optional(),
   limit: z.number().int().min(1).max(50).default(20).optional(),
-});
-
-const getGeoGridStatusSchema = z.object({
-  locationId: z.string().uuid(),
-  keyword: z.string().min(2).max(100),
 });
 
 const getGroupedAttributesToolSchema = z.object({
@@ -499,188 +426,6 @@ export const operationsTools = {
     },
   }),
 
-  get_tracked_keywords: tool({
-    description: "Get currently tracked keywords for a location.",
-    inputSchema: getTrackedKeywordsSchema,
-    execute: async (input) => {
-      try {
-        const trackedKeywords = await db
-          .select({
-            id: keywords.id,
-            keyword: keywords.term,
-            createdAt: keywords.createdAt,
-          })
-          .from(keywords)
-          .where(eq(keywords.locationId, input.locationId))
-          .orderBy(desc(keywords.createdAt));
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          keywords: trackedKeywords,
-          count: trackedKeywords.length,
-        };
-      } catch (error) {
-        logError("[get_tracked_keywords] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  add_tracked_keyword: tool({
-    description: "Preview adding a tracked keyword to the insights tab.",
-    inputSchema: AddTrackedKeywordSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Keyword preview ready. Approve to start tracking it.",
-      preview: {
-        keyword: input.keyword.toLowerCase().trim(),
-      },
-      action: "execute_add_tracked_keyword",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  delete_tracked_keyword: tool({
-    description: "Preview removing a tracked keyword from the insights tab.",
-    inputSchema: DeleteTrackedKeywordSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Keyword removal preview ready. Approve to stop tracking it.",
-      preview: {
-        keyword: input.keyword.toLowerCase().trim(),
-      },
-      action: "execute_delete_tracked_keyword",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  get_competitors: tool({
-    description:
-      "Get the currently tracked competitors for a location, including their latest comparison data.",
-    inputSchema: getCompetitorsSchema,
-    execute: async (input) => {
-      try {
-        const data = await getCompetitorComparison(input.locationId);
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          yourBusiness: data.yourBusiness,
-          competitors: data.competitors,
-          count: Array.isArray(data.competitors) ? data.competitors.length : 0,
-        };
-      } catch (error) {
-        logError("[get_competitors] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  search_competitors: tool({
-    description:
-      "Search Google Places for competitor candidates near the current location.",
-    inputSchema: searchCompetitorsToolSchema,
-    execute: async (input) => {
-      try {
-        const coordinates = await getLocationCoordinates(input.locationId);
-        if (coordinates === null) {
-          return {
-            success: false,
-            message:
-              "This location does not have valid coordinates for competitor search.",
-          };
-        }
-
-        const results = await searchCompetitors(input.query, {
-          lat: coordinates.latitude,
-          lng: coordinates.longitude,
-        });
-        const filteredResults = results.filter(
-          (competitor) => competitor.id !== coordinates.googleLocationId,
-        );
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          query: input.query,
-          competitors: filteredResults,
-          count: filteredResults.length,
-        };
-      } catch (error) {
-        logError("[search_competitors] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  add_competitor: tool({
-    description:
-      "Preview adding a competitor to the tracked competitor list for this location.",
-    inputSchema: AddCompetitorToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Competitor preview ready. Approve to start tracking it.",
-      preview: {
-        competitorName: input.name,
-      },
-      action: "execute_add_competitor",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  remove_competitor: tool({
-    description:
-      "Preview removing a competitor from tracking before deleting it.",
-    inputSchema: RemoveCompetitorToolSchema,
-    execute: async (input) => {
-      try {
-        const [competitor] = await db
-          .select({
-            competitorName: competitorTracking.competitorName,
-          })
-          .from(competitorTracking)
-          .where(
-            and(
-              eq(competitorTracking.id, input.trackingId),
-              eq(competitorTracking.locationId, input.locationId),
-            ),
-          )
-          .limit(1);
-
-        return {
-          success: true,
-          message:
-            "Competitor removal preview ready. Approve to stop tracking it.",
-          preview: {
-            competitorName: competitor?.competitorName ?? "Selected competitor",
-          },
-          action: "execute_remove_competitor",
-          confirmationData: input,
-          requiresConfirmation: true,
-        };
-      } catch (error) {
-        logError("[remove_competitor] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
   get_report_settings: tool({
     description: "Get the current scheduled report settings for this location.",
     inputSchema: getReportSettingsSchema,
@@ -859,120 +604,6 @@ export const operationsTools = {
         })),
       },
       action: "execute_update_location_attributes",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  get_geo_grid_status: tool({
-    description:
-      "Get the current geo-grid configuration and latest result for a tracked keyword.",
-    inputSchema: getGeoGridStatusSchema,
-    execute: async (input) => {
-      try {
-        const keywordRecord = await findKeywordForLocation(
-          input.locationId,
-          input.keyword,
-        );
-
-        if (keywordRecord === null) {
-          return {
-            success: false,
-            message: "Tracked keyword not found for this location.",
-          };
-        }
-
-        const [config] = await db
-          .select({
-            id: geoGridConfigs.id,
-            gridSize: geoGridConfigs.gridSize,
-            radiusKm: geoGridConfigs.radiusKm,
-            centerLat: geoGridConfigs.centerLat,
-            centerLng: geoGridConfigs.centerLng,
-            checkFrequency: geoGridConfigs.checkFrequency,
-            nextCheckAt: geoGridConfigs.nextCheckAt,
-            isActive: geoGridConfigs.isActive,
-            updatedAt: geoGridConfigs.updatedAt,
-          })
-          .from(geoGridConfigs)
-          .where(eq(geoGridConfigs.keywordId, keywordRecord.id))
-          .limit(1);
-
-        if (config === undefined) {
-          return {
-            success: true,
-            locationId: input.locationId,
-            keyword: keywordRecord.term,
-            configured: false,
-            message: "Geo-grid is not configured for this keyword yet.",
-          };
-        }
-
-        const [latestResult] = await db
-          .select({
-            id: geoGridResults.id,
-            checkedAt: geoGridResults.checkedAt,
-            coverageScore: geoGridResults.coverageScore,
-            avgRank: geoGridResults.avgRank,
-            top3Percentage: geoGridResults.top3Percentage,
-            top10Percentage: geoGridResults.top10Percentage,
-          })
-          .from(geoGridResults)
-          .where(eq(geoGridResults.configId, config.id))
-          .orderBy(desc(geoGridResults.checkedAt))
-          .limit(1);
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          keyword: keywordRecord.term,
-          configured: true,
-          config,
-          latestResult: latestResult ?? null,
-        };
-      } catch (error) {
-        logError("[get_geo_grid_status] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  setup_geo_grid: tool({
-    description:
-      "Preview setting up or updating geo-grid tracking for a tracked keyword.",
-    inputSchema: SetupGeoGridToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Geo-grid setup preview ready. Approve to save it.",
-      preview: {
-        keyword: input.keyword.toLowerCase().trim(),
-        gridSize: input.gridSize,
-        radiusKm: input.radiusKm,
-        centerLat: input.centerLat,
-        centerLng: input.centerLng,
-        checkFrequency: input.checkFrequency ?? "weekly",
-      },
-      action: "execute_setup_geo_grid",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  run_geo_grid_check: tool({
-    description:
-      "Preview a manual geo-grid refresh for a tracked keyword before executing it.",
-    inputSchema: RunGeoGridCheckToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message:
-        "Geo-grid manual check preview ready. Approve to run the check now.",
-      preview: {
-        keyword: input.keyword.toLowerCase().trim(),
-      },
-      action: "execute_run_geo_grid_check",
       confirmationData: input,
       requiresConfirmation: true,
     }),

@@ -7,15 +7,11 @@ import { motion } from "framer-motion";
 import {
   Building2,
   MessageSquare,
-  Image as ImageIcon,
   User,
   Settings,
   Tags,
-  Newspaper,
   BarChart3,
   Bot,
-  Trophy,
-  TrendingUp,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -60,34 +56,10 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: Tags,
     },
     {
-      id: "media",
-      labelKey: "tab_media",
-      href: `/dashboard/locations/${locationId}/media`,
-      icon: ImageIcon,
-    },
-    {
-      id: "posts",
-      labelKey: "tab_posts",
-      href: `/dashboard/locations/${locationId}/posts`,
-      icon: Newspaper,
-    },
-    {
       id: "performance",
       labelKey: "tab_performance",
       href: `/dashboard/locations/${locationId}/insights?tab=performance`,
       icon: BarChart3,
-    },
-    {
-      id: "rankings",
-      labelKey: "tab_rank_tracking",
-      href: `/dashboard/locations/${locationId}/insights?tab=rankings`,
-      icon: Trophy,
-    },
-    {
-      id: "competitors",
-      labelKey: "tab_competitors",
-      href: `/dashboard/locations/${locationId}/insights?tab=competitors`,
-      icon: TrendingUp,
     },
     {
       id: "settings",
@@ -103,11 +75,7 @@ const VALID_TABS = [
   "profile",
   "reviews",
   "attributes",
-  "media",
-  "posts",
   "performance",
-  "rankings",
-  "competitors",
   "settings",
 ] as const;
 
@@ -123,17 +91,7 @@ function getActiveTab(
 
   if (segment === "overview" || !segment) return "overview";
 
-  if (segment === "insights") {
-    const tabParam = searchParams.get("tab");
-    if (
-      tabParam === "performance" ||
-      tabParam === "rankings" ||
-      tabParam === "competitors"
-    ) {
-      return tabParam;
-    }
-    return "performance";
-  }
+  if (segment === "insights") return "performance";
 
   // Validate against known tabs
   return VALID_TABS.includes(segment as (typeof VALID_TABS)[number])

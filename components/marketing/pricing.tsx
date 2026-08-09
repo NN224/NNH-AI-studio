@@ -51,7 +51,6 @@ const PLAN_DISPLAY_CONFIG: Record<
     featureKeys: [
       "pricing_pro_f1", // Up to 3 Locations
       "pricing_pro_f2", // Everything in Starter
-      "pricing_pro_f3", // Competitor Tracking
       "pricing_pro_f4", // Real-time Rank Tracking
       "pricing_pro_f5", // Bulk Post Scheduling
       "pricing_pro_f6", // Priority Support

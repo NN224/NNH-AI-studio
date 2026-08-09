@@ -33,8 +33,6 @@ export interface PlanFeatures {
   ai: boolean;
   /** Automatic Google Business sync */
   autoSync: boolean;
-  /** Competitor tracking */
-  competitorTracking: boolean;
   /** Bulk post scheduling */
   bulkPosting: boolean;
   /** API access */
@@ -53,8 +51,6 @@ export interface PlanQuotas {
   maxLocations: number;
   /** Maximum AI responses per month */
   maxAiResponsesPerMonth: number;
-  /** Maximum competitors to track per location */
-  maxCompetitorsPerLocation: number;
   /** Maximum team members */
   maxTeamMembers: number;
   /** Maximum posts per month */
@@ -108,7 +104,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     quotas: {
       maxLocations: 1,
       maxAiResponsesPerMonth: 0, // No AI for free tier
-      maxCompetitorsPerLocation: 0,
       maxTeamMembers: 1,
       maxPostsPerMonth: 5,
       rankTrackingIntervalHours: 168, // Weekly
@@ -116,7 +111,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     features: {
       ai: false,
       autoSync: false,
-      competitorTracking: false,
       bulkPosting: false,
       apiAccess: false,
       whiteLabel: false,
@@ -139,7 +133,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     quotas: {
       maxLocations: 1,
       maxAiResponsesPerMonth: Infinity, // Unlimited AI replies
-      maxCompetitorsPerLocation: 0,
       maxTeamMembers: 1,
       maxPostsPerMonth: 30,
       rankTrackingIntervalHours: 24, // Daily
@@ -147,7 +140,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     features: {
       ai: true,
       autoSync: true,
-      competitorTracking: false,
       bulkPosting: false,
       apiAccess: false,
       whiteLabel: false,
@@ -170,7 +162,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     quotas: {
       maxLocations: 3,
       maxAiResponsesPerMonth: Infinity, // Unlimited AI replies
-      maxCompetitorsPerLocation: 5,
       maxTeamMembers: 3,
       maxPostsPerMonth: Infinity, // Unlimited posts
       rankTrackingIntervalHours: 1, // Real-time (hourly)
@@ -178,7 +169,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     features: {
       ai: true,
       autoSync: true,
-      competitorTracking: true,
       bulkPosting: true,
       apiAccess: false,
       whiteLabel: false,
@@ -201,7 +191,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     quotas: {
       maxLocations: Infinity,
       maxAiResponsesPerMonth: Infinity,
-      maxCompetitorsPerLocation: Infinity,
       maxTeamMembers: Infinity,
       maxPostsPerMonth: Infinity,
       rankTrackingIntervalHours: 1, // Real-time (hourly)
@@ -209,7 +198,6 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     features: {
       ai: true,
       autoSync: true,
-      competitorTracking: true,
       bulkPosting: true,
       apiAccess: true,
       whiteLabel: true,

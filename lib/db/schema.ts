@@ -137,11 +137,6 @@ export const languageStyleEnum = pgEnum("language_style", [
   "traditional",
   "direct",
 ]);
-export const keywordTaskStatusEnum = pgEnum("keyword_task_status", [
-  "pending",
-  "completed",
-  "failed",
-]);
 export const postTopicTypeEnum = pgEnum("post_topic_type", [
   "STANDARD",
   "EVENT",
@@ -960,11 +955,6 @@ export const keywords = pgTable(
     term: text("term").notNull(), // الكلمة المفتاحية: "Best Pizza Dubai"
 
     // Tracking Data
-    currentRank: integer("current_rank"), // المرتبة الحالية
-    previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
-    lastCheck: timestamp("last_check"),
-    lastTaskId: text("last_task_id"), // DataForSEO task ID for async processing
-    taskStatus: keywordTaskStatusEnum("task_status"), // Status of the async task
 
     isActive: boolean("is_active").default(true),
     createdAt: timestamp("created_at").defaultNow(),
@@ -974,7 +964,6 @@ export const keywords = pgTable(
     return {
       locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
       termIdx: index("keywords_term_idx").on(table.term),
-      lastTaskIdIdx: index("keywords_last_task_id_idx").on(table.lastTaskId), // Index for webhook lookups
 
       // RLS Policies
       selectOwn: pgPolicy("keywords_select_own", {
@@ -1009,67 +998,6 @@ export const keywords = pgTable(
         to: authenticatedRole,
         using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// 7. Rank History Table - لتتبع تاريخ المراتب (للرسم البياني)
-export const rankHistory = pgTable(
-  "rank_history",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    keywordId: uuid("keyword_id")
-      .references(() => keywords.id, { onDelete: "cascade" })
-      .notNull(),
-    rank: integer("rank").notNull(),
-    date: timestamp("date").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      keywordIdIdx: index("rank_history_keyword_id_idx").on(table.keywordId),
-      dateIdx: index("rank_history_date_idx").on(table.date),
-
-      // RLS Policies
-      selectOwn: pgPolicy("rank_history_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("rank_history_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("rank_history_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("rank_history_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
         INNER JOIN google_accounts ga ON l.account_id = ga.id
         WHERE ga.profile_id = auth.uid()
       )`,
@@ -1614,14 +1542,6 @@ export const keywordsRelations = relations(keywords, ({ one, many }) => ({
     fields: [keywords.locationId],
     references: [locations.id],
   }),
-  history: many(rankHistory),
-}));
-
-export const rankHistoryRelations = relations(rankHistory, ({ one }) => ({
-  keyword: one(keywords, {
-    fields: [rankHistory.keywordId],
-    references: [keywords.id],
-  }),
 }));
 
 export const agentInteractionsRelations = relations(
@@ -1887,96 +1807,6 @@ export const postsRelations = relations(posts, ({ one }) => ({
   location: one(locations, {
     fields: [posts.locationId],
     references: [locations.id],
-  }),
-}));
-
-// 14. Post Templates - Reusable templates for posts
-export const postTemplates = pgTable(
-  "post_templates",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id").references(() => locations.id, {
-      onDelete: "cascade",
-    }),
-    profileId: uuid("profile_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Template metadata
-    name: text("name").notNull(),
-    description: text("description"),
-    icon: text("icon").default("📝"), // Emoji or icon identifier
-
-    // Content
-    topicType: postTopicTypeEnum("topic_type").notNull().default("STANDARD"),
-    summary: text("summary"), // Template content
-
-    // Call to Action
-    ctaType: text("cta_type"), // BOOK, ORDER, BUY, LEARN_MORE, SIGN_UP, CALL, etc.
-    ctaUrl: text("cta_url"),
-
-    // Event template fields
-    eventTitle: text("event_title"),
-    eventDuration: integer("event_duration"), // Duration in minutes (for relative scheduling)
-
-    // Offer template fields
-    offerCouponCode: text("offer_coupon_code"),
-    offerTerms: text("offer_terms"),
-    offerRedeemUrl: text("offer_redeem_url"),
-
-    // AI Settings for this template
-    aiTone: text("ai_tone"), // professional, friendly, urgent, promotional, casual
-
-    // Usage stats
-    usageCount: integer("usage_count").default(0),
-    lastUsedAt: timestamp("last_used_at"),
-
-    // Timestamps
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      profileIdIdx: index("post_templates_profile_id_idx").on(table.profileId),
-      locationIdIdx: index("post_templates_location_id_idx").on(
-        table.locationId,
-      ),
-      topicTypeIdx: index("post_templates_topic_type_idx").on(table.topicType),
-
-      // RLS Policies
-      selectOwn: pgPolicy("post_templates_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("post_templates_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("post_templates_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("post_templates_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-    };
-  },
-);
-
-// Post Templates Relations
-export const postTemplatesRelations = relations(postTemplates, ({ one }) => ({
-  location: one(locations, {
-    fields: [postTemplates.locationId],
-    references: [locations.id],
-  }),
-  profile: one(profiles, {
-    fields: [postTemplates.profileId],
-    references: [profiles.id],
   }),
 }));
 
@@ -2893,366 +2723,6 @@ export const historicalMetricsRelations = relations(
 // Phase 5: Competitive Intelligence
 // ==========================================
 
-// Competitor Change Type Enum
-export const competitorChangeTypeEnum = pgEnum("competitor_change_type", [
-  "rating_change",
-  "review_count_change",
-  "new_photos",
-  "hours_change",
-  "new_offer",
-  "price_change",
-  "new_service",
-  "closed_temporarily",
-  "closed_permanently",
-]);
-
-// Insight Type Enum
-export const competitorInsightTypeEnum = pgEnum("competitor_insight_type", [
-  "response_pattern",
-  "pricing_trend",
-  "service_gap",
-  "strength",
-  "weakness",
-  "opportunity",
-  "threat",
-]);
-
-// 24. Competitors - Tracked competitor businesses
-export const competitors = pgTable(
-  "competitors",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Competitor identity
-    name: text("name").notNull(),
-    googlePlaceId: text("google_place_id"),
-    address: text("address"),
-    phone: text("phone"),
-    website: text("website"),
-
-    // Current snapshot
-    currentRating: real("current_rating"),
-    currentReviewCount: integer("current_review_count"),
-    priceLevel: integer("price_level"), // 1-4
-    businessStatus: text("business_status"), // OPERATIONAL, CLOSED_TEMPORARILY, etc.
-
-    // Last snapshot data (for comparison)
-    lastSnapshot: jsonb("last_snapshot").$type<{
-      rating: number;
-      reviewCount: number;
-      photos: number;
-      hours: Record<string, string>;
-      fetchedAt: string;
-    }>(),
-
-    // Tracking settings
-    isActive: boolean("is_active").default(true).notNull(),
-    trackingPriority: text("tracking_priority").default("normal"), // high, normal, low
-    lastSyncAt: timestamp("last_sync_at"),
-    syncError: text("sync_error"),
-
-    // Metadata
-    addedBy: uuid("added_by").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("competitors_location_id_idx").on(table.locationId),
-      googlePlaceIdIdx: index("competitors_google_place_id_idx").on(
-        table.googlePlaceId,
-      ),
-      isActiveIdx: index("competitors_is_active_idx").on(table.isActive),
-      locationActiveIdx: index("competitors_location_active_idx").on(
-        table.locationId,
-        table.isActive,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("competitors_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("competitors_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("competitors_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("competitors_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// 25. Competitor Changes - Detected changes in competitors
-export const competitorChanges = pgTable(
-  "competitor_changes",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    competitorId: uuid("competitor_id")
-      .references(() => competitors.id, { onDelete: "cascade" })
-      .notNull(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Change details
-    changeType: competitorChangeTypeEnum("change_type").notNull(),
-    previousValue: jsonb("previous_value"),
-    newValue: jsonb("new_value"),
-    changeMagnitude: real("change_magnitude"), // For numeric changes
-
-    // Analysis
-    isOpportunity: boolean("is_opportunity").default(false),
-    isThreat: boolean("is_threat").default(false),
-    suggestedResponse: text("suggested_response"),
-
-    // Status
-    isReviewed: boolean("is_reviewed").default(false).notNull(),
-    reviewedAt: timestamp("reviewed_at"),
-    reviewedBy: uuid("reviewed_by").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-
-    // Metadata
-    detectedAt: timestamp("detected_at").defaultNow().notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      competitorIdIdx: index("competitor_changes_competitor_id_idx").on(
-        table.competitorId,
-      ),
-      locationIdIdx: index("competitor_changes_location_id_idx").on(
-        table.locationId,
-      ),
-      changeTypeIdx: index("competitor_changes_change_type_idx").on(
-        table.changeType,
-      ),
-      detectedAtIdx: index("competitor_changes_detected_at_idx").on(
-        table.detectedAt,
-      ),
-      isReviewedIdx: index("competitor_changes_is_reviewed_idx").on(
-        table.isReviewed,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("competitor_changes_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("competitor_changes_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("competitor_changes_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("competitor_changes_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// 26. Competitor Insights - Aggregated competitive intelligence
-export const competitorInsights = pgTable(
-  "competitor_insights",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-    competitorId: uuid("competitor_id").references(() => competitors.id, {
-      onDelete: "cascade",
-    }),
-
-    // Insight details
-    insightType: competitorInsightTypeEnum("insight_type").notNull(),
-    title: text("title").notNull(),
-    description: text("description").notNull(),
-
-    // Suggested actions
-    suggestedActions: jsonb("suggested_actions")
-      .$type<
-        {
-          action: string;
-          priority: "high" | "medium" | "low";
-          expectedImpact: string;
-        }[]
-      >()
-      .default(sql`'[]'::jsonb`),
-
-    // Supporting data
-    supportingData: jsonb("supporting_data").$type<Record<string, unknown>>(),
-    confidence: real("confidence").default(0.8), // 0-1
-
-    // Status
-    isActive: boolean("is_active").default(true).notNull(),
-    isActedUpon: boolean("is_acted_upon").default(false),
-    actedUponAt: timestamp("acted_upon_at"),
-
-    // Metadata
-    generatedAt: timestamp("generated_at").defaultNow().notNull(),
-    expiresAt: timestamp("expires_at"), // Some insights become stale
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("competitor_insights_location_id_idx").on(
-        table.locationId,
-      ),
-      competitorIdIdx: index("competitor_insights_competitor_id_idx").on(
-        table.competitorId,
-      ),
-      insightTypeIdx: index("competitor_insights_insight_type_idx").on(
-        table.insightType,
-      ),
-      isActiveIdx: index("competitor_insights_is_active_idx").on(
-        table.isActive,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("competitor_insights_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("competitor_insights_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("competitor_insights_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("competitor_insights_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// Competitors Relations
-export const competitorsRelations = relations(competitors, ({ one, many }) => ({
-  location: one(locations, {
-    fields: [competitors.locationId],
-    references: [locations.id],
-  }),
-  addedByUser: one(profiles, {
-    fields: [competitors.addedBy],
-    references: [profiles.id],
-  }),
-  changes: many(competitorChanges),
-  insights: many(competitorInsights),
-}));
-
-// Competitor Changes Relations
-export const competitorChangesRelations = relations(
-  competitorChanges,
-  ({ one }) => ({
-    competitor: one(competitors, {
-      fields: [competitorChanges.competitorId],
-      references: [competitors.id],
-    }),
-    location: one(locations, {
-      fields: [competitorChanges.locationId],
-      references: [locations.id],
-    }),
-    reviewedByUser: one(profiles, {
-      fields: [competitorChanges.reviewedBy],
-      references: [profiles.id],
-    }),
-  }),
-);
-
-// Competitor Insights Relations
-export const competitorInsightsRelations = relations(
-  competitorInsights,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [competitorInsights.locationId],
-      references: [locations.id],
-    }),
-    competitor: one(competitors, {
-      fields: [competitorInsights.competitorId],
-      references: [competitors.id],
-    }),
-  }),
-);
-
 // ==========================================
 // Phase 6: Proactive Notifications
 // ==========================================
@@ -3793,147 +3263,6 @@ export const locationPerformanceCache = pgTable(
   }),
 );
 
-// SECTION 2: GEO-GRID TRACKING ⭐ (Game Changer Feature)
-export const geoGridConfigs = pgTable(
-  "geo_grid_configs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    keywordId: uuid("keyword_id")
-      .references(() => keywords.id, { onDelete: "cascade" })
-      .unique() // One config per keyword
-      .notNull(),
-
-    // Grid settings
-    gridSize: integer("grid_size").default(5).notNull(), // 3, 5, or 7
-    radiusKm: decimal("radius_km", { precision: 5, scale: 2 })
-      .default("5.0")
-      .notNull(),
-    centerLat: decimal("center_lat", { precision: 10, scale: 7 }).notNull(),
-    centerLng: decimal("center_lng", { precision: 10, scale: 7 }).notNull(),
-
-    // Scheduling
-    checkFrequency: text("check_frequency", {
-      enum: ["daily", "twice_weekly", "weekly"],
-    }).default("weekly"),
-    nextCheckAt: timestamp("next_check_at"),
-
-    isActive: boolean("is_active").default(true),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    keywordIdx: index("idx_geo_grid_configs_keyword").on(table.keywordId),
-
-    // RLS through keyword ownership chain
-    selectOwn: pgPolicy("geo_grid_configs_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    insertOwn: pgPolicy("geo_grid_configs_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    updateOwn: pgPolicy("geo_grid_configs_update_own", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    deleteOwn: pgPolicy("geo_grid_configs_delete_own", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
-export const geoGridResults = pgTable(
-  "geo_grid_results",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    configId: uuid("config_id")
-      .references(() => geoGridConfigs.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Grid metadata at time of check
-    gridSize: integer("grid_size").notNull(),
-    totalPoints: integer("total_points").notNull(),
-
-    // Results - array of points [{lat, lng, rank, competitors...}]
-    points: jsonb("points").notNull(),
-    /*
-    [
-      { "lat": 25.2048, "lng": 55.2708, "rank": 3, "competitors": [{"name": "Pizza Hut", "rank": 1}] },
-      { "lat": 25.2148, "lng": 55.2808, "rank": null, "competitors": [...] }, // null = not ranking
-    ]
-    */
-
-    // Aggregated statistics
-    avgRank: decimal("avg_rank", { precision: 5, scale: 2 }),
-    medianRank: decimal("median_rank", { precision: 5, scale: 2 }),
-    bestRank: integer("best_rank"),
-    worstRank: integer("worst_rank"),
-
-    // Coverage metrics
-    top3Count: integer("top3_count").default(0),
-    top3Percentage: decimal("top3_percentage", { precision: 5, scale: 2 }),
-    top10Count: integer("top10_count").default(0),
-    top10Percentage: decimal("top10_percentage", { precision: 5, scale: 2 }),
-    notRankingCount: integer("not_ranking_count").default(0),
-    coverageScore: integer("coverage_score"), // 0-100
-
-    // Comparison with previous
-    prevResultId: uuid("prev_result_id"), // Reference to previous result
-    rankImprovedCount: integer("rank_improved_count").default(0),
-    rankDeclinedCount: integer("rank_declined_count").default(0),
-    coverageChange: decimal("coverage_change", { precision: 5, scale: 2 }),
-
-    // Metadata
-    checkedAt: timestamp("checked_at").defaultNow(),
-    checkDurationMs: integer("check_duration_ms"),
-    taskIds: text("task_ids").array(), // DataForSEO task IDs
-    creditsUsed: decimal("credits_used", { precision: 8, scale: 4 }),
-  },
-  (table) => ({
-    configIdx: index("idx_grid_results_config").on(table.configId),
-    checkedIdx: index("idx_grid_results_checked").on(table.checkedAt),
-
-    // RLS through config → keyword → location chain
-    selectOwn: pgPolicy("geo_grid_results_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.configId} IN (
-        SELECT gc.id FROM geo_grid_configs gc
-        JOIN keywords k ON gc.keyword_id = k.id
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
 // SECTION 3: CORRELATION ENGINE 🔗 (The "Why" Feature)
 export const insightEvents = pgTable(
   "insight_events",
@@ -4251,133 +3580,6 @@ export const reportHistory = pgTable(
   }),
 );
 
-// SECTION 7: ENHANCED COMPETITOR TRACKING
-export const competitorTracking = pgTable(
-  "competitor_tracking",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Competitor info from Google
-    competitorPlaceId: text("competitor_place_id").notNull(),
-    competitorName: text("competitor_name").notNull(),
-    competitorAddress: text("competitor_address"),
-    competitorCategory: text("competitor_category"),
-
-    // Current stats (updated periodically)
-    currentRating: decimal("current_rating", { precision: 2, scale: 1 }),
-    currentReviewCount: integer("current_review_count"),
-
-    // Tracking options
-    trackReviews: boolean("track_reviews").default(true),
-    trackRankings: boolean("track_rankings").default(true),
-
-    // Status
-    isActive: boolean("is_active").default(true),
-    addedAt: timestamp("added_at").defaultNow(),
-    lastCheckedAt: timestamp("last_checked_at"),
-  },
-  (table) => ({
-    locationIdx: index("idx_competitor_tracking_location").on(table.locationId),
-    uniqueCompetitor: uniqueIndex("unique_competitor_per_location").on(
-      table.locationId,
-      table.competitorPlaceId,
-    ),
-
-    // RLS through location ownership
-    selectOwn: pgPolicy("competitor_tracking_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    insertOwn: pgPolicy("competitor_tracking_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    updateOwn: pgPolicy("competitor_tracking_update_own", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    deleteOwn: pgPolicy("competitor_tracking_delete_own", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
-export const competitorSnapshots = pgTable(
-  "competitor_snapshots",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    trackingId: uuid("tracking_id")
-      .references(() => competitorTracking.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Snapshot data
-    rating: decimal("rating", { precision: 2, scale: 1 }),
-    reviewCount: integer("review_count"),
-    reviewCountChange: integer("review_count_change"), // vs previous snapshot
-
-    // Recent reviews (last 5)
-    recentReviews: jsonb("recent_reviews"),
-
-    // Ranking for tracked keywords
-    rankForKeywords: jsonb("rank_for_keywords"),
-    /*
-    {
-      "keyword_id_1": { "rank": 2, "in_top3": true },
-      "keyword_id_2": { "rank": 8, "in_top3": false }
-    }
-    */
-
-    capturedAt: timestamp("captured_at").defaultNow(),
-  },
-  (table) => ({
-    trackingIdx: index("idx_competitor_snapshots_tracking").on(
-      table.trackingId,
-    ),
-    capturedIdx: index("idx_competitor_snapshots_date").on(table.capturedAt),
-
-    // RLS through tracking → location chain
-    selectOwn: pgPolicy("competitor_snapshots_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.trackingId} IN (
-        SELECT ct.id FROM competitor_tracking ct
-        JOIN locations l ON ct.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
 // ============================================================================
 // AI USAGE TRACKING - Cost Tracking System
 // ============================================================================
@@ -4438,24 +3640,6 @@ export const locationPerformanceCacheRelations = relations(
   }),
 );
 
-export const geoGridConfigsRelations = relations(
-  geoGridConfigs,
-  ({ one, many }) => ({
-    keyword: one(keywords, {
-      fields: [geoGridConfigs.keywordId],
-      references: [keywords.id],
-    }),
-    results: many(geoGridResults),
-  }),
-);
-
-export const geoGridResultsRelations = relations(geoGridResults, ({ one }) => ({
-  config: one(geoGridConfigs, {
-    fields: [geoGridResults.configId],
-    references: [geoGridConfigs.id],
-  }),
-}));
-
 export const insightEventsRelations = relations(insightEvents, ({ one }) => ({
   location: one(locations, {
     fields: [insightEvents.locationId],
@@ -4512,27 +3696,6 @@ export const reportHistoryRelations = relations(reportHistory, ({ one }) => ({
     references: [scheduledReports.id],
   }),
 }));
-
-export const competitorTrackingRelations = relations(
-  competitorTracking,
-  ({ one, many }) => ({
-    location: one(locations, {
-      fields: [competitorTracking.locationId],
-      references: [locations.id],
-    }),
-    snapshots: many(competitorSnapshots),
-  }),
-);
-
-export const competitorSnapshotsRelations = relations(
-  competitorSnapshots,
-  ({ one }) => ({
-    tracking: one(competitorTracking, {
-      fields: [competitorSnapshots.trackingId],
-      references: [competitorTracking.id],
-    }),
-  }),
-);
 
 // =============================================================================
 // Review Templates - قوالب الردود على المراجعات
@@ -4647,12 +3810,10 @@ export const schemas = {
   reviews,
   media,
   posts,
-  postTemplates,
   reviewTemplates,
   chats,
   messages,
   keywords,
-  rankHistory,
   agentInteractions,
   learnedPatterns,
   businessMemory,
@@ -4666,9 +3827,6 @@ export const schemas = {
   predictions,
   historicalMetrics,
   // Phase 5
-  competitors,
-  competitorChanges,
-  competitorInsights,
   // Phase 6
   notificationPreferences,
   notifications,
@@ -4685,15 +3843,11 @@ export const schemas = {
   briefingHistory,
   // Insights Engine v3.0
   locationPerformanceCache,
-  geoGridConfigs,
-  geoGridResults,
   insightEvents,
   insightPredictions,
   insightConversations,
   scheduledReports,
   reportHistory,
-  competitorTracking,
-  competitorSnapshots,
 };
 
 // Export types for convenience
@@ -4712,12 +3866,10 @@ export type Media = typeof media.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type Keyword = typeof keywords.$inferSelect;
-export type RankHistory = typeof rankHistory.$inferSelect;
 export type AgentInteraction = typeof agentInteractions.$inferSelect;
 export type LearnedPattern = typeof learnedPatterns.$inferSelect;
 export type BusinessMemory = typeof businessMemory.$inferSelect;
 export type Post = typeof posts.$inferSelect;
-export type PostTemplate = typeof postTemplates.$inferSelect;
 export type ReviewTemplate = typeof reviewTemplates.$inferSelect;
 export type NewReviewTemplate = typeof reviewTemplates.$inferInsert;
 export type TargetSentiment = (typeof targetSentimentEnum.enumValues)[number];
@@ -4738,12 +3890,10 @@ export type NewMedia = typeof media.$inferInsert;
 export type NewChat = typeof chats.$inferInsert;
 export type NewMessage = typeof messages.$inferInsert;
 export type NewKeyword = typeof keywords.$inferInsert;
-export type NewRankHistory = typeof rankHistory.$inferInsert;
 export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
 export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;
 export type NewBusinessMemory = typeof businessMemory.$inferInsert;
 export type NewPost = typeof posts.$inferInsert;
-export type NewPostTemplate = typeof postTemplates.$inferInsert;
 export type ReviewPattern = typeof reviewPatterns.$inferSelect;
 export type NewReviewPattern = typeof reviewPatterns.$inferInsert;
 export type InternalTicket = typeof internalTickets.$inferSelect;
@@ -4766,12 +3916,6 @@ export type HistoricalMetric = typeof historicalMetrics.$inferSelect;
 export type NewHistoricalMetric = typeof historicalMetrics.$inferInsert;
 
 // Phase 5: Competitive Intelligence types
-export type Competitor = typeof competitors.$inferSelect;
-export type NewCompetitor = typeof competitors.$inferInsert;
-export type CompetitorChange = typeof competitorChanges.$inferSelect;
-export type NewCompetitorChange = typeof competitorChanges.$inferInsert;
-export type CompetitorInsight = typeof competitorInsights.$inferSelect;
-export type NewCompetitorInsight = typeof competitorInsights.$inferInsert;
 
 // Phase 6: Notification types
 export type NotificationPreference =
@@ -4813,10 +3957,6 @@ export type NewLocationPerformanceCache =
   typeof locationPerformanceCache.$inferInsert;
 
 // Geo-Grid types
-export type GeoGridConfig = typeof geoGridConfigs.$inferSelect;
-export type NewGeoGridConfig = typeof geoGridConfigs.$inferInsert;
-export type GeoGridResult = typeof geoGridResults.$inferSelect;
-export type NewGeoGridResult = typeof geoGridResults.$inferInsert;
 
 // Correlation Engine types
 export type InsightEvent = typeof insightEvents.$inferSelect;
@@ -4835,12 +3975,6 @@ export type ScheduledReport = typeof scheduledReports.$inferSelect;
 export type NewScheduledReport = typeof scheduledReports.$inferInsert;
 export type ReportHistoryEntry = typeof reportHistory.$inferSelect;
 export type NewReportHistoryEntry = typeof reportHistory.$inferInsert;
-
-// Enhanced Competitor Tracking types
-export type CompetitorTrackingEntry = typeof competitorTracking.$inferSelect;
-export type NewCompetitorTrackingEntry = typeof competitorTracking.$inferInsert;
-export type CompetitorSnapshot = typeof competitorSnapshots.$inferSelect;
-export type NewCompetitorSnapshot = typeof competitorSnapshots.$inferInsert;
 
 // AI Usage Tracking types
 export type AiUsageLog = typeof aiUsageLog.$inferSelect;

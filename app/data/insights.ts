@@ -3,13 +3,8 @@
 // Provides optimized, cached data access with proper authentication and type safety
 
 import { db } from "@/lib/db";
-import {
-  keywords,
-  rankHistory,
-  locations,
-  googleAccounts,
-} from "@/lib/db/schema";
-import { eq, and, desc, gte, inArray } from "drizzle-orm";
+import { locations, googleAccounts } from "@/lib/db/schema";
+import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";
@@ -28,14 +23,6 @@ import { logError, logWarn } from "@/lib/logger";
 /**
  * Ranking thresholds used for calculating insights statistics
  */
-const RANKING_THRESHOLDS = {
-  /** Positions considered "top" (1, 2, 3) - highest visibility in search results */
-  TOP_POSITIONS: 3,
-  /** Maximum rank to consider as "ranking" - beyond this is not meaningful */
-  MAX_VISIBLE_RANK: 100,
-  /** First position - best possible rank */
-  FIRST_POSITION: 1,
-} as const;
 
 /**
  * Engagement thresholds for generating alerts
@@ -52,32 +39,15 @@ const ENGAGEMENT_THRESHOLDS = {
 /**
  * Keyword data with history
  */
-export type KeywordData = {
-  id: string;
-  term: string;
-  currentRank: number | null;
-  previousRank: number | null;
-  lastCheck: Date | null;
-  /** Grid coverage percentage (0-100) from geo-grid results */
-  gridCoverage?: number;
-  history: {
-    rank: number;
-    date: Date;
-  }[];
-};
 
 /**
  * Insights statistics
  */
 export type InsightsStats = {
-  avgPosition: number;
-  top3Count: number;
   profileViews: number;
   profileViewsChange: number;
   totalActions: number;
   totalActionsChange: number;
-  improved: number;
-  declined: number;
 };
 
 /**
@@ -115,7 +85,6 @@ export type LocationInsightsResult = {
     longitude: string | null;
   };
   stats: InsightsStats;
-  keywords: KeywordData[];
   analytics: AnalyticsData;
   alerts: InsightsAlert[];
 };
@@ -133,7 +102,7 @@ export type LocationInsightsOptions = {
 // ============================================================================
 
 /**
- * Get comprehensive insights for a location with keywords, rankings, and analytics
+ * Get performance insights and alerts for a location
  *
  * Uses React cache to prevent duplicate queries within the same request.
  * Verifies ownership through the locations → google_accounts relationship.
@@ -225,109 +194,11 @@ export const getLocationInsights = cache(
       // 3. Calculate cutoff date
       const cutoffDate = new Date(start);
 
-      // 4. Fetch keywords and performance in parallel
-      const [keywordsData, performanceResult] = await Promise.all([
-        db
-          .select({
-            id: keywords.id,
-            term: keywords.term,
-            currentRank: keywords.currentRank,
-            previousRank: keywords.previousRank,
-            lastCheck: keywords.lastCheck,
-          })
-          .from(keywords)
-          .where(
-            and(
-              eq(keywords.locationId, locationId),
-              eq(keywords.isActive, true),
-            ),
-          ),
-        getLocationPerformance(locationId, start, rangeEnd),
-      ]);
-
-      // 5. Get rank history for each keyword (within the specified days)
-      const keywordIds = keywordsData.map((k) => k.id);
-      const MAX_HISTORY_RECORDS = 1000; // Prevent huge queries
-
-      const historyData =
-        keywordIds.length > 0
-          ? await db
-              .select({
-                keywordId: rankHistory.keywordId,
-                rank: rankHistory.rank,
-                date: rankHistory.date,
-              })
-              .from(rankHistory)
-              .where(
-                and(
-                  inArray(rankHistory.keywordId, keywordIds),
-                  gte(rankHistory.date, cutoffDate),
-                ),
-              )
-              .orderBy(desc(rankHistory.date))
-              .limit(MAX_HISTORY_RECORDS)
-          : [];
-
-      // Warn if we hit the limit
-      if (historyData.length === MAX_HISTORY_RECORDS) {
-        logWarn(
-          `[Insights DAL] Hit history limit of ${MAX_HISTORY_RECORDS} records for location ${locationId}`,
-        );
-      }
-
-      // 6. Group history by keyword
-      const historyByKeyword = new Map<
-        string,
-        { rank: number; date: Date }[]
-      >();
-      historyData.forEach((h) => {
-        if (!historyByKeyword.has(h.keywordId)) {
-          historyByKeyword.set(h.keywordId, []);
-        }
-        historyByKeyword.get(h.keywordId)!.push({
-          rank: h.rank,
-          date: h.date,
-        });
-      });
-
-      // 7. Combine keywords with their history
-      const keywordsWithHistory: KeywordData[] = keywordsData.map((k) => ({
-        ...k,
-        history: historyByKeyword.get(k.id) || [],
-      }));
-
-      // 8. Calculate stats
-      const validRanks = keywordsData
-        .map((k) => k.currentRank)
-        .filter(
-          (r): r is number =>
-            r !== null && r <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
-        );
-
-      const avgPosition =
-        validRanks.length > 0
-          ? validRanks.reduce((sum, r) => sum + r, 0) / validRanks.length
-          : 0;
-
-      const top3Count = validRanks.filter(
-        (r) => r <= RANKING_THRESHOLDS.TOP_POSITIONS,
-      ).length;
-
-      const improved = keywordsData.filter(
-        (k) =>
-          (k.currentRank ?? 0) > 0 &&
-          (k.previousRank ?? 0) > 0 &&
-          (k.currentRank ?? 0) < (k.previousRank ?? 0) &&
-          (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
-      ).length;
-
-      const declined = keywordsData.filter(
-        (k) =>
-          (k.currentRank ?? 0) > 0 &&
-          (k.previousRank ?? 0) > 0 &&
-          (k.currentRank ?? 0) > (k.previousRank ?? 0) &&
-          (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
-      ).length;
+      const performanceResult = await getLocationPerformance(
+        locationId,
+        start,
+        rangeEnd,
+      );
 
       // 9. Get historical metrics (views, actions) from real API
       // Transform performance data to AnalyticsData format
@@ -380,59 +251,6 @@ export const getLocationInsights = cache(
 
       // 10. Generate alerts based on insights
       const alerts: InsightsAlert[] = [];
-
-      // Alert for declined rankings
-      if (declined > 0) {
-        const declinedKeywords = keywordsData
-          .filter(
-            (k) =>
-              (k.currentRank ?? 0) > 0 &&
-              (k.previousRank ?? 0) > 0 &&
-              (k.currentRank ?? 0) > (k.previousRank ?? 0) &&
-              (k.currentRank ?? 0) <= RANKING_THRESHOLDS.MAX_VISIBLE_RANK,
-          )
-          .slice(0, 1)[0];
-
-        if (declinedKeywords !== undefined && declinedKeywords !== null) {
-          const drop =
-            (declinedKeywords.currentRank ?? 0) -
-            (declinedKeywords.previousRank ?? 0);
-          alerts.push({
-            type: "warning",
-            title: t("rankingDropped.title", { term: declinedKeywords.term }),
-            description: t("rankingDropped.description", {
-              term: declinedKeywords.term,
-              previousRank: declinedKeywords.previousRank ?? 0,
-              currentRank: declinedKeywords.currentRank ?? 0,
-              drop,
-            }),
-          });
-        }
-      }
-
-      // Success alert for top rankings
-      if (top3Count > 0) {
-        const topKeyword = keywordsData.find(
-          (k) => k.currentRank === RANKING_THRESHOLDS.FIRST_POSITION,
-        );
-        if (
-          topKeyword !== undefined &&
-          topKeyword !== null &&
-          (topKeyword.previousRank ?? 0) > RANKING_THRESHOLDS.FIRST_POSITION
-        ) {
-          alerts.push({
-            type: "success",
-            title: t("rankingDropped.topRanking", {
-              term: topKeyword.term,
-            }),
-            description: t("rankingDropped.topRankingDescription", {
-              term: topKeyword.term,
-              previousRank: topKeyword.previousRank ?? 0,
-              currentRank: RANKING_THRESHOLDS.FIRST_POSITION,
-            }),
-          });
-        }
-      }
 
       // Suggestion for low engagement
       if (
@@ -488,14 +306,10 @@ export const getLocationInsights = cache(
       }
 
       const stats: InsightsStats = {
-        avgPosition: Number(avgPosition.toFixed(1)),
-        top3Count,
         profileViews: totalViews,
         profileViewsChange,
         totalActions,
         totalActionsChange,
-        improved,
-        declined,
       };
 
       // 13. Return complete insights data
@@ -508,7 +322,6 @@ export const getLocationInsights = cache(
           longitude: ownedLocation.longitude ?? null,
         },
         stats,
-        keywords: keywordsWithHistory,
         analytics,
         alerts,
       };

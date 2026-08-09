@@ -7,7 +7,6 @@ import React, { memo, useMemo } from "react";
 import { z } from "zod";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
-import { PostPreviewCard } from "./tool-ui/post-preview-card";
 import { ActionListCard } from "./tool-ui/action-list-card";
 import { BusinessStatsCard } from "./tool-ui/business-stats-card";
 import { LocationHealthCard } from "./tool-ui/location-health-card";
@@ -109,11 +108,6 @@ interface ToolMessageRendererProps {
    * These callbacks are expected to be stable (useCallback in parent) to avoid
    * unnecessary re-renders in tool UI cards.
    */
-  onPublishPost?: (
-    locationId: string,
-    content: string,
-    callToAction?: string,
-  ) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
     confirmationData: Record<string, unknown>,
@@ -174,10 +168,6 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
   get_tracked_keywords: Search,
   add_tracked_keyword: Search,
   delete_tracked_keyword: Search,
-  get_competitors: Search,
-  search_competitors: Search,
-  add_competitor: Search,
-  remove_competitor: Search,
   get_report_settings: Bell,
   update_report_settings: Bell,
   get_grouped_attributes: Wrench,
@@ -230,10 +220,6 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   get_tracked_keywords: "tool_label_get_tracked_keywords",
   add_tracked_keyword: "tool_label_add_tracked_keyword",
   delete_tracked_keyword: "tool_label_delete_tracked_keyword",
-  get_competitors: "tool_label_get_competitors",
-  search_competitors: "tool_label_search_competitors",
-  add_competitor: "tool_label_add_competitor",
-  remove_competitor: "tool_label_remove_competitor",
   get_report_settings: "tool_label_get_report_settings",
   update_report_settings: "tool_label_update_report_settings",
   get_grouped_attributes: "tool_label_get_grouped_attributes",
@@ -265,7 +251,6 @@ const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
     "approval_action_execute_create_internal_ticket",
   execute_mark_pattern_addressed:
     "approval_action_execute_mark_pattern_addressed",
-  execute_delete_post: "approval_action_execute_delete_post",
   execute_save_brand_dna: "approval_action_execute_save_brand_dna",
   execute_add_knowledge_entry: "approval_action_execute_add_knowledge_entry",
   execute_update_knowledge_entry:
@@ -273,8 +258,6 @@ const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
   execute_delete_knowledge_entry:
     "approval_action_execute_delete_knowledge_entry",
   execute_add_tracked_keyword: "approval_action_execute_add_tracked_keyword",
-  execute_add_competitor: "approval_action_execute_add_competitor",
-  execute_remove_competitor: "approval_action_execute_remove_competitor",
   execute_save_report_settings: "approval_action_execute_save_report_settings",
   execute_delete_tracked_keyword:
     "approval_action_execute_delete_tracked_keyword",
@@ -295,11 +278,6 @@ interface ToolResultRendererProps {
   result: unknown;
   locationId?: string;
   onApproveReply?: (reviewId: string, replyText: string) => Promise<void>;
-  onPublishPost?: (
-    locationId: string,
-    content: string,
-    callToAction?: string,
-  ) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
     confirmationData: Record<string, unknown>,
@@ -353,58 +331,6 @@ function getReplyApprovalPayload(data: Record<string, unknown>): {
   return { reviewId, reply };
 }
 
-function getPostPreviewPayload(data: Record<string, unknown>): {
-  content: string;
-  callToAction?: "BOOK" | "ORDER" | "LEARN_MORE" | "SIGN_UP" | "CALL";
-} | null {
-  const nestedData =
-    typeof data.data === "object" &&
-    data.data !== null &&
-    !Array.isArray(data.data)
-      ? (data.data as Record<string, unknown>)
-      : null;
-  const preview =
-    typeof data.preview === "object" &&
-    data.preview !== null &&
-    !Array.isArray(data.preview)
-      ? (data.preview as Record<string, unknown>)
-      : null;
-
-  const content =
-    typeof data.content === "string"
-      ? data.content
-      : typeof preview?.content === "string"
-        ? preview.content
-        : typeof nestedData?.content === "string"
-          ? nestedData.content
-          : "";
-
-  if (content === "") {
-    return null;
-  }
-
-  const callToActionValue =
-    typeof data.callToAction === "string"
-      ? data.callToAction
-      : typeof preview?.callToAction === "string"
-        ? preview.callToAction
-        : typeof nestedData?.callToAction === "string"
-          ? nestedData.callToAction
-          : undefined;
-
-  return {
-    content,
-    callToAction:
-      callToActionValue === "BOOK" ||
-      callToActionValue === "ORDER" ||
-      callToActionValue === "LEARN_MORE" ||
-      callToActionValue === "SIGN_UP" ||
-      callToActionValue === "CALL"
-        ? callToActionValue
-        : undefined,
-  };
-}
-
 const toolResultPropsEqual = (
   prev: ToolResultRendererProps,
   next: ToolResultRendererProps,
@@ -413,7 +339,6 @@ const toolResultPropsEqual = (
   prev.locationId === next.locationId &&
   prev.result === next.result &&
   prev.onApproveReply === next.onApproveReply &&
-  prev.onPublishPost === next.onPublishPost &&
   prev.onApproveToolAction === next.onApproveToolAction &&
   prev.onActionClick === next.onActionClick;
 
@@ -422,7 +347,6 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   result,
   locationId,
   onApproveReply,
-  onPublishPost,
   onApproveToolAction,
   onActionClick,
 }: ToolResultRendererProps) {
@@ -471,40 +395,6 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
           onApprove={onApproveReply}
         />
       );
-    }
-  }
-
-  // Handle post creation
-  if (toolName === "create_post") {
-    const postPreviewPayload = getPostPreviewPayload(data);
-
-    if (postPreviewPayload !== null) {
-      if (
-        locationId !== undefined &&
-        locationId !== null &&
-        locationId !== ""
-      ) {
-        return (
-          <PostPreviewCard
-            locationId={locationId}
-            content={postPreviewPayload.content}
-            callToAction={postPreviewPayload.callToAction}
-            onPublish={onPublishPost}
-          />
-        );
-      } else {
-        // Missing locationId - show error fallback instead of silent fall-through
-        return (
-          <Card className="p-3 border-amber-500/20 bg-amber-950/10">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="size-4 text-amber-400 shrink-0" />
-              <span className="text-sm text-amber-300">
-                {t("tool_missing_location")}
-              </span>
-            </div>
-          </Card>
-        );
-      }
     }
   }
 
@@ -760,7 +650,6 @@ function ToolMessageRendererComponent({
   message,
   locationId,
   onApproveReply,
-  onPublishPost,
   onApproveToolAction,
   onActionClick,
 }: ToolMessageRendererProps): React.JSX.Element | null {
@@ -836,7 +725,6 @@ function ToolMessageRendererComponent({
               result={tool.result}
               locationId={locationId}
               onApproveReply={onApproveReply}
-              onPublishPost={onPublishPost}
               onApproveToolAction={onApproveToolAction}
               onActionClick={onActionClick}
             />
@@ -854,7 +742,6 @@ export const ToolMessageRenderer = memo(
     prev.message === next.message &&
     prev.locationId === next.locationId &&
     prev.onApproveReply === next.onApproveReply &&
-    prev.onPublishPost === next.onPublishPost &&
     prev.onApproveToolAction === next.onApproveToolAction &&
     prev.onActionClick === next.onActionClick,
 );

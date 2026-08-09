@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   Zap,
   MessageSquare,
-  BarChart3,
   MapPin,
   Star,
   Shield,
@@ -49,18 +48,6 @@ export default function FeaturesContent(): React.ReactElement {
         t("main_ai_b4"),
       ],
       color: "bg-blue-500/10 text-blue-400",
-    },
-    {
-      icon: BarChart3,
-      title: t("main_competitor_title"),
-      description: t("main_competitor_desc"),
-      benefits: [
-        t("main_competitor_b1"),
-        t("main_competitor_b2"),
-        t("main_competitor_b3"),
-        t("main_competitor_b4"),
-      ],
-      color: "bg-green-500/10 text-green-400",
     },
     {
       icon: MapPin,

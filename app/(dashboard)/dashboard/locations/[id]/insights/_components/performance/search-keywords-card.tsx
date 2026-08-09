@@ -1,6 +1,6 @@
 "use client";
 
-// app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/search-keywords-card.tsx
+// app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/search-keywords-card.tsx
 // Displays search keywords that customers used to find the business
 
 import { useState, useEffect, useMemo, useCallback } from "react";
