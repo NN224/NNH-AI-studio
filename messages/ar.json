@@ -1745,7 +1745,12 @@
     "percent_match": "{score}% تطابق",
     "used_times": "مستخدم {count} مرات",
     "no_results": "لم يتم العثور على نتائج",
-    "try_adjusting": "حاول تعديل استعلام البحث أو خفض حد التشابه."
+    "try_adjusting": "حاول تعديل استعلام البحث أو خفض حد التشابه.",
+    "semantic_search": "البحث الدلالي",
+    "ai_powered_search": "بحث بالذكاء الاصطناعي في المراجعات وقاعدة المعرفة",
+    "ai_powered_search_all_accounts": "بحث بالذكاء الاصطناعي في كل الحسابات المربوطة",
+    "unauthorized_access": "وصول غير مصرح به",
+    "no_locations_found": "لم يتم العثور على مواقع."
   },
   "dashboard": {
     "10_actions": "10 إجراءات",
@@ -4008,7 +4013,8 @@
     "total_synced_reviews": "إجمالي المراجعات المتزامنة",
     "users": "المستخدمون",
     "view_issues": "عرض المشاكل",
-    "warning": "تحذير"
+    "warning": "تحذير",
+    "semantic_search": "البحث الدلالي"
   },
   "posts": {
     "delete": "حذف",

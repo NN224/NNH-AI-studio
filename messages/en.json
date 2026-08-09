@@ -1745,7 +1745,12 @@
     "percent_match": "{score}% match",
     "used_times": "Used {count} times",
     "no_results": "No results found",
-    "try_adjusting": "Try adjusting your search query or lowering the similarity threshold."
+    "try_adjusting": "Try adjusting your search query or lowering the similarity threshold.",
+    "semantic_search": "Semantic Search",
+    "ai_powered_search": "AI-powered search across reviews and knowledge base",
+    "ai_powered_search_all_accounts": "AI-powered search across every connected account",
+    "unauthorized_access": "Unauthorized access",
+    "no_locations_found": "No locations found."
   },
   "dashboard": {
     "10_actions": "10 actions",
@@ -4008,7 +4013,8 @@
     "total_synced_reviews": "Total synced reviews",
     "users": "Users",
     "view_issues": "View Issues",
-    "warning": "Warning"
+    "warning": "Warning",
+    "semantic_search": "Semantic Search"
   },
   "posts": {
     "delete": "Delete",

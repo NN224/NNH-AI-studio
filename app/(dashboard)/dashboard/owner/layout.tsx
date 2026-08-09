@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Package,
   RefreshCw,
+  Search,
   Shield,
   Zap,
 } from "lucide-react";
@@ -97,6 +98,11 @@ const sidebarItems: SidebarSection[] = [
         titleKey: "integrations",
         href: "/dashboard/owner/integrations",
         icon: Package,
+      },
+      {
+        titleKey: "semantic_search",
+        href: "/dashboard/semantic-search",
+        icon: Search,
       },
     ],
   },
