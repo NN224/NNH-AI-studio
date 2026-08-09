@@ -15,7 +15,6 @@ import {
 } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
 import { syncLocationToGoogle } from "@/app/actions/locations";
-import { deletePostAction } from "@/app/actions/posts";
 import { fetchAndSyncReviews } from "@/app/actions/reviews";
 import { updateAutoReplyPreferences } from "@/app/actions/auto-reply";
 import { saveBrandDnaAction } from "@/app/actions/brand-dna";
@@ -50,7 +49,6 @@ import {
   UpdateLocationAttributesToolSchema,
   UpdateReportSettingsToolSchema,
 } from "@/lib/ai/tools/operations";
-import { DeletePostToolSchema } from "@/lib/ai/tools/posts";
 
 const ExecuteNotificationPreferencesSchema = z.object({
   locationId: z.string().uuid(),
@@ -136,10 +134,6 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("execute_mark_pattern_addressed"),
     payload: ExecuteMarkPatternAddressedSchema,
-  }),
-  z.object({
-    action: z.literal("execute_delete_post"),
-    payload: DeletePostToolSchema,
   }),
   z.object({
     action: z.literal("execute_save_brand_dna"),
@@ -638,32 +632,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Pattern marked as addressed.",
-        };
-      }
-
-      case "execute_delete_post": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await deletePostAction({
-          locationId: input.payload.locationId,
-          postId: input.payload.postId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to delete post",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Post deleted successfully.",
         };
       }
 

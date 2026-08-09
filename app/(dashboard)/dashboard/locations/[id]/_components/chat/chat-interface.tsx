@@ -71,11 +71,6 @@ export interface ChatInterfaceProps {
   agentStats: LocationStats;
   features: { ai: boolean };
   onApproveReply: (reviewId: string, replyText: string) => Promise<void>;
-  onPublishPost: (
-    locationId: string,
-    content: string,
-    callToAction?: string,
-  ) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
     confirmationData: Record<string, unknown>,
@@ -124,7 +119,6 @@ export function ChatInterface({
   agentStats,
   features,
   onApproveReply,
-  onPublishPost,
   onApproveToolAction,
   onActionClick,
   className,
@@ -197,7 +191,6 @@ export function ChatInterface({
             messages={messages}
             locationId={locationId}
             onApproveReply={onApproveReply}
-            onPublishPost={onPublishPost}
             onApproveToolAction={onApproveToolAction}
             onActionClick={onActionClick}
           />

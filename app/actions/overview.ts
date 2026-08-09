@@ -686,31 +686,9 @@ export const approveSuggestedPost = createSafeAction(
 
       const locationId = suggestedPost.locationId;
 
-      // 2. Create a real post in posts table
-      const [newPost] = await db
-        .insert(posts)
-        .values({
-          locationId: locationId,
-          summary: suggestedPost.content,
-          topicType: suggestedPost.topicType ?? "STANDARD",
-          callToAction: null,
-          event: null,
-          offer: null,
-          mediaItems:
-            suggestedPost.imageUrl !== null && suggestedPost.imageUrl !== ""
-              ? [
-                  {
-                    googleUrl: suggestedPost.imageUrl,
-                    mediaFormat: "PHOTO",
-                  },
-                ]
-              : [],
-          state: "PROCESSING",
-          scheduledAt: null,
-        })
-        .returning();
-
-      // 3. Mark suggested post as approved (keep it for history)
+      // Mark the suggestion as accepted. Publishing to Google was removed with
+      // the posting feature — this is now a recommendation the owner acts on
+      // themselves, and accepting it just records that they did.
       await db
         .update(suggestedPosts)
         .set({
@@ -719,21 +697,12 @@ export const approveSuggestedPost = createSafeAction(
         })
         .where(eq(suggestedPosts.id, input.postId));
 
-      // 4. Trigger Inngest to publish to Google
-      await helpers.triggerEvent("resource/post.publish", {
-        postId: newPost.id,
-        locationId: locationId,
-      });
-
-      // 5. Revalidate cache
       revalidatePath(`/dashboard/locations/${locationId}`);
       revalidatePath(`/dashboard/locations/${locationId}/overview`);
-      revalidatePath(`/dashboard/locations/${locationId}/posts`);
 
       return {
         success: true,
         data: {
-          postId: newPost.id,
           suggestedPostId: input.postId,
           status: "approved",
         },

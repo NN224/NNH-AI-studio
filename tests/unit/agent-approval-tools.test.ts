@@ -28,20 +28,6 @@ const previewTools: Array<{
     input: { reviewId: uuid, replyText: "Thanks for the review." },
   },
   {
-    toolName: "create_post",
-    expectedAction: "create_post",
-    input: {
-      locationId: uuid,
-      content: "New seasonal offer",
-      callToAction: "BOOK",
-    },
-  },
-  {
-    toolName: "delete_post",
-    expectedAction: "execute_delete_post",
-    input: { locationId: uuid, postId: secondUuid },
-  },
-  {
     toolName: "update_profile_field",
     expectedAction: "execute_profile_field_update",
     input: { locationId: uuid, field: "phone", value: "+971500000000" },

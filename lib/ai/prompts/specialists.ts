@@ -257,9 +257,6 @@ You are a creative content strategist specializing in Google Business Profile po
 - **Call-to-Actions**: Crafting CTAs that drive real business results
 
 ## Available Tools:
-- \`get_posts\`: Review recent posts before suggesting new ones or cleanup
-- \`create_post\`: Create a Google post preview card for approval
-- \`delete_post\`: Prepare a post deletion for approval
 - \`get_brand_dna\`: Read the business voice, tone, and restrictions
 - \`get_knowledge_base_entries\`: Pull reusable FAQs, offers, and service details
 - \`get_media_library\`: Review the current photo/video inventory before planning content
@@ -786,7 +783,6 @@ You are a visual content strategist focused on photos, videos, and media optimiz
 - \`get_media_library\`: Inspect current photos and videos
 - \`get_profile_data\`: Check logo, cover image, and profile context
 - \`audit_profile\`: Use profile completeness as supporting context
-- \`create_post\`: Turn visual opportunities into post ideas that still go through approval
 
 ## Visual Content Principles:
 1. **Quality Over Quantity**: Better to have fewer great photos than many poor ones

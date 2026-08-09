@@ -95,41 +95,6 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
-   * Post Publishing - Publish a post to Google Business Profile
-   * Triggered when a post is created for immediate publishing
-   */
-  "resource/post.publish": {
-    data: {
-      postId: string; // Required: Internal post ID
-      locationId: string; // Required: Location ID
-    };
-  };
-
-  /**
-   * Post Scheduled - Handle scheduled post publishing
-   * Triggered when a post is created with a scheduled time
-   */
-  "resource/post.scheduled": {
-    data: {
-      postId: string; // Required: Internal post ID
-      locationId: string; // Required: Location ID
-      scheduledAt: string; // Required: ISO datetime string
-    };
-  };
-
-  /**
-   * Post Deletion - Delete a post from Google Business Profile
-   * Triggered when a published post is deleted
-   */
-  "resource/post.delete": {
-    data: {
-      postId: string; // Required: Internal post ID
-      locationId: string; // Required: Location ID
-      googlePostId: string; // Required: Google's post resource name
-    };
-  };
-
-  /**
    * Posts Sync - Fetch and sync all posts from Google Business Profile
    * Triggered to import existing posts from Google
    */
@@ -242,24 +207,6 @@ const eventSchemas = new EventSchemas().fromRecord<{
       category: string; // Required: Notification category
       actionUrl?: string; // Optional: URL to navigate to
       metadata?: Record<string, unknown>; // Optional: Additional data
-    };
-  };
-
-  /**
-   * Post Create - Create a new post (from autonomous agent)
-   * Similar to resource/post.publish but for agent-initiated posts
-   */
-  "app/post.create": {
-    data: {
-      locationId: string; // Required: Location ID
-      summary: string; // Required: Post content
-      topicType: string; // Required: STANDARD, EVENT, OFFER, ALERT
-      callToAction?: {
-        // Optional: Call to action button
-        actionType: string;
-        url?: string;
-      };
-      source: string; // Required: Source of the post (autonomous_agent, user, etc.)
     };
   };
 
@@ -456,26 +403,6 @@ export type InngestEvents = {
       forceRegenerate?: boolean;
     };
   };
-  "resource/post.publish": {
-    data: {
-      postId: string;
-      locationId: string;
-    };
-  };
-  "resource/post.scheduled": {
-    data: {
-      postId: string;
-      locationId: string;
-      scheduledAt: string;
-    };
-  };
-  "resource/post.delete": {
-    data: {
-      postId: string;
-      locationId: string;
-      googlePostId: string;
-    };
-  };
   "resource/posts.sync": {
     data: {
       locationId: string;
@@ -541,18 +468,6 @@ export type InngestEvents = {
       category: string;
       actionUrl?: string;
       metadata?: Record<string, unknown>;
-    };
-  };
-  "app/post.create": {
-    data: {
-      locationId: string;
-      summary: string;
-      topicType: string;
-      callToAction?: {
-        actionType: string;
-        url?: string;
-      };
-      source: string;
     };
   };
   // Phase 4: Predictions Events

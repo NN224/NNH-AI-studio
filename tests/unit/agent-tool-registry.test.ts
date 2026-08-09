@@ -10,8 +10,6 @@ describe("agent tool registry", () => {
 
   it("keeps preview-first mutating tools available", () => {
     expect("reply_to_review" in agentTools).toBe(true);
-    expect("delete_post" in agentTools).toBe(true);
-    expect("create_post" in agentTools).toBe(true);
     expect("update_profile_field" in agentTools).toBe(true);
     expect("update_location_info" in agentTools).toBe(true);
     expect("update_notification_preferences" in agentTools).toBe(true);

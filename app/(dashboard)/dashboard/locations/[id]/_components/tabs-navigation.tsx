@@ -11,7 +11,6 @@ import {
   User,
   Settings,
   Tags,
-  Newspaper,
   BarChart3,
   Bot,
 } from "lucide-react";
@@ -64,12 +63,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: ImageIcon,
     },
     {
-      id: "posts",
-      labelKey: "tab_posts",
-      href: `/dashboard/locations/${locationId}/posts`,
-      icon: Newspaper,
-    },
-    {
       id: "performance",
       labelKey: "tab_performance",
       href: `/dashboard/locations/${locationId}/insights?tab=performance`,
@@ -90,7 +83,6 @@ const VALID_TABS = [
   "reviews",
   "attributes",
   "media",
-  "posts",
   "performance",
   "settings",
 ] as const;
@@ -107,10 +99,7 @@ function getActiveTab(
 
   if (segment === "overview" || !segment) return "overview";
 
-  if (segment === "insights") {
-    const tabParam = searchParams.get("tab");
-    return "performance";
-  }
+  if (segment === "insights") return "performance";
 
   // Validate against known tabs
   return VALID_TABS.includes(segment as (typeof VALID_TABS)[number])

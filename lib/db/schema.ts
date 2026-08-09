@@ -1821,96 +1821,6 @@ export const postsRelations = relations(posts, ({ one }) => ({
   }),
 }));
 
-// 14. Post Templates - Reusable templates for posts
-export const postTemplates = pgTable(
-  "post_templates",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id").references(() => locations.id, {
-      onDelete: "cascade",
-    }),
-    profileId: uuid("profile_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Template metadata
-    name: text("name").notNull(),
-    description: text("description"),
-    icon: text("icon").default("📝"), // Emoji or icon identifier
-
-    // Content
-    topicType: postTopicTypeEnum("topic_type").notNull().default("STANDARD"),
-    summary: text("summary"), // Template content
-
-    // Call to Action
-    ctaType: text("cta_type"), // BOOK, ORDER, BUY, LEARN_MORE, SIGN_UP, CALL, etc.
-    ctaUrl: text("cta_url"),
-
-    // Event template fields
-    eventTitle: text("event_title"),
-    eventDuration: integer("event_duration"), // Duration in minutes (for relative scheduling)
-
-    // Offer template fields
-    offerCouponCode: text("offer_coupon_code"),
-    offerTerms: text("offer_terms"),
-    offerRedeemUrl: text("offer_redeem_url"),
-
-    // AI Settings for this template
-    aiTone: text("ai_tone"), // professional, friendly, urgent, promotional, casual
-
-    // Usage stats
-    usageCount: integer("usage_count").default(0),
-    lastUsedAt: timestamp("last_used_at"),
-
-    // Timestamps
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      profileIdIdx: index("post_templates_profile_id_idx").on(table.profileId),
-      locationIdIdx: index("post_templates_location_id_idx").on(
-        table.locationId,
-      ),
-      topicTypeIdx: index("post_templates_topic_type_idx").on(table.topicType),
-
-      // RLS Policies
-      selectOwn: pgPolicy("post_templates_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("post_templates_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("post_templates_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("post_templates_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-    };
-  },
-);
-
-// Post Templates Relations
-export const postTemplatesRelations = relations(postTemplates, ({ one }) => ({
-  location: one(locations, {
-    fields: [postTemplates.locationId],
-    references: [locations.id],
-  }),
-  profile: one(profiles, {
-    fields: [postTemplates.profileId],
-    references: [profiles.id],
-  }),
-}));
-
 // =============================================================================
 // PHASE 2: Smart Review Response System
 // =============================================================================
@@ -3911,7 +3821,6 @@ export const schemas = {
   reviews,
   media,
   posts,
-  postTemplates,
   reviewTemplates,
   chats,
   messages,
@@ -3972,7 +3881,6 @@ export type AgentInteraction = typeof agentInteractions.$inferSelect;
 export type LearnedPattern = typeof learnedPatterns.$inferSelect;
 export type BusinessMemory = typeof businessMemory.$inferSelect;
 export type Post = typeof posts.$inferSelect;
-export type PostTemplate = typeof postTemplates.$inferSelect;
 export type ReviewTemplate = typeof reviewTemplates.$inferSelect;
 export type NewReviewTemplate = typeof reviewTemplates.$inferInsert;
 export type TargetSentiment = (typeof targetSentimentEnum.enumValues)[number];
@@ -3997,7 +3905,6 @@ export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
 export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;
 export type NewBusinessMemory = typeof businessMemory.$inferInsert;
 export type NewPost = typeof posts.$inferInsert;
-export type NewPostTemplate = typeof postTemplates.$inferInsert;
 export type ReviewPattern = typeof reviewPatterns.$inferSelect;
 export type NewReviewPattern = typeof reviewPatterns.$inferInsert;
 export type InternalTicket = typeof internalTickets.$inferSelect;

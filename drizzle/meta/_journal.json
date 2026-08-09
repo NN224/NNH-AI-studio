@@ -351,6 +351,13 @@
       "when": 1786244464099,
       "tag": "0049_drop_rank_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1786259129657,
+      "tag": "0050_drop_post_templates",
+      "breakpoints": true
     }
   ]
 }

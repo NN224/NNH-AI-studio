@@ -8,7 +8,6 @@ import { useChatManagement } from "../_hooks/use-chat-management";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { AIUpgradePrompt } from "@/components/billing";
 import { postReply } from "@/app/actions/reviews";
-import { createPostAction } from "@/app/actions/posts";
 import { isErrorCode } from "@/lib/errors";
 import type { LocationStats } from "@/components/agent/empty-chat-state";
 import {
@@ -143,52 +142,6 @@ export function AssistantClient({
     [handleSuggestedPrompt],
   );
 
-  const handlePublishPost = useCallback(
-    async (
-      targetLocationId: string,
-      content: string,
-      callToAction?: string,
-    ): Promise<void> => {
-      // Validate callToAction against allowed values
-      const ALLOWED_ACTIONS = [
-        "BOOK",
-        "ORDER",
-        "LEARN_MORE",
-        "SIGN_UP",
-        "CALL",
-      ] as const;
-      type ValidActionType = (typeof ALLOWED_ACTIONS)[number];
-
-      const hasCallToAction = callToAction !== undefined && callToAction !== "";
-      const validatedAction: ValidActionType | undefined =
-        hasCallToAction &&
-        ALLOWED_ACTIONS.includes(callToAction as ValidActionType)
-          ? (callToAction as ValidActionType)
-          : undefined;
-
-      const result = await createPostAction({
-        locationId: targetLocationId,
-        summary: content,
-        topicType: "STANDARD",
-        callToAction: validatedAction
-          ? { actionType: validatedAction }
-          : undefined,
-      });
-
-      if (!result.success) {
-        const errorMessage = getErrorMessage(result.error);
-        throw new Error(
-          errorMessage !== "" ? errorMessage : t("failed_publish_post"),
-        );
-      }
-
-      startTransition(() => {
-        router.refresh();
-      });
-    },
-    [getErrorMessage, router, t, startTransition],
-  );
-
   const handleApproveToolAction = useCallback(
     async (
       actionName: string,
@@ -242,7 +195,6 @@ export function AssistantClient({
         agentStats={agentStats}
         features={features}
         onApproveReply={handleApproveReply}
-        onPublishPost={handlePublishPost}
         onApproveToolAction={handleApproveToolAction}
         onActionClick={handleActionClick}
         className="flex-1"
