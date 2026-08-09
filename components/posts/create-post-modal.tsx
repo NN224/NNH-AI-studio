@@ -10,6 +10,7 @@ import { createPostAction } from "@/app/actions/posts";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import { useLocale, useTranslations } from "next-intl";
 import { logWarn } from "@/lib/logger";
+import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 import {
   Dialog,
   DialogContent,
@@ -533,7 +534,10 @@ export function CreatePostModal({
 
           const { error } = await supabase.storage
             .from("post-media")
-            .upload(uploadPath, file, { cacheControl: "3600", upsert: true });
+            .upload(uploadPath, file, {
+              cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
+              upsert: true,
+            });
 
           if (error) {
             logError("[Post] Frame upload failed:", error);
