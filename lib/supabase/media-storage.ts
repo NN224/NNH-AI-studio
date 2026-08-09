@@ -17,6 +17,7 @@
 import { createServiceRoleClient } from "./server";
 import { logError } from "@/lib/logger";
 import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
+import { compressDisplayImage } from "@/lib/media/compress-image";
 
 const BUCKET_NAME = "location-media";
 
@@ -24,6 +25,51 @@ interface UploadResult {
   success: boolean;
   url?: string;
   error?: string;
+}
+
+/**
+ * Compress a downloaded image and store it, returning its public URL.
+ *
+ * Shared by the logo/cover/gallery uploads, which differ only in destination
+ * path and error wording. Compression is safe here because everything in this
+ * module is a local copy of a photo Google already hosts, kept only so the
+ * dashboard can render it without hitting Google's CDN rate limits.
+ */
+async function compressAndUpload(
+  filePath: string,
+  imageBuffer: Buffer,
+  contentType: string,
+  errorLabel: string,
+): Promise<UploadResult> {
+  try {
+    const compressed = await compressDisplayImage(imageBuffer, contentType);
+    const supabase = createServiceRoleClient();
+
+    const { error } = await supabase.storage
+      .from(BUCKET_NAME)
+      .upload(filePath, compressed.buffer, {
+        contentType: compressed.contentType,
+        upsert: true,
+        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
+      });
+
+    if (error) {
+      logError(`Error uploading ${errorLabel} to storage:`, error);
+      return { success: false, error: error.message };
+    }
+
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+
+    return { success: true, url: publicUrl };
+  } catch (error) {
+    logError(`Error uploading ${errorLabel} to storage:`, error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
 }
 
 /**
@@ -98,36 +144,7 @@ export async function uploadLogoToStorage(
   const extension = getExtension(contentType);
   const filePath = `${locationId}/logo.${extension}`;
 
-  try {
-    const supabase = createServiceRoleClient();
-
-    // Upload with upsert to replace existing
-    const { error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(filePath, imageBuffer, {
-        contentType,
-        upsert: true,
-        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
-      });
-
-    if (error) {
-      logError("Error uploading logo to storage:", error);
-      return { success: false, error: error.message };
-    }
-
-    // Get public URL
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
-
-    return { success: true, url: publicUrl };
-  } catch (error) {
-    logError("Error in uploadLogoToStorage:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
+  return compressAndUpload(filePath, imageBuffer, contentType, "logo");
 }
 
 /**
@@ -146,34 +163,7 @@ export async function uploadCoverToStorage(
   const extension = getExtension(contentType);
   const filePath = `${locationId}/cover.${extension}`;
 
-  try {
-    const supabase = createServiceRoleClient();
-
-    const { error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(filePath, imageBuffer, {
-        contentType,
-        upsert: true,
-        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
-      });
-
-    if (error) {
-      logError("Error uploading cover to storage:", error);
-      return { success: false, error: error.message };
-    }
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
-
-    return { success: true, url: publicUrl };
-  } catch (error) {
-    logError("Error in uploadCoverToStorage:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
+  return compressAndUpload(filePath, imageBuffer, contentType, "cover");
 }
 
 /**
@@ -195,34 +185,7 @@ async function uploadMediaToStorage(
   const sanitizedMediaId = mediaId.replace(/[^a-zA-Z0-9-_]/g, "_");
   const filePath = `${locationId}/gallery/${sanitizedMediaId}.${extension}`;
 
-  try {
-    const supabase = createServiceRoleClient();
-
-    const { error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(filePath, imageBuffer, {
-        contentType,
-        upsert: true,
-        cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
-      });
-
-    if (error) {
-      logError("Error uploading media to storage:", error);
-      return { success: false, error: error.message };
-    }
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
-
-    return { success: true, url: publicUrl };
-  } catch (error) {
-    logError("Error in uploadMediaToStorage:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
+  return compressAndUpload(filePath, imageBuffer, contentType, "media");
 }
 
 /**
