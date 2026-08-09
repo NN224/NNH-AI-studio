@@ -137,11 +137,6 @@ export const languageStyleEnum = pgEnum("language_style", [
   "traditional",
   "direct",
 ]);
-export const keywordTaskStatusEnum = pgEnum("keyword_task_status", [
-  "pending",
-  "completed",
-  "failed",
-]);
 export const postTopicTypeEnum = pgEnum("post_topic_type", [
   "STANDARD",
   "EVENT",
@@ -960,11 +955,6 @@ export const keywords = pgTable(
     term: text("term").notNull(), // الكلمة المفتاحية: "Best Pizza Dubai"
 
     // Tracking Data
-    currentRank: integer("current_rank"), // المرتبة الحالية
-    previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
-    lastCheck: timestamp("last_check"),
-    lastTaskId: text("last_task_id"), // DataForSEO task ID for async processing
-    taskStatus: keywordTaskStatusEnum("task_status"), // Status of the async task
 
     isActive: boolean("is_active").default(true),
     createdAt: timestamp("created_at").defaultNow(),
@@ -974,7 +964,6 @@ export const keywords = pgTable(
     return {
       locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
       termIdx: index("keywords_term_idx").on(table.term),
-      lastTaskIdIdx: index("keywords_last_task_id_idx").on(table.lastTaskId), // Index for webhook lookups
 
       // RLS Policies
       selectOwn: pgPolicy("keywords_select_own", {
