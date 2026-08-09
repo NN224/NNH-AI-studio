@@ -47,7 +47,6 @@ const PREVIEW_FIELD_LABEL_KEYS: Record<string, string> = {
   preferenceValue: "preview_field_preference_value",
   category: "preview_field_category",
   keyword: "preview_field_keyword",
-  competitorName: "preview_field_competitor_name",
   question: "preview_field_question",
   answer: "preview_field_answer",
   recipients: "preview_field_recipients",

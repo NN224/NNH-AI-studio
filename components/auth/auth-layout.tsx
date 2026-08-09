@@ -208,7 +208,6 @@ function StatsCard({
           t("feature_gbp_audit"),
           t("feature_review_management"),
           t("feature_ai_content"),
-          t("feature_competitor_intel"),
         ].map((feature, index) => (
           <motion.div
             key={index}

@@ -17,7 +17,6 @@ import { getValidAccessToken } from "../utils/auth";
 import {
   uploadLogoToStorage,
   uploadCoverToStorage,
-  batchUploadMediaToStorage,
 } from "@/lib/supabase/media-storage";
 
 // ============================================================================
@@ -372,55 +371,11 @@ export const syncLocationMedia = inngest.createFunction(
         }
       }
 
-      // Upload gallery media items (only items without supabase_url)
-      const mediaToUpload = await db
-        .select({
-          googleMediaId: mediaTable.googleMediaId,
-          googleUrl: mediaTable.googleUrl,
-          supabaseUrl: mediaTable.supabaseUrl,
-        })
-        .from(mediaTable)
-        .where(eq(mediaTable.locationId, locationId));
-
-      const itemsNeedingUpload = mediaToUpload.filter(
-        (m) =>
-          (m.supabaseUrl ?? "") === "" &&
-          m.googleUrl !== null &&
-          m.googleUrl !== undefined &&
-          m.googleUrl !== "",
-      );
-
-      if (itemsNeedingUpload.length > 0) {
-        logger.info(
-          `Uploading ${itemsNeedingUpload.length} media items to Supabase Storage`,
-        );
-
-        const uploadMap = await batchUploadMediaToStorage(
-          locationId,
-          itemsNeedingUpload.map((m) => ({
-            mediaId: m.googleMediaId,
-            googleUrl: m.googleUrl,
-          })),
-        );
-
-        // Update media records with Supabase URLs
-        for (const [googleMediaId, supabaseUrl] of uploadMap) {
-          await db
-            .update(mediaTable)
-            .set({ supabaseUrl, updatedAt: new Date() })
-            .where(
-              and(
-                eq(mediaTable.locationId, locationId),
-                eq(mediaTable.googleMediaId, googleMediaId),
-              ),
-            );
-        }
-
-        results.mediaUploaded = uploadMap.size;
-        logger.info(
-          `Uploaded ${uploadMap.size} media items to Supabase Storage`,
-        );
-      }
+      // Gallery photos are no longer copied into Supabase Storage. Nothing
+      // renders them since the Media tab was removed — the audit only needs
+      // the metadata below (google_url and created_at) to answer "how long
+      // since the last photo". Logo and cover are still cached, because the
+      // profile and overview do render those.
 
       return results;
     });

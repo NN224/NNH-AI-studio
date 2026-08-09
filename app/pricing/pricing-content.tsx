@@ -93,7 +93,6 @@ function getPlans(t: (key: string) => string): Plan[] {
       },
       { text: t("feature_advanced_insights"), included: true },
       { text: t("feature_priority_support"), included: true },
-      { text: t("feature_competitor_tracking"), included: true },
     ],
     agency: [
       {
@@ -597,24 +596,6 @@ export function PricingContent(): React.ReactElement {
                   </td>
                   <td className="py-4 px-4 text-center text-sm">
                     {t("compare_realtime")}
-                  </td>
-                </tr>
-                {/* Competitor Tracking */}
-                <tr className="hover:bg-muted/50 transition-colors">
-                  <td className="py-4 px-4 text-sm">
-                    {t("compare_competitor")}
-                  </td>
-                  <td className="py-4 px-4 text-center">
-                    <X className="w-4 h-4 mx-auto text-muted-foreground/40" />
-                  </td>
-                  <td className="py-4 px-4 text-center">
-                    <X className="w-4 h-4 mx-auto text-muted-foreground/40" />
-                  </td>
-                  <td className="py-4 px-4 text-center">
-                    <Check className="w-4 h-4 mx-auto text-primary" />
-                  </td>
-                  <td className="py-4 px-4 text-center">
-                    <Check className="w-4 h-4 mx-auto text-green-500" />
                   </td>
                 </tr>
                 {/* Priority Support */}

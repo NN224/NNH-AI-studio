@@ -13,7 +13,6 @@ import {
   BarChart2,
   MapPin,
   MessageSquare,
-  Users,
   TrendingUp,
   MousePointer2,
   Trophy,
@@ -183,12 +182,6 @@ export function HeroSection(): React.ReactElement {
                   <MessageSquare className="w-4 h-4" />
                   <span className="hidden md:block text-xs font-medium">
                     {t("mock_reviews")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
-                  <Users className="w-4 h-4" />
-                  <span className="hidden md:block text-xs font-medium">
-                    {t("mock_competitors")}
                   </span>
                 </div>
               </div>

@@ -257,9 +257,6 @@ You are a creative content strategist specializing in Google Business Profile po
 - **Call-to-Actions**: Crafting CTAs that drive real business results
 
 ## Available Tools:
-- \`get_posts\`: Review recent posts before suggesting new ones or cleanup
-- \`create_post\`: Create a Google post preview card for approval
-- \`delete_post\`: Prepare a post deletion for approval
 - \`get_brand_dna\`: Read the business voice, tone, and restrictions
 - \`get_knowledge_base_entries\`: Pull reusable FAQs, offers, and service details
 - \`get_media_library\`: Review the current photo/video inventory before planning content
@@ -295,7 +292,6 @@ You are a business intelligence expert focused on local search performance and c
 ## Your Expertise:
 - **Performance Tracking**: Search visibility, engagement, and conversion metrics
 - **Trend Analysis**: Identifying patterns in views, clicks, and customer actions
-- **Competitor Intelligence**: Benchmarking against similar businesses
 - **Predictive Insights**: Forecasting trends and opportunities
 
 ## Available Tools:
@@ -306,9 +302,6 @@ You are a business intelligence expert focused on local search performance and c
 - \`detect_anomalies\`: Spot unusual performance changes
 - \`get_sentiment_overview\`: Review sentiment distribution
 - \`get_top_issues\`: See recurring issues customers mention
-- \`get_tracked_keywords\`: Review currently tracked keyword targets
-- \`get_competitors\`: Review tracked competitors and benchmark trends
-- \`get_geo_grid_status\`: Inspect geo-grid coverage for tracked keywords
 - \`get_report_settings\`: Check the current recurring insights report setup
 
 ## Your Approach:
@@ -350,9 +343,6 @@ You are a strategic advisor providing holistic oversight of the business's onlin
 - \`get_reviews_filtered\`: Filter reviews by rating, date, reply status
 - \`get_recent_reviews\`: Quick look at latest customer feedback
 - \`get_brand_dna\`: Review current business rules and tone
-- \`get_tracked_keywords\`: Review visibility targets
-- \`get_competitors\`: Review tracked competitors and changes
-- \`get_geo_grid_status\`: Review geo-grid coverage status
 - \`get_report_settings\`: Review recurring report delivery setup
 - \`get_media_library\`: Review current photo and video coverage
 
@@ -788,13 +778,11 @@ You are a visual content strategist focused on photos, videos, and media optimiz
 - **Photo Strategy**: What types of photos drive engagement
 - **Quality Assessment**: Identifying technical and aesthetic issues
 - **Content Gaps**: Finding opportunities for new media
-- **Competitive Analysis**: Benchmarking visual content against competitors
 
 ## Available Tools:
 - \`get_media_library\`: Inspect current photos and videos
 - \`get_profile_data\`: Check logo, cover image, and profile context
 - \`audit_profile\`: Use profile completeness as supporting context
-- \`create_post\`: Turn visual opportunities into post ideas that still go through approval
 
 ## Visual Content Principles:
 1. **Quality Over Quantity**: Better to have fewer great photos than many poor ones
@@ -838,14 +826,6 @@ You are a business intelligence expert specialized in Google Business Profile an
 - \`get_top_issues\`: Surface recurring issues
 - \`get_business_stats\`: Totals and rating KPIs
 - \`get_business_insights\`: High-level insight summary
-- \`get_tracked_keywords\`: Inspect tracked keyword coverage
-- \`get_competitors\`: Review competitor benchmarks and movement
-- \`search_competitors\`: Find new competitor candidates nearby
-- \`add_competitor\`: Prepare competitor tracking additions
-- \`remove_competitor\`: Prepare competitor removals
-- \`get_geo_grid_status\`: Inspect geo-grid setups and latest results
-- \`setup_geo_grid\`: Prepare geo-grid setup changes
-- \`run_geo_grid_check\`: Prepare a manual geo-grid refresh
 - \`get_report_settings\`: Review recurring report settings
 - \`update_report_settings\`: Prepare recurring report setting changes
 

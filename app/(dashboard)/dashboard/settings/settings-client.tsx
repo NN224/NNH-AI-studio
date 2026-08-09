@@ -1601,12 +1601,6 @@ export function SettingsClient(): React.JSX.Element {
                                 {t("billing_feature_sync")}
                               </div>
                             )}
-                            {currentPlan.features.competitorTracking && (
-                              <div className="flex items-center gap-2 text-sm text-zinc-300">
-                                <Check className="w-4 h-4 text-green-400" />
-                                {t("billing_feature_competitor")}
-                              </div>
-                            )}
                             {currentPlan.features.prioritySupport && (
                               <div className="flex items-center gap-2 text-sm text-zinc-300">
                                 <Check className="w-4 h-4 text-green-400" />

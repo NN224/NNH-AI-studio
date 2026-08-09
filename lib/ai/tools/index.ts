@@ -4,7 +4,6 @@
 import { reviewTools } from "./reviews";
 import { profileTools } from "./profile";
 import { analyticsTools } from "./analytics";
-import { postTools } from "./posts";
 import { memoryTools } from "./memory";
 import { notificationTools } from "./notifications";
 import { operationsTools } from "./operations";
@@ -24,7 +23,6 @@ export const agentTools = {
   ...analyticsTools,
 
   // Post tools (3 tools)
-  ...postTools,
 
   // Memory tools (3 tools)
   ...memoryTools,

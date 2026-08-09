@@ -27,6 +27,7 @@ import { getInsightEvents } from "@/app/actions/insight-events";
 import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
 import { PredictionsWidget } from "./predictions-widget";
+import { SearchKeywordsCard } from "./search-keywords-card";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { logError } from "@/lib/logger";
 
@@ -731,6 +732,12 @@ export function PerformanceSection({
 
         {/* AI Forecast */}
         <PredictionsWidget locationId={locationId} />
+
+        {/* What customers searched to find this business (from Google) */}
+        <SearchKeywordsCard
+          locationId={locationId}
+          className="h-full flex flex-col"
+        />
       </div>
     </motion.div>
   );

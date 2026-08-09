@@ -27,7 +27,6 @@ export type NotificationCategory =
   | "positive_review"
   | "rating_change"
   | "review_surge"
-  | "competitor_action"
   | "prediction_alert"
   | "anomaly_detected"
   | "action_required"

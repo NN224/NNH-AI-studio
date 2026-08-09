@@ -33,11 +33,6 @@ export interface ChatMessagesProps {
   /**
    * Callback for publishing suggested posts
    */
-  onPublishPost: (
-    locationId: string,
-    content: string,
-    callToAction?: string,
-  ) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
     confirmationData: Record<string, unknown>,
@@ -108,7 +103,6 @@ export function ChatMessages({
   messages,
   locationId,
   onApproveReply,
-  onPublishPost,
   onApproveToolAction,
   onActionClick,
   className,
@@ -155,7 +149,6 @@ export function ChatMessages({
                   message={message}
                   locationId={locationId}
                   onApproveReply={onApproveReply}
-                  onPublishPost={onPublishPost}
                   onApproveToolAction={onApproveToolAction}
                   onActionClick={onActionClick}
                 />

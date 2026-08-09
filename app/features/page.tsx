@@ -11,12 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
       : "Local SEO Features — AI-Powered GBP Management | NNH AI Studio",
     description: t.has("features_description")
       ? t("features_description")
-      : "Explore NNH AI Studio features: automated review responses, competitor analysis, multi-location management, and AI-powered local SEO tools.",
+      : "Explore NNH AI Studio features: automated review responses, multi-location management, and AI-powered local SEO tools.",
     keywords: [
       "Local SEO features",
       "AI GBP management",
       "automated review responses",
-      "competitor analysis",
       "multi-location management",
       "Google Business Profile tools",
     ],

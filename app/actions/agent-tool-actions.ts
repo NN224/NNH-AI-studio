@@ -5,7 +5,6 @@ import { and, eq } from "drizzle-orm";
 import { createSafeAction } from "@/lib/safe-action";
 import {
   businessDna,
-  geoGridConfigs,
   googleAccounts,
   internalTickets,
   keywords,
@@ -16,8 +15,6 @@ import {
 } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
 import { syncLocationToGoogle } from "@/app/actions/locations";
-import { addCompetitor, removeCompetitor } from "@/app/actions/competitors";
-import { deletePostAction } from "@/app/actions/posts";
 import { fetchAndSyncReviews } from "@/app/actions/reviews";
 import { updateAutoReplyPreferences } from "@/app/actions/auto-reply";
 import { saveBrandDnaAction } from "@/app/actions/brand-dna";
@@ -26,13 +23,8 @@ import {
   deleteKnowledgeEntry,
   updateKnowledgeEntry,
 } from "@/app/actions/knowledge-base";
-import { addKeyword, deleteKeyword } from "@/app/actions/keywords";
 import { updateLocationAttributes } from "@/app/actions/attributes";
 import { saveReportSettings } from "@/app/actions/reports";
-import {
-  runGeoGridCheckAction,
-  setupGeoGridAction,
-} from "@/app/actions/geo-grid";
 import {
   getNotificationSettings,
   updateNotificationSettings,
@@ -49,21 +41,14 @@ import {
 import { setPreference } from "@/lib/ai/memory";
 import { markPatternAddressed } from "@/lib/ai/review-analysis/pattern-detector";
 import {
-  AddCompetitorToolSchema,
   AddKnowledgeEntryByLocationSchema,
-  AddTrackedKeywordSchema,
-  RemoveCompetitorToolSchema,
   DeleteKnowledgeEntryToolSchema,
-  DeleteTrackedKeywordSchema,
-  RunGeoGridCheckToolSchema,
-  SetupGeoGridToolSchema,
   SyncLocationToGoogleToolSchema,
   UpdateBrandDnaPatchSchema,
   UpdateKnowledgeEntryToolSchema,
   UpdateLocationAttributesToolSchema,
   UpdateReportSettingsToolSchema,
 } from "@/lib/ai/tools/operations";
-import { DeletePostToolSchema } from "@/lib/ai/tools/posts";
 
 const ExecuteNotificationPreferencesSchema = z.object({
   locationId: z.string().uuid(),
@@ -151,10 +136,6 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
     payload: ExecuteMarkPatternAddressedSchema,
   }),
   z.object({
-    action: z.literal("execute_delete_post"),
-    payload: DeletePostToolSchema,
-  }),
-  z.object({
     action: z.literal("execute_save_brand_dna"),
     payload: UpdateBrandDnaPatchSchema,
   }),
@@ -171,32 +152,8 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
     payload: DeleteKnowledgeEntryToolSchema,
   }),
   z.object({
-    action: z.literal("execute_add_tracked_keyword"),
-    payload: AddTrackedKeywordSchema,
-  }),
-  z.object({
-    action: z.literal("execute_add_competitor"),
-    payload: AddCompetitorToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_remove_competitor"),
-    payload: RemoveCompetitorToolSchema,
-  }),
-  z.object({
     action: z.literal("execute_save_report_settings"),
     payload: UpdateReportSettingsToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_delete_tracked_keyword"),
-    payload: DeleteTrackedKeywordSchema,
-  }),
-  z.object({
-    action: z.literal("execute_setup_geo_grid"),
-    payload: SetupGeoGridToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_run_geo_grid_check"),
-    payload: RunGeoGridCheckToolSchema,
   }),
   z.object({
     action: z.literal("execute_update_location_attributes"),
@@ -678,32 +635,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         };
       }
 
-      case "execute_delete_post": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await deletePostAction({
-          locationId: input.payload.locationId,
-          postId: input.payload.postId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to delete post",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Post deleted successfully.",
-        };
-      }
-
       case "execute_save_brand_dna": {
         if (
           (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
@@ -867,85 +798,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         };
       }
 
-      case "execute_add_tracked_keyword": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await addKeyword({
-          locationId: input.payload.locationId,
-          keyword: input.payload.keyword,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to add tracked keyword",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Keyword tracking enabled successfully.",
-        };
-      }
-
-      case "execute_add_competitor": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await addCompetitor({
-          locationId: input.payload.locationId,
-          placeId: input.payload.placeId,
-          name: input.payload.name,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to add competitor",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Competitor tracking enabled successfully.",
-        };
-      }
-
-      case "execute_remove_competitor": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await removeCompetitor({
-          locationId: input.payload.locationId,
-          trackingId: input.payload.trackingId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to remove competitor",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Competitor removed successfully.",
-        };
-      }
-
       case "execute_save_report_settings": {
         if (
           (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
@@ -971,162 +823,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Report settings updated successfully.",
-        };
-      }
-
-      case "execute_delete_tracked_keyword": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const normalizedKeyword = input.payload.keyword.toLowerCase().trim();
-        const [keywordRecord] = await db
-          .select({ id: keywords.id })
-          .from(keywords)
-          .where(
-            and(
-              eq(keywords.locationId, input.payload.locationId),
-              eq(keywords.term, normalizedKeyword),
-            ),
-          )
-          .limit(1);
-
-        if (keywordRecord === undefined) {
-          return {
-            success: false,
-            message: "Tracked keyword not found for this location.",
-          };
-        }
-
-        const result = await deleteKeyword({
-          keywordId: keywordRecord.id,
-          locationId: input.payload.locationId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to delete tracked keyword",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Keyword removed from tracking successfully.",
-        };
-      }
-
-      case "execute_setup_geo_grid": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const keywordId = await getKeywordIdByLocationAndTerm(
-          db,
-          input.payload.locationId,
-          input.payload.keyword,
-        );
-
-        if (keywordId === null) {
-          return {
-            success: false,
-            message: "Tracked keyword not found for this location.",
-          };
-        }
-
-        const coordinates = await getLocationCoordinatesByLocationId(
-          db,
-          input.payload.locationId,
-        );
-
-        if (
-          input.payload.centerLat === undefined &&
-          input.payload.centerLng === undefined &&
-          coordinates === null
-        ) {
-          return {
-            success: false,
-            message:
-              "This location does not have valid coordinates for geo-grid setup.",
-          };
-        }
-
-        const result = await setupGeoGridAction({
-          keywordId,
-          gridSize: input.payload.gridSize,
-          radiusKm: input.payload.radiusKm,
-          centerLat: input.payload.centerLat ?? coordinates?.latitude ?? 0,
-          centerLng: input.payload.centerLng ?? coordinates?.longitude ?? 0,
-          checkFrequency: input.payload.checkFrequency ?? "weekly",
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to set up geo-grid tracking",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Geo-grid settings saved successfully.",
-        };
-      }
-
-      case "execute_run_geo_grid_check": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const keywordId = await getKeywordIdByLocationAndTerm(
-          db,
-          input.payload.locationId,
-          input.payload.keyword,
-        );
-
-        if (keywordId === null) {
-          return {
-            success: false,
-            message: "Tracked keyword not found for this location.",
-          };
-        }
-
-        const [config] = await db
-          .select({ id: geoGridConfigs.id })
-          .from(geoGridConfigs)
-          .where(eq(geoGridConfigs.keywordId, keywordId))
-          .limit(1);
-
-        if (config === undefined) {
-          return {
-            success: false,
-            message: "Geo-grid is not configured for this keyword yet.",
-          };
-        }
-
-        const result = await runGeoGridCheckAction({
-          configId: config.id,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to run geo-grid check",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Geo-grid check started successfully.",
         };
       }
 
