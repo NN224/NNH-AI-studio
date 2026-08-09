@@ -4,7 +4,7 @@
 
 import { db } from "@/lib/db";
 import { keywords, locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, desc, gte, inArray } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";

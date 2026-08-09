@@ -31,12 +31,11 @@ const PRODUCT_FEATURES = `
 <product_features>
 NNH AI Studio helps businesses manage their Google Business Profile with AI:
 
-1. **AI Review Responses**: Automatically generate personalized replies to customer reviews
-2. **Reputation Monitoring**: Track ratings, review sentiment, and trends
-3. **Multi-Location Management**: Manage multiple business locations from one dashboard
-4. **Rank Tracking**: Monitor your local search rankings for keywords
-5. **Post Scheduling**: Create and schedule Google Business posts
-6. **Analytics Dashboard**: Insights into your online reputation performance
+1. **Profile Audit**: Find what's missing or weak in your Google Business Profile
+2. **AI Review Responses**: Automatically generate personalized replies to customer reviews
+3. **Reputation Monitoring**: Track ratings, review sentiment, and trends
+4. **Multi-Location Management**: Manage multiple business locations from one dashboard
+5. **Analytics Dashboard**: Insights into your online reputation performance
 </product_features>
 `;
 
@@ -44,7 +43,7 @@ NNH AI Studio helps businesses manage their Google Business Profile with AI:
 const PRODUCT_FAQ = `
 <faq>
 Q: What is NNH AI Studio?
-A: NNH AI Studio is an AI-powered platform that helps businesses manage their Google Business Profile. It automates review responses, tracks your local rankings, and provides insights to improve your online reputation.
+A: NNH AI Studio is an AI-powered platform that helps businesses manage their Google Business Profile. It audits your profile, automates review responses, and provides insights to improve your online reputation.
 
 Q: How does the AI review reply work?
 A: Our AI analyzes each review and generates a personalized, professional response that matches your brand voice. You can approve, edit, or customize replies before posting them.
@@ -185,8 +184,8 @@ Dashboard Sections:
 - /dashboard - Overview of all locations
 - /dashboard/locations - Manage locations
 - /dashboard/locations/[id]/reviews - Review management
-- /dashboard/locations/[id]/rankings - Keyword rankings
-- /dashboard/locations/[id]/posts - Post scheduling
+- /dashboard/locations/[id]/profile - Business profile
+- /dashboard/locations/[id]/insights?tab=performance - Performance
 - /dashboard/settings - Account settings
 - /dashboard/billing - Subscription management
 </user_mode_capabilities>`;

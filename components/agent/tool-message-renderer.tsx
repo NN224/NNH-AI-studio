@@ -251,7 +251,6 @@ const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
     "approval_action_execute_create_internal_ticket",
   execute_mark_pattern_addressed:
     "approval_action_execute_mark_pattern_addressed",
-  execute_delete_post: "approval_action_execute_delete_post",
   execute_save_brand_dna: "approval_action_execute_save_brand_dna",
   execute_add_knowledge_entry: "approval_action_execute_add_knowledge_entry",
   execute_update_knowledge_entry:
