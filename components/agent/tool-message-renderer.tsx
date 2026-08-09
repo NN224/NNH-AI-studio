@@ -265,8 +265,6 @@ const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
   execute_delete_knowledge_entry:
     "approval_action_execute_delete_knowledge_entry",
   execute_add_tracked_keyword: "approval_action_execute_add_tracked_keyword",
-  execute_add_competitor: "approval_action_execute_add_competitor",
-  execute_remove_competitor: "approval_action_execute_remove_competitor",
   execute_save_report_settings: "approval_action_execute_save_report_settings",
   execute_delete_tracked_keyword:
     "approval_action_execute_delete_tracked_keyword",

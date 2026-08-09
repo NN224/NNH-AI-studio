@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   Zap,
   MessageSquare,
-  BarChart3,
   MapPin,
   Star,
   Shield,

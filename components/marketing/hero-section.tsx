@@ -13,7 +13,6 @@ import {
   BarChart2,
   MapPin,
   MessageSquare,
-  Users,
   TrendingUp,
   MousePointer2,
   Trophy,

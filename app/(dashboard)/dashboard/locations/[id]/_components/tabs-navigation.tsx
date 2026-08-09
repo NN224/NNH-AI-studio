@@ -15,7 +15,6 @@ import {
   BarChart3,
   Bot,
   Trophy,
-  TrendingUp,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
