@@ -56,7 +56,6 @@ export const getSubscriptionStatus = createSafeAction(
       features: {
         ai: features.ai,
         autoSync: features.autoSync,
-        competitorTracking: features.competitorTracking,
         bulkPosting: features.bulkPosting,
       },
       upgradeRequired: !features.ai,

@@ -1,11 +1,11 @@
 "use client";
 
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/section-tabs.tsx
-// Tab navigation for switching between Performance, Rank Tracking, and Competitors sections
+// Tab navigation for switching between Performance and Rank Tracking sections
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { BarChart3, Trophy, TrendingUp } from "lucide-react";
+import { BarChart3, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 // Types
 // ============================================================================
 
-export type InsightsSection = "performance" | "rankings" | "competitors";
+export type InsightsSection = "performance" | "rankings";
 
 interface SectionTabsProps {
   activeSection: InsightsSection;
@@ -55,13 +55,6 @@ export function SectionTabs({
       label: t("rank_tracking"),
       icon: Trophy,
       badge: keywordsCount > 0 ? keywordsCount : null,
-      disabled: false,
-    },
-    {
-      id: "competitors" as const,
-      label: t("competitors"),
-      icon: TrendingUp,
-      badge: null,
       disabled: false,
     },
   ];

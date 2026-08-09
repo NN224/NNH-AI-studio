@@ -185,12 +185,6 @@ export function HeroSection(): React.ReactElement {
                     {t("mock_reviews")}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
-                  <Users className="w-4 h-4" />
-                  <span className="hidden md:block text-xs font-medium">
-                    {t("mock_competitors")}
-                  </span>
-                </div>
               </div>
 
               <div className="px-2 md:px-4 border-t border-zinc-800/50 pt-4">

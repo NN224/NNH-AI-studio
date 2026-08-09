@@ -104,7 +104,6 @@ export function UpgradeModal({
       "Everything in Starter",
       "Up to 3 Locations",
       "Unlimited Posts",
-      "Competitor Tracking",
       "Real-time Rank Tracking",
       "Priority Support",
     ],

@@ -38,10 +38,6 @@ export const UI_VISIBLE_PERIODS: InsightsPeriod[] = [
 /**
  * Valid sections in the insights page
  */
-export const INSIGHTS_SECTIONS = [
-  "performance",
-  "rankings",
-  "competitors",
-] as const;
+export const INSIGHTS_SECTIONS = ["performance", "rankings"] as const;
 
 export type InsightsSection = (typeof INSIGHTS_SECTIONS)[number];

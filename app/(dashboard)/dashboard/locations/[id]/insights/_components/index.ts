@@ -11,6 +11,3 @@ export { PerformanceSection } from "./performance";
 
 // Rank Tracking Tab Components
 export { RankTrackingSection } from "./rank-tracking";
-
-// Competitors Tab Components
-export { CompetitorsSection } from "./competitors";

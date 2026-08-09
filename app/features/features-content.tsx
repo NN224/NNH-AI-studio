@@ -51,18 +51,6 @@ export default function FeaturesContent(): React.ReactElement {
       color: "bg-blue-500/10 text-blue-400",
     },
     {
-      icon: BarChart3,
-      title: t("main_competitor_title"),
-      description: t("main_competitor_desc"),
-      benefits: [
-        t("main_competitor_b1"),
-        t("main_competitor_b2"),
-        t("main_competitor_b3"),
-        t("main_competitor_b4"),
-      ],
-      color: "bg-green-500/10 text-green-400",
-    },
-    {
       icon: MapPin,
       title: t("main_multiloc_title"),
       description: t("main_multiloc_desc"),

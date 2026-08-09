@@ -99,11 +99,6 @@ const previewTools: Array<{
     input: { locationId: uuid, keyword: "dental clinic dubai" },
   },
   {
-    toolName: "add_competitor",
-    expectedAction: "execute_add_competitor",
-    input: { locationId: uuid, placeId: "places/123", name: "Nearby Dental" },
-  },
-  {
     toolName: "update_report_settings",
     expectedAction: "execute_save_report_settings",
     input: {

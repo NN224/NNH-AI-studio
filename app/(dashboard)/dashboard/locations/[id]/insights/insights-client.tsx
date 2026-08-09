@@ -10,18 +10,14 @@ import {
   StatsCards,
   PerformanceSection,
   RankTrackingSection,
-  CompetitorsSection,
 } from "./_components";
 import { AddKeywordDialog } from "./_components/rank-tracking/add-keyword-dialog";
 import type { LocationInsightsResult } from "@/app/data/insights";
-import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { useState, useCallback, useRef, useEffect, useTransition } from "react";
+import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
 import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
-import { logError } from "@/lib/logger";
 
 // ============================================================================
 // Types
@@ -63,28 +59,6 @@ export function InsightsClient({
     setAddKeywordOpen(true);
   }, []);
 
-  const hasPrefetchedCompetitors = useRef(false);
-  const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    hasPrefetchedCompetitors.current = false;
-  }, [locationId]);
-
-  const handleSectionHover = useCallback(
-    (section: "performance" | "rankings" | "competitors") => {
-      if (section === "competitors" && !hasPrefetchedCompetitors.current) {
-        hasPrefetchedCompetitors.current = true;
-        startTransition(() => {
-          getCompetitors({ locationId }).catch((error) => {
-            logError("Failed to prefetch competitors:", error);
-            hasPrefetchedCompetitors.current = false;
-          });
-        });
-      }
-    },
-    [locationId],
-  );
-
   return (
     <div
       className="flex flex-col h-full overflow-auto bg-background"
@@ -110,7 +84,6 @@ export function InsightsClient({
               activeSection={activeSection}
               onSectionChange={handleSectionChange}
               keywordsCount={keywords.length}
-              onSectionHover={handleSectionHover}
             />
           }
         />
@@ -183,17 +156,6 @@ export function InsightsClient({
               }}
             />
           </InsightsErrorBoundary>
-        )}
-        {activeSection === "competitors" && (
-          <CompetitorsSectionErrorBoundary
-            translations={{
-              somethingWentWrong: tCommon("something_went_wrong"),
-              unexpectedError: tCommon("unexpected_error"),
-              tryAgain: tCommon("try_again"),
-            }}
-          >
-            <CompetitorsSection locationId={locationId} />
-          </CompetitorsSectionErrorBoundary>
         )}
       </div>
 

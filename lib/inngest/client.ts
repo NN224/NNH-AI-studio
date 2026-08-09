@@ -299,43 +299,6 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   // ===========================================
-  // COMPETITIVE INTELLIGENCE EVENTS - Phase 5
-  // ===========================================
-
-  /**
-   * Sync Competitor - Fetch and update competitor data
-   * Fanned out from the scheduler
-   */
-  "app/competitive.sync_competitor": {
-    data: {
-      competitorId: string; // Required: Competitor ID
-      competitorName: string; // Required: Competitor name
-      locationId: string; // Required: Location ID for grouping
-      googlePlaceId?: string; // Optional: Google Place ID for API calls
-    };
-  };
-
-  /**
-   * Generate Insights - Generate competitive insights for a location
-   */
-  "app/competitive.generate_insights": {
-    data: {
-      locationId: string; // Required: Location ID
-      trigger: string; // Required: What triggered the insight generation
-      competitorId?: string; // Optional: Specific competitor that triggered
-    };
-  };
-
-  /**
-   * Trigger Competitor Sync - Manually trigger competitor sync for a location
-   */
-  "app/competitive.trigger_sync": {
-    data: {
-      locationId: string; // Required: Location ID
-    };
-  };
-
-  // ===========================================
   // NOTIFICATIONS EVENTS - Phase 6
   // ===========================================
 
@@ -606,27 +569,6 @@ export type InngestEvents = {
     };
   };
   "app/predictions.trigger": {
-    data: {
-      locationId: string;
-    };
-  };
-  // Phase 5: Competitive Events
-  "app/competitive.sync_competitor": {
-    data: {
-      competitorId: string;
-      competitorName: string;
-      locationId: string;
-      googlePlaceId?: string;
-    };
-  };
-  "app/competitive.generate_insights": {
-    data: {
-      locationId: string;
-      trigger: string;
-      competitorId?: string;
-    };
-  };
-  "app/competitive.trigger_sync": {
     data: {
       locationId: string;
     };

@@ -87,7 +87,6 @@ export const saveReportSettings = createSafeAction(
           reviews: true,
           aiInsights: true,
           predictions: true,
-          competitors: false,
         },
       });
     }

@@ -4,7 +4,6 @@ import { and, desc, eq, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   businessDna,
-  competitorTracking,
   geoGridConfigs,
   geoGridResults,
   knowledgeBase,
@@ -15,10 +14,6 @@ import {
 } from "@/lib/db/schema";
 import { getGroupedAttributes } from "@/app/actions/attributes";
 import { logError } from "@/lib/logger";
-import {
-  getCompetitorComparison,
-  searchCompetitors,
-} from "@/lib/services/competitor-service";
 
 const voiceToneEnum = z.enum([
   "formal",
@@ -95,17 +90,6 @@ export const DeleteTrackedKeywordSchema = z.object({
   keyword: z.string().min(2).max(100),
 });
 
-export const AddCompetitorToolSchema = z.object({
-  locationId: z.string().uuid(),
-  placeId: z.string().min(1),
-  name: z.string().min(1).max(200),
-});
-
-export const RemoveCompetitorToolSchema = z.object({
-  locationId: z.string().uuid(),
-  trackingId: z.string().uuid(),
-});
-
 export const UpdateReportSettingsToolSchema = z
   .object({
     locationId: z.string().uuid(),
@@ -180,15 +164,6 @@ const getKnowledgeBaseEntriesSchema = z.object({
 
 const getTrackedKeywordsSchema = z.object({
   locationId: z.string().uuid(),
-});
-
-const getCompetitorsSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
-const searchCompetitorsToolSchema = z.object({
-  locationId: z.string().uuid(),
-  query: z.string().min(2).max(200),
 });
 
 const getReportSettingsSchema = z.object({
@@ -558,127 +533,6 @@ export const operationsTools = {
       confirmationData: input,
       requiresConfirmation: true,
     }),
-  }),
-
-  get_competitors: tool({
-    description:
-      "Get the currently tracked competitors for a location, including their latest comparison data.",
-    inputSchema: getCompetitorsSchema,
-    execute: async (input) => {
-      try {
-        const data = await getCompetitorComparison(input.locationId);
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          yourBusiness: data.yourBusiness,
-          competitors: data.competitors,
-          count: Array.isArray(data.competitors) ? data.competitors.length : 0,
-        };
-      } catch (error) {
-        logError("[get_competitors] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  search_competitors: tool({
-    description:
-      "Search Google Places for competitor candidates near the current location.",
-    inputSchema: searchCompetitorsToolSchema,
-    execute: async (input) => {
-      try {
-        const coordinates = await getLocationCoordinates(input.locationId);
-        if (coordinates === null) {
-          return {
-            success: false,
-            message:
-              "This location does not have valid coordinates for competitor search.",
-          };
-        }
-
-        const results = await searchCompetitors(input.query, {
-          lat: coordinates.latitude,
-          lng: coordinates.longitude,
-        });
-        const filteredResults = results.filter(
-          (competitor) => competitor.id !== coordinates.googleLocationId,
-        );
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          query: input.query,
-          competitors: filteredResults,
-          count: filteredResults.length,
-        };
-      } catch (error) {
-        logError("[search_competitors] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  add_competitor: tool({
-    description:
-      "Preview adding a competitor to the tracked competitor list for this location.",
-    inputSchema: AddCompetitorToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Competitor preview ready. Approve to start tracking it.",
-      preview: {
-        competitorName: input.name,
-      },
-      action: "execute_add_competitor",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  remove_competitor: tool({
-    description:
-      "Preview removing a competitor from tracking before deleting it.",
-    inputSchema: RemoveCompetitorToolSchema,
-    execute: async (input) => {
-      try {
-        const [competitor] = await db
-          .select({
-            competitorName: competitorTracking.competitorName,
-          })
-          .from(competitorTracking)
-          .where(
-            and(
-              eq(competitorTracking.id, input.trackingId),
-              eq(competitorTracking.locationId, input.locationId),
-            ),
-          )
-          .limit(1);
-
-        return {
-          success: true,
-          message:
-            "Competitor removal preview ready. Approve to stop tracking it.",
-          preview: {
-            competitorName: competitor?.competitorName ?? "Selected competitor",
-          },
-          action: "execute_remove_competitor",
-          confirmationData: input,
-          requiresConfirmation: true,
-        };
-      } catch (error) {
-        logError("[remove_competitor] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
   }),
 
   get_report_settings: tool({

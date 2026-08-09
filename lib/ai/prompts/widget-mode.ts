@@ -36,8 +36,7 @@ NNH AI Studio helps businesses manage their Google Business Profile with AI:
 3. **Multi-Location Management**: Manage multiple business locations from one dashboard
 4. **Rank Tracking**: Monitor your local search rankings for keywords
 5. **Post Scheduling**: Create and schedule Google Business posts
-6. **Competitor Analysis**: Track how you compare to competitors (Pro & Agency plans)
-7. **Analytics Dashboard**: Insights into your online reputation performance
+6. **Analytics Dashboard**: Insights into your online reputation performance
 </product_features>
 `;
 

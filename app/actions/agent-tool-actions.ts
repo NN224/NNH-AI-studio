@@ -16,7 +16,6 @@ import {
 } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
 import { syncLocationToGoogle } from "@/app/actions/locations";
-import { addCompetitor, removeCompetitor } from "@/app/actions/competitors";
 import { deletePostAction } from "@/app/actions/posts";
 import { fetchAndSyncReviews } from "@/app/actions/reviews";
 import { updateAutoReplyPreferences } from "@/app/actions/auto-reply";
@@ -49,10 +48,8 @@ import {
 import { setPreference } from "@/lib/ai/memory";
 import { markPatternAddressed } from "@/lib/ai/review-analysis/pattern-detector";
 import {
-  AddCompetitorToolSchema,
   AddKnowledgeEntryByLocationSchema,
   AddTrackedKeywordSchema,
-  RemoveCompetitorToolSchema,
   DeleteKnowledgeEntryToolSchema,
   DeleteTrackedKeywordSchema,
   RunGeoGridCheckToolSchema,
@@ -173,14 +170,6 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("execute_add_tracked_keyword"),
     payload: AddTrackedKeywordSchema,
-  }),
-  z.object({
-    action: z.literal("execute_add_competitor"),
-    payload: AddCompetitorToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_remove_competitor"),
-    payload: RemoveCompetitorToolSchema,
   }),
   z.object({
     action: z.literal("execute_save_report_settings"),
@@ -890,59 +879,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Keyword tracking enabled successfully.",
-        };
-      }
-
-      case "execute_add_competitor": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await addCompetitor({
-          locationId: input.payload.locationId,
-          placeId: input.payload.placeId,
-          name: input.payload.name,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to add competitor",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Competitor tracking enabled successfully.",
-        };
-      }
-
-      case "execute_remove_competitor": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await removeCompetitor({
-          locationId: input.payload.locationId,
-          trackingId: input.payload.trackingId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to remove competitor",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Competitor removed successfully.",
         };
       }
 

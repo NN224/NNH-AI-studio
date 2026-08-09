@@ -84,12 +84,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: Trophy,
     },
     {
-      id: "competitors",
-      labelKey: "tab_competitors",
-      href: `/dashboard/locations/${locationId}/insights?tab=competitors`,
-      icon: TrendingUp,
-    },
-    {
       id: "settings",
       labelKey: "tab_settings",
       href: `/dashboard/locations/${locationId}/settings`,
@@ -107,7 +101,6 @@ const VALID_TABS = [
   "posts",
   "performance",
   "rankings",
-  "competitors",
   "settings",
 ] as const;
 
@@ -125,11 +118,7 @@ function getActiveTab(
 
   if (segment === "insights") {
     const tabParam = searchParams.get("tab");
-    if (
-      tabParam === "performance" ||
-      tabParam === "rankings" ||
-      tabParam === "competitors"
-    ) {
+    if (tabParam === "performance" || tabParam === "rankings") {
       return tabParam;
     }
     return "performance";

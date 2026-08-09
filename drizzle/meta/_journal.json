@@ -337,6 +337,13 @@
       "when": 1786227379989,
       "tag": "0047_drop_unused_admin_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1786240995799,
+      "tag": "0048_drop_competitor_tables",
+      "breakpoints": true
     }
   ]
 }

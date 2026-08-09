@@ -22,8 +22,6 @@ describe("agent tool registry", () => {
     expect("delete_knowledge_entry" in agentTools).toBe(true);
     expect("add_tracked_keyword" in agentTools).toBe(true);
     expect("delete_tracked_keyword" in agentTools).toBe(true);
-    expect("add_competitor" in agentTools).toBe(true);
-    expect("remove_competitor" in agentTools).toBe(true);
     expect("update_report_settings" in agentTools).toBe(true);
     expect("update_location_attributes" in agentTools).toBe(true);
     expect("setup_geo_grid" in agentTools).toBe(true);
