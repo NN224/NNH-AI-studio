@@ -14,7 +14,6 @@ import {
   Newspaper,
   BarChart3,
   Bot,
-  Trophy,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -77,12 +76,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: BarChart3,
     },
     {
-      id: "rankings",
-      labelKey: "tab_rank_tracking",
-      href: `/dashboard/locations/${locationId}/insights?tab=rankings`,
-      icon: Trophy,
-    },
-    {
       id: "settings",
       labelKey: "tab_settings",
       href: `/dashboard/locations/${locationId}/settings`,
@@ -99,7 +92,6 @@ const VALID_TABS = [
   "media",
   "posts",
   "performance",
-  "rankings",
   "settings",
 ] as const;
 
@@ -117,9 +109,6 @@ function getActiveTab(
 
   if (segment === "insights") {
     const tabParam = searchParams.get("tab");
-    if (tabParam === "performance" || tabParam === "rankings") {
-      return tabParam;
-    }
     return "performance";
   }
 

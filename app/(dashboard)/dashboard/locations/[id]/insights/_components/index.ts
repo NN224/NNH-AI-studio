@@ -8,6 +8,3 @@ export { StatsCards } from "./stats-cards";
 
 // Performance Tab Components
 export { PerformanceSection } from "./performance";
-
-// Rank Tracking Tab Components
-export { RankTrackingSection } from "./rank-tracking";

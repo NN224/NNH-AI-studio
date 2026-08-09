@@ -3,12 +3,7 @@
 // Provides optimized, cached data access with proper authentication and type safety
 
 import { db } from "@/lib/db";
-import {
-  keywords,
-  rankHistory,
-  locations,
-  googleAccounts,
-} from "@/lib/db/schema";
+import { keywords, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, gte, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
@@ -245,55 +240,11 @@ export const getLocationInsights = cache(
         getLocationPerformance(locationId, start, rangeEnd),
       ]);
 
-      // 5. Get rank history for each keyword (within the specified days)
-      const keywordIds = keywordsData.map((k) => k.id);
-      const MAX_HISTORY_RECORDS = 1000; // Prevent huge queries
-
-      const historyData =
-        keywordIds.length > 0
-          ? await db
-              .select({
-                keywordId: rankHistory.keywordId,
-                rank: rankHistory.rank,
-                date: rankHistory.date,
-              })
-              .from(rankHistory)
-              .where(
-                and(
-                  inArray(rankHistory.keywordId, keywordIds),
-                  gte(rankHistory.date, cutoffDate),
-                ),
-              )
-              .orderBy(desc(rankHistory.date))
-              .limit(MAX_HISTORY_RECORDS)
-          : [];
-
-      // Warn if we hit the limit
-      if (historyData.length === MAX_HISTORY_RECORDS) {
-        logWarn(
-          `[Insights DAL] Hit history limit of ${MAX_HISTORY_RECORDS} records for location ${locationId}`,
-        );
-      }
-
-      // 6. Group history by keyword
-      const historyByKeyword = new Map<
-        string,
-        { rank: number; date: Date }[]
-      >();
-      historyData.forEach((h) => {
-        if (!historyByKeyword.has(h.keywordId)) {
-          historyByKeyword.set(h.keywordId, []);
-        }
-        historyByKeyword.get(h.keywordId)!.push({
-          rank: h.rank,
-          date: h.date,
-        });
-      });
-
-      // 7. Combine keywords with their history
+      // Rank history was removed with the rank-tracking feature; nothing
+      // records per-keyword ranks over time any more.
       const keywordsWithHistory: KeywordData[] = keywordsData.map((k) => ({
         ...k,
-        history: historyByKeyword.get(k.id) || [],
+        history: [],
       }));
 
       // 8. Calculate stats

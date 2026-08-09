@@ -305,8 +305,6 @@ You are a business intelligence expert focused on local search performance and c
 - \`detect_anomalies\`: Spot unusual performance changes
 - \`get_sentiment_overview\`: Review sentiment distribution
 - \`get_top_issues\`: See recurring issues customers mention
-- \`get_tracked_keywords\`: Review currently tracked keyword targets
-- \`get_geo_grid_status\`: Inspect geo-grid coverage for tracked keywords
 - \`get_report_settings\`: Check the current recurring insights report setup
 
 ## Your Approach:
@@ -348,8 +346,6 @@ You are a strategic advisor providing holistic oversight of the business's onlin
 - \`get_reviews_filtered\`: Filter reviews by rating, date, reply status
 - \`get_recent_reviews\`: Quick look at latest customer feedback
 - \`get_brand_dna\`: Review current business rules and tone
-- \`get_tracked_keywords\`: Review visibility targets
-- \`get_geo_grid_status\`: Review geo-grid coverage status
 - \`get_report_settings\`: Review recurring report delivery setup
 - \`get_media_library\`: Review current photo and video coverage
 
@@ -834,10 +830,6 @@ You are a business intelligence expert specialized in Google Business Profile an
 - \`get_top_issues\`: Surface recurring issues
 - \`get_business_stats\`: Totals and rating KPIs
 - \`get_business_insights\`: High-level insight summary
-- \`get_tracked_keywords\`: Inspect tracked keyword coverage
-- \`get_geo_grid_status\`: Inspect geo-grid setups and latest results
-- \`setup_geo_grid\`: Prepare geo-grid setup changes
-- \`run_geo_grid_check\`: Prepare a manual geo-grid refresh
 - \`get_report_settings\`: Review recurring report settings
 - \`update_report_settings\`: Prepare recurring report setting changes
 

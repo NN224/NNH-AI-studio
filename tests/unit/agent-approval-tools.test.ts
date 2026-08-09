@@ -94,11 +94,6 @@ const previewTools: Array<{
     },
   },
   {
-    toolName: "add_tracked_keyword",
-    expectedAction: "execute_add_tracked_keyword",
-    input: { locationId: uuid, keyword: "dental clinic dubai" },
-  },
-  {
     toolName: "update_report_settings",
     expectedAction: "execute_save_report_settings",
     input: {
@@ -120,25 +115,6 @@ const previewTools: Array<{
           values: [true],
         },
       ],
-    },
-  },
-  {
-    toolName: "setup_geo_grid",
-    expectedAction: "execute_setup_geo_grid",
-    input: {
-      locationId: uuid,
-      keyword: "dental clinic dubai",
-      gridSize: 5,
-      radiusKm: 5,
-      checkFrequency: "weekly",
-    },
-  },
-  {
-    toolName: "run_geo_grid_check",
-    expectedAction: "execute_run_geo_grid_check",
-    input: {
-      locationId: uuid,
-      keyword: "dental clinic dubai",
     },
   },
   {

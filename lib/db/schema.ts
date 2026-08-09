@@ -1017,67 +1017,6 @@ export const keywords = pgTable(
   },
 );
 
-// 7. Rank History Table - لتتبع تاريخ المراتب (للرسم البياني)
-export const rankHistory = pgTable(
-  "rank_history",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    keywordId: uuid("keyword_id")
-      .references(() => keywords.id, { onDelete: "cascade" })
-      .notNull(),
-    rank: integer("rank").notNull(),
-    date: timestamp("date").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      keywordIdIdx: index("rank_history_keyword_id_idx").on(table.keywordId),
-      dateIdx: index("rank_history_date_idx").on(table.date),
-
-      // RLS Policies
-      selectOwn: pgPolicy("rank_history_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("rank_history_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("rank_history_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("rank_history_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        INNER JOIN locations l ON k.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
 // 11. Agent Interactions - Track AI Agent performance and analytics
 export const agentInteractions = pgTable(
   "agent_interactions",
@@ -1613,14 +1552,6 @@ export const keywordsRelations = relations(keywords, ({ one, many }) => ({
   location: one(locations, {
     fields: [keywords.locationId],
     references: [locations.id],
-  }),
-  history: many(rankHistory),
-}));
-
-export const rankHistoryRelations = relations(rankHistory, ({ one }) => ({
-  keyword: one(keywords, {
-    fields: [rankHistory.keywordId],
-    references: [keywords.id],
   }),
 }));
 
@@ -3433,147 +3364,6 @@ export const locationPerformanceCache = pgTable(
   }),
 );
 
-// SECTION 2: GEO-GRID TRACKING ⭐ (Game Changer Feature)
-export const geoGridConfigs = pgTable(
-  "geo_grid_configs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    keywordId: uuid("keyword_id")
-      .references(() => keywords.id, { onDelete: "cascade" })
-      .unique() // One config per keyword
-      .notNull(),
-
-    // Grid settings
-    gridSize: integer("grid_size").default(5).notNull(), // 3, 5, or 7
-    radiusKm: decimal("radius_km", { precision: 5, scale: 2 })
-      .default("5.0")
-      .notNull(),
-    centerLat: decimal("center_lat", { precision: 10, scale: 7 }).notNull(),
-    centerLng: decimal("center_lng", { precision: 10, scale: 7 }).notNull(),
-
-    // Scheduling
-    checkFrequency: text("check_frequency", {
-      enum: ["daily", "twice_weekly", "weekly"],
-    }).default("weekly"),
-    nextCheckAt: timestamp("next_check_at"),
-
-    isActive: boolean("is_active").default(true),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    keywordIdx: index("idx_geo_grid_configs_keyword").on(table.keywordId),
-
-    // RLS through keyword ownership chain
-    selectOwn: pgPolicy("geo_grid_configs_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    insertOwn: pgPolicy("geo_grid_configs_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    updateOwn: pgPolicy("geo_grid_configs_update_own", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    deleteOwn: pgPolicy("geo_grid_configs_delete_own", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`${table.keywordId} IN (
-        SELECT k.id FROM keywords k
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
-export const geoGridResults = pgTable(
-  "geo_grid_results",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    configId: uuid("config_id")
-      .references(() => geoGridConfigs.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Grid metadata at time of check
-    gridSize: integer("grid_size").notNull(),
-    totalPoints: integer("total_points").notNull(),
-
-    // Results - array of points [{lat, lng, rank, competitors...}]
-    points: jsonb("points").notNull(),
-    /*
-    [
-      { "lat": 25.2048, "lng": 55.2708, "rank": 3, "competitors": [{"name": "Pizza Hut", "rank": 1}] },
-      { "lat": 25.2148, "lng": 55.2808, "rank": null, "competitors": [...] }, // null = not ranking
-    ]
-    */
-
-    // Aggregated statistics
-    avgRank: decimal("avg_rank", { precision: 5, scale: 2 }),
-    medianRank: decimal("median_rank", { precision: 5, scale: 2 }),
-    bestRank: integer("best_rank"),
-    worstRank: integer("worst_rank"),
-
-    // Coverage metrics
-    top3Count: integer("top3_count").default(0),
-    top3Percentage: decimal("top3_percentage", { precision: 5, scale: 2 }),
-    top10Count: integer("top10_count").default(0),
-    top10Percentage: decimal("top10_percentage", { precision: 5, scale: 2 }),
-    notRankingCount: integer("not_ranking_count").default(0),
-    coverageScore: integer("coverage_score"), // 0-100
-
-    // Comparison with previous
-    prevResultId: uuid("prev_result_id"), // Reference to previous result
-    rankImprovedCount: integer("rank_improved_count").default(0),
-    rankDeclinedCount: integer("rank_declined_count").default(0),
-    coverageChange: decimal("coverage_change", { precision: 5, scale: 2 }),
-
-    // Metadata
-    checkedAt: timestamp("checked_at").defaultNow(),
-    checkDurationMs: integer("check_duration_ms"),
-    taskIds: text("task_ids").array(), // DataForSEO task IDs
-    creditsUsed: decimal("credits_used", { precision: 8, scale: 4 }),
-  },
-  (table) => ({
-    configIdx: index("idx_grid_results_config").on(table.configId),
-    checkedIdx: index("idx_grid_results_checked").on(table.checkedAt),
-
-    // RLS through config → keyword → location chain
-    selectOwn: pgPolicy("geo_grid_results_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.configId} IN (
-        SELECT gc.id FROM geo_grid_configs gc
-        JOIN keywords k ON gc.keyword_id = k.id
-        JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
 // SECTION 3: CORRELATION ENGINE 🔗 (The "Why" Feature)
 export const insightEvents = pgTable(
   "insight_events",
@@ -3951,24 +3741,6 @@ export const locationPerformanceCacheRelations = relations(
   }),
 );
 
-export const geoGridConfigsRelations = relations(
-  geoGridConfigs,
-  ({ one, many }) => ({
-    keyword: one(keywords, {
-      fields: [geoGridConfigs.keywordId],
-      references: [keywords.id],
-    }),
-    results: many(geoGridResults),
-  }),
-);
-
-export const geoGridResultsRelations = relations(geoGridResults, ({ one }) => ({
-  config: one(geoGridConfigs, {
-    fields: [geoGridResults.configId],
-    references: [geoGridConfigs.id],
-  }),
-}));
-
 export const insightEventsRelations = relations(insightEvents, ({ one }) => ({
   location: one(locations, {
     fields: [insightEvents.locationId],
@@ -4144,7 +3916,6 @@ export const schemas = {
   chats,
   messages,
   keywords,
-  rankHistory,
   agentInteractions,
   learnedPatterns,
   businessMemory,
@@ -4174,8 +3945,6 @@ export const schemas = {
   briefingHistory,
   // Insights Engine v3.0
   locationPerformanceCache,
-  geoGridConfigs,
-  geoGridResults,
   insightEvents,
   insightPredictions,
   insightConversations,
@@ -4199,7 +3968,6 @@ export type Media = typeof media.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type Keyword = typeof keywords.$inferSelect;
-export type RankHistory = typeof rankHistory.$inferSelect;
 export type AgentInteraction = typeof agentInteractions.$inferSelect;
 export type LearnedPattern = typeof learnedPatterns.$inferSelect;
 export type BusinessMemory = typeof businessMemory.$inferSelect;
@@ -4225,7 +3993,6 @@ export type NewMedia = typeof media.$inferInsert;
 export type NewChat = typeof chats.$inferInsert;
 export type NewMessage = typeof messages.$inferInsert;
 export type NewKeyword = typeof keywords.$inferInsert;
-export type NewRankHistory = typeof rankHistory.$inferInsert;
 export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
 export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;
 export type NewBusinessMemory = typeof businessMemory.$inferInsert;
@@ -4294,10 +4061,6 @@ export type NewLocationPerformanceCache =
   typeof locationPerformanceCache.$inferInsert;
 
 // Geo-Grid types
-export type GeoGridConfig = typeof geoGridConfigs.$inferSelect;
-export type NewGeoGridConfig = typeof geoGridConfigs.$inferInsert;
-export type GeoGridResult = typeof geoGridResults.$inferSelect;
-export type NewGeoGridResult = typeof geoGridResults.$inferInsert;
 
 // Correlation Engine types
 export type InsightEvent = typeof insightEvents.$inferSelect;
