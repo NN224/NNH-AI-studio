@@ -7,7 +7,6 @@ import { motion } from "framer-motion";
 import {
   Building2,
   MessageSquare,
-  Image as ImageIcon,
   User,
   Settings,
   Tags,
@@ -57,12 +56,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: Tags,
     },
     {
-      id: "media",
-      labelKey: "tab_media",
-      href: `/dashboard/locations/${locationId}/media`,
-      icon: ImageIcon,
-    },
-    {
       id: "performance",
       labelKey: "tab_performance",
       href: `/dashboard/locations/${locationId}/insights?tab=performance`,
@@ -82,7 +75,6 @@ const VALID_TABS = [
   "profile",
   "reviews",
   "attributes",
-  "media",
   "performance",
   "settings",
 ] as const;

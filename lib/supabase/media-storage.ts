@@ -4,14 +4,15 @@
  * Handles downloading images from Google CDN and uploading them to Supabase Storage.
  * This avoids rate limiting issues from Google's CDN (lh3.googleusercontent.com).
  *
+ * Only the logo and cover are cached here. Gallery photos are left on
+ * Google's CDN — nothing renders them since the Media tab was removed, and
+ * copying them was what exhausted the Supabase Free plan's egress quota.
+ *
  * Bucket Structure:
  * location-media/
  * └── {locationId}/
  *     ├── logo.jpg
- *     ├── cover.jpg
- *     └── gallery/
- *         ├── {mediaId}.jpg
- *         └── ...
+ *     └── cover.jpg
  */
 
 import { createServiceRoleClient } from "./server";
@@ -30,7 +31,7 @@ interface UploadResult {
 /**
  * Compress a downloaded image and store it, returning its public URL.
  *
- * Shared by the logo/cover/gallery uploads, which differ only in destination
+ * Shared by the logo and cover uploads, which differ only in destination
  * path and error wording. Compression is safe here because everything in this
  * module is a local copy of a photo Google already hosts, kept only so the
  * dashboard can render it without hitting Google's CDN rate limits.
@@ -164,75 +165,4 @@ export async function uploadCoverToStorage(
   const filePath = `${locationId}/cover.${extension}`;
 
   return compressAndUpload(filePath, imageBuffer, contentType, "cover");
-}
-
-/**
- * Upload a gallery media item to Supabase Storage
- */
-async function uploadMediaToStorage(
-  locationId: string,
-  mediaId: string,
-  googleUrl: string,
-): Promise<UploadResult> {
-  const imageBuffer = await downloadImage(googleUrl);
-  if (!imageBuffer) {
-    return { success: false, error: "Failed to download media from Google" };
-  }
-
-  const contentType = getContentType(googleUrl);
-  const extension = getExtension(contentType);
-  // Use a sanitized version of mediaId (remove special chars)
-  const sanitizedMediaId = mediaId.replace(/[^a-zA-Z0-9-_]/g, "_");
-  const filePath = `${locationId}/gallery/${sanitizedMediaId}.${extension}`;
-
-  return compressAndUpload(filePath, imageBuffer, contentType, "media");
-}
-
-/**
- * Batch upload multiple media items
- * Returns a map of googleMediaId -> supabaseUrl
- */
-export async function batchUploadMediaToStorage(
-  locationId: string,
-  items: Array<{ mediaId: string; googleUrl: string }>,
-): Promise<Map<string, string>> {
-  const results = new Map<string, string>();
-
-  // Process in batches of 5 to avoid overwhelming the API
-  const batchSize = 5;
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-
-    const uploadPromises = batch.map(async (item) => {
-      const result = await uploadMediaToStorage(
-        locationId,
-        item.mediaId,
-        item.googleUrl,
-      );
-      if (
-        result.success &&
-        result.url !== undefined &&
-        result.url !== null &&
-        result.url !== ""
-      ) {
-        return { mediaId: item.mediaId, url: result.url };
-      }
-      return null;
-    });
-
-    const batchResults = await Promise.all(uploadPromises);
-
-    for (const result of batchResults) {
-      if (result) {
-        results.set(result.mediaId, result.url);
-      }
-    }
-
-    // Small delay between batches
-    if (i + batchSize < items.length) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-  }
-
-  return results;
 }
