@@ -1,0 +1,294 @@
+// lib/audit/signals.ts
+// Turns raw location numbers into graded audit findings.
+
+/**
+ * The audit answers one question per location: what is wrong, and how badly.
+ *
+ * Everything here is pure. Queries live in the data layer; this module only
+ * holds the judgement — the part that decides 190 days without a post is a
+ * critical finding rather than a number on a page. Keeping it pure is what
+ * makes those thresholds testable and reviewable in one place instead of
+ * scattered across components.
+ */
+
+export type AuditSeverity = "ok" | "warning" | "critical" | "unknown";
+
+export interface AuditSignal {
+  /** Stable key — used for translations and for the PDF export. */
+  id: string;
+  severity: AuditSeverity;
+  /** Days since the event; null when it never happened or cannot be known. */
+  daysSince: number | null;
+  /** The measured number behind the verdict, for display. */
+  value: number | null;
+}
+
+// ============================================================================
+// Thresholds
+// ============================================================================
+
+/**
+ * Days of silence before an activity signal degrades.
+ *
+ * Google weights recency: a profile that stopped posting looks abandoned to
+ * both the ranking system and to anyone reading it. The warning tier is the
+ * nudge, the critical tier is the point where it is visibly stale.
+ */
+export const ACTIVITY_THRESHOLDS = {
+  POST_WARNING_DAYS: 14,
+  POST_CRITICAL_DAYS: 30,
+  PHOTO_WARNING_DAYS: 30,
+  PHOTO_CRITICAL_DAYS: 90,
+  /** A stale sync makes every other finding suspect, so it degrades fastest. */
+  SYNC_WARNING_DAYS: 7,
+  SYNC_CRITICAL_DAYS: 30,
+} as const;
+
+export const REVIEW_THRESHOLDS = {
+  /** Below this, a profile has too little social proof to compete locally. */
+  COUNT_CRITICAL: 10,
+  COUNT_WARNING: 25,
+  /** Share of reviews left without an owner reply. */
+  UNREPLIED_WARNING_RATIO: 0.1,
+  UNREPLIED_CRITICAL_RATIO: 0.25,
+  RATING_CRITICAL: 4.0,
+  RATING_WARNING: 4.3,
+  /** Share of reviews at 1–2 stars. */
+  NEGATIVE_WARNING_RATIO: 0.15,
+  NEGATIVE_CRITICAL_RATIO: 0.3,
+} as const;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function daysSince(date: Date | null): number | null {
+  if (date === null) {
+    return null;
+  }
+  return Math.floor((Date.now() - date.getTime()) / MS_PER_DAY);
+}
+
+/**
+ * Grade an elapsed duration. A missing date is the worst case, not a gap: a
+ * profile that has never been posted to is exactly what the audit exists to
+ * catch, and reporting it as "unknown" would hide it.
+ */
+function gradeAge(
+  days: number | null,
+  warningDays: number,
+  criticalDays: number,
+): AuditSeverity {
+  if (days === null) {
+    return "critical";
+  }
+  if (days >= criticalDays) {
+    return "critical";
+  }
+  if (days >= warningDays) {
+    return "warning";
+  }
+  return "ok";
+}
+
+/** Grade a ratio where higher is worse (unreplied, negative). */
+function gradeRatioAscending(
+  ratio: number | null,
+  warning: number,
+  critical: number,
+): AuditSeverity {
+  if (ratio === null) {
+    return "unknown";
+  }
+  if (ratio >= critical) {
+    return "critical";
+  }
+  if (ratio >= warning) {
+    return "warning";
+  }
+  return "ok";
+}
+
+/** Grade a value where lower is worse (rating, review count). */
+function gradeValueDescending(
+  value: number | null,
+  warning: number,
+  critical: number,
+): AuditSeverity {
+  if (value === null) {
+    return "unknown";
+  }
+  if (value < critical) {
+    return "critical";
+  }
+  if (value < warning) {
+    return "warning";
+  }
+  return "ok";
+}
+
+function ageSignal(
+  id: string,
+  date: Date | null,
+  warningDays: number,
+  criticalDays: number,
+): AuditSignal {
+  const days = daysSince(date);
+  return {
+    id,
+    severity: gradeAge(days, warningDays, criticalDays),
+    daysSince: days,
+    value: days,
+  };
+}
+
+// ============================================================================
+// Activity
+// ============================================================================
+
+export interface ActivityInput {
+  lastPostAt: Date | null;
+  lastPhotoAt: Date | null;
+  lastSyncAt: Date | null;
+}
+
+export function buildActivitySignals(input: ActivityInput): AuditSignal[] {
+  return [
+    ageSignal(
+      "last-post",
+      input.lastPostAt,
+      ACTIVITY_THRESHOLDS.POST_WARNING_DAYS,
+      ACTIVITY_THRESHOLDS.POST_CRITICAL_DAYS,
+    ),
+    ageSignal(
+      "last-photo",
+      input.lastPhotoAt,
+      ACTIVITY_THRESHOLDS.PHOTO_WARNING_DAYS,
+      ACTIVITY_THRESHOLDS.PHOTO_CRITICAL_DAYS,
+    ),
+    ageSignal(
+      "last-sync",
+      input.lastSyncAt,
+      ACTIVITY_THRESHOLDS.SYNC_WARNING_DAYS,
+      ACTIVITY_THRESHOLDS.SYNC_CRITICAL_DAYS,
+    ),
+  ];
+}
+
+// ============================================================================
+// Reviews
+// ============================================================================
+
+export interface ReviewInput {
+  totalReviews: number;
+  unrepliedCount: number;
+  averageRating: number | null;
+  negativeCount: number;
+}
+
+export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
+  const { totalReviews, unrepliedCount, averageRating, negativeCount } = input;
+
+  // With no reviews there is nothing to take a share of, and dividing by zero
+  // would report a flawless profile. Those signals are genuinely unknown.
+  const hasReviews = totalReviews > 0;
+  const unrepliedRatio = hasReviews ? unrepliedCount / totalReviews : null;
+  const negativeRatio = hasReviews ? negativeCount / totalReviews : null;
+
+  return [
+    {
+      id: "review-count",
+      severity: gradeValueDescending(
+        totalReviews,
+        REVIEW_THRESHOLDS.COUNT_WARNING,
+        REVIEW_THRESHOLDS.COUNT_CRITICAL,
+      ),
+      daysSince: null,
+      value: totalReviews,
+    },
+    {
+      id: "unreplied-reviews",
+      severity: gradeRatioAscending(
+        unrepliedRatio,
+        REVIEW_THRESHOLDS.UNREPLIED_WARNING_RATIO,
+        REVIEW_THRESHOLDS.UNREPLIED_CRITICAL_RATIO,
+      ),
+      daysSince: null,
+      value: unrepliedCount,
+    },
+    {
+      id: "average-rating",
+      // Guarded on the count, not the rating: a profile with no reviews has no
+      // rating to fail, and must not be graded as if it scored zero.
+      severity: hasReviews
+        ? gradeValueDescending(
+            averageRating,
+            REVIEW_THRESHOLDS.RATING_WARNING,
+            REVIEW_THRESHOLDS.RATING_CRITICAL,
+          )
+        : "unknown",
+      daysSince: null,
+      value: averageRating,
+    },
+    {
+      id: "negative-reviews",
+      severity: gradeRatioAscending(
+        negativeRatio,
+        REVIEW_THRESHOLDS.NEGATIVE_WARNING_RATIO,
+        REVIEW_THRESHOLDS.NEGATIVE_CRITICAL_RATIO,
+      ),
+      daysSince: null,
+      value: negativeCount,
+    },
+  ];
+}
+
+// ============================================================================
+// Summary
+// ============================================================================
+
+export type AuditVerdict =
+  | "needs_attention"
+  | "could_improve"
+  | "healthy"
+  | "insufficient_data";
+
+export interface AuditSummary {
+  critical: number;
+  warning: number;
+  ok: number;
+  unknown: number;
+  verdict: AuditVerdict;
+}
+
+/**
+ * Collapse findings into one headline.
+ *
+ * Deliberately not an average. A profile with twenty healthy signals and one
+ * critical one is a profile with a critical problem — averaging would bury the
+ * only finding worth acting on.
+ */
+export function summariseAudit(
+  signals: ReadonlyArray<{ severity: AuditSeverity }>,
+): AuditSummary {
+  const counts = signals.reduce(
+    (acc, signal) => ({ ...acc, [signal.severity]: acc[signal.severity] + 1 }),
+    { critical: 0, warning: 0, ok: 0, unknown: 0 },
+  );
+
+  // "healthy" requires that nothing went unmeasured. A report with one ok
+  // signal and eight failed ones is not a clean bill of health, and with the
+  // AI keys dead and legs that can fail independently, that shape is common.
+  const verdict: AuditVerdict =
+    counts.critical > 0
+      ? "needs_attention"
+      : counts.warning > 0
+        ? "could_improve"
+        : counts.ok > 0 && counts.unknown === 0
+          ? "healthy"
+          : "insufficient_data";
+
+  return { ...counts, verdict };
+}
