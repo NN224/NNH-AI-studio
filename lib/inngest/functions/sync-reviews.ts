@@ -642,6 +642,16 @@ export const syncReviews = inngest.createFunction(
       );
     }
 
+    // Step 5b: Backfill embeddings for anything still missing one.
+    // Semantic search, clustering and duplicate detection all read
+    // reviews.embedding; nothing else writes it automatically.
+    await step.sendEvent("dispatch-review-embeddings", [
+      {
+        name: "app/embeddings.generate_reviews",
+        data: { locationId },
+      },
+    ]);
+
     // Step 6: Update location stats and reset syncing flag
     await step.run("update-location-stats", async () => {
       await db

@@ -131,6 +131,16 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
+   * Review Embeddings - Backfill missing embeddings for a location
+   * Dispatched after a review sync so semantic features have data to work with
+   */
+  "app/embeddings.generate_reviews": {
+    data: {
+      locationId: string; // Required: Location whose reviews need embedding
+    };
+  };
+
+  /**
    * Review Batch Analysis - Analyze multiple reviews in batch
    * Triggered for initial analysis of existing reviews
    */
@@ -272,6 +282,11 @@ export type InngestEvents = {
   "app/review.analyze": {
     data: {
       reviewId: string;
+      locationId: string;
+    };
+  };
+  "app/embeddings.generate_reviews": {
+    data: {
       locationId: string;
     };
   };

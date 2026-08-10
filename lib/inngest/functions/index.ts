@@ -13,3 +13,4 @@ export { batchGenerateReplies } from "./batch-reply";
 export { handleNewReview } from "./handle-new-review";
 export { generateDailyBrief } from "./generate-daily-brief";
 export { cleanupSearchCache } from "./cleanup-search-cache";
+export { generateReviewEmbeddings } from "./generate-review-embeddings";
