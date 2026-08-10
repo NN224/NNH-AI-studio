@@ -7936,11 +7936,11 @@
     "signal_review_count": "مجموع المراجعات",
     "signal_review_count_hint": "تحت 25 مراجعة، الدليل الاجتماعي مش كافي للمنافسة محلياً.",
     "signal_unreplied_reviews": "مراجعات بلا رد",
-    "signal_unreplied_reviews_hint": "الرد على المراجعات أسرع مكسب ممكن على الملف.",
+    "signal_unreplied_reviews_hint": "الرد على المراجعات أسرع مكسب ممكن على الملف. النسبة من المجموع هيي اللي بتنقيّم.",
     "signal_average_rating": "متوسط التقييم",
     "signal_average_rating_hint": "تحت 4.3 نجوم، الزباين بيبلشوا يختاروا غيرك.",
     "signal_negative_reviews": "مراجعات سلبية",
-    "signal_negative_reviews_hint": "المراجعات بنجمة أو نجمتين، كنسبة من المجموع.",
+    "signal_negative_reviews_hint": "المراجعات بنجمة أو نجمتين. النسبة من المجموع هيي اللي بتنقيّم.",
     "days_ago": "من {days} يوم",
     "never": "أبداً",
     "no_data": "ما في بيانات"

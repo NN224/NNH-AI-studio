@@ -137,6 +137,11 @@ export async function AuditReport({
     if (signal.value === null) {
       return t("no_data");
     }
+    // Ratio-graded findings show both: the count is what you act on, the
+    // share is what the verdict was measured against.
+    if (signal.ratio !== null) {
+      return `${signal.value} (${Math.round(signal.ratio * 100)}%)`;
+    }
     return String(signal.value);
   };
 

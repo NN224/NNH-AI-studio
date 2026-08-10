@@ -7936,11 +7936,11 @@
     "signal_review_count": "Total reviews",
     "signal_review_count_hint": "Below 25 reviews there is too little social proof to compete locally.",
     "signal_unreplied_reviews": "Unanswered reviews",
-    "signal_unreplied_reviews_hint": "Replying to reviews is the fastest win available on a profile.",
+    "signal_unreplied_reviews_hint": "Replying to reviews is the fastest win available on a profile. The share of the total is what is graded.",
     "signal_average_rating": "Average rating",
     "signal_average_rating_hint": "Below 4.3 stars, customers start choosing competitors.",
     "signal_negative_reviews": "Negative reviews",
-    "signal_negative_reviews_hint": "Reviews at one or two stars, as a share of the total.",
+    "signal_negative_reviews_hint": "Reviews at one or two stars. The share of the total is what is graded.",
     "days_ago": "{days} days ago",
     "never": "Never",
     "no_data": "No data"

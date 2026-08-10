@@ -21,6 +21,12 @@ export interface AuditSignal {
   daysSince: number | null;
   /** The measured number behind the verdict, for display. */
   value: number | null;
+  /**
+   * The share the verdict was actually based on, for signals graded as a
+   * proportion. Without it the page shows "124" next to a threshold expressed
+   * in percent, and the two do not visibly line up.
+   */
+  ratio: number | null;
 }
 
 // ============================================================================
@@ -141,7 +147,14 @@ function ageSignal(
     severity: gradeAge(days, warningDays, criticalDays),
     daysSince: days,
     value: days,
+    ratio: null,
   };
+}
+
+/** Round to `places` decimals without dragging in floating-point noise. */
+function round(value: number, places: number): number {
+  const factor = 10 ** places;
+  return Math.round(value * factor) / factor;
 }
 
 // ============================================================================
@@ -194,8 +207,17 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
   // With no reviews there is nothing to take a share of, and dividing by zero
   // would report a flawless profile. Those signals are genuinely unknown.
   const hasReviews = totalReviews > 0;
-  const unrepliedRatio = hasReviews ? unrepliedCount / totalReviews : null;
-  const negativeRatio = hasReviews ? negativeCount / totalReviews : null;
+  const unrepliedRatio = hasReviews
+    ? round(unrepliedCount / totalReviews, 2)
+    : null;
+  const negativeRatio = hasReviews
+    ? round(negativeCount / totalReviews, 2)
+    : null;
+
+  // avg() returns full precision — 4.2955122777307367 for a real location.
+  // Rounding here rather than at render keeps the verdict and the number on
+  // screen in agreement, and every consumer inherits it.
+  const displayRating = averageRating === null ? null : round(averageRating, 1);
 
   return [
     {
@@ -207,6 +229,7 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       ),
       daysSince: null,
       value: totalReviews,
+      ratio: null,
     },
     {
       id: "unreplied-reviews",
@@ -217,6 +240,7 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       ),
       daysSince: null,
       value: unrepliedCount,
+      ratio: unrepliedRatio,
     },
     {
       id: "average-rating",
@@ -224,13 +248,14 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       // rating to fail, and must not be graded as if it scored zero.
       severity: hasReviews
         ? gradeValueDescending(
-            averageRating,
+            displayRating,
             REVIEW_THRESHOLDS.RATING_WARNING,
             REVIEW_THRESHOLDS.RATING_CRITICAL,
           )
         : "unknown",
       daysSince: null,
-      value: averageRating,
+      value: displayRating,
+      ratio: null,
     },
     {
       id: "negative-reviews",
@@ -241,6 +266,7 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       ),
       daysSince: null,
       value: negativeCount,
+      ratio: negativeRatio,
     },
   ];
 }

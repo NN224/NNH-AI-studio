@@ -153,6 +153,66 @@ describe("review signals", () => {
     );
   });
 
+  test("rounds the rating to what a person would read", () => {
+    // Arrange — Cavalli's actual stored average, straight from avg()
+    const signals = buildReviewSignals({
+      totalReviews: 1181,
+      unrepliedCount: 0,
+      averageRating: 4.295512277730737,
+      negativeCount: 124,
+    });
+
+    // Act
+    const rating = signals.find((s) => s.id === "average-rating");
+
+    // Assert — the raw float would render all seventeen digits on screen
+    expect(rating?.value).toBe(4.3);
+  });
+
+  test("grades the rating it displays, not a more precise hidden one", () => {
+    // Arrange — 4.2955 rounds to 4.3, which is exactly the warning threshold.
+    // Showing "4.3" while grading it a warning would read as a contradiction.
+    const signals = buildReviewSignals({
+      totalReviews: 1181,
+      unrepliedCount: 0,
+      averageRating: 4.295512277730737,
+      negativeCount: 124,
+    });
+
+    // Act + Assert
+    expect(signals.find((s) => s.id === "average-rating")?.severity).toBe("ok");
+  });
+
+  test("exposes the share behind a ratio-graded finding", () => {
+    // Arrange — the salon: 34 of 42 unanswered
+    const signals = buildReviewSignals({
+      totalReviews: 42,
+      unrepliedCount: 34,
+      averageRating: 4.6,
+      negativeCount: 4,
+    });
+
+    // Act
+    const unreplied = signals.find((s) => s.id === "unreplied-reviews");
+
+    // Assert — the count is what you act on, the share is what was graded
+    expect(unreplied?.value).toBe(34);
+    expect(unreplied?.ratio).toBe(0.81);
+  });
+
+  test("leaves the share unknown when there is nothing to take a share of", () => {
+    // Arrange + Act
+    const signals = buildReviewSignals({
+      totalReviews: 0,
+      unrepliedCount: 0,
+      averageRating: null,
+      negativeCount: 0,
+    });
+
+    // Assert
+    expect(signals.find((s) => s.id === "unreplied-reviews")?.ratio).toBeNull();
+  });
+
   test("no reviews at all reads as a gap, not a perfect score", () => {
     // Arrange + Act — Disco Dubai: 0 reviews
     const signals = buildReviewSignals({
