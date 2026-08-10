@@ -5190,7 +5190,8 @@
     "status_down": "مشاكل في النظام",
     "unauthorized_access": "الوصول مرفوض",
     "no_permission": "ليس لديك صلاحية لعرض تحليلات هذا الموقع.",
-    "back_to_dashboard": "العودة للوحة التحكم"
+    "back_to_dashboard": "العودة للوحة التحكم",
+    "tab_audit": "الفحص"
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -7909,5 +7910,39 @@
     "lang_english": "الإنجليزية",
     "lang_arabic": "العربية",
     "lang_russian": "الروسية"
+  },
+  "audit": {
+    "title": "الفحص",
+    "subtitle": "شو بدو انتباه بهالملف، مرتّب حسب الأهمية.",
+    "verdict_needs_attention": "بدو انتباه",
+    "verdict_could_improve": "في مجال للتحسين",
+    "verdict_healthy": "سليم",
+    "verdict_insufficient_data": "البيانات مش كافية",
+    "severity_critical": "حرج",
+    "severity_warning": "تنبيه",
+    "severity_ok": "تمام",
+    "severity_unknown": "غير معروف",
+    "section_activity": "النشاط",
+    "section_reviews": "المراجعات",
+    "section_completeness": "اكتمال الملف",
+    "findings_count": "{critical} حرج، {warning} للتحسين",
+    "all_clear": "ما في شي بدو انتباه هلق.",
+    "signal_last_post": "آخر منشور",
+    "signal_last_post_hint": "جوجل بتفضّل الملفات النشطة. انشر كل أسبوعين على الأقل.",
+    "signal_last_photo": "آخر صورة",
+    "signal_last_photo_hint": "الصور الجديدة بتخلّي الملف مبيّن متابَع.",
+    "signal_last_sync": "آخر مزامنة",
+    "signal_last_sync_hint": "كل شي بهالصفحة مقروء من آخر مزامنة. مزامنة قديمة يعني فحص قديم.",
+    "signal_review_count": "مجموع المراجعات",
+    "signal_review_count_hint": "تحت 25 مراجعة، الدليل الاجتماعي مش كافي للمنافسة محلياً.",
+    "signal_unreplied_reviews": "مراجعات بلا رد",
+    "signal_unreplied_reviews_hint": "الرد على المراجعات أسرع مكسب ممكن على الملف.",
+    "signal_average_rating": "متوسط التقييم",
+    "signal_average_rating_hint": "تحت 4.3 نجوم، الزباين بيبلشوا يختاروا غيرك.",
+    "signal_negative_reviews": "مراجعات سلبية",
+    "signal_negative_reviews_hint": "المراجعات بنجمة أو نجمتين، كنسبة من المجموع.",
+    "days_ago": "من {days} يوم",
+    "never": "أبداً",
+    "no_data": "ما في بيانات"
   }
 }

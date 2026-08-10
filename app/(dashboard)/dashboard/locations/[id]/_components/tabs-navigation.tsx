@@ -12,6 +12,7 @@ import {
   Tags,
   BarChart3,
   Bot,
+  ClipboardCheck,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,12 @@ function getTabsForLocation(locationId: string): TabItem[] {
       labelKey: "tab_overview",
       href: `/dashboard/locations/${locationId}/overview`,
       icon: Building2,
+    },
+    {
+      id: "audit",
+      labelKey: "tab_audit",
+      href: `/dashboard/locations/${locationId}/audit`,
+      icon: ClipboardCheck,
     },
     {
       id: "assistant",
@@ -71,6 +78,7 @@ function getTabsForLocation(locationId: string): TabItem[] {
 }
 
 const VALID_TABS = [
+  "audit",
   "assistant",
   "profile",
   "reviews",
