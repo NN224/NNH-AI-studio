@@ -56,6 +56,7 @@ export function BusinessAutocomplete({
   const [isFetchingDetails, setIsFetchingDetails] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [isRateLimited, setIsRateLimited] = useState(false);
 
   const debouncedQuery = useDebounce(query, 300);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,16 +76,24 @@ export function BusinessAutocomplete({
     fetch(
       `/api/places/business-autocomplete?query=${encodeURIComponent(debouncedQuery)}`,
     )
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) {
-          setPredictions(data.predictions ?? []);
-          setShowDropdown(true);
-          setActiveIndex(-1);
-        }
+      .then(async (res) => ({
+        status: res.status,
+        data: (await res.json()) as { predictions?: Prediction[] },
+      }))
+      .then(({ status, data }) => {
+        if (cancelled) return;
+        // 429 means the shared search quota is spent — say so instead of
+        // showing "no businesses found", which reads as a wrong answer.
+        setIsRateLimited(status === 429);
+        setPredictions(status === 429 ? [] : (data.predictions ?? []));
+        setShowDropdown(true);
+        setActiveIndex(-1);
       })
       .catch(() => {
-        if (!cancelled) setPredictions([]);
+        if (!cancelled) {
+          setIsRateLimited(false);
+          setPredictions([]);
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -121,6 +130,13 @@ export function BusinessAutocomplete({
         const res = await fetch(
           `/api/places/details?placeId=${encodeURIComponent(prediction.placeId)}`,
         );
+
+        // An error body still parses as JSON — without this check a 429 or 404
+        // would be handed to the audit as if it were the business itself.
+        if (!res.ok) {
+          throw new Error(`Place details request failed: ${res.status}`);
+        }
+
         const details: BusinessDetails = await res.json();
         onSelect(details);
       } catch {
@@ -267,9 +283,15 @@ export function BusinessAutocomplete({
 
       {showDropdown && !isFetchingDetails && (
         <div className="absolute z-50 w-full mt-1 rounded-xl border border-zinc-800 bg-zinc-900 shadow-xl overflow-hidden">
-          {predictions.length === 0 &&
-          !isLoading &&
-          debouncedQuery.length >= 2 ? (
+          {isRateLimited && !isLoading ? (
+            <div className="px-4 py-3 text-sm text-amber-400">
+              {contentLocale === "ar"
+                ? "عدد كبير من عمليات البحث. جرّب بعد دقيقة."
+                : "Too many searches right now. Please try again in a minute."}
+            </div>
+          ) : predictions.length === 0 &&
+            !isLoading &&
+            debouncedQuery.length >= 2 ? (
             <div className="px-4 py-3 text-sm text-zinc-500">
               {contentLocale === "ar"
                 ? "لم يتم العثور على نشاطات مطابقة"
