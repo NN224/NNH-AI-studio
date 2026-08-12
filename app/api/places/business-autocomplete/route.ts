@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logError } from "@/lib/logger";
+import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: NextRequest,
-): Promise<NextResponse<Record<string, unknown>>> {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
+    // Public endpoint spending a paid Google Places key — throttle per IP
+    const rateLimited = await applyRateLimit(getClientIp(request), "public");
+    if (rateLimited) {
+      return rateLimited;
+    }
+
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get("query");
     const location = searchParams.get("location");
