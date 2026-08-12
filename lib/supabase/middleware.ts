@@ -66,6 +66,8 @@ export async function updateSession(
     "/api/status",
     "/api/webhooks",
     "/api/chat/public",
+    // Powers the business lookup on the public free tools — no session exists there
+    "/api/places",
   ];
 
   const shouldBypassAuth = bypassAuthRoutes.some(
@@ -80,7 +82,10 @@ export async function updateSession(
   // Check if this is an API route (should return 401, not redirect)
   const isApiRoute = pathname.startsWith("/api/");
 
-  // Public routes - accessible without authentication
+  // Public routes - accessible without authentication.
+  // Everything the marketing site and the free tools serve lives here; the
+  // login wall starts at /dashboard. Prefix matching below also covers the
+  // dynamic children (/blog/[slug], /compare/[slug], /alternatives/[tool]).
   const publicRoutes = [
     "/",
     "/login",
@@ -92,10 +97,18 @@ export async function updateSession(
     "/pricing",
     "/status",
     "/changelog",
+    "/features",
+    "/compare",
+    "/blog",
+    "/tools",
+    "/alternatives",
     "/auth/callback",
     "/auth/supabase",
     "/forgot-password",
     "/reset-password",
+    // Crawler-facing files — must never redirect to /login
+    "/sitemap.xml",
+    "/robots.txt",
   ];
 
   // Check if path matches a public route
