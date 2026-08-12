@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/logger";
 
 // Initialize Redis client (uses UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN env vars)
 const redis = new Redis({
@@ -107,9 +108,19 @@ interface RateLimitResult {
 
 /**
  * Check rate limit for a given identifier
+ *
+ * Fails OPEN. Rate limiting is abuse protection layered on top of auth, not
+ * auth itself — if the Redis backing it is unreachable, the correct outcome is
+ * a degraded guarantee, not a dead site. This is not hypothetical: the
+ * configured Upstash instance was deleted at some point and now returns
+ * NXDOMAIN, and because this function let the error propagate it was taking
+ * down sign-in, sign-up, the assistant, the public widget and the embeddings
+ * endpoint with it. Every caller is already behind either an auth check or a
+ * validating schema.
+ *
  * @param identifier - User ID, IP address, or other unique identifier
  * @param type - Type of rate limit to apply
- * @returns Rate limit result or null if rate limiting is disabled
+ * @returns Rate limit result, or null if rate limiting is disabled or unreachable
  */
 async function checkRateLimit(
   identifier: string,
@@ -122,14 +133,21 @@ async function checkRateLimit(
     return null;
   }
 
-  const result = await limiter.limit(identifier);
+  try {
+    const result = await limiter.limit(identifier);
 
-  return {
-    success: result.success,
-    limit: result.limit,
-    remaining: result.remaining,
-    reset: result.reset,
-  };
+    return {
+      success: result.success,
+      limit: result.limit,
+      remaining: result.remaining,
+      reset: result.reset,
+    };
+  } catch (error) {
+    logError("[RateLimit] Backend unreachable, allowing request", error, {
+      type,
+    });
+    return null;
+  }
 }
 
 /**

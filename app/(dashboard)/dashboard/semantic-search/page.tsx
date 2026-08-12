@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 export const dynamic = "force-dynamic";
 
 export default async function SemanticSearchPage(): Promise<React.ReactElement> {
-  const t = await getTranslations("semantic-search");
+  const t = await getTranslations("semanticSearch");
 
   // Get ALL locations (Admin view)
   const locationsResult = await getAllLocationsForAdminAction({});

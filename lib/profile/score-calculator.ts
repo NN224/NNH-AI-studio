@@ -43,7 +43,12 @@ export interface ProfileScoreResult {
   };
 }
 
-interface LocationData {
+/**
+ * Exported so callers that read these columns straight from the database can
+ * name the expected shape. The underlying jsonb columns are untyped, so each
+ * caller was otherwise casting field by field.
+ */
+export interface LocationData {
   locationName: string;
   primaryCategory: string | null;
   additionalCategories: Array<{

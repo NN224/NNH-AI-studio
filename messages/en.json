@@ -1745,7 +1745,12 @@
     "percent_match": "{score}% match",
     "used_times": "Used {count} times",
     "no_results": "No results found",
-    "try_adjusting": "Try adjusting your search query or lowering the similarity threshold."
+    "try_adjusting": "Try adjusting your search query or lowering the similarity threshold.",
+    "semantic_search": "Semantic Search",
+    "ai_powered_search": "AI-powered search across reviews and knowledge base",
+    "ai_powered_search_all_accounts": "AI-powered search across every connected account",
+    "unauthorized_access": "Unauthorized access",
+    "no_locations_found": "No locations found."
   },
   "dashboard": {
     "10_actions": "10 actions",
@@ -4008,7 +4013,8 @@
     "total_synced_reviews": "Total synced reviews",
     "users": "Users",
     "view_issues": "View Issues",
-    "warning": "Warning"
+    "warning": "Warning",
+    "semantic_search": "Semantic Search"
   },
   "posts": {
     "delete": "Delete",
@@ -5184,7 +5190,8 @@
     "status_down": "System issues",
     "unauthorized_access": "Access Denied",
     "no_permission": "You don't have permission to view insights for this location.",
-    "back_to_dashboard": "Back to Dashboard"
+    "back_to_dashboard": "Back to Dashboard",
+    "tab_audit": "Audit"
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -7903,5 +7910,39 @@
     "lang_english": "English",
     "lang_arabic": "Arabic",
     "lang_russian": "Russian"
+  },
+  "audit": {
+    "title": "Audit",
+    "subtitle": "What needs attention on this profile, ranked.",
+    "verdict_needs_attention": "Needs attention",
+    "verdict_could_improve": "Could improve",
+    "verdict_healthy": "Healthy",
+    "verdict_insufficient_data": "Not enough data",
+    "severity_critical": "Critical",
+    "severity_warning": "Warning",
+    "severity_ok": "OK",
+    "severity_unknown": "Unknown",
+    "section_activity": "Activity",
+    "section_reviews": "Reviews",
+    "section_completeness": "Profile completeness",
+    "findings_count": "{critical} critical, {warning} to improve",
+    "all_clear": "Nothing needs attention right now.",
+    "signal_last_post": "Last post",
+    "signal_last_post_hint": "Google favours profiles that stay active. Post at least every two weeks.",
+    "signal_last_photo": "Last photo",
+    "signal_last_photo_hint": "Fresh photos keep the profile looking maintained.",
+    "signal_last_sync": "Last sync",
+    "signal_last_sync_hint": "Everything on this page is read from the last sync. Stale sync, stale audit.",
+    "signal_review_count": "Total reviews",
+    "signal_review_count_hint": "Below 25 reviews there is too little social proof to compete locally.",
+    "signal_unreplied_reviews": "Unanswered reviews",
+    "signal_unreplied_reviews_hint": "Replying to reviews is the fastest win available on a profile. The share of the total is what is graded.",
+    "signal_average_rating": "Average rating",
+    "signal_average_rating_hint": "Below 4.3 stars, customers start choosing competitors.",
+    "signal_negative_reviews": "Negative reviews",
+    "signal_negative_reviews_hint": "Reviews at one or two stars. The share of the total is what is graded.",
+    "days_ago": "{days} days ago",
+    "never": "Never",
+    "no_data": "No data"
   }
 }

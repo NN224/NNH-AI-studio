@@ -103,11 +103,6 @@ export const googleCategories = pgTable(
         table.displayName,
       ),
       // السماح للجميع بالقراءة
-      allowPublicRead: pgPolicy("allow_public_read", {
-        for: "select",
-        to: "public",
-        using: sql`true`,
-      }),
     };
   },
 );
@@ -267,24 +262,7 @@ export const profiles = pgTable(
     preferredBusinessType: text("preferred_business_type"), // medical, restaurant, retail, services, other
   },
   (table) => {
-    return {
-      // السياسات
-      selectOwn: pgPolicy("profiles_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`auth.uid() = ${table.id}`,
-      }),
-      updateOwn: pgPolicy("profiles_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`auth.uid() = ${table.id}`,
-      }),
-      insertOwn: pgPolicy("profiles_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`auth.uid() = ${table.id}`,
-      }),
-    };
+    return {};
   },
 );
 
@@ -306,29 +284,7 @@ export const googleAccounts = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => {
-    return {
-      // السياسات
-      selectOwn: pgPolicy("google_accounts_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("google_accounts_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("google_accounts_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("google_accounts_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-    };
+    return {};
   },
 );
 
@@ -388,42 +344,6 @@ export const businessDna = pgTable(
       locationIdIdx: index("business_dna_location_id_idx").on(table.locationId),
 
       // RLS Policies: Ownership through locations -> google_accounts
-      selectOwn: pgPolicy("business_dna_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("business_dna_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("business_dna_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("business_dna_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -455,46 +375,6 @@ export const knowledgeBase = pgTable(
       categoryIdx: index("knowledge_base_category_idx").on(table.category),
 
       // RLS Policies: Ownership through business_dna -> locations -> google_accounts
-      selectOwn: pgPolicy("knowledge_base_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("knowledge_base_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("knowledge_base_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("knowledge_base_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -519,28 +399,6 @@ export const dnaVersions = pgTable(
     return {
       dnaIdIdx: index("dna_versions_dna_id_idx").on(table.dnaId),
       versionIdx: index("dna_versions_version_idx").on(table.version),
-
-      // RLS Policies
-      selectOwn: pgPolicy("dna_versions_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("dna_versions_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -563,28 +421,6 @@ export const dnaPerformanceMetrics = pgTable(
       dnaIdIdx: index("dna_metrics_dna_id_idx").on(table.dnaId),
       metricTypeIdx: index("dna_metrics_type_idx").on(table.metricType),
       recordedAtIdx: index("dna_metrics_recorded_at_idx").on(table.recordedAt),
-
-      // RLS Policies
-      selectOwn: pgPolicy("dna_metrics_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("dna_metrics_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.dnaId} IN (
-        SELECT bd.id FROM business_dna bd
-        INNER JOIN locations l ON bd.location_id = l.id
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -654,28 +490,6 @@ export const locations = pgTable(
       autonomousEnabledIdx: index("locations_autonomous_enabled_idx").on(
         table.autonomousEnabled,
       ),
-
-      // السياسات
-      selectOwn: pgPolicy("locations_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`,
-      }),
-      insertOwn: pgPolicy("locations_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`,
-      }),
-      updateOwn: pgPolicy("locations_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`,
-      }),
-      deleteOwn: pgPolicy("locations_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`,
-      }),
     };
   },
 );
@@ -730,44 +544,6 @@ export const reviews = pgTable(
       ),
       // Index for priority-based filtering (urgent reviews first)
       priorityIdx: index("reviews_priority_idx").on(table.priority),
-
-      // السياسات
-      selectOwn: pgPolicy("reviews_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("reviews_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("reviews_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("reviews_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -801,44 +577,6 @@ export const media = pgTable(
         table.locationId,
         table.category,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("media_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("media_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("media_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("media_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -866,26 +604,6 @@ export const chats = pgTable(
       createdAtIdx: index("chats_created_at_idx").on(table.createdAt),
 
       // RLS Policies: Users can only select/insert/update/delete their own chats
-      selectOwn: pgPolicy("chats_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("chats_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.userId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("chats_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("chats_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
     };
   },
 );
@@ -912,34 +630,6 @@ export const messages = pgTable(
       roleIdx: index("messages_role_idx").on(table.role),
 
       // RLS Policies: Users can only select/insert/update/delete messages from their own chats
-      selectOwn: pgPolicy("messages_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.chatId} IN (
-        SELECT id FROM chats WHERE user_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("messages_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.chatId} IN (
-        SELECT id FROM chats WHERE user_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("messages_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.chatId} IN (
-        SELECT id FROM chats WHERE user_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("messages_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.chatId} IN (
-        SELECT id FROM chats WHERE user_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -964,44 +654,6 @@ export const keywords = pgTable(
     return {
       locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
       termIdx: index("keywords_term_idx").on(table.term),
-
-      // RLS Policies
-      selectOwn: pgPolicy("keywords_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("keywords_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("keywords_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("keywords_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1067,35 +719,6 @@ export const agentInteractions = pgTable(
       createdAtIdx: index("agent_interactions_created_at_idx").on(
         table.createdAt,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("agent_interactions_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("agent_interactions_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("agent_interactions_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1146,44 +769,6 @@ export const learnedPatterns = pgTable(
       successCountIdx: index("learned_patterns_success_count_idx").on(
         table.successCount,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("learned_patterns_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("learned_patterns_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("learned_patterns_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("learned_patterns_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1220,42 +805,6 @@ export const reviewDrafts = pgTable(
       reviewIdIdx: index("review_drafts_review_id_idx").on(table.reviewId),
 
       // RLS Policies: الملكية عبر locations -> google_accounts
-      selectOwn: pgPolicy("review_drafts_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      insertOwn: pgPolicy("review_drafts_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      updateOwn: pgPolicy("review_drafts_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      deleteOwn: pgPolicy("review_drafts_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
     };
   },
 );
@@ -1292,44 +841,6 @@ export const suggestedPosts = pgTable(
       scheduledForIdx: index("suggested_posts_scheduled_for_idx").on(
         table.scheduledFor,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("suggested_posts_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      insertOwn: pgPolicy("suggested_posts_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      updateOwn: pgPolicy("suggested_posts_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
-      deleteOwn: pgPolicy("suggested_posts_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-          SELECT l.id FROM locations l
-          INNER JOIN google_accounts ga ON l.account_id = ga.id
-          WHERE ga.profile_id = auth.uid()
-        )`,
-      }),
     };
   },
 );
@@ -1362,26 +873,6 @@ export const notificationSettings = pgTable(
       userIdIdx: index("notification_settings_user_id_idx").on(table.userId),
 
       // RLS Policies: المستخدم يمتلك إعداداته فقط
-      selectOwn: pgPolicy("notification_settings_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("notification_settings_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.userId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("notification_settings_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("notification_settings_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
     };
   },
 );
@@ -1623,44 +1114,6 @@ export const businessMemory = pgTable(
       lastUsedAtIdx: index("business_memory_last_used_at_idx").on(
         table.lastUsedAt,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("business_memory_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("business_memory_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("business_memory_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("business_memory_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1760,44 +1213,6 @@ export const posts = pgTable(
         table.locationId,
         table.state,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("posts_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("posts_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("posts_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("posts_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1873,44 +1288,6 @@ export const reviewPatterns = pgTable(
       locationTypeAddressedIdx: index(
         "review_patterns_location_type_addressed_idx",
       ).on(table.locationId, table.patternType, table.isAddressed),
-
-      // RLS Policies
-      selectOwn: pgPolicy("review_patterns_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("review_patterns_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("review_patterns_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("review_patterns_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -1986,44 +1363,6 @@ export const internalTickets = pgTable(
       locationStatusPriorityIdx: index(
         "internal_tickets_location_status_priority_idx",
       ).on(table.locationId, table.status, table.priority),
-
-      // RLS Policies
-      selectOwn: pgPolicy("internal_tickets_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("internal_tickets_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("internal_tickets_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("internal_tickets_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -2078,44 +1417,6 @@ export const improvementPlans = pgTable(
         table.locationId,
         table.topic,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("improvement_plans_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("improvement_plans_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("improvement_plans_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("improvement_plans_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -2210,44 +1511,6 @@ export const agentActions = pgTable(
         table.locationId,
         table.status,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("agent_actions_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("agent_actions_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("agent_actions_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("agent_actions_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
     };
   },
 );
@@ -2258,86 +1521,6 @@ export const guardrailRuleTypeEnum = pgEnum("guardrail_rule_type", [
   "require_approval", // Always require approval
   "block", // Never allow this action
 ]);
-
-// 18. Agent Guardrails - User-defined rules for autonomous behavior
-export const agentGuardrails = pgTable(
-  "agent_guardrails",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Rule Definition
-    ruleType: guardrailRuleTypeEnum("rule_type").notNull(),
-    actionType: agentActionTypeEnum("action_type").notNull(),
-
-    // Conditions (when this rule applies)
-    conditions: jsonb("conditions").notNull().$type<{
-      starRating?: { min?: number; max?: number }; // For review replies
-      confidenceThreshold?: number; // Minimum confidence to apply
-      timeOfDay?: { start?: string; end?: string }; // Time restrictions
-      maxPerDay?: number; // Daily limit
-      keywords?: string[]; // Trigger words
-    }>(),
-
-    // Status
-    isActive: boolean("is_active").default(true).notNull(),
-
-    // Metadata
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("agent_guardrails_location_id_idx").on(
-        table.locationId,
-      ),
-      actionTypeIdx: index("agent_guardrails_action_type_idx").on(
-        table.actionType,
-      ),
-      isActiveIdx: index("agent_guardrails_is_active_idx").on(table.isActive),
-
-      // RLS Policies
-      selectOwn: pgPolicy("agent_guardrails_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("agent_guardrails_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("agent_guardrails_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("agent_guardrails_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
 
 // Anomaly Type & Severity Enums
 export const anomalyTypeEnum = pgEnum("anomaly_type", [
@@ -2353,100 +1536,6 @@ export const anomalySeverityEnum = pgEnum("anomaly_severity", [
   "info",
 ]);
 
-// 19. Anomaly Detections - AI-detected unusual patterns
-export const anomalyDetections = pgTable(
-  "anomaly_detections",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Anomaly Details
-    anomalyType: anomalyTypeEnum("anomaly_type").notNull(),
-    severity: anomalySeverityEnum("severity").notNull(),
-    description: text("description").notNull(),
-
-    // Metrics
-    detectedValue: real("detected_value"), // The anomalous value
-    expectedValue: real("expected_value"), // What was expected
-    deviationPercent: real("deviation_percent"), // How far off
-
-    // Context
-    relatedReviewIds: jsonb("related_review_ids").default(sql`'[]'::jsonb`),
-    suggestedActions: jsonb("suggested_actions").default(sql`'[]'::jsonb`),
-
-    // Resolution
-    isResolved: boolean("is_resolved").default(false).notNull(),
-    resolvedAt: timestamp("resolved_at"),
-    resolutionNotes: text("resolution_notes"),
-
-    // Linked Action (if one was created)
-    actionId: uuid("action_id").references(() => agentActions.id, {
-      onDelete: "set null",
-    }),
-
-    // Metadata
-    detectedAt: timestamp("detected_at").defaultNow().notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("anomaly_detections_location_id_idx").on(
-        table.locationId,
-      ),
-      anomalyTypeIdx: index("anomaly_detections_anomaly_type_idx").on(
-        table.anomalyType,
-      ),
-      severityIdx: index("anomaly_detections_severity_idx").on(table.severity),
-      isResolvedIdx: index("anomaly_detections_is_resolved_idx").on(
-        table.isResolved,
-      ),
-      detectedAtIdx: index("anomaly_detections_detected_at_idx").on(
-        table.detectedAt,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("anomaly_detections_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("anomaly_detections_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("anomaly_detections_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("anomaly_detections_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
 // Agent Actions Relations
 export const agentActionsRelations = relations(agentActions, ({ one }) => ({
   location: one(locations, {
@@ -2458,32 +1547,6 @@ export const agentActionsRelations = relations(agentActions, ({ one }) => ({
     references: [profiles.id],
   }),
 }));
-
-// Agent Guardrails Relations
-export const agentGuardrailsRelations = relations(
-  agentGuardrails,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [agentGuardrails.locationId],
-      references: [locations.id],
-    }),
-  }),
-);
-
-// Anomaly Detections Relations
-export const anomalyDetectionsRelations = relations(
-  anomalyDetections,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [anomalyDetections.locationId],
-      references: [locations.id],
-    }),
-    action: one(agentActions, {
-      fields: [anomalyDetections.actionId],
-      references: [agentActions.id],
-    }),
-  }),
-);
 
 // ==========================================
 // Phase 4: Predictive Intelligence
@@ -2517,207 +1580,6 @@ export const predictionTimeframeEnum = pgEnum("prediction_timeframe", [
   "60d",
   "90d",
 ]);
-
-// 22. Predictions - AI-generated predictions
-export const predictions = pgTable(
-  "predictions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Prediction details
-    predictionType: predictionTypeEnum("prediction_type").notNull(),
-    predictedValue: real("predicted_value"),
-    currentValue: real("current_value"),
-    probability: real("probability").notNull(), // 0-1 confidence
-    timeframe: predictionTimeframeEnum("timeframe").notNull(),
-    targetDate: timestamp("target_date").notNull(), // When prediction should materialize
-
-    // Contributing factors
-    factors: jsonb("factors")
-      .$type<
-        {
-          factor: string;
-          impact: number; // -1 to 1
-          description: string;
-        }[]
-      >()
-      .default(sql`'[]'::jsonb`),
-
-    // Suggested actions
-    suggestedActions: jsonb("suggested_actions")
-      .$type<
-        {
-          action: string;
-          priority: "high" | "medium" | "low";
-          expectedImpact: string;
-        }[]
-      >()
-      .default(sql`'[]'::jsonb`),
-
-    // Outcome tracking
-    actualValue: real("actual_value"), // For accuracy tracking
-    wasAccurate: boolean("was_accurate"), // Did prediction come true?
-    accuracyScore: real("accuracy_score"), // How close was the prediction?
-    evaluatedAt: timestamp("evaluated_at"),
-
-    // Status
-    isActive: boolean("is_active").default(true).notNull(),
-    dismissedAt: timestamp("dismissed_at"),
-    dismissedBy: uuid("dismissed_by").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-
-    // Metadata
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("predictions_location_id_idx").on(table.locationId),
-      predictionTypeIdx: index("predictions_prediction_type_idx").on(
-        table.predictionType,
-      ),
-      targetDateIdx: index("predictions_target_date_idx").on(table.targetDate),
-      isActiveIdx: index("predictions_is_active_idx").on(table.isActive),
-      locationActiveIdx: index("predictions_location_active_idx").on(
-        table.locationId,
-        table.isActive,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("predictions_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("predictions_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      updateOwn: pgPolicy("predictions_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("predictions_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// 23. Historical Metrics - Time series data for predictions
-export const historicalMetrics = pgTable(
-  "historical_metrics",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Metric data
-    metricType: metricTypeEnum("metric_type").notNull(),
-    metricValue: real("metric_value").notNull(),
-    recordedDate: timestamp("recorded_date").notNull(),
-
-    // Optional breakdown
-    breakdown: jsonb("breakdown").$type<Record<string, number>>(), // e.g., { "5star": 10, "4star": 5 }
-
-    // Metadata
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("historical_metrics_location_id_idx").on(
-        table.locationId,
-      ),
-      metricTypeIdx: index("historical_metrics_metric_type_idx").on(
-        table.metricType,
-      ),
-      recordedDateIdx: index("historical_metrics_recorded_date_idx").on(
-        table.recordedDate,
-      ),
-      locationDateIdx: index("historical_metrics_location_date_idx").on(
-        table.locationId,
-        table.recordedDate,
-      ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("historical_metrics_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      insertOwn: pgPolicy("historical_metrics_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-      deleteOwn: pgPolicy("historical_metrics_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        INNER JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-      }),
-    };
-  },
-);
-
-// Predictions Relations
-export const predictionsRelations = relations(predictions, ({ one }) => ({
-  location: one(locations, {
-    fields: [predictions.locationId],
-    references: [locations.id],
-  }),
-  dismissedByUser: one(profiles, {
-    fields: [predictions.dismissedBy],
-    references: [profiles.id],
-  }),
-}));
-
-// Historical Metrics Relations
-export const historicalMetricsRelations = relations(
-  historicalMetrics,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [historicalMetrics.locationId],
-      references: [locations.id],
-    }),
-  }),
-);
 
 // ==========================================
 // Phase 5: Competitive Intelligence
@@ -2791,28 +1653,6 @@ export const notificationPreferences = pgTable(
       profileIdIdx: index("notification_preferences_profile_id_idx").on(
         table.profileId,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("notification_preferences_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("notification_preferences_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("notification_preferences_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("notification_preferences_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
     };
   },
 );
@@ -2875,28 +1715,6 @@ export const notifications = pgTable(
         table.profileId,
         table.isRead,
       ),
-
-      // RLS Policies
-      selectOwn: pgPolicy("notifications_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("notifications_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("notifications_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("notifications_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
     };
   },
 );
@@ -2965,116 +1783,9 @@ export const notificationSettingsRelations = relations(
   }),
 );
 
-// User Audit Logs - tracks important user actions for debugging and compliance
-export const auditLogs = pgTable("audit_logs", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => profiles.id, { onDelete: "cascade" }),
-  action: text("action").notNull(), // 'location.update' | 'review.reply' | etc.
-  resourceType: text("resource_type").notNull(), // 'location' | 'review' | 'account' | 'settings' | 'sync'
-  resourceId: uuid("resource_id"),
-  resourceName: text("resource_name"),
-  details: jsonb("details"),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
-
-// Subscriptions - Stripe subscription tracking
-export const subscriptions = pgTable("subscriptions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  profileId: uuid("profile_id")
-    .notNull()
-    .references(() => profiles.id, { onDelete: "cascade" }),
-  stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
-  stripeCustomerId: text("stripe_customer_id").notNull(),
-  stripePriceId: text("stripe_price_id").notNull(),
-  status: text("status").notNull(), // 'active' | 'canceled' | 'past_due' | 'trialing'
-  tier: subscriptionTierEnum("tier").notNull(),
-  amount: real("amount").notNull(), // Monthly subscription amount in USD
-  currentPeriodStart: timestamp("current_period_start").notNull(),
-  currentPeriodEnd: timestamp("current_period_end").notNull(),
-  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
-  canceledAt: timestamp("canceled_at"),
-  trialStart: timestamp("trial_start"),
-  trialEnd: timestamp("trial_end"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-// Revenue Metrics - Daily MRR/ARR tracking
-export const revenueMetrics = pgTable("revenue_metrics", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  date: timestamp("date").notNull().unique(),
-  mrr: real("mrr").notNull(), // Monthly Recurring Revenue
-  arr: real("arr").notNull(), // Annual Recurring Revenue
-  activeSubscriptions: integer("active_subscriptions").notNull(),
-  newSubscriptions: integer("new_subscriptions").notNull(),
-  canceledSubscriptions: integer("canceled_subscriptions").notNull(),
-  churnRate: real("churn_rate"), // Percentage
-  avgRevenuePerUser: real("avg_revenue_per_user"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 // ==========================================
 // Agent Chat Tables - Dashboard AI Agent conversations
 // ==========================================
-
-// Agent Chat Sessions - stores conversation sessions for each location
-export const agentChatSessions = pgTable(
-  "agent_chat_sessions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-    userId: uuid("user_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-    title: text("title"), // Auto-generated from first message or AI summary
-    messageCount: integer("message_count").default(0),
-    lastMessageAt: timestamp("last_message_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      locationIdIdx: index("agent_sessions_location_id_idx").on(
-        table.locationId,
-      ),
-      userIdIdx: index("agent_sessions_user_id_idx").on(table.userId),
-      lastMessageIdx: index("agent_sessions_last_message_idx").on(
-        table.lastMessageAt,
-      ),
-    };
-  },
-);
-
-// Agent Chat Messages - stores individual messages in a session
-export const agentChatMessages = pgTable(
-  "agent_chat_messages",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    sessionId: uuid("session_id")
-      .references(() => agentChatSessions.id, { onDelete: "cascade" })
-      .notNull(),
-    role: text("role", {
-      enum: ["user", "assistant", "system", "tool"],
-    }).notNull(),
-    content: text("content").notNull(),
-    toolInvocations: jsonb("tool_invocations"), // Stores tool calls and results
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      sessionIdIdx: index("agent_messages_session_id_idx").on(table.sessionId),
-      createdAtIdx: index("agent_messages_created_at_idx").on(table.createdAt),
-    };
-  },
-);
 
 // ==========================================
 // Widget Chat Tables - Public-facing chatbot
@@ -3156,54 +1867,6 @@ export const widgetHandoffRequests = pgTable(
   },
 );
 
-// Briefing History - tracks daily briefings for cooldown and history features
-export const briefingHistory = pgTable(
-  "briefing_history",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-    userId: uuid("user_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-    briefingType: text("briefing_type", {
-      enum: ["daily_overview", "tab_specific", "on_demand"],
-    })
-      .default("daily_overview")
-      .notNull(),
-    summary: jsonb("summary"), // Stores the briefing data returned by AI
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      // Index for quick lookup of last briefing per location/user
-      locationUserIdx: index("briefing_history_location_user_idx").on(
-        table.locationId,
-        table.userId,
-        table.createdAt,
-      ),
-      // Index for fetching user's briefing history
-      userIdx: index("briefing_history_user_idx").on(
-        table.userId,
-        table.createdAt,
-      ),
-
-      // RLS Policies: Users can only see/create their own briefings
-      selectOwn: pgPolicy("briefing_history_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("briefing_history_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.userId} = auth.uid()`,
-      }),
-    };
-  },
-);
-
 // ============================================================================
 // INSIGHTS ENGINE v3.0 - Business Intelligence Layer
 // ============================================================================
@@ -3251,15 +1914,6 @@ export const locationPerformanceCache = pgTable(
     ),
 
     // RLS: Users can only see their own location data
-    selectOwn: pgPolicy("perf_cache_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
   }),
 );
 
@@ -3308,15 +1962,6 @@ export const insightEvents = pgTable(
     ),
 
     // RLS through location ownership
-    selectOwn: pgPolicy("insight_events_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
   }),
 );
 
@@ -3373,63 +2018,6 @@ export const insightPredictions = pgTable(
     ),
 
     // RLS through location ownership
-    selectOwn: pgPolicy("insight_predictions_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
-// SECTION 5: CONVERSATIONAL AI 💬 (Ask AI Feature)
-export const insightConversations = pgTable(
-  "insight_conversations",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-    userId: uuid("user_id").references(() => profiles.id, {
-      onDelete: "cascade",
-    }),
-
-    userMessage: text("user_message").notNull(),
-    aiResponse: text("ai_response").notNull(),
-
-    // Context used by AI
-    dataContext: jsonb("data_context"),
-    functionsCalled: jsonb("functions_called"),
-    /*
-    [
-      { "name": "get_geo_grid_data", "args": { "keyword_id": "..." } },
-      { "name": "compare_periods", "args": { ... } }
-    ]
-    */
-
-    wasHelpful: boolean("was_helpful"), // User feedback
-    responseTimeMs: integer("response_time_ms"),
-
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    locationIdx: index("idx_conversations_location").on(table.locationId),
-    userIdx: index("idx_conversations_user").on(table.userId),
-
-    // RLS: Users can only see their own conversations
-    selectOwn: pgPolicy("insight_conversations_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.userId} = auth.uid()`,
-    }),
-    insertOwn: pgPolicy("insight_conversations_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`${table.userId} = auth.uid()`,
-    }),
   }),
 );
 
@@ -3496,87 +2084,6 @@ export const scheduledReports = pgTable(
     nextSendIdx: index("idx_reports_next_send").on(table.nextSendAt),
 
     // RLS through location ownership
-    selectOwn: pgPolicy("scheduled_reports_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    insertOwn: pgPolicy("scheduled_reports_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    updateOwn: pgPolicy("scheduled_reports_update_own", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-    deleteOwn: pgPolicy("scheduled_reports_delete_own", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`${table.locationId} IN (
-        SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
-  }),
-);
-
-export const reportHistory = pgTable(
-  "report_history",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    scheduledReportId: uuid("scheduled_report_id")
-      .references(() => scheduledReports.id, { onDelete: "cascade" })
-      .notNull(),
-
-    reportPeriodStart: date("report_period_start").notNull(),
-    reportPeriodEnd: date("report_period_end").notNull(),
-
-    pdfUrl: text("pdf_url"),
-    pdfSizeBytes: integer("pdf_size_bytes"),
-
-    sentTo: text("sent_to").array(),
-    sentAt: timestamp("sent_at"),
-    deliveryStatus: text("delivery_status").default("pending"), // pending, sent, failed, bounced
-    errorMessage: text("error_message"),
-
-    // Engagement tracking (future: opened tracking)
-    openedAt: timestamp("opened_at"),
-    openedBy: text("opened_by"),
-
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    scheduledReportIdx: index("idx_report_history_scheduled").on(
-      table.scheduledReportId,
-    ),
-    sentAtIdx: index("idx_report_history_sent").on(table.sentAt),
-
-    // RLS through scheduled_reports → location chain
-    selectOwn: pgPolicy("report_history_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.scheduledReportId} IN (
-        SELECT sr.id FROM scheduled_reports sr
-        JOIN locations l ON sr.location_id = l.id
-        JOIN google_accounts ga ON l.account_id = ga.id
-        WHERE ga.profile_id = auth.uid()
-      )`,
-    }),
   }),
 );
 
@@ -3618,11 +2125,6 @@ export const aiUsageLog = pgTable(
       table.userId,
       sql`date_trunc('month', ${table.createdAt})`,
     ),
-    selectOwn: pgPolicy("ai_usage_select_own", {
-      for: "select",
-      to: authenticatedRole,
-      using: sql`${table.userId} = ${_authUid}`,
-    }),
   }),
 );
 
@@ -3661,20 +2163,6 @@ export const insightPredictionsRelations = relations(
   }),
 );
 
-export const insightConversationsRelations = relations(
-  insightConversations,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [insightConversations.locationId],
-      references: [locations.id],
-    }),
-    user: one(profiles, {
-      fields: [insightConversations.userId],
-      references: [profiles.id],
-    }),
-  }),
-);
-
 export const scheduledReportsRelations = relations(
   scheduledReports,
   ({ one, many }) => ({
@@ -3686,16 +2174,8 @@ export const scheduledReportsRelations = relations(
       fields: [scheduledReports.createdBy],
       references: [profiles.id],
     }),
-    history: many(reportHistory),
   }),
 );
-
-export const reportHistoryRelations = relations(reportHistory, ({ one }) => ({
-  scheduledReport: one(scheduledReports, {
-    fields: [reportHistory.scheduledReportId],
-    references: [scheduledReports.id],
-  }),
-}));
 
 // =============================================================================
 // Review Templates - قوالب الردود على المراجعات
@@ -3758,28 +2238,6 @@ export const reviewTemplates = pgTable(
         table.targetSentiment,
       ),
       isActiveIdx: index("review_templates_is_active_idx").on(table.isActive),
-
-      // RLS Policies
-      selectOwn: pgPolicy("review_templates_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("review_templates_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.profileId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("review_templates_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("review_templates_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.profileId} = auth.uid()`,
-      }),
     };
   },
 );
@@ -3821,33 +2279,23 @@ export const schemas = {
   internalTickets,
   improvementPlans,
   agentActions,
-  agentGuardrails,
-  anomalyDetections,
   // Phase 4
-  predictions,
-  historicalMetrics,
   // Phase 5
   // Phase 6
   notificationPreferences,
   notifications,
   // User Audit Logs
-  auditLogs,
   // Revenue & Billing
-  subscriptions,
-  revenueMetrics,
   // Widget Chat
   widgetChatSessions,
   widgetChatMessages,
   widgetHandoffRequests,
   // Briefing History
-  briefingHistory,
   // Insights Engine v3.0
   locationPerformanceCache,
   insightEvents,
   insightPredictions,
-  insightConversations,
   scheduledReports,
-  reportHistory,
 };
 
 // Export types for convenience
@@ -3904,16 +2352,8 @@ export type NewImprovementPlan = typeof improvementPlans.$inferInsert;
 // Phase 3: Autonomous Agent types
 export type AgentAction = typeof agentActions.$inferSelect;
 export type NewAgentAction = typeof agentActions.$inferInsert;
-export type AgentGuardrail = typeof agentGuardrails.$inferSelect;
-export type NewAgentGuardrail = typeof agentGuardrails.$inferInsert;
-export type AnomalyDetection = typeof anomalyDetections.$inferSelect;
-export type NewAnomalyDetection = typeof anomalyDetections.$inferInsert;
 
 // Phase 4: Predictive Intelligence types
-export type Prediction = typeof predictions.$inferSelect;
-export type NewPrediction = typeof predictions.$inferInsert;
-export type HistoricalMetric = typeof historicalMetrics.$inferSelect;
-export type NewHistoricalMetric = typeof historicalMetrics.$inferInsert;
 
 // Phase 5: Competitive Intelligence types
 
@@ -3925,14 +2365,7 @@ export type NewNotificationPreference =
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
 
-export type AuditLog = typeof auditLogs.$inferSelect;
-export type NewAuditLog = typeof auditLogs.$inferInsert;
-
 // Revenue & Billing types
-export type Subscription = typeof subscriptions.$inferSelect;
-export type NewSubscription = typeof subscriptions.$inferInsert;
-export type RevenueMetric = typeof revenueMetrics.$inferSelect;
-export type NewRevenueMetric = typeof revenueMetrics.$inferInsert;
 
 // Widget Chat types
 export type WidgetChatSession = typeof widgetChatSessions.$inferSelect;
@@ -3943,8 +2376,6 @@ export type WidgetHandoffRequest = typeof widgetHandoffRequests.$inferSelect;
 export type NewWidgetHandoffRequest = typeof widgetHandoffRequests.$inferInsert;
 
 // Briefing History types
-export type BriefingHistory = typeof briefingHistory.$inferSelect;
-export type NewBriefingHistory = typeof briefingHistory.$inferInsert;
 
 // ============================================================================
 // Insights Engine v3.0 Types
@@ -3967,14 +2398,10 @@ export type InsightPrediction = typeof insightPredictions.$inferSelect;
 export type NewInsightPrediction = typeof insightPredictions.$inferInsert;
 
 // Conversational AI types
-export type InsightConversation = typeof insightConversations.$inferSelect;
-export type NewInsightConversation = typeof insightConversations.$inferInsert;
 
 // Automated Reports types
 export type ScheduledReport = typeof scheduledReports.$inferSelect;
 export type NewScheduledReport = typeof scheduledReports.$inferInsert;
-export type ReportHistoryEntry = typeof reportHistory.$inferSelect;
-export type NewReportHistoryEntry = typeof reportHistory.$inferInsert;
 
 // AI Usage Tracking types
 export type AiUsageLog = typeof aiUsageLog.$inferSelect;

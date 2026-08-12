@@ -33,6 +33,7 @@ import {
   handleNewReview,
   generateDailyBrief,
   cleanupSearchCache,
+  generateReviewEmbeddings,
 } from "@/lib/inngest/functions";
 
 /**
@@ -107,6 +108,7 @@ export const { GET, POST, PUT } = serve({
     handleNewReview, // Review: Auto-reply handler for new reviews
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
     cleanupSearchCache, // Maintenance: Delete expired search cache (7:30 AM cron)
+    generateReviewEmbeddings, // Reviews: Backfill embeddings after a sync
   ],
   servePath: "/api/inngest",
   // Add logging for debugging body parsing issues

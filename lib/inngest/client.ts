@@ -131,6 +131,16 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
+   * Review Embeddings - Backfill missing embeddings for a location
+   * Dispatched after a review sync so semantic features have data to work with
+   */
+  "app/embeddings.generate_reviews": {
+    data: {
+      locationId: string; // Required: Location whose reviews need embedding
+    };
+  };
+
+  /**
    * Review Batch Analysis - Analyze multiple reviews in batch
    * Triggered for initial analysis of existing reviews
    */
@@ -160,104 +170,13 @@ const eventSchemas = new EventSchemas().fromRecord<{
   // AUTONOMOUS AGENT EVENTS - Phase 3
   // ===========================================
 
-  /**
-   * Autonomous Check Location - Run monitors and anomaly detection for a location
-   * Fanned out from the scheduler or triggered manually
-   */
-  "app/autonomous.check_location": {
-    data: {
-      locationId: string; // Required: Location ID to check
-      locationName?: string; // Optional: Location name for logging
-    };
-  };
-
-  /**
-   * Autonomous Execute Action - Execute an approved agent action
-   * Triggered when an action is approved for execution
-   */
-  "app/autonomous.execute_action": {
-    data: {
-      actionId: string; // Required: Action ID to execute
-      actionType: string; // Required: Type of action (reply_to_review, create_ticket, etc.)
-      locationId: string; // Required: Location ID for grouping
-    };
-  };
-
-  /**
-   * Autonomous Manual Trigger - Manually trigger an autonomous check
-   * Can be called from dashboard or API
-   */
-  "app/autonomous.trigger": {
-    data: {
-      locationId: string; // Required: Location ID to check
-      userId: string; // Required: User who triggered the check
-    };
-  };
-
-  /**
-   * Notification Send - Send a notification through configured channels
-   * Triggered by autonomous agent or other systems
-   */
-  "app/notification.send": {
-    data: {
-      locationId: string; // Required: Location ID
-      title: string; // Required: Notification title
-      body: string; // Required: Notification body
-      priority: string; // Required: urgent | important | opportunity
-      category: string; // Required: Notification category
-      actionUrl?: string; // Optional: URL to navigate to
-      metadata?: Record<string, unknown>; // Optional: Additional data
-    };
-  };
-
   // ===========================================
   // PREDICTIVE INTELLIGENCE EVENTS - Phase 4
   // ===========================================
 
-  /**
-   * Record Metrics - Record daily metrics for a location
-   * Fanned out from the scheduler
-   */
-  "app/predictions.record_metrics": {
-    data: {
-      locationId: string; // Required: Location ID
-      locationName?: string; // Optional: Location name for logging
-    };
-  };
-
-  /**
-   * Generate Predictions - Generate predictions for a location
-   * Fanned out from the scheduler or triggered manually
-   */
-  "app/predictions.generate": {
-    data: {
-      locationId: string; // Required: Location ID
-      locationName?: string; // Optional: Location name for logging
-    };
-  };
-
-  /**
-   * Manual Prediction Trigger - Manually trigger prediction generation
-   */
-  "app/predictions.trigger": {
-    data: {
-      locationId: string; // Required: Location ID
-    };
-  };
-
   // ===========================================
   // NOTIFICATIONS EVENTS - Phase 6
   // ===========================================
-
-  /**
-   * Send Daily Digest - Send digest email to a user
-   */
-  "app/notification.send_digest": {
-    data: {
-      profileId: string; // Required: User profile ID
-      locationId?: string; // Optional: Specific location
-    };
-  };
 
   /**
    * Batch Generate Replies - Generate AI replies for multiple reviews
@@ -275,71 +194,13 @@ const eventSchemas = new EventSchemas().fromRecord<{
   // OVERVIEW (DAILY BRIEF) EVENTS
   // ===========================================
 
-  /**
-   * Generate Post Suggestion - Generate a single post suggestion for a location
-   * Fanned out from daily post generation scheduler
-   */
-  "app/overview.generate_post": {
-    data: {
-      locationId: string; // Required: Location ID
-      locationName: string; // Required: Location name
-      dna: unknown; // Required: Business DNA object
-    };
-  };
-
-  /**
-   * Send Overview Digest - Send overview/daily brief email to a user
-   * Triggered by scheduler or manually
-   */
-  "app/overview.send_digest": {
-    data: {
-      profileId: string; // Required: User profile ID
-      locations: Array<{
-        locationId: string;
-        locationName: string;
-      }>; // Required: Locations to include in digest
-    };
-  };
-
   // ===========================================
   // EMBEDDING PROCESSOR EVENTS
   // ===========================================
 
-  /**
-   * Process Table Embeddings - Process pending embeddings for a specific table
-   * Fanned out from the scheduler
-   */
-  "app/embeddings.process_table": {
-    data: {
-      table: string; // Required: Table name to process
-    };
-  };
-
-  /**
-   * Trigger Embedding Processing - Manual trigger for embedding processing
-   * Can be called from admin dashboard or API
-   */
-  "app/embeddings.trigger": {
-    data: {
-      table?: string; // Optional: Specific table to process, or all if not provided
-    };
-  };
-
   // ===========================================
   // ADMIN EVENTS - System Monitoring
   // ===========================================
-
-  /**
-   * Critical Alert - Send critical system alert email to owners
-   * Triggered when critical system failures are detected
-   */
-  "admin/alert.critical": {
-    data: {
-      component: string; // Required: Component name (e.g., "Database", "System")
-      message: string; // Required: Alert message
-      details?: unknown; // Optional: Additional details about the alert
-    };
-  };
 }>();
 
 /**
@@ -424,6 +285,11 @@ export type InngestEvents = {
       locationId: string;
     };
   };
+  "app/embeddings.generate_reviews": {
+    data: {
+      locationId: string;
+    };
+  };
   "app/review.batch_analyze": {
     data: {
       locationId: string;
@@ -440,54 +306,7 @@ export type InngestEvents = {
     };
   };
   // Autonomous Agent Events
-  "app/autonomous.check_location": {
-    data: {
-      locationId: string;
-      locationName?: string;
-    };
-  };
-  "app/autonomous.execute_action": {
-    data: {
-      actionId: string;
-      actionType: string;
-      locationId: string;
-    };
-  };
-  "app/autonomous.trigger": {
-    data: {
-      locationId: string;
-      userId: string;
-    };
-  };
-  "app/notification.send": {
-    data: {
-      locationId: string;
-      title: string;
-      body: string;
-      priority: string;
-      category: string;
-      actionUrl?: string;
-      metadata?: Record<string, unknown>;
-    };
-  };
   // Phase 4: Predictions Events
-  "app/predictions.record_metrics": {
-    data: {
-      locationId: string;
-      locationName?: string;
-    };
-  };
-  "app/predictions.generate": {
-    data: {
-      locationId: string;
-      locationName?: string;
-    };
-  };
-  "app/predictions.trigger": {
-    data: {
-      locationId: string;
-    };
-  };
   // Batch Reply Event
   "app/review.batch_reply": {
     data: {
@@ -497,39 +316,6 @@ export type InngestEvents = {
     };
   };
   // Overview Events
-  "app/overview.generate_post": {
-    data: {
-      locationId: string;
-      locationName: string;
-      dna: unknown;
-    };
-  };
-  "app/overview.send_digest": {
-    data: {
-      profileId: string;
-      locations: Array<{
-        locationId: string;
-        locationName: string;
-      }>;
-    };
-  };
   // Embedding Processor Events
-  "app/embeddings.process_table": {
-    data: {
-      table: string;
-    };
-  };
-  "app/embeddings.trigger": {
-    data: {
-      table?: string;
-    };
-  };
   // Admin Events
-  "admin/alert.critical": {
-    data: {
-      component: string;
-      message: string;
-      details?: unknown;
-    };
-  };
 };

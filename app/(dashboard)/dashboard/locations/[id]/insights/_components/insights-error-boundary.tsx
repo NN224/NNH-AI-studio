@@ -8,6 +8,7 @@ import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { logError } from "@/lib/logger";
+import { logClientErrorAction } from "@/app/actions/log-client-error";
 
 // ============================================================================
 // Types
@@ -75,19 +76,15 @@ class InsightsErrorBoundaryClass extends Component<
   ): void {
     try {
       if (typeof window !== "undefined") {
-        fetch("/api/log-error", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            error: error.message,
-            stack: error.stack,
-            componentStack: errorInfo.componentStack,
-            timestamp: new Date().toISOString(),
-            context: `${sectionName}ErrorBoundary`,
-            url: window.location.href,
-            userAgent: navigator.userAgent,
-          }),
-        }).catch((reportError) => {
+        void logClientErrorAction({
+          error: error.message,
+          stack: error.stack,
+          componentStack: errorInfo.componentStack ?? undefined,
+          timestamp: new Date().toISOString(),
+          context: `${sectionName}ErrorBoundary`,
+          url: window.location.href,
+          userAgent: navigator.userAgent,
+        }).catch((reportError: unknown) => {
           logError(
             `[${sectionName}ErrorBoundary] Failed to report error:`,
             reportError,
