@@ -113,3 +113,6 @@ full_export.sql
 
 # Generated analysis reports
 output/
+
+# Playwright MCP session artifacts
+.playwright-mcp/
