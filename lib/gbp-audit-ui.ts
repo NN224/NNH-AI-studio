@@ -50,6 +50,10 @@ interface GbpAuditUiCopy {
   viewOnGoogleMaps: string;
   resultsTitlePrefix: string;
   topRecommendations: string;
+  checkedAutomatically: string;
+  notCheckedTitle: string;
+  notCheckedBody: string;
+  answerYourself: string;
   categoryLabel: string;
   highPriority: string;
   mediumPriority: string;
@@ -165,6 +169,12 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
     viewOnGoogleMaps: "View on Google Maps",
     resultsTitlePrefix: "Audit Results for",
     topRecommendations: "Top Recommendations",
+    checkedAutomatically:
+      "Checked {done} of {total} points automatically from public Google data.",
+    notCheckedTitle: "Not checked yet ({count})",
+    notCheckedBody:
+      "Google only shows these to the profile owner. Connect your profile and NNH AI Studio checks them for you — or answer them yourself below.",
+    answerYourself: "Answer these myself",
     categoryLabel: "Category",
     highPriority: "High Priority",
     mediumPriority: "Medium Priority",
@@ -278,6 +288,12 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
     viewOnGoogleMaps: "عرض على خرائط Google",
     resultsTitlePrefix: "نتائج التدقيق لـ",
     topRecommendations: "أهم التوصيات",
+    checkedAutomatically:
+      "فحصنا {done} من {total} نقطة تلقائيًا من بيانات Google العامة.",
+    notCheckedTitle: "لم يتم فحصها بعد ({count})",
+    notCheckedBody:
+      "هذه النقاط لا يعرضها Google إلا لصاحب الملف. اربط ملفك ويفحصها NNH AI Studio تلقائيًا — أو جاوب عليها بنفسك بالأسفل.",
+    answerYourself: "أجاوب عليها بنفسي",
     categoryLabel: "الفئة",
     highPriority: "أولوية عالية",
     mediumPriority: "أولوية متوسطة",

@@ -21,6 +21,8 @@ export interface BusinessDetails {
   googleMapsUrl?: string;
   types?: string[];
   isOpen?: boolean;
+  description?: string | null;
+  hasAttributes?: boolean;
 }
 
 interface Prediction {
@@ -210,7 +212,7 @@ export function BusinessAutocomplete({
               {selectedBusiness.reviewCount !== undefined &&
                 selectedBusiness.reviewCount !== null && (
                   <span className="text-sm text-zinc-500">
-                    {selectedBusiness.reviewCount}{" "}
+                    {selectedBusiness.reviewCount.toLocaleString(locale)}{" "}
                     {contentLocale === "ar" ? "مراجعة" : "reviews"}
                   </span>
                 )}
