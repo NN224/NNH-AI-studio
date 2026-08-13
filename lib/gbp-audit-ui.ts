@@ -50,6 +50,11 @@ interface GbpAuditUiCopy {
   viewOnGoogleMaps: string;
   resultsTitlePrefix: string;
   topRecommendations: string;
+  nothingCheckedYet: string;
+  partialResultMessage: string;
+  notCheckedTitle: string;
+  notCheckedBody: string;
+  answerYourself: string;
   categoryLabel: string;
   highPriority: string;
   mediumPriority: string;
@@ -165,6 +170,14 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
     viewOnGoogleMaps: "View on Google Maps",
     resultsTitlePrefix: "Audit Results for",
     topRecommendations: "Top Recommendations",
+    nothingCheckedYet:
+      "Nothing has been checked yet — answer the items below and your score appears here.",
+    partialResultMessage:
+      "Scored on the {done} of {total} points we could check from public Google data. The rest are only visible to the profile owner.",
+    notCheckedTitle: "Not checked yet ({count})",
+    notCheckedBody:
+      "Google only shows these to the profile owner. Connect your profile and NNH AI Studio checks them for you — or answer them yourself below.",
+    answerYourself: "Answer these myself",
     categoryLabel: "Category",
     highPriority: "High Priority",
     mediumPriority: "Medium Priority",
@@ -278,6 +291,14 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
     viewOnGoogleMaps: "عرض على خرائط Google",
     resultsTitlePrefix: "نتائج التدقيق لـ",
     topRecommendations: "أهم التوصيات",
+    nothingCheckedYet:
+      "لم يتم فحص أي شيء بعد — جاوب على البنود بالأسفل وتظهر نتيجتك هنا.",
+    partialResultMessage:
+      "النتيجة محسوبة على {done} من {total} نقطة قدرنا نفحصها من بيانات Google العامة. الباقي ما بيعرضه Google إلا لصاحب الملف.",
+    notCheckedTitle: "لم يتم فحصها بعد ({count})",
+    notCheckedBody:
+      "هذه النقاط لا يعرضها Google إلا لصاحب الملف. اربط ملفك ويفحصها NNH AI Studio تلقائيًا — أو جاوب عليها بنفسك بالأسفل.",
+    answerYourself: "أجاوب عليها بنفسي",
     categoryLabel: "الفئة",
     highPriority: "أولوية عالية",
     mediumPriority: "أولوية متوسطة",

@@ -35,6 +35,7 @@ import {
 import { ExternalLink } from "lucide-react";
 import { formatLocaleDate, sanitizeUrl, toSafeFilename } from "@/lib/utils";
 import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
+import { calculateScore, inspectBusiness } from "@/lib/gbp-audit/scoring";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -254,11 +255,6 @@ const AUDIT_SECTIONS: AuditSection[] = [
   },
 ];
 
-const TOTAL_WEIGHT = AUDIT_SECTIONS.reduce(
-  (sum, section) => sum + section.items.reduce((s, item) => s + item.weight, 0),
-  0,
-);
-
 const TOTAL_ITEMS = AUDIT_SECTIONS.reduce(
   (sum, section) => sum + section.items.length,
   0,
@@ -313,13 +309,20 @@ function getGradeInfo(percentage: number): GradeInfo {
 function getSectionScore(
   section: AuditSection,
   checkedItems: Set<string>,
-): { earned: number; total: number; percentage: number } {
-  const total = section.items.reduce((s, item) => s + item.weight, 0);
-  const earned = section.items.reduce(
-    (s, item) => s + (checkedItems.has(item.id) ? item.weight : 0),
-    0,
-  );
-  return { earned, total, percentage: Math.round((earned / total) * 100) };
+  inspectedItems: Set<string>,
+): { percentage: number | null } {
+  // Same rule as the overall score: a section nobody has looked at has no
+  // percentage, rather than a red zero.
+  const inspectedIds = section.items
+    .filter((item) => inspectedItems.has(item.id))
+    .map((item) => item.id);
+
+  return {
+    percentage: calculateScore({
+      passed: checkedItems,
+      inspected: new Set(inspectedIds),
+    }),
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -392,6 +395,7 @@ async function generatePdfReport(
   businessName: string,
   city: string,
   checkedItems: Set<string>,
+  inspectedItems: Set<string>,
   score: number,
   gradeInfo: GradeInfo,
   locale: string,
@@ -475,12 +479,16 @@ async function generatePdfReport(
       y = 20;
     }
 
-    const sectionScore = getSectionScore(section, checkedItems);
+    const sectionScore = getSectionScore(section, checkedItems, inspectedItems);
+    const sectionLabel =
+      sectionScore.percentage === null
+        ? "not checked"
+        : `${sectionScore.percentage}%`;
 
     doc.setTextColor(30, 30, 30);
     doc.setFontSize(13);
     doc.setFont("helvetica", "bold");
-    doc.text(`${section.title} — ${sectionScore.percentage}%`, 20, y);
+    doc.text(`${section.title} — ${sectionLabel}`, 20, y);
     y += 8;
 
     for (const item of section.items) {
@@ -575,34 +583,52 @@ export function GbpAuditClient(): React.ReactElement {
   const [autoCheckedItems, setAutoCheckedItems] = useState<Set<string>>(
     new Set(),
   );
+  // Items we actually know the answer to: detected from Google, plus anything
+  // the visitor has since answered by hand.
+  const [inspectedItems, setInspectedItems] = useState<Set<string>>(new Set());
 
   // ── Computed values ──
 
-  const score = useMemo(() => {
-    let earned = 0;
-    for (const section of AUDIT_SECTIONS) {
-      for (const item of section.items) {
-        if (checkedItems.has(item.id)) {
-          earned += item.weight;
-        }
-      }
-    }
-    return Math.round((earned / TOTAL_WEIGHT) * 100);
-  }, [checkedItems]);
+  const score = useMemo(
+    () => calculateScore({ passed: checkedItems, inspected: inspectedItems }),
+    [checkedItems, inspectedItems],
+  );
 
-  const gradeInfo = useMemo(() => getGradeInfo(score), [score]);
+  // Nothing inspected yet means no honest number to show — and certainly not
+  // a failing grade the visitor has done nothing to earn.
+  const hasScore = score !== null;
+  const displayScore = score ?? 0;
 
-  const missingItems = useMemo(() => {
+  const gradeInfo = useMemo(() => getGradeInfo(displayScore), [displayScore]);
+
+  // Two very different piles: things we checked and found lacking, and things
+  // nobody has checked yet. Only the first pile is a criticism.
+  const { missingItems, uncheckedItems } = useMemo(() => {
     const missing: Array<AuditItem & { sectionTitle: string }> = [];
+    const unchecked: Array<AuditItem & { sectionTitle: string }> = [];
+
     for (const section of AUDIT_SECTIONS) {
       for (const item of section.items) {
-        if (!checkedItems.has(item.id)) {
-          missing.push({ ...item, sectionTitle: section.title });
-        }
+        if (checkedItems.has(item.id)) continue;
+        const withSection = { ...item, sectionTitle: section.title };
+        if (inspectedItems.has(item.id)) missing.push(withSection);
+        else unchecked.push(withSection);
       }
     }
-    return missing.sort((a, b) => b.weight - a.weight);
-  }, [checkedItems]);
+
+    const byWeight = (
+      a: AuditItem & { sectionTitle: string },
+      b: AuditItem & { sectionTitle: string },
+    ): number => b.weight - a.weight;
+
+    return {
+      missingItems: missing.sort(byWeight),
+      uncheckedItems: unchecked.sort(byWeight),
+    };
+  }, [checkedItems, inspectedItems]);
+
+  // What we looked at — passes and misses both count as "checked".
+  const autoInspectedCount = inspectedItems.size;
 
   // ── Handlers ──
 
@@ -613,6 +639,9 @@ export function GbpAuditClient(): React.ReactElement {
       else next.add(id);
       return next;
     });
+    // Touching an item is the visitor answering it, either way — so from now
+    // on it counts towards the score instead of sitting in the unknown pile.
+    setInspectedItems((prev) => new Set(prev).add(id));
   }, []);
 
   const handleStartAudit = useCallback(
@@ -645,6 +674,7 @@ export function GbpAuditClient(): React.ReactElement {
     setSelectedBusiness(null);
     setManualMode(false);
     setAutoCheckedItems(new Set());
+    setInspectedItems(new Set());
   }, []);
 
   const handleBusinessSelect = useCallback((business: BusinessDetails) => {
@@ -652,36 +682,21 @@ export function GbpAuditClient(): React.ReactElement {
     setBusinessName(business.name);
     setCity(business.address);
 
-    const autoChecked = new Set<string>();
-    if (
-      business.rating !== undefined &&
-      business.rating !== null &&
-      business.rating >= 4.0
-    )
-      autoChecked.add("review-rating");
-    if (
-      business.reviewCount !== undefined &&
-      business.reviewCount !== null &&
-      business.reviewCount >= 20
-    )
-      autoChecked.add("review-count");
-    if (
-      business.photoCount !== undefined &&
-      business.photoCount !== null &&
-      business.photoCount >= 10
-    )
-      autoChecked.add("photo-count");
-    if (business.hasWebsite) autoChecked.add("website-link");
-    if (business.hasHours) autoChecked.add("hours-accurate");
-    if (
-      business.phone !== undefined &&
-      business.phone !== null &&
-      business.phone !== ""
-    )
-      autoChecked.add("nap-consistency");
+    const { passed, inspected } = inspectBusiness({
+      rating: business.rating,
+      reviewCount: business.reviewCount,
+      photoCount: business.photoCount,
+      hasHours: business.hasHours,
+      website: business.website,
+      categories: business.types,
+    });
 
-    setAutoCheckedItems(autoChecked);
-    setCheckedItems(autoChecked);
+    setAutoCheckedItems(passed);
+    setInspectedItems(inspected);
+    setCheckedItems(passed);
+    // The whole point of the tool: the result is ready before the visitor
+    // answers anything.
+    setStep("results");
   }, []);
 
   const handleBusinessClear = useCallback(() => {
@@ -689,6 +704,7 @@ export function GbpAuditClient(): React.ReactElement {
     setBusinessName("");
     setCity("");
     setAutoCheckedItems(new Set());
+    setInspectedItems(new Set());
     setCheckedItems(new Set());
   }, []);
 
@@ -707,7 +723,8 @@ export function GbpAuditClient(): React.ReactElement {
         businessName,
         city,
         checkedItems,
-        score,
+        inspectedItems,
+        displayScore,
         gradeInfo,
         locale,
         selectedBusiness,
@@ -717,7 +734,8 @@ export function GbpAuditClient(): React.ReactElement {
       businessName,
       city,
       checkedItems,
-      score,
+      inspectedItems,
+      displayScore,
       gradeInfo,
       email,
       locale,
@@ -844,7 +862,10 @@ export function GbpAuditClient(): React.ReactElement {
                           {selectedBusiness.reviewCount !== undefined &&
                             selectedBusiness.reviewCount !== null && (
                               <>
-                                , {selectedBusiness.reviewCount}{" "}
+                                ,{" "}
+                                {selectedBusiness.reviewCount.toLocaleString(
+                                  locale,
+                                )}{" "}
                                 {copy.reviewCountSuffix}
                               </>
                             )}
@@ -953,7 +974,7 @@ export function GbpAuditClient(): React.ReactElement {
                 {checkedItems.size} / {TOTAL_ITEMS} {copy.itemsChecked}
               </span>
               <span className={`text-sm font-semibold ${gradeInfo.color}`}>
-                {copy.scoreLabel}: {score}%
+                {copy.scoreLabel}: {hasScore ? `${displayScore}%` : "—"}
               </span>
             </div>
             <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -970,7 +991,11 @@ export function GbpAuditClient(): React.ReactElement {
           <div className="space-y-4">
             {AUDIT_SECTIONS.map((section) => {
               const Icon = section.icon;
-              const sectionScore = getSectionScore(section, checkedItems);
+              const sectionScore = getSectionScore(
+                section,
+                checkedItems,
+                inspectedItems,
+              );
               const allChecked = section.items.every((item) =>
                 checkedItems.has(item.id),
               );
@@ -994,12 +1019,14 @@ export function GbpAuditClient(): React.ReactElement {
                       className={`text-sm font-medium ${
                         allChecked
                           ? "text-emerald-400"
-                          : sectionScore.percentage > 0
+                          : (sectionScore.percentage ?? 0) > 0
                             ? "text-zinc-400"
                             : "text-zinc-600"
                       }`}
                     >
-                      {sectionScore.percentage}%
+                      {sectionScore.percentage === null
+                        ? "—"
+                        : `${sectionScore.percentage}%`}
                     </span>
                   </div>
 
@@ -1123,7 +1150,8 @@ export function GbpAuditClient(): React.ReactElement {
                   {selectedBusiness.reviewCount !== undefined &&
                     selectedBusiness.reviewCount !== null && (
                       <span className="text-sm text-zinc-500">
-                        {selectedBusiness.reviewCount} {copy.reviewCountSuffix}
+                        {selectedBusiness.reviewCount.toLocaleString(locale)}{" "}
+                        {copy.reviewCountSuffix}
                       </span>
                     )}
                 </div>
@@ -1152,9 +1180,11 @@ export function GbpAuditClient(): React.ReactElement {
             <span className="text-orange-400">{businessName}</span>
           </h2>
 
-          <div className="flex justify-center mb-6">
-            <ScoreCircle percentage={score} gradeInfo={gradeInfo} />
-          </div>
+          {hasScore && (
+            <div className="flex justify-center mb-6">
+              <ScoreCircle percentage={displayScore} gradeInfo={gradeInfo} />
+            </div>
+          )}
 
           <motion.p
             className="text-zinc-400 max-w-lg mx-auto leading-relaxed"
@@ -1162,7 +1192,15 @@ export function GbpAuditClient(): React.ReactElement {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 }}
           >
-            {gradeInfo.message}
+            {!hasScore
+              ? copy.nothingCheckedYet
+              : autoInspectedCount < TOTAL_ITEMS
+                ? // A grade drawn from a third of the checklist cannot claim
+                  // the whole profile is excellent.
+                  copy.partialResultMessage
+                    .replace("{done}", String(autoInspectedCount))
+                    .replace("{total}", String(TOTAL_ITEMS))
+                : gradeInfo.message}
           </motion.p>
         </div>
 
@@ -1170,7 +1208,11 @@ export function GbpAuditClient(): React.ReactElement {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
           {AUDIT_SECTIONS.map((section, index) => {
             const Icon = section.icon;
-            const sectionScore = getSectionScore(section, checkedItems);
+            const sectionScore = getSectionScore(
+              section,
+              checkedItems,
+              inspectedItems,
+            );
             return (
               <motion.div
                 key={section.id}
@@ -1182,14 +1224,18 @@ export function GbpAuditClient(): React.ReactElement {
                 <Icon className="w-5 h-5 text-zinc-500 mx-auto mb-2" />
                 <div
                   className={`text-lg font-bold ${
-                    sectionScore.percentage >= 80
-                      ? "text-emerald-400"
-                      : sectionScore.percentage >= 60
-                        ? "text-yellow-400"
-                        : "text-red-400"
+                    sectionScore.percentage === null
+                      ? "text-zinc-600"
+                      : sectionScore.percentage >= 80
+                        ? "text-emerald-400"
+                        : sectionScore.percentage >= 60
+                          ? "text-yellow-400"
+                          : "text-red-400"
                   }`}
                 >
-                  {sectionScore.percentage}%
+                  {sectionScore.percentage === null
+                    ? "—"
+                    : `${sectionScore.percentage}%`}
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-0.5 leading-tight">
                   {section.title}
@@ -1285,6 +1331,43 @@ export function GbpAuditClient(): React.ReactElement {
                 </motion.div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Not checked yet — owner-only items, framed as an offer not a failing grade */}
+        {uncheckedItems.length > 0 && (
+          <div className="mb-8 rounded-xl border border-zinc-800 bg-zinc-900/20 p-5">
+            <div className="flex items-center gap-2 mb-2">
+              <Circle className="w-4 h-4 text-zinc-500" />
+              <h3 className="text-sm font-semibold text-zinc-300">
+                {copy.notCheckedTitle.replace(
+                  "{count}",
+                  String(uncheckedItems.length),
+                )}
+              </h3>
+            </div>
+            <p className="text-sm text-zinc-500 leading-relaxed mb-4">
+              {copy.notCheckedBody}
+            </p>
+            <ul className="space-y-1.5 mb-4">
+              {uncheckedItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-2 text-xs text-zinc-500"
+                >
+                  <Circle className="w-3 h-3 flex-shrink-0 mt-0.5" />
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
+            <Button
+              onClick={handleBackToAudit}
+              size="sm"
+              variant="outline"
+              className="border-zinc-700 hover:border-orange-500/40 text-white"
+            >
+              {copy.answerYourself}
+            </Button>
           </div>
         )}
 
