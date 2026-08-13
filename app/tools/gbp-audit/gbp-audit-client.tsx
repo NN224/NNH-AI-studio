@@ -594,7 +594,9 @@ export function GbpAuditClient(): React.ReactElement {
     [checkedItems, inspectedItems],
   );
 
-  // Nothing inspected yet means no honest number to show.
+  // Nothing inspected yet means no honest number to show — and certainly not
+  // a failing grade the visitor has done nothing to earn.
+  const hasScore = score !== null;
   const displayScore = score ?? 0;
 
   const gradeInfo = useMemo(() => getGradeInfo(displayScore), [displayScore]);
@@ -687,8 +689,6 @@ export function GbpAuditClient(): React.ReactElement {
       hasHours: business.hasHours,
       website: business.website,
       categories: business.types,
-      description: business.description,
-      hasAttributes: business.hasAttributes,
     });
 
     setAutoCheckedItems(passed);
@@ -974,7 +974,7 @@ export function GbpAuditClient(): React.ReactElement {
                 {checkedItems.size} / {TOTAL_ITEMS} {copy.itemsChecked}
               </span>
               <span className={`text-sm font-semibold ${gradeInfo.color}`}>
-                {copy.scoreLabel}: {score}%
+                {copy.scoreLabel}: {hasScore ? `${displayScore}%` : "—"}
               </span>
             </div>
             <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -1180,9 +1180,11 @@ export function GbpAuditClient(): React.ReactElement {
             <span className="text-orange-400">{businessName}</span>
           </h2>
 
-          <div className="flex justify-center mb-6">
-            <ScoreCircle percentage={displayScore} gradeInfo={gradeInfo} />
-          </div>
+          {hasScore && (
+            <div className="flex justify-center mb-6">
+              <ScoreCircle percentage={displayScore} gradeInfo={gradeInfo} />
+            </div>
+          )}
 
           <motion.p
             className="text-zinc-400 max-w-lg mx-auto leading-relaxed"
@@ -1190,18 +1192,15 @@ export function GbpAuditClient(): React.ReactElement {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 }}
           >
-            {gradeInfo.message}
-          </motion.p>
-
-          <motion.p
-            className="text-xs text-zinc-500 mt-3"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.2 }}
-          >
-            {copy.checkedAutomatically
-              .replace("{done}", String(autoInspectedCount))
-              .replace("{total}", String(TOTAL_ITEMS))}
+            {!hasScore
+              ? copy.nothingCheckedYet
+              : autoInspectedCount < TOTAL_ITEMS
+                ? // A grade drawn from a third of the checklist cannot claim
+                  // the whole profile is excellent.
+                  copy.partialResultMessage
+                    .replace("{done}", String(autoInspectedCount))
+                    .replace("{total}", String(TOTAL_ITEMS))
+                : gradeInfo.message}
           </motion.p>
         </div>
 

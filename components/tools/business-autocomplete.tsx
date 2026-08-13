@@ -15,14 +15,12 @@ export interface BusinessDetails {
   rating?: number;
   reviewCount?: number;
   photoCount?: number;
-  hasWebsite: boolean;
-  hasHours: boolean;
+  hasWebsite?: boolean;
+  hasHours?: boolean;
   website?: string;
   googleMapsUrl?: string;
   types?: string[];
   isOpen?: boolean;
-  description?: string | null;
-  hasAttributes?: boolean;
 }
 
 interface Prediction {
@@ -142,12 +140,13 @@ export function BusinessAutocomplete({
         const details: BusinessDetails = await res.json();
         onSelect(details);
       } catch {
+        // Only the two facts the prediction itself carries. Anything else
+        // must stay undefined — a lookup that failed has not established that
+        // this business lacks a website or opening hours.
         onSelect({
           placeId: prediction.placeId,
           name: prediction.name,
           address: prediction.address,
-          hasWebsite: false,
-          hasHours: false,
         });
       } finally {
         setIsFetchingDetails(false);

@@ -4,23 +4,6 @@ import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Profile attributes Google exposes on a public lookup. Which ones apply
- * depends on the kind of business, so the audit only asks whether any of them
- * have been answered at all.
- */
-const ATTRIBUTE_FIELDS = [
-  "wheelchair_accessible_entrance",
-  "delivery",
-  "dine_in",
-  "takeout",
-  "curbside_pickup",
-  "reservable",
-  "serves_breakfast",
-  "serves_lunch",
-  "serves_dinner",
-] as const;
-
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     // Public endpoint spending a paid Google Places key — throttle per IP
@@ -62,10 +45,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       "types",
       "business_status",
       "url",
-      // Feed the audit's automatic checks: the profile description and
-      // whichever attributes Google exposes publicly.
-      "editorial_summary",
-      ...ATTRIBUTE_FIELDS,
     ].join(",");
 
     const url = new URL(
@@ -102,10 +81,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       googleMapsUrl: r.url ?? null,
       types: r.types ?? [],
       isOpen: r.opening_hours?.open_now ?? null,
-      description: r.editorial_summary?.overview ?? null,
-      // An attribute answered "no" is still an answered attribute, so test for
-      // presence rather than truthiness.
-      hasAttributes: ATTRIBUTE_FIELDS.some((field) => r[field] !== undefined),
     });
   } catch (error) {
     logError("Place details error:", error);

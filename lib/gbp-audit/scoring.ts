@@ -1,9 +1,11 @@
 /**
  * Scoring for the free Google Business Profile audit.
  *
- * The audit asks 20 questions. Public Google Places data can answer nine of
- * them; the rest describe things only the profile owner can see (whether they
- * reply to reviews, whether messaging is on, what their cover photo is).
+ * The audit asks 20 questions. Public Google Places data can answer six of
+ * them honestly; the rest describe things only the profile owner can see
+ * (whether they reply to reviews, whether messaging is on, what their cover
+ * photo is). See OWNER_ONLY_ITEM_IDS for the ones that look answerable but
+ * are not.
  *
  * The distinction that matters here is between *failed* and *unknown*. An
  * unanswered question is not a failure, so it stays out of the score entirely
@@ -41,13 +43,31 @@ export const AUDIT_ITEM_WEIGHTS: Readonly<Record<string, number>> = {
 };
 
 /**
- * Items a public lookup can never answer — they need the owner's connected
- * profile. NAP consistency is here because it compares listings across other
- * directories, which one Places call cannot see.
+ * Items a public lookup can never answer honestly — they need the owner's
+ * connected profile.
+ *
+ * Some of these look answerable from a Places payload but are not, and each
+ * one was checked against real businesses before being listed here:
+ *
+ * - nap-consistency compares listings across other directories, which one
+ *   Places call cannot see.
+ * - business-description would have to come from `editorial_summary`, but that
+ *   is Google's own blurb, not the owner's. Four ordinary UAE businesses
+ *   (clinic, law firm, garage, barber) returned none at all while landmarks
+ *   returned one — so it would fail owners who wrote a description and pass
+ *   landmarks that never did.
+ * - secondary-categories cannot be counted from `types`: that is Google's
+ *   place taxonomy, not the profile's category list. Dubai Mall reports a
+ *   single type despite being a large profile.
+ * - attributes are exposed inconsistently and mostly for food service. A
+ *   barber shop returned none, which says nothing about what its owner filled
+ *   in.
  */
 export const OWNER_ONLY_ITEM_IDS: readonly string[] = [
   "business-name",
   "nap-consistency",
+  "business-description",
+  "secondary-categories",
   "profile-photo",
   "cover-photo",
   "photo-variety",
@@ -56,6 +76,7 @@ export const OWNER_ONLY_ITEM_IDS: readonly string[] = [
   "google-posts",
   "special-hours",
   "products-services",
+  "attributes",
   "messaging",
   "booking-link",
 ];
@@ -71,7 +92,6 @@ const GENERIC_PLACE_TYPES: readonly string[] = [
 const MIN_REVIEWS = 20;
 const MIN_RATING = 4.0;
 const MIN_PHOTOS = 10;
-const MIN_TOTAL_CATEGORIES = 3; // a primary plus at least two more
 
 export interface InspectableBusiness {
   rating?: number | null;
@@ -80,8 +100,6 @@ export interface InspectableBusiness {
   hasHours?: boolean;
   website?: string | null;
   categories?: string[];
-  description?: string | null;
-  hasAttributes?: boolean;
 }
 
 export interface InspectionResult {
@@ -141,18 +159,14 @@ export function inspectBusiness(
     );
   }
 
-  if (business.categories !== undefined && business.categories.length > 0) {
-    const real = realCategories(business.categories);
-    record("primary-category", real.length >= 1);
-    record("secondary-categories", real.length >= MIN_TOTAL_CATEGORIES);
-  }
-
-  if (business.description !== undefined && business.description !== null) {
-    record("business-description", business.description.trim() !== "");
-  }
-
-  if (business.hasAttributes !== undefined) {
-    record("attributes", business.hasAttributes);
+  // Categories are a positive-signal check only. A real type means the primary
+  // category is set; seeing none means Google did not map this profile's
+  // category, which is not the same as the owner leaving it blank — a Dubai
+  // law firm reports no real type at all.
+  if (business.categories !== undefined) {
+    if (realCategories(business.categories).length >= 1) {
+      record("primary-category", true);
+    }
   }
 
   return { inspected, passed };

@@ -14,17 +14,15 @@ const STRONG_BUSINESS: InspectableBusiness = {
   hasHours: true,
   website: "https://example.com/?utm_source=google&utm_medium=gbp",
   categories: ["shopping_mall", "clothing_store", "electronics_store"],
-  description: "A large shopping centre with department stores and a cinema.",
-  hasAttributes: true,
 };
 
 describe("inspectBusiness", () => {
   test("reports every item it could evaluate, pass or fail", () => {
     const result = inspectBusiness(STRONG_BUSINESS);
 
-    // Nine items are answerable from public Places data.
-    expect(result.inspected.size).toBe(9);
-    expect(result.passed.size).toBe(9);
+    // Six items are answerable from public Places data.
+    expect(result.inspected.size).toBe(6);
+    expect(result.passed.size).toBe(6);
   });
 
   test("counts a failed check as inspected, not as unknown", () => {
@@ -60,17 +58,19 @@ describe("inspectBusiness", () => {
       categories: ["establishment", "point_of_interest", "shopping_mall"],
     });
 
-    // One real category: a primary exists, but there are no extra ones.
     expect(result.passed.has("primary-category")).toBe(true);
-    expect(result.inspected.has("secondary-categories")).toBe(true);
-    expect(result.passed.has("secondary-categories")).toBe(false);
   });
 
-  test("leaves a business with no category data uninspected on categories", () => {
-    const result = inspectBusiness({ ...STRONG_BUSINESS, categories: [] });
+  test("stays silent on categories when Google mapped none", () => {
+    // A real Dubai law firm reports only generic types. That means Google did
+    // not map its category, not that the owner left it blank — so claiming a
+    // failure here would be an accusation we cannot support.
+    const result = inspectBusiness({
+      ...STRONG_BUSINESS,
+      categories: ["establishment", "point_of_interest"],
+    });
 
     expect(result.inspected.has("primary-category")).toBe(false);
-    expect(result.inspected.has("secondary-categories")).toBe(false);
   });
 
   test("never inspects an item that only the profile owner can answer", () => {
@@ -142,14 +142,12 @@ describe("calculateScore", () => {
       hasHours: true,
       website: "https://thedubaimall.com/",
       categories: ["establishment", "point_of_interest", "shopping_mall"],
-      description: "Huge shopping and leisure centre.",
-      hasAttributes: true,
     });
 
     const score = calculateScore({ passed, inspected });
 
-    // Two of nine checks fail (no UTM, no extra categories) — that is a good
-    // profile with two fixes, not the 34% failing grade the old maths gave it.
+    // One check of six fails (no UTM) — a good profile with one fix, not the
+    // 34% failing grade the old maths gave it.
     expect(score).not.toBeNull();
     expect(score as number).toBeGreaterThan(70);
   });
