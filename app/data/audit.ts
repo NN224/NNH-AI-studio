@@ -95,9 +95,16 @@ export const getLocationAudit = cache(
     const [postRows, photoRows, reviewRows] = await Promise.all([
       // publishedAt is null for posts pulled from Google that carry no publish
       // date, so fall back to when the sync first recorded them.
+      //
+      // mapWith borrows the column's decoder: a bare sql`...` aggregate has no
+      // column type, so the driver returns text and any Date method on it
+      // throws at runtime while the type annotation still claims a Date.
       db
         .select({
-          lastAt: sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`,
+          lastAt:
+            sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`.mapWith(
+              posts.createdAt,
+            ),
         })
         .from(posts)
         .where(eq(posts.locationId, locationId)),

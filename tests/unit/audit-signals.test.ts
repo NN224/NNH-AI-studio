@@ -61,6 +61,45 @@ describe("activity signals", () => {
     expect(signals.find((s) => s.id === "last-post")?.daysSince).toBeNull();
   });
 
+  test("accepts a timestamp the driver handed back as a string", () => {
+    // Arrange — a raw SQL aggregate like MAX(COALESCE(published_at, created_at))
+    // carries no column type, so postgres returns it as text while the
+    // `sql<Date>` annotation claims otherwise. Calling getTime() on that threw
+    // and took the whole audit page down with a 500. Formatted the way the
+    // driver actually returned it: "2026-07-18 14:32:51.516", no timezone.
+    const days = 40;
+    const asText = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .replace("T", " ")
+      .replace("Z", "");
+
+    // Act
+    const signals = buildActivitySignals({
+      lastPostAt: asText,
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+    });
+
+    // Assert — read as a real date, not rejected and not crashed
+    const post = signals.find((s) => s.id === "last-post");
+    expect(post?.daysSince).toBe(days);
+    expect(post?.severity).toBe("critical");
+  });
+
+  test("treats an unparseable timestamp as unknown rather than throwing", () => {
+    // Arrange + Act
+    const signals = buildActivitySignals({
+      lastPostAt: "not a date at all",
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+    });
+
+    // Assert — a malformed value must not decide the verdict either way
+    const post = signals.find((s) => s.id === "last-post");
+    expect(post?.severity).toBe("unknown");
+    expect(post?.daysSince).toBeNull();
+  });
+
   test("a stale sync is surfaced, because every other signal depends on it", () => {
     // Arrange — 6 months without a sync means the whole audit is reading old data
     const lastSync = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
