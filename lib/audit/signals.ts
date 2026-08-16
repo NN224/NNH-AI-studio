@@ -70,10 +70,28 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Helpers
 // ============================================================================
 
-function daysSince(date: Date | null): number | null {
-  if (date === null) {
+/**
+ * A timestamp as it may actually arrive from the database.
+ *
+ * Drizzle decodes a known column into a Date, but a raw SQL aggregate such as
+ * MAX(COALESCE(published_at, created_at)) carries no column type, so the driver
+ * hands back text — regardless of what the `sql<Date>` annotation asserts. That
+ * mismatch is invisible to the compiler, so the boundary is widened here rather
+ * than trusted.
+ */
+export type TimestampInput = Date | string | number | null;
+
+/** null when absent, and null when present but unreadable. */
+function daysSince(value: TimestampInput): number | null {
+  if (value === null || value === undefined) {
     return null;
   }
+
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
   return Math.floor((Date.now() - date.getTime()) / MS_PER_DAY);
 }
 
@@ -137,18 +155,22 @@ function gradeValueDescending(
 
 function ageSignal(
   id: string,
-  date: Date | null,
+  value: TimestampInput,
   warningDays: number,
   criticalDays: number,
 ): AuditSignal {
-  const days = daysSince(date);
-  return {
-    id,
-    severity: gradeAge(days, warningDays, criticalDays),
-    daysSince: days,
-    value: days,
-    ratio: null,
-  };
+  const days = daysSince(value);
+
+  // Absent and unreadable both yield null days, but they mean different
+  // things: nothing was ever posted (the worst case, and the finding), versus
+  // something was posted and we failed to read the date (not a verdict).
+  const isAbsent = value === null || value === undefined;
+  const severity: AuditSeverity =
+    days === null && !isAbsent
+      ? "unknown"
+      : gradeAge(days, warningDays, criticalDays);
+
+  return { id, severity, daysSince: days, value: days, ratio: null };
 }
 
 /** Round to `places` decimals without dragging in floating-point noise. */
@@ -162,9 +184,9 @@ function round(value: number, places: number): number {
 // ============================================================================
 
 export interface ActivityInput {
-  lastPostAt: Date | null;
-  lastPhotoAt: Date | null;
-  lastSyncAt: Date | null;
+  lastPostAt: TimestampInput;
+  lastPhotoAt: TimestampInput;
+  lastSyncAt: TimestampInput;
 }
 
 export function buildActivitySignals(input: ActivityInput): AuditSignal[] {
