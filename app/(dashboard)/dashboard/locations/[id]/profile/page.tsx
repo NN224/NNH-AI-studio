@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { getLocation } from "@/app/data/locations";
 import { normalizeServiceArea } from "@/lib/profile/service-area";
-import { createClient } from "@/lib/supabase/server";
+import { canUseAI } from "@/app/data/subscription";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
 import ProfileLoading from "./loading";
@@ -37,23 +37,10 @@ async function ProfileDataFetcher({
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch location + subscription status IN PARALLEL
-  const [location, subscriptionData] = await Promise.all([
+  const [location, aiEnabled] = await Promise.all([
     getLocation(locationId),
     // Check AI access via subscription tier
-    (async (): Promise<{ canUseAI: boolean }> => {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return { canUseAI: false };
-      const { data } = await supabase
-        .from("profiles")
-        .select("subscription_tier")
-        .eq("id", user.id)
-        .single();
-      const tier = data?.subscription_tier ?? "free";
-      return { canUseAI: tier !== "free" };
-    })(),
+    canUseAI(),
   ]);
 
   if (!location) {
@@ -85,7 +72,7 @@ async function ProfileDataFetcher({
     <ProfileClient
       locationId={locationId}
       initialData={profileData}
-      canUseAI={subscriptionData.canUseAI}
+      canUseAI={aiEnabled}
     />
   );
 }

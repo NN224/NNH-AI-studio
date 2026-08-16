@@ -1,7 +1,7 @@
 import { getLocation } from "@/app/data/locations";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { AssistantClient } from "./assistant-client";
 import { db } from "@/lib/db";
 import { reviews } from "@/lib/db/schema";
@@ -105,12 +105,9 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { isAuthenticated } = await getCachedAuth();
 
-  if (!user) {
+  if (!isAuthenticated) {
     return { title: "AI Assistant | NNH AI Studio" };
   }
 

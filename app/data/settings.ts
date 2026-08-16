@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { locations, businessDna, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
 import type { LocationSettings } from "@/lib/db/schema";
 
@@ -100,17 +100,13 @@ export const getLocationSettings = cache(
     }
 
     // 1. Verify authentication
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const { userId: authedUserId, isAuthenticated } = await getCachedAuth();
 
-    if (authError || !user) {
+    if (isAuthenticated !== true || (authedUserId ?? "").trim() === "") {
       return null;
     }
 
-    const userId = user.id;
+    const userId = authedUserId as string;
 
     // 2. جلب الموقع وإعداداته مع Business DNA (إن وجد)
     // نستخدم leftJoin لجلب Business DNA المرتبط إن وجد (علاقة اختيارية)

@@ -125,6 +125,17 @@ export async function updateSession(
   // Get user session
   let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
 
+  // getUser() always goes to the network, and the database lives in another
+  // region, so this call is the single most expensive thing on the request.
+  // Below, `user` decides exactly two things: whether to bounce an anonymous
+  // visitor off a private route, and whether to bounce a signed-in one off the
+  // login page. A public page that is not an auth route needs neither, so the
+  // marketing site, the free tools and robots.txt were each paying a
+  // cross-region round trip for an answer nothing read.
+  if (isPublicRoute && !isAuthRoute) {
+    return supabaseResponse;
+  }
+
   try {
     const {
       data: { user: authUser },
