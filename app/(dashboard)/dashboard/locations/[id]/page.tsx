@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { getLocation } from "@/app/data/locations";
 import { logger } from "@/lib/logger";
 import { isValidUUID } from "@/lib/utils/validation";
@@ -18,12 +18,9 @@ export async function generateMetadata({
   const { id } = await params;
 
   // SECURITY: Avoid leaking location data to unauthenticated users
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { isAuthenticated } = await getCachedAuth();
 
-  if (!user) {
+  if (!isAuthenticated) {
     return {
       title: "Overview | NNH AI Studio",
       description: "Your AI-powered business management dashboard",

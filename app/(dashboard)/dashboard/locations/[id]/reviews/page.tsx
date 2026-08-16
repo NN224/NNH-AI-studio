@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { canUseAI } from "@/app/data/subscription";
 import { getLocation } from "@/app/data/locations";
 import {
   getLocationReviews,
@@ -45,7 +45,7 @@ async function ReviewsDataFetcher({
   const { ReviewsClient } = await import("./reviews-client");
 
   // Fetch location + subscription IN PARALLEL on server
-  const [location, initialReviewsData, subscriptionData] = await Promise.all([
+  const [location, initialReviewsData, aiEnabled] = await Promise.all([
     getLocation(locationId),
     getLocationReviews({
       locationId,
@@ -54,20 +54,7 @@ async function ReviewsDataFetcher({
       filter: initialFilter,
       sortBy: initialSortBy,
     }),
-    (async (): Promise<{ canUseAI: boolean }> => {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return { canUseAI: false };
-      const { data } = await supabase
-        .from("profiles")
-        .select("subscription_tier")
-        .eq("id", user.id)
-        .single();
-      const tier = data?.subscription_tier ?? "free";
-      return { canUseAI: tier !== "free" };
-    })(),
+    canUseAI(),
   ]);
 
   if (!location) {
@@ -89,7 +76,7 @@ async function ReviewsDataFetcher({
         mapsUri: metadata?.mapsUri ?? null,
         logoUrl: metadata?.logoUrl ?? null,
       }}
-      initialCanUseAI={subscriptionData.canUseAI}
+      initialCanUseAI={aiEnabled}
       initialReviewsData={initialReviewsData}
       initialFilter={initialFilter}
       initialSortBy={initialSortBy}

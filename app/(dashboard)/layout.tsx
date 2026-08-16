@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -16,13 +16,11 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }): Promise<React.ReactElement> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Through the cached helper, so this layout and every page rendered beneath
+  // it share one auth round trip instead of each paying its own across regions.
+  const { user, isAuthenticated } = await getCachedAuth();
 
-  if (error || !user) {
+  if (!isAuthenticated || user === null) {
     redirect("/login");
   }
 

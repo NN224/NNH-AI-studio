@@ -6,7 +6,6 @@ import { db } from "@/lib/db";
 import { locations, googleAccounts, profiles } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import InsightsLoading from "./loading";
 
@@ -38,12 +37,9 @@ export async function generateMetadata({
 
   // SECURITY: Check authentication first before querying database
   // to prevent leaking location info to unauthorized users
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { userId, isAuthenticated } = await getCachedAuth();
 
-  if (!user) {
+  if (!isAuthenticated || userId === null) {
     return {
       title: "Insights & Rankings | NNH AI Studio",
       description: "Track business performance and rankings on Google",
@@ -59,7 +55,7 @@ export async function generateMetadata({
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
-    .where(and(eq(locations.id, locationId), eq(profiles.id, user.id)))
+    .where(and(eq(locations.id, locationId), eq(profiles.id, userId)))
     .limit(1)
     .then((rows) => rows[0] ?? null);
 

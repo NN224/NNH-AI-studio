@@ -9,7 +9,8 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { LocationOverviewClient } from "./overview-client";
 import { OverviewHeader } from "./_components/overview-header";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedAuth } from "@/lib/auth";
+import { getSubscriptionTier } from "@/app/data/subscription";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
@@ -80,12 +81,9 @@ export async function generateMetadata({
   const { id } = await params;
 
   // SECURITY: Avoid leaking location data to unauthenticated users
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { isAuthenticated } = await getCachedAuth();
 
-  if (!user) {
+  if (!isAuthenticated) {
     return {
       title: "Overview | NNH AI Studio",
       description: "Your AI-powered business management dashboard",
@@ -109,36 +107,20 @@ async function OverviewDataFetcher({
 }: {
   locationId: string;
 }): Promise<React.JSX.Element> {
-  const supabaseClient = await createClient();
-  const {
-    data: { user },
-  } = await supabaseClient.auth.getUser();
-
   // Fetch all data in parallel to eliminate waterfall
-  const [location, briefData, performanceData, tDailyBrief, profileData] =
+  const [location, briefData, performanceData, tDailyBrief, subscriptionTier] =
     await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
       getTranslations("daily_brief"),
-      // Fetch subscription tier in parallel (not sequentially)
-      user
-        ? supabaseClient
-            .from("profiles")
-            .select("subscription_tier")
-            .eq("id", user.id)
-            .single()
-            .then((res) => res.data)
-        : Promise.resolve(null),
+      getSubscriptionTier(),
     ]);
 
   if (!location) {
     notFound();
   }
 
-  // Determine subscription tier from parallel-fetched data
-  const subscriptionTier: PlanId =
-    (profileData?.subscription_tier as PlanId) || "free";
   const isFreeTier = subscriptionTier === "free";
 
   const pendingReviewActions = buildPendingReviewActions(
