@@ -19,7 +19,7 @@ import {
   profiles,
   type NewInternalTicket,
 } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { analyzeReview } from "@/lib/ai/review-analysis";
 import {
   upsertPattern,
@@ -68,7 +68,13 @@ export const analyzeReviewJob = inngest.createFunction(
     // Step 1: Fetch the review
     const review = await step.run("fetch-review", async () => {
       const [r] = await db
-        .select()
+        .select({
+          comment: reviews.comment,
+          starRating: reviews.starRating,
+          isReplied: reviews.isReplied,
+          reviewerName: reviews.reviewerName,
+          analyzedAt: reviews.analyzedAt,
+        })
         .from(reviews)
         .where(eq(reviews.id, reviewId))
         .limit(1);
@@ -237,17 +243,19 @@ export const batchAnalyzeReviews = inngest.createFunction(
       await step.run(`analyze-batch-${i}`, async () => {
         for (const reviewId of batch) {
           try {
-            // Fetch review
+            // Only the columns the analysis needs, and only rows not yet analyzed,
+            // so a review that is already done costs a zero-row result, not a full row.
             const [review] = await db
-              .select()
+              .select({
+                comment: reviews.comment,
+                starRating: reviews.starRating,
+                isReplied: reviews.isReplied,
+              })
               .from(reviews)
-              .where(eq(reviews.id, reviewId))
+              .where(and(eq(reviews.id, reviewId), isNull(reviews.analyzedAt)))
               .limit(1);
 
-            const hasReview = review !== undefined && review !== null;
-            const alreadyAnalyzed =
-              review?.analyzedAt !== undefined && review?.analyzedAt !== null;
-            if (!hasReview || alreadyAnalyzed) {
+            if (review === undefined) {
               results.push({ reviewId, status: "skipped" });
               continue;
             }

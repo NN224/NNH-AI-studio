@@ -284,17 +284,32 @@ export const syncReviews = inngest.createFunction(
               // ========================================
               // PERFORMANCE FIX: Batch Processing
               // ========================================
-              // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
+              // Step 1: Read only the stored rows for the reviews on this page,
+              // so a location's reviews are never re-read once per page.
+              const pageGoogleReviewIds = fetchedReviews
+                .map((review) => review.reviewId)
+                .filter(
+                  (id): id is string => typeof id === "string" && id !== "",
+                );
 
-              const existingReviews = await db
-                .select({
-                  id: reviews.id,
-                  googleReviewId: reviews.googleReviewId,
-                  reply: reviews.reply,
-                  isReplied: reviews.isReplied,
-                })
-                .from(reviews)
-                .where(eq(reviews.locationId, location.id));
+              // inArray must not receive an empty array.
+              const existingReviews =
+                pageGoogleReviewIds.length === 0
+                  ? []
+                  : await db
+                      .select({
+                        id: reviews.id,
+                        googleReviewId: reviews.googleReviewId,
+                        reply: reviews.reply,
+                        isReplied: reviews.isReplied,
+                      })
+                      .from(reviews)
+                      .where(
+                        and(
+                          eq(reviews.locationId, location.id),
+                          inArray(reviews.googleReviewId, pageGoogleReviewIds),
+                        ),
+                      );
 
               // Create a map for O(1) lookup
               const existingReviewsMap = new Map(
@@ -625,20 +640,21 @@ export const syncReviews = inngest.createFunction(
     }
 
     // Step 5: Dispatch AI analysis event (background processing)
-    // Uses the batch analyzer to detect patterns and populate review_patterns table
-    if (syncResult.reviewIds.length > 0) {
+    // Uses the batch analyzer to detect patterns and populate review_patterns table.
+    // Only reviews created in this sync are analyzed; existing ones already were.
+    if (syncResult.newReviewIds.length > 0) {
       await step.sendEvent("dispatch-review-analysis", [
         {
           name: "app/review.batch_analyze",
           data: {
             locationId,
-            reviewIds: syncResult.reviewIds,
+            reviewIds: syncResult.newReviewIds,
           },
         },
       ]);
 
       logger.info(
-        `Dispatched review analysis event for ${syncResult.reviewIds.length} reviews`,
+        `Dispatched review analysis event for ${syncResult.newReviewIds.length} new reviews`,
       );
     }
 
@@ -671,15 +687,15 @@ export const syncReviews = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, removed ${syncResult.deletedStaleCount} stale reviews, dispatched analysis for ${syncResult.reviewIds.length} reviews`,
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, removed ${syncResult.deletedStaleCount} stale reviews, dispatched analysis for ${syncResult.newReviewIds.length} new reviews`,
     );
 
     return {
       success: true,
-      message: `Synced ${syncResult.syncedCount} review(s), removed ${syncResult.deletedStaleCount} stale review(s), analysis dispatched for ${syncResult.reviewIds.length} review(s)`,
+      message: `Synced ${syncResult.syncedCount} review(s), removed ${syncResult.deletedStaleCount} stale review(s), analysis dispatched for ${syncResult.newReviewIds.length} new review(s)`,
       reviewsSynced: syncResult.syncedCount,
       staleReviewsRemoved: syncResult.deletedStaleCount,
-      analysisDispatched: syncResult.reviewIds.length,
+      analysisDispatched: syncResult.newReviewIds.length,
       location: {
         id: location.id,
         name: location.locationName,
