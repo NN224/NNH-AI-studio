@@ -1,0 +1,22 @@
+# Local Postgres 17 + pgvector, so local runs stop spending the production
+# Supabase egress quota. See docs/local-database.md.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: nnh-local-db
+    ports:
+      - "54329:5432"
+    environment:
+      POSTGRES_USER: nnh
+      POSTGRES_PASSWORD: nnh
+      POSTGRES_DB: nnh
+    volumes:
+      - nnh-local-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nnh -d nnh"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  nnh-local-db-data:

@@ -11,15 +11,17 @@
  * - insight: AI-generated insights about the business
  */
 
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   businessMemory,
   type BusinessMemory,
   type NewBusinessMemory,
 } from "@/lib/db/schema";
-import { generateEmbedding, cosineSimilarity } from "../embeddings";
+import { generateEmbedding } from "../embeddings";
 import { logWarn } from "@/lib/logger";
+
+const EMBEDDING_DIMENSIONS = 768;
 
 // =============================================================================
 // TYPES
@@ -51,6 +53,47 @@ export const PREFERENCE_KEYS = {
   SUCCESSFUL_RESPONSES: "successful_responses", // Array of response templates that worked
 } as const;
 
+// Every column except the 768-dim embedding (~8-10 KB per row as text).
+const memoryColumns = {
+  id: businessMemory.id,
+  locationId: businessMemory.locationId,
+  memoryType: businessMemory.memoryType,
+  key: businessMemory.key,
+  value: businessMemory.value,
+  confidence: businessMemory.confidence,
+  sourceType: businessMemory.sourceType,
+  sourceInteractionId: businessMemory.sourceInteractionId,
+  usageCount: businessMemory.usageCount,
+  lastUsedAt: businessMemory.lastUsedAt,
+  createdAt: businessMemory.createdAt,
+  updatedAt: businessMemory.updatedAt,
+};
+
+// Callers type rows as BusinessMemory; the vector is never read outside this
+// module, so reads return it as null instead of shipping it from the database.
+function withoutEmbedding<T extends Omit<BusinessMemory, "embedding">>(
+  row: T,
+): T & { embedding: null } {
+  return { ...row, embedding: null };
+}
+
+function formatEmbeddingForPgvector(embedding: number[]): string {
+  if (embedding.length === 0) {
+    throw new Error("Invalid embedding: array is empty");
+  }
+  if (embedding.some((val) => !Number.isFinite(val))) {
+    throw new Error("Invalid embedding: non-finite value");
+  }
+  return `[${embedding.join(",")}]`;
+}
+
+interface StoredMemory {
+  id: string;
+  value: unknown;
+  confidence: number;
+  usageCount: number;
+}
+
 // =============================================================================
 // CORE FUNCTIONS
 // =============================================================================
@@ -61,9 +104,14 @@ export const PREFERENCE_KEYS = {
 async function getMemory(
   locationId: string,
   key: string,
-): Promise<BusinessMemory | null> {
+): Promise<StoredMemory | null> {
   const [memory] = await db
-    .select()
+    .select({
+      id: businessMemory.id,
+      value: businessMemory.value,
+      confidence: businessMemory.confidence,
+      usageCount: businessMemory.usageCount,
+    })
     .from(businessMemory)
     .where(
       and(
@@ -82,9 +130,10 @@ async function getMemory(
 export async function getMemoriesByType(
   locationId: string,
   memoryType: MemoryType,
+  limit?: number,
 ): Promise<BusinessMemory[]> {
-  return db
-    .select()
+  const query = db
+    .select(memoryColumns)
     .from(businessMemory)
     .where(
       and(
@@ -93,6 +142,8 @@ export async function getMemoriesByType(
       ),
     )
     .orderBy(desc(businessMemory.usageCount));
+  const rows = limit === undefined ? await query : await query.limit(limit);
+  return rows.map(withoutEmbedding);
 }
 
 /**
@@ -100,12 +151,15 @@ export async function getMemoriesByType(
  */
 export async function getAllMemories(
   locationId: string,
+  limit?: number,
 ): Promise<BusinessMemory[]> {
-  return db
-    .select()
+  const query = db
+    .select(memoryColumns)
     .from(businessMemory)
     .where(eq(businessMemory.locationId, locationId))
     .orderBy(desc(businessMemory.usageCount));
+  const rows = limit === undefined ? await query : await query.limit(limit);
+  return rows.map(withoutEmbedding);
 }
 
 /**
@@ -212,56 +266,41 @@ export async function getRelevantMemories(
 ): Promise<RelevantMemory[]> {
   const { limit = 5, minSimilarity = 0.5, memoryTypes } = options || {};
 
-  // Generate embedding for the query
   const queryEmbedding = await generateEmbedding(query);
-
-  // Get all memories for the location (with embeddings)
-  let memories = await db
-    .select()
-    .from(businessMemory)
-    .where(eq(businessMemory.locationId, locationId));
-
-  // Filter by memory types if specified
-  if (memoryTypes && memoryTypes.length > 0) {
-    memories = memories.filter((m) =>
-      memoryTypes.includes(m.memoryType as MemoryType),
+  // generateEmbedding returns [] when the provider rejects the call; pgvector
+  // would throw on a wrong-length vector, so bail out instead of failing chat.
+  if (queryEmbedding.length !== EMBEDDING_DIMENSIONS) {
+    logWarn(
+      `[Memory] Skipping relevance lookup: query embedding has ${queryEmbedding.length} dims`,
     );
+    return [];
   }
+  const vector = formatEmbeddingForPgvector(queryEmbedding);
+  const distance = sql`${businessMemory.embedding} <=> ${vector}::vector`;
+  const similarity = sql<number>`1 - (${distance})`;
 
-  // Filter to only memories with embeddings and calculate similarity
-  const memoriesWithScores: RelevantMemory[] = memories
-    .filter((m) => (m.embedding ?? []).length > 0)
-    .map((m) => {
-      // Validate dimensions match before calculating similarity
-      const embedding = m.embedding as number[];
-      const relevanceScore =
-        embedding.length === queryEmbedding.length
-          ? cosineSimilarity(queryEmbedding, embedding)
-          : 0;
-
-      if (embedding.length !== queryEmbedding.length) {
-        logWarn("[Memory] Dimension mismatch", {
-          memoryId: m.id,
-          queryDim: queryEmbedding.length,
-          memoryDim: embedding.length,
-        });
-      }
-
-      return {
-        ...m,
-        relevanceScore,
-      };
-    })
-    .filter((m) => (m.relevanceScore ?? 0) >= minSimilarity)
-    .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0))
-    .slice(0, limit);
+  const rows = await db
+    .select({ ...memoryColumns, relevanceScore: similarity })
+    .from(businessMemory)
+    .where(
+      and(
+        eq(businessMemory.locationId, locationId),
+        isNotNull(businessMemory.embedding),
+        memoryTypes && memoryTypes.length > 0
+          ? inArray(businessMemory.memoryType, memoryTypes)
+          : undefined,
+        sql`${similarity} >= ${minSimilarity}`,
+      ),
+    )
+    .orderBy(distance)
+    .limit(limit);
 
   // Update usage for retrieved memories
-  for (const memory of memoriesWithScores) {
+  for (const memory of rows) {
     await updateMemoryUsage(memory.id);
   }
 
-  return memoriesWithScores;
+  return rows.map(withoutEmbedding);
 }
 
 // =============================================================================

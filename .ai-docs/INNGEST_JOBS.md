@@ -1,456 +1,197 @@
 # Inngest Background Jobs Reference
 
-> **Location:** `lib/inngest/functions/`
-> **Total:** 14 functions
-> _Last updated: March 2026_
+> **Last verified against code: 2026-10-14**
+> **Location:** `lib/inngest/functions/` (exported from `index.ts`)
+> **Served by:** `app/api/inngest/route.ts` (`servePath: "/api/inngest"`)
+> **Client:** `lib/inngest/client.ts` (id `nnh-ai-studio`, typed event map)
+> **Registered:** 16 functions in 15 files (`review-analyzer.ts` exports two)
+
+If this doc and the code disagree, the code wins. Re-check the route's `functions: [...]`
+array and the event map in `client.ts` before trusting anything below.
 
 ---
 
-## Overview
+## Hourly Sync Chain
 
-Inngest handles all background processing:
-- Sync jobs (Google data)
-- AI processing (analysis, generation)
-- Notifications and reports
-- Scheduled tasks (CRON)
+```
+cron "0 * * * *"  (or event app/cron.sync_all)
+        │
+        ▼
+cron-scheduler ── selectDistinct profileId FROM google_accounts WHERE status='connected'
+        │          batches of 50, 2s sleep between batches
+        │  app/sync.all { userId, manual:false }      (one per user)
+        ▼
+sync-orchestrator ── loads the user's connected google_accounts
+        │  scopeFilter reviews|media|posts → skips to per-location events directly
+        │  otherwise:
+        │  app/sync.account_locations { accountId }  (one per account)
+        ▼
+sync-locations ── pages Google locations API, upserts `locations`
+        │  4 events per location, sent in one batch:
+        ├── app/sync.location_reviews { locationId, accountId } ─▶ sync-reviews
+        │       ├── app/review.created        (per new review)  ─▶ handle-new-review-auto-reply
+        │       ├── app/review.batch_analyze  (new review ids)  ─▶ batch-analyze-reviews
+        │       └── app/embeddings.generate_reviews (always)    ─▶ generate-review-embeddings
+        ├── app/sync.location_media   { locationId, accountId } ─▶ sync-location-media
+        ├── app/sync.location_dna     { locationId, googleLocationId, accountId } ─▶ sync-location-dna
+        │       └── app/sync.location_kb { locationId, dnaId, googleLocationId, accountId } ─▶ sync-location-kb
+        └── resource/posts.sync       { locationId }            ─▶ sync-posts
+```
+
+Every location therefore triggers at least 5 function runs per hour (reviews, media, DNA,
+posts, embeddings), plus KB when DNA dispatches it.
+
+Other crons (independent of the chain):
+
+- `generate-daily-brief`: `0 3 * * *` (07:00 Dubai, UTC+4)
+- `cleanup-search-cache`: `30 3 * * *` (07:30 Dubai)
 
 ---
 
-## Quick Reference
+## Registered Functions
 
-| Function | Trigger | Purpose | Concurrency |
-|----------|---------|---------|-------------|
-| `cron-scheduler` | CRON (daily) | Orchestrate daily jobs | 1 |
-| `sync-orchestrator` | Event | Coordinate full sync | 1 |
-| `sync-locations` | Event | Sync location list | 2/account |
-| `sync-reviews` | Event | Sync reviews from Google | 2/location |
-| `sync-posts` | Event | Sync posts from Google | 2/location |
-| `sync-media` | Event | Sync media from Google | 2/location |
-| `sync-location-dna` | Event | Sync Business DNA | 1/location |
-| `sync-location-kb` | Event | Sync Knowledge Base | 1/location |
-| `handle-new-review` | Event | Process new review | 5 |
-| `review-analyzer` | Event | Analyze review patterns | 3 |
-| `batch-reply` | Event | Generate batch replies | 2 |
-| `generate-daily-brief` | Event | Generate daily briefing | 3 |
-| `post-publisher` | Event | Publish posts to Google | 5 |
-| `memory-processor` | Event | Process business memory | 3 |
+| Function id                    | File                                                        | Trigger                                                   | Concurrency / rate limit                                       | Reads / writes                                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron-scheduler`               | `cron-scheduler.ts`                                         | cron `0 * * * *` + event `app/cron.sync_all`              | none; retries 2                                                | Reads distinct `google_accounts.profile_id` (connected); sends `app/sync.all`                                                                           |
+| `sync-orchestrator`            | `sync-orchestrator.ts`                                      | `app/sync.all`                                            | none; retries 2                                                | Reads `google_accounts`, `locations` (ids only for scoped runs); sends account or per-location events                                                   |
+| `sync-locations`               | `sync-locations.ts`                                         | `app/sync.account_locations`                              | 2 per `accountId`; retries 3                                   | Reads `google_accounts`, `profiles` tier, location counts; upserts `locations`, updates account tokens/sync state; fans out 4 events per location       |
+| `sync-reviews`                 | `sync-reviews.ts`                                           | `app/sync.location_reviews`                               | 1 per `locationId`; rateLimit 10/1m per `accountId`; retries 3 | Reads `locations`, `google_accounts`, existing `reviews`; upserts `reviews`, deletes stale reviews on full passes, updates `locations` stats/metadata   |
+| `sync-location-media`          | `sync-media.ts`                                             | `app/sync.location_media`                                 | 2 per `accountId`; rateLimit 5/1m per `accountId`; retries 2   | Reads `locations` media columns, `google_accounts`; writes `locations` logo/cover URLs, inserts/deletes `media`; uploads logo/cover to Supabase Storage |
+| `sync-location-dna`            | `sync-location-dna.ts`                                      | `app/sync.location_dna`                                   | 5 per `accountId`; retries 3                                   | Reads `locations`, `business_dna`, `keywords` count; inserts/updates `business_dna`, inserts `keywords`; sends `app/sync.location_kb`                   |
+| `sync-location-kb`             | `sync-location-kb.ts`                                       | `app/sync.location_kb`                                    | 5 per `accountId`; retries 3                                   | Reads `knowledge_base` count, `locations`; inserts/updates (or deletes on `forceRegenerate`) `knowledge_base`                                           |
+| `sync-posts`                   | `sync-posts.ts`                                             | `resource/posts.sync`                                     | 3 per `locationId`; retries 2                                  | Reads `locations` + account (explicit `columns`), existing `posts` (id, googlePostId); inserts/updates `posts`, updates `locations` sync state          |
+| `process-positive-feedback`    | `memory-processor.ts` (exported as `processMemoryLearning`) | `app/memory.learn_from_feedback`                          | 5 per `locationId`; retries 3                                  | Writes memory via `lib/ai/memory` (`learnFromPositiveFeedback`, `setPreference`, `recordInsight`)                                                       |
+| `analyze-review`               | `review-analyzer.ts`                                        | `app/review.analyze`                                      | 5 per `locationId`; retries 3                                  | Reads `profiles` tier via `locations`, one review; updates `reviews` analysis; may insert `internal_tickets`                                            |
+| `batch-analyze-reviews`        | `review-analyzer.ts`                                        | `app/review.batch_analyze`                                | 2 per `locationId`; retries 2                                  | Reads tier and the given `reviews`; updates `reviews` analysis; 2s sleep between batches                                                                |
+| `batch-generate-replies`       | `batch-reply.ts`                                            | `app/review.batch_reply`                                  | 1 per `locationId`; retries 2                                  | Reads `locations`, `business_dna`, `google_accounts`, `reviews`; updates `reviews`, inserts `agent_actions`; 800ms sleep per review                     |
+| `handle-new-review-auto-reply` | `handle-new-review.ts`                                      | `app/review.created`                                      | 2 per `locationId`; throttle 10/1m per `locationId`; retries 2 | Reads `locations`, `business_dna`, `reviews`, `google_accounts`; updates `reviews`, inserts `agent_actions` / reply drafts for approval                 |
+| `generate-daily-brief`         | `generate-daily-brief.ts`                                   | cron `0 3 * * *`                                          | limit 5 (global); default retries                              | Reads `locations`, `reviews`, `review_drafts`, `suggested_posts`, `agent_actions`, `media`; inserts `review_drafts`, `suggested_posts`                  |
+| `cleanup-search-cache`         | `cleanup-search-cache.ts`                                   | cron `30 3 * * *` + event `app/cron.cleanup_search_cache` | none; retries 2                                                | Deletes expired `semantic_search_cache` rows                                                                                                            |
+| `generate-review-embeddings`   | `generate-review-embeddings.ts`                             | `app/embeddings.generate_reviews`                         | 1 per `locationId`; retries 2                                  | Counts/reads `reviews` with null embedding (id, comment), 50 per batch, max 20 batches; updates `reviews.embedding`                                     |
 
----
+### Behavior as of 2026-10-14
 
-## Sync Jobs
+These five files were being changed on 2026-10-14; re-read the code before relying on details.
 
-### cron-scheduler
+- **sync-reviews:** incremental every hour (stops paging at the first page with no new or
+  changed reviews); a full pass with stale-review cleanup runs at most every 20 hours,
+  tracked in `locations.metadata.lastFullReviewSyncAt` (or when `data.fullSync === true`).
+- **sync-location-media:** uploads logo/cover to Supabase Storage only when Google's URL changed.
+- **generate-review-embeddings:** aborts with `NonRetriableError` on provider auth errors
+  (401/403) instead of retrying.
+- **sync-posts:** reads explicit column lists instead of whole rows.
+- **generate-daily-brief:** reads explicit column lists instead of whole rows.
 
-Daily CRON job to trigger sync for all accounts.
+### Senders worth knowing
 
-```typescript
-// lib/inngest/functions/cron-scheduler.ts
-export const cronScheduler = inngest.createFunction(
-  { id: "cron-scheduler" },
-  { cron: "0 2 * * *" }, // 2 AM daily
-  async ({ step }) => {
-    const accounts = await step.run("get-accounts", async () => {
-      return await db.query.googleAccounts.findMany({
-        where: eq(googleAccounts.connectionStatus, "connected"),
-      });
-    });
-
-    // Fan out to sync-orchestrator for each account
-    await step.sendEvent("fan-out", accounts.map(acc => ({
-      name: "sync/orchestrator",
-      data: { accountId: acc.id },
-    })));
-  }
-);
-```
-
-### sync-orchestrator
-
-Coordinates full sync for one account.
-
-```typescript
-// Trigger
-{ name: "sync/orchestrator", data: { accountId } }
-
-// Flow
-1. Refresh OAuth tokens
-2. Fetch location list
-3. Fan out to sync-locations
-4. Wait for all locations
-5. Update account.lastSyncedAt
-```
-
-### sync-locations
-
-Sync location metadata from Google.
-
-```typescript
-// Trigger
-{ name: "sync/locations", data: { accountId } }
-
-// Actions
-1. Fetch locations from Google API
-2. Upsert location records
-3. Fan out to sync-reviews, sync-posts, sync-media
-```
-
-### sync-reviews
-
-Sync reviews for a location.
-
-```typescript
-// Trigger
-{ name: "sync/reviews", data: { locationId, accountId } }
-
-// Concurrency
-{ limit: 2, key: "event.data.accountId" }
-
-// Actions
-1. Fetch reviews from Google API
-2. Upsert review records
-3. Generate embeddings for new reviews
-4. Trigger review-analyzer for new reviews
-5. Update location.lastSyncedAt
-```
-
-### sync-posts
-
-Sync posts for a location.
-
-```typescript
-// Trigger
-{ name: "sync/posts", data: { locationId, accountId } }
-
-// Actions
-1. Fetch posts from Google API
-2. Upsert post records
-3. Download media to Supabase storage
-```
-
-### sync-media
-
-Sync media for a location.
-
-```typescript
-// Trigger
-{ name: "sync/media", data: { locationId, accountId } }
-
-// Actions
-1. Fetch media list from Google API
-2. Upsert media records
-3. Download to Supabase storage (backup)
-```
-
-### sync-location-dna
-
-Sync Business DNA configuration.
-
-```typescript
-// Trigger
-{ name: "sync/location-dna", data: { locationId } }
-
-// Actions
-1. Generate DNA from business info if missing
-2. Version DNA changes
-3. Update dnaPerformanceMetrics
-```
-
-### sync-location-kb
-
-Sync Knowledge Base entries.
-
-```typescript
-// Trigger
-{ name: "sync/location-kb", data: { locationId } }
-
-// Actions
-1. Generate KB from business info
-2. Create embeddings for KB entries
-3. Update knowledgeBase table
-```
+- `app/review.analyze` (`analyze-review`): nothing in `app/`, `lib/` or `components/` sends it;
+  sync-reviews uses `app/review.batch_analyze` instead.
+- `app/memory.learn_from_feedback`: no sender found in `app/`, `lib/` or `components/` on 2026-10-14.
+- `app/sync.location_dna`: only sent by `sync-locations`.
 
 ---
 
-## AI Processing Jobs
+## Event Map (`lib/inngest/client.ts`)
 
-### handle-new-review
+| Event                             | Payload fields                                                                                                                                      | Consumed by                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `app/cron.sync_all`               | none                                                                                                                                                | `cron-scheduler`               |
+| `app/cron.cleanup_search_cache`   | none                                                                                                                                                | `cleanup-search-cache`         |
+| `app/sync.all`                    | `userId: string`, `manual: boolean`, `scopeFilter?: "locations" \| "reviews" \| "media" \| "posts"`                                                 | `sync-orchestrator`            |
+| `app/sync.account_locations`      | `accountId: string`                                                                                                                                 | `sync-locations`               |
+| `app/sync.location_reviews`       | `locationId: string`, `accountId: string` `fullSync?: boolean` (optional, forces a full pass)                                                       | `sync-reviews`                 |
+| `app/sync.location_media`         | `locationId: string`, `accountId: string`                                                                                                           | `sync-location-media`          |
+| `app/sync.location_dna`           | `locationId`, `googleLocationId`, `accountId: string`; `forceRegenerate?: boolean`                                                                  | `sync-location-dna`            |
+| `app/sync.location_kb`            | `locationId`, `dnaId`, `googleLocationId`, `accountId: string`; `forceRegenerate?: boolean`                                                         | `sync-location-kb`             |
+| `resource/posts.sync`             | `locationId: string`                                                                                                                                | `sync-posts`                   |
+| `app/memory.learn_from_feedback`  | `locationId`, `interactionId: string`; `feedbackType: "positive" \| "negative"`; `userMessage`, `assistantResponse: string`; `toolsUsed?: string[]` | `process-positive-feedback`    |
+| `app/review.analyze`              | `reviewId`, `locationId: string`                                                                                                                    | `analyze-review`               |
+| `app/review.batch_analyze`        | `locationId: string`, `reviewIds: string[]`                                                                                                         | `batch-analyze-reviews`        |
+| `app/review.created`              | `reviewId`, `locationId: string`; `starRating: number`; `reviewerName: string`; `comment: string \| null`                                           | `handle-new-review-auto-reply` |
+| `app/review.batch_reply`          | `locationId: string`, `reviewIds: string[]`, `userId: string`                                                                                       | `batch-generate-replies`       |
+| `app/embeddings.generate_reviews` | `locationId: string`                                                                                                                                | `generate-review-embeddings`   |
 
-Process newly synced review.
-
-```typescript
-// Trigger
-{ name: "reviews/new", data: { reviewId, locationId } }
-
-// Concurrency
-{ limit: 5 }
-
-// Actions
-1. Generate embedding
-2. Analyze sentiment
-3. Detect patterns
-4. Check auto-reply rules
-5. Generate draft if auto-reply enabled
-6. Send notification if needed
-```
-
-### review-analyzer
-
-Analyze review patterns for a location.
-
-```typescript
-// Trigger
-{ name: "reviews/analyze", data: { locationId } }
-
-// Actions
-1. Fetch recent reviews
-2. Detect patterns (complaints, praise)
-3. Update reviewPatterns table
-4. Generate improvement suggestions
-```
-
-### batch-reply
-
-Generate replies for multiple reviews.
-
-```typescript
-// Trigger
-{ name: "reviews/batch-reply", data: { locationId, reviewIds } }
-
-// Concurrency
-{ limit: 2, key: "event.data.locationId" }
-
-// Actions
-1. Load Business DNA
-2. Load review context
-3. Generate replies in parallel (batched)
-4. Create reviewDrafts records
-5. Notify user
-```
-
-### generate-daily-brief
-
-Generate daily briefing for a location.
-
-```typescript
-// Trigger
-{ name: "brief/generate", data: { locationId } }
-
-// Actions
-1. Aggregate 24h stats
-2. Identify notable changes
-3. Generate narrative with AI
-4. Save to briefingHistory
-5. Set 8-hour cooldown
-```
-
-### memory-processor
-
-Process and consolidate business memory.
-
-```typescript
-// Trigger
-{ name: "memory/process", data: { locationId } }
-
-// Actions
-1. Analyze learned patterns
-2. Consolidate similar memories
-3. Update confidence scores
-4. Clean up old low-confidence entries
-```
+`client.ts` defines the map twice: `EventSchemas().fromRecord<...>()` and the exported
+`InngestEvents` type. Keep both in sync when adding an event. The comment on
+`app/cron.sync_all` there now says hourly, matching the cron.
 
 ---
 
-## Publishing Jobs
+## Known Costs
 
-### post-publisher
+**Every Inngest step that queries Postgres counts as Supabase egress.** Inngest runs each
+function over HTTP against `/api/inngest`, and every `step.run` that touches `db` pulls
+rows from Supabase into the app server. Because the chain runs hourly and fans out to
+about 5 runs per location, a `select()` of whole rows or a full review pagination is paid
+24 times a day per location. Retries re-run failed steps and pay again.
 
-Publish posts to Google Business Profile.
+Rules of thumb:
 
-```typescript
-// Trigger
-{ name: "posts/publish", data: { postId } }
+- Select explicit columns (`select({ ... })` / `columns: { ... }`), never whole rows,
+  especially on `reviews`, `locations.metadata` and `posts`.
+- Prefer incremental work; reserve full passes for a long interval.
+- Fail fast (`NonRetriableError`) on errors a retry cannot fix, such as auth.
+- Avoid re-uploading or re-downloading Storage objects that have not changed.
 
-// Concurrency
-{ limit: 5 }
+Fixes on 2026-10-14:
 
-// Retry
-{ attempts: 3, backoff: "exponential" }
-
-// Actions
-1. Load post content
-2. Upload media if present
-3. Create post via Google API
-4. Update post.googlePostId
-5. Update post.postState = "LIVE"
-```
-
----
-
-## Event Flow Diagram
-
-```
-┌──────────────────┐
-│  CRON (2 AM)     │
-└────────┬─────────┘
-         │
-         ▼
-┌──────────────────┐
-│ cron-scheduler   │
-└────────┬─────────┘
-         │ (for each account)
-         ▼
-┌──────────────────┐
-│ sync-orchestrator│
-└────────┬─────────┘
-         │
-         ├─────────────────────────────────┐
-         ▼                                 ▼
-┌──────────────────┐              ┌──────────────────┐
-│ sync-locations   │              │ sync-location-dna│
-└────────┬─────────┘              └──────────────────┘
-         │
-         ├──────────────┬──────────────┐
-         ▼              ▼              ▼
-┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-│sync-reviews │  │ sync-posts  │  │ sync-media  │
-└──────┬──────┘  └─────────────┘  └─────────────┘
-       │
-       │ (for new reviews)
-       ▼
-┌──────────────────┐
-│ handle-new-review│
-└────────┬─────────┘
-         │
-         ├─────────────────────────┐
-         ▼                         ▼
-┌──────────────────┐      ┌──────────────────┐
-│ review-analyzer  │      │ (auto-reply)     │
-└──────────────────┘      │ batch-reply      │
-                          └──────────────────┘
-```
+- `sync-reviews`: incremental hourly, full pass at most every 20 hours; only new
+  reviews are sent to `app/review.batch_analyze`.
+- `sync-location-media`: logo/cover uploaded to Storage only when Google's URL changed.
+- `generate-review-embeddings`: stops on provider 401/403 instead of retrying every batch.
+- `sync-posts`, `generate-daily-brief`: explicit column lists instead of whole rows.
 
 ---
 
-## Concurrency Control
+## Manual Triggers
 
-```typescript
-// Per-account limit (prevents API rate limits)
-{
-  concurrency: {
-    limit: 2,
-    key: "event.data.accountId"
-  }
-}
+Server Actions send events through `ctx.helpers.triggerEvent(name, data)`
+(`lib/safe-action.ts`, which calls `inngest.send`). Owner tools call `inngest.send` directly.
 
-// Per-location limit
-{
-  concurrency: {
-    limit: 1,
-    key: "event.data.locationId"
-  }
-}
+| Caller                                                                                           | Event                       | Payload / notes                                                          |
+| ------------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------ |
+| `triggerInitialSync` (`app/actions/sync-enhanced.ts`)                                            | `app/sync.all`              | `manual: true`, `scopeFilter: "locations"` (runs the full account chain) |
+| `triggerGlobalSync` (`app/actions/sync-enhanced.ts`)                                             | `app/sync.all`              | `manual` and `scopeFilter` from input (header sync button)               |
+| `triggerLocationSync` (`app/actions/sync-enhanced.ts`)                                           | `app/sync.location_reviews` | when `syncReviews` is set; media sync is commented out                   |
+| `syncLocationAction` (`app/actions/sync-enhanced.ts`)                                            | `app/sync.location_reviews` | single location                                                          |
+| `fetchAndSyncReviews` (`app/actions/reviews.ts`)                                                 | `app/sync.location_reviews` | single location                                                          |
+| `triggerBatchReplyAction` (`app/actions/reviews.ts`)                                             | `app/review.batch_reply`    | selected reviews                                                         |
+| `regenerateKnowledgeBase` (`app/actions/knowledge-base.ts`)                                      | `app/sync.location_kb`      | direct `inngest.send`                                                    |
+| `fixDataIntegrityAction` case `generate-review-embeddings` (`app/actions/owner/owner-health.ts`) | `app/sync.all`              | `manual: true`, `scopeFilter: "reviews"` for the owner's user id         |
+| `fixDataIntegrityAction` case `sync-location-reviews`                                            | `app/sync.location_reviews` | one per connected location with no reviews                               |
+| `fixDataIntegrityAction` case `sync-stale-locations`                                             | `app/sync.location_reviews` | one per connected location with `lastSyncAt` older than 7 days           |
 
-// Global limit
-{
-  concurrency: { limit: 5 }
-}
-```
+`app/cron.sync_all` and `app/cron.cleanup_search_cache` can also be sent from the Inngest
+dashboard / Dev Server to run those crons on demand.
 
 ---
 
-## Retry Strategy
+## Patterns
 
 ```typescript
-// Standard retry
-{
-  retries: 3
-}
+// Per-entity concurrency (Google API quota protection)
+concurrency: [{ limit: 2, key: "event.data.accountId" }],
+rateLimit: { limit: 10, period: "1m", key: "event.data.accountId" },
 
-// Exponential backoff
-{
-  retries: 3,
-  backoff: {
-    type: "exponential",
-    minDelay: 1000,  // 1s
-    maxDelay: 60000, // 1m
-  }
-}
+// Fan-out from a step (one batch send)
+await step.sendEvent("fan-out-child-syncs", events);
 
-// No retry (idempotent operations)
-{
-  retries: 0
-}
+// Non-retriable failure
+throw new NonRetriableError("Embedding provider rejected credentials");
 ```
 
----
-
-## Step Functions
-
-```typescript
-// Cached step (won't re-run on retry)
-const data = await step.run("fetch-data", async () => {
-  return await fetchFromAPI();
-});
-
-// Sleep step
-await step.sleep("wait-for-rate-limit", "1m");
-
-// Send events step
-await step.sendEvent("fan-out", [
-  { name: "event1", data: {} },
-  { name: "event2", data: {} },
-]);
-
-// Wait for event step
-const result = await step.waitForEvent("wait-approval", {
-  event: "approval/received",
-  timeout: "24h",
-  match: "data.requestId",
-});
-```
-
----
-
-## Triggering Jobs
-
-### From Server Actions
-
-```typescript
-// Using ctx.helpers
-await ctx.helpers.triggerEvent("sync/reviews", {
-  locationId,
-  accountId,
-});
-
-// Direct
-import { inngest } from "@/lib/inngest";
-await inngest.send({
-  name: "reviews/batch-reply",
-  data: { locationId, reviewIds },
-});
-```
-
-### From Other Jobs
-
-```typescript
-// Fan out pattern
-await step.sendEvent("fan-out", items.map(item => ({
-  name: "process/item",
-  data: { itemId: item.id },
-})));
-```
+Sync functions with `onFailure` (`sync-locations`, `sync-reviews`, `sync-location-media`,
+`sync-posts`, `sync-orchestrator`) reset the location/account syncing flags when retries
+are exhausted.
 
 ---
 
 ## Monitoring
 
-```bash
-# Local development
-pnpm inngest  # Opens Inngest Dev Server
-
-# Production
-# View at https://app.inngest.com
-```
+- Local: Inngest Dev Server against `http://localhost:5050/api/inngest`. "Unexpected end
+  of JSON input" on PUT introspection is a benign Dev Server logging issue (see route header).
+- Production: https://app.inngest.com
+- Env vars: `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`.
 
 ---
 

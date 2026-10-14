@@ -23,11 +23,10 @@ import {
   googleAccounts,
   media,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, ne } from "drizzle-orm";
+import { eq, and, desc, gte, ne, inArray, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 
 // ============================================================================
 // Types
@@ -102,8 +101,12 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
   }));
 }
 
+/** Max review drafts generated per location per day */
+const MAX_DRAFTS_PER_LOCATION = 5;
+
 /**
- * Get unreplied reviews from the last 48 hours
+ * Get unreplied reviews from the last 48 hours (only the first
+ * MAX_DRAFTS_PER_LOCATION are ever processed, so only those are read)
  */
 async function getUnrepliedReviews(locationId: string): Promise<
   Array<{
@@ -111,16 +114,20 @@ async function getUnrepliedReviews(locationId: string): Promise<
     reviewerName: string;
     starRating: number | null;
     comment: string | null;
-    locationId: string;
-    createdAt: Date;
-    [key: string]: unknown;
+    reply: string | null;
   }>
 > {
   const twoDaysAgo = new Date();
   twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 
   return db
-    .select()
+    .select({
+      id: reviews.id,
+      reviewerName: reviews.reviewerName,
+      starRating: reviews.starRating,
+      comment: reviews.comment,
+      reply: reviews.reply,
+    })
     .from(reviews)
     .where(
       and(
@@ -129,7 +136,76 @@ async function getUnrepliedReviews(locationId: string): Promise<
         gte(reviews.createdAt, twoDaysAgo),
       ),
     )
-    .orderBy(desc(reviews.starRating)); // Process low ratings first
+    .orderBy(desc(reviews.starRating)) // Process low ratings first
+    .limit(MAX_DRAFTS_PER_LOCATION);
+}
+
+/**
+ * Of the given review ids, return those that already have a reply_to_review
+ * agent action. Filtering on actionData->>'reviewId' in SQL bounds the rows
+ * to the (at most MAX_DRAFTS_PER_LOCATION) candidate reviews and reads only
+ * the id string, not the whole jsonb or the location's full action history.
+ */
+async function getReviewIdsWithReplyAction(
+  locationId: string,
+  reviewIds: string[],
+): Promise<Set<string>> {
+  if (reviewIds.length === 0) {
+    return new Set();
+  }
+
+  const actionReviewId = sql<
+    string | null
+  >`${agentActions.actionData}->>'reviewId'`;
+  const rows = await db
+    .select({ reviewId: actionReviewId })
+    .from(agentActions)
+    .where(
+      and(
+        eq(agentActions.locationId, locationId),
+        eq(agentActions.actionType, "reply_to_review"),
+        inArray(actionReviewId, reviewIds),
+      ),
+    );
+
+  return new Set(
+    rows
+      .map((row) => row.reviewId)
+      .filter((id): id is string => id !== null && id.trim() !== ""),
+  );
+}
+
+/**
+ * Pick a random non-logo photo URL for a location, preferring photos not used
+ * in the last 7 days; falls back to all photos when every one was used.
+ */
+async function pickPhotoUrl(
+  locationId: string,
+  usedUrls: Array<string | null>,
+): Promise<string | null> {
+  const allPhotos = await db
+    .select({
+      googleUrl: media.googleUrl,
+      supabaseUrl: media.supabaseUrl,
+    })
+    .from(media)
+    .where(
+      and(
+        eq(media.locationId, locationId),
+        eq(media.mediaFormat, "PHOTO"),
+        ne(media.category, "LOGO"),
+      ),
+    );
+
+  const unusedPhotos = allPhotos.filter(
+    (photo) => !usedUrls.includes(photo.supabaseUrl ?? photo.googleUrl),
+  );
+  const availablePhotos = unusedPhotos.length > 0 ? unusedPhotos : allPhotos;
+
+  const randomPhoto =
+    availablePhotos[Math.floor(Math.random() * availablePhotos.length)];
+
+  return randomPhoto?.supabaseUrl ?? randomPhoto?.googleUrl ?? null;
 }
 
 /**
@@ -412,26 +488,17 @@ export const generateDailyBrief = inngest.createFunction(
         try {
           // Get unreplied reviews
           const unrepliedReviews = await getUnrepliedReviews(location.id);
-          const existingReplyActions = await db
-            .select({
-              actionData: agentActions.actionData,
-            })
-            .from(agentActions)
-            .where(
-              and(
-                eq(agentActions.locationId, location.id),
-                eq(agentActions.actionType, "reply_to_review"),
-              ),
-            );
-
-          const existingReplyActionReviewIds = new Set(
-            existingReplyActions
-              .map((action) => extractReviewIdFromActionData(action.actionData))
-              .filter((reviewId): reviewId is string => reviewId !== null),
-          );
 
           // Generate drafts for each review (max 5 per location per day)
-          const reviewsToProcess = unrepliedReviews.slice(0, 5);
+          const reviewsToProcess = unrepliedReviews.slice(
+            0,
+            MAX_DRAFTS_PER_LOCATION,
+          );
+          const existingReplyActionReviewIds =
+            await getReviewIdsWithReplyAction(
+              location.id,
+              reviewsToProcess.map((review) => review.id),
+            );
 
           for (const review of reviewsToProcess) {
             const hasSavedReply =
@@ -489,54 +556,7 @@ export const generateDailyBrief = inngest.createFunction(
               .map((r) => r.imageUrl)
               .filter((url) => url !== null);
 
-            // Get available photos excluding recently used ones
-            let availablePhotos = await db
-              .select({
-                googleUrl: media.googleUrl,
-                supabaseUrl: media.supabaseUrl,
-                id: media.id,
-              })
-              .from(media)
-              .where(
-                and(
-                  eq(media.locationId, location.id),
-                  eq(media.mediaFormat, "PHOTO"),
-                  ne(media.category, "LOGO"),
-                ),
-              );
-
-            // Filter out recently used images
-            availablePhotos = availablePhotos.filter((photo) => {
-              const photoUrl = photo.supabaseUrl ?? photo.googleUrl;
-              return !usedUrls.includes(photoUrl);
-            });
-
-            // If no unused photos, use all photos (reset the cycle)
-            if (availablePhotos.length === 0) {
-              availablePhotos = await db
-                .select({
-                  googleUrl: media.googleUrl,
-                  supabaseUrl: media.supabaseUrl,
-                  id: media.id,
-                })
-                .from(media)
-                .where(
-                  and(
-                    eq(media.locationId, location.id),
-                    eq(media.mediaFormat, "PHOTO"),
-                    ne(media.category, "LOGO"),
-                  ),
-                );
-            }
-
-            // Pick random photo with better randomization
-            const randomIndex = Math.floor(
-              Math.random() * availablePhotos.length,
-            );
-            const randomPhoto = availablePhotos[randomIndex];
-
-            const imageUrl =
-              randomPhoto?.supabaseUrl ?? randomPhoto?.googleUrl ?? null;
+            const imageUrl = await pickPhotoUrl(location.id, usedUrls);
 
             await db.insert(suggestedPosts).values({
               locationId: location.id,
