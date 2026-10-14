@@ -48,7 +48,11 @@ export function HandoffPrompt({
       setSuccess(true);
       setTimeout(onClose, 2000);
     } else {
-      setError(result.error ?? "Failed to submit");
+      setError(
+        result.error === "RATE_LIMITED"
+          ? t("handoff_rate_limited")
+          : (result.error ?? "Failed to submit"),
+      );
     }
   };
 

@@ -10,12 +10,22 @@ import {
   isGoogleApiError,
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
+import {
+  LAST_FULL_SYNC_KEY,
+  hasReviewChanged,
+  isFullSyncDue,
+  readLastFullSync,
+} from "../utils/review-sync-mode";
 
 const MAX_PAGES = 50;
 const SLEEP_DURATION_MS = 2000;
 
 interface ReviewsSyncPageResult {
+  /** Reviews seen on the page (written or unchanged). */
   syncedCount: number;
+  /** Rows actually inserted or updated. */
+  writtenCount: number;
+  pageHadChanges: boolean;
   avgRating: number | null;
   totalCount: number | null;
   fetchedGoogleReviewIds: string[];
@@ -88,11 +98,22 @@ function parseStarRating(rating: string | null | undefined): number {
  * Concurrency: Limited to 1 run per locationId
  * Rate Limiting: Strict key-based rate limiting per location
  *
+ * Sync Modes (decided in the `decide-sync-mode` step):
+ * - full: runs when `event.data.fullSync === true`, when no full pass is
+ *   recorded, or when the last one (`locations.metadata.lastFullReviewSyncAt`)
+ *   is older than 20 hours. Pages through every review (up to MAX_PAGES),
+ *   removes stale reviews, then records the new full-sync time.
+ * - incremental: every other run. Google returns reviews newest first, so
+ *   paging stops at the first page with nothing new or changed. Stale cleanup
+ *   is skipped because not every page was read.
+ * In both modes only new or changed reviews are written; unchanged rows are
+ * left alone.
+ *
  * Architecture Flow:
- * 1. Fetch location and account details
+ * 1. Fetch location and account details, decide full vs incremental
  * 2. Get valid access token
  * 3. Fetch reviews from Google My Business API
- * 4. Upsert reviews to database
+ * 4. Upsert new or changed reviews to database
  * 5. Update location statistics
  *
  * Error Handling:
@@ -140,6 +161,7 @@ export const syncReviews = inngest.createFunction(
           accountId: locations.accountId,
           settings: locations.settings,
           autonomousEnabled: locations.autonomousEnabled,
+          metadata: locations.metadata,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -151,6 +173,20 @@ export const syncReviews = inngest.createFunction(
 
       return result[0];
     });
+
+    // Step 1b: Decide between a full pass and an incremental run
+    const syncMode = await step.run("decide-sync-mode", () => {
+      const lastFullSync = readLastFullSync(location.metadata);
+      const fullSyncRequested = event.data.fullSync === true;
+      return {
+        fullSync: isFullSyncDue(fullSyncRequested, lastFullSync, Date.now()),
+        lastFullReviewSyncAt: lastFullSync?.toISOString() ?? null,
+      };
+    });
+    const fullSync = syncMode.fullSync;
+    logger.info(
+      `Review sync mode for location ${locationId}: ${fullSync ? "full" : "incremental"} (last full sync: ${syncMode.lastFullReviewSyncAt ?? "never"})`,
+    );
 
     // Step 2: Fetch account details
     const account = await step.run("fetch-account-details", async () => {
@@ -182,13 +218,19 @@ export const syncReviews = inngest.createFunction(
     await step.run("mark-location-syncing", async () => {
       await db
         .update(locations)
-        .set({ isSyncing: true, lastSyncStatus: "in_progress" })
+        .set({
+          isSyncing: true,
+          lastSyncStatus: "in_progress",
+          // updatedAt lets checkSyncStatus ignore flags left behind by a lost run.
+          updatedAt: new Date(),
+        })
         .where(eq(locations.id, locationId));
     });
 
     // Step 4: Fetch and upsert reviews (page-by-page)
     const syncResult = {
       syncedCount: 0,
+      writtenCount: 0,
       avgRating: null as number | null,
       totalCount: null as number | null,
       reviewIds: [] as string[],
@@ -196,10 +238,11 @@ export const syncReviews = inngest.createFunction(
       fetchedGoogleReviewIds: [] as string[],
       deletedStaleCount: 0,
     };
+    let completedFullSync = true;
+    let pagesFetched = 0;
     try {
       let pageToken: string | undefined;
       let currentPage = 0;
-      let completedFullSync = true;
 
       do {
         currentPage += 1;
@@ -302,6 +345,8 @@ export const syncReviews = inngest.createFunction(
                         googleReviewId: reviews.googleReviewId,
                         reply: reviews.reply,
                         isReplied: reviews.isReplied,
+                        comment: reviews.comment,
+                        starRating: reviews.starRating,
                       })
                       .from(reviews)
                       .where(
@@ -316,8 +361,8 @@ export const syncReviews = inngest.createFunction(
                 existingReviews.map((r) => [r.googleReviewId, r]),
               );
 
-              // Step 2: Prepare batch data for upsert
-              const reviewsToUpsert = fetchedReviews
+              // Step 2: Build rows for every review on the page
+              const pageRows = fetchedReviews
                 .filter((review) => Boolean(review.reviewId))
                 .map((review) => {
                   const googleReviewId = review.reviewId!;
@@ -367,9 +412,28 @@ export const syncReviews = inngest.createFunction(
                   };
                 });
 
-              const processedReviewIds: string[] = [];
+              // Only new or changed reviews are written; unchanged rows are
+              // skipped so hourly runs don't rewrite every review.
+              const reviewsToUpsert = pageRows.filter((row) => {
+                const existing = existingReviewsMap.get(row.googleReviewId);
+                // A full pass rewrites every row so reviewer name, photo and
+                // date changes still land once a day.
+                return (
+                  fullSync ||
+                  existing === undefined ||
+                  hasReviewChanged(existing, row)
+                );
+              });
+              const pageHadChanges = reviewsToUpsert.length > 0;
+
+              // Unchanged reviews still count as seen on this page.
+              const rowsToWrite = new Set(reviewsToUpsert);
+              const processedReviewIds: string[] = pageRows
+                .filter((row) => !rowsToWrite.has(row))
+                .map((row) => existingReviewsMap.get(row.googleReviewId)?.id)
+                .filter((id): id is string => typeof id === "string");
               const newReviewIds: string[] = [];
-              let syncedCount = 0;
+              let writtenCount = 0;
 
               // Step 3: Bulk upsert in ONE database roundtrip
               if (reviewsToUpsert.length > 0) {
@@ -409,7 +473,7 @@ export const syncReviews = inngest.createFunction(
                   }
                 }
 
-                syncedCount += upsertedReviews.length;
+                writtenCount += upsertedReviews.length;
               }
 
               // ========================================
@@ -459,10 +523,12 @@ export const syncReviews = inngest.createFunction(
               }
 
               return {
-                syncedCount,
+                syncedCount: processedReviewIds.length,
+                writtenCount,
+                pageHadChanges,
                 avgRating: data.averageRating ?? null,
                 totalCount: data.totalReviewCount ?? null,
-                fetchedGoogleReviewIds: reviewsToUpsert.map(
+                fetchedGoogleReviewIds: pageRows.map(
                   (review) => review.googleReviewId,
                 ),
                 reviewIds: processedReviewIds,
@@ -542,7 +608,9 @@ export const syncReviews = inngest.createFunction(
           },
         )) as ReviewsSyncPageResult;
 
+        pagesFetched += 1;
         syncResult.syncedCount += pageResult.syncedCount;
+        syncResult.writtenCount += pageResult.writtenCount;
         if (syncResult.avgRating === null && pageResult.avgRating !== null) {
           syncResult.avgRating = pageResult.avgRating;
         }
@@ -555,6 +623,15 @@ export const syncReviews = inngest.createFunction(
           ...pageResult.fetchedGoogleReviewIds,
         );
         pageToken = pageResult.nextPageToken;
+
+        if (!fullSync && !pageResult.pageHadChanges) {
+          // Later pages were not read, so stale cleanup must not run.
+          completedFullSync = false;
+          logger.info(
+            `Incremental sync: page ${currentPage} had no changes for location ${locationId}, stopping`,
+          );
+          break;
+        }
 
         if ((pageToken ?? "") !== "" && currentPage < MAX_PAGES) {
           await step.sleep(
@@ -569,7 +646,7 @@ export const syncReviews = inngest.createFunction(
       );
 
       logger.info(
-        `Synced ${syncResult.syncedCount} reviews for location ${locationId}`,
+        `Checked ${syncResult.syncedCount} reviews (wrote ${syncResult.writtenCount}) across ${pagesFetched} page(s) for location ${locationId}`,
       );
 
       if (completedFullSync) {
@@ -669,16 +746,35 @@ export const syncReviews = inngest.createFunction(
     ]);
 
     // Step 6: Update location stats and reset syncing flag
+    const recordFullSync = fullSync && completedFullSync;
     await step.run("update-location-stats", async () => {
+      // Merge into existing metadata so other keys are preserved.
+      // Merged in SQL so a concurrent metadata write by another job is kept.
+      const fullSyncPatch = JSON.stringify({
+        [LAST_FULL_SYNC_KEY]: new Date().toISOString(),
+      });
+      const metadataUpdate = recordFullSync
+        ? {
+            metadata: sql`COALESCE(${locations.metadata}, '{}'::jsonb) || ${fullSyncPatch}::jsonb`,
+          }
+        : {};
+      // Incremental runs see one page, so they must not shrink the stored total.
+      const totalUpdate =
+        syncResult.totalCount !== null || fullSync
+          ? {
+              totalReviewCount: syncResult.totalCount ?? syncResult.syncedCount,
+            }
+          : {};
       await db
         .update(locations)
         .set({
           averageRating: syncResult.avgRating?.toString() ?? null,
-          totalReviewCount: syncResult.totalCount ?? syncResult.syncedCount,
+          ...totalUpdate,
           lastSyncAt: new Date(),
           isSyncing: false,
           lastSyncStatus: "success",
           lastSyncError: null,
+          ...metadataUpdate,
         })
         .where(eq(locations.id, locationId));
     });
@@ -687,13 +783,16 @@ export const syncReviews = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, removed ${syncResult.deletedStaleCount} stale reviews, dispatched analysis for ${syncResult.newReviewIds.length} new reviews`,
+      `Successfully synced ${syncResult.syncedCount} reviews (${syncResult.writtenCount} written, ${fullSync ? "full" : "incremental"}, ${pagesFetched} page(s)) for location ${locationId}, removed ${syncResult.deletedStaleCount} stale reviews, dispatched analysis for ${syncResult.newReviewIds.length} new reviews`,
     );
 
     return {
       success: true,
       message: `Synced ${syncResult.syncedCount} review(s), removed ${syncResult.deletedStaleCount} stale review(s), analysis dispatched for ${syncResult.newReviewIds.length} new review(s)`,
       reviewsSynced: syncResult.syncedCount,
+      reviewsWritten: syncResult.writtenCount,
+      mode: fullSync ? ("full" as const) : ("incremental" as const),
+      pagesFetched,
       staleReviewsRemoved: syncResult.deletedStaleCount,
       analysisDispatched: syncResult.newReviewIds.length,
       location: {

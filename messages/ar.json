@@ -7662,6 +7662,7 @@
     "handoff_form_message": "صف مشكلتك",
     "handoff_form_submit": "إرسال الطلب",
     "handoff_success": "شكراً! استلمنا طلبك وسنرد عليك قريباً.",
+    "handoff_rate_limited": "طلبات كثيرة جداً. انتظر دقيقة ثم حاول مجدداً.",
     "feedback_helpful": "هل كان هذا مفيداً؟",
     "feedback_yes": "نعم",
     "feedback_no": "لا",

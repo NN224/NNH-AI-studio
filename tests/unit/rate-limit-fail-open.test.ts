@@ -10,7 +10,8 @@ import { describe, expect, it, jest, beforeEach } from "@jest/globals";
  * being down is why no review ever got an embedding.
  *
  * Rate limiting sits on top of auth; it is not auth. When its backend is
- * unreachable the request must proceed with a logged warning.
+ * unreachable the request must proceed with a logged warning, and since
+ * 2026-10-14 a per-process in-memory window still enforces the same limit.
  */
 
 const limitMock = jest.fn<() => Promise<unknown>>();
@@ -79,6 +80,22 @@ describe("rate limiting when the backend is unreachable", () => {
     await expect(
       checkRateLimitOrThrow("1.2.3.4", "public"),
     ).resolves.toBeUndefined();
+  });
+
+  it("still enforces the limit in memory when the backend is unreachable", async () => {
+    // Arrange — "widget" allows 15 per minute
+    limitMock.mockRejectedValue(new TypeError("fetch failed"));
+    const { applyRateLimit } = await import("@/lib/rate-limit");
+
+    // Act — 15 allowed, the 16th must be refused
+    const allowed = await Promise.all(
+      Array.from({ length: 15 }, () => applyRateLimit("9.9.9.9", "widget")),
+    );
+    const refused = await applyRateLimit("9.9.9.9", "widget");
+
+    // Assert
+    expect(allowed.every((r) => r === null)).toBe(true);
+    expect(refused?.status).toBe(429);
   });
 
   it("still blocks when the backend is healthy and the limit is exceeded", async () => {

@@ -8,7 +8,7 @@ import { EventSchemas, Inngest } from "inngest";
 const eventSchemas = new EventSchemas().fromRecord<{
   /**
    * CRON trigger - Initiates the fan-out sync process
-   * Dispatched every 6 hours to sync all connected accounts
+   * Dispatched every hour (cron-scheduler.ts) to sync all connected accounts
    */
   "app/cron.sync_all": {
     data: Record<string, never>;
@@ -40,6 +40,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
     data: {
       locationId: string; // Required: Specific Location ID to sync
       accountId: string; // Required: For proper concurrency grouping
+      fullSync?: boolean; // Optional: force a full pass instead of incremental
     };
   };
 
@@ -232,6 +233,7 @@ export type InngestEvents = {
     data: {
       locationId: string;
       accountId: string;
+      fullSync?: boolean;
     };
   };
   "app/sync.all": {

@@ -6,7 +6,7 @@
 import { inngest } from "../client";
 import { db } from "@/lib/db";
 import { posts, locations, googleAccounts } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import {
   getValidAccessToken,
@@ -58,6 +58,34 @@ async function handlePostsSyncFailure(
   }
 }
 
+/**
+ * Maps googlePostId -> local post id for the given Google posts in one query
+ * per chunk, instead of one findFirst per post. googlePostId is globally
+ * unique, so (like the old per-post lookup) this is not scoped by location.
+ */
+async function loadExistingPostIds(
+  googlePostIds: string[],
+): Promise<Map<string, string>> {
+  const CHUNK_SIZE = 500;
+  const existing = new Map<string, string>();
+
+  for (let i = 0; i < googlePostIds.length; i += CHUNK_SIZE) {
+    const chunk = googlePostIds.slice(i, i + CHUNK_SIZE);
+    const rows = await db
+      .select({ id: posts.id, googlePostId: posts.googlePostId })
+      .from(posts)
+      .where(inArray(posts.googlePostId, chunk));
+
+    for (const row of rows) {
+      if (row.googlePostId !== null) {
+        existing.set(row.googlePostId, row.id);
+      }
+    }
+  }
+
+  return existing;
+}
+
 // ============================================================================
 // Sync Posts Function
 // ============================================================================
@@ -93,8 +121,17 @@ export const syncPosts = inngest.createFunction(
     const locationData = await step.run("fetch-location", async () => {
       const location = await db.query.locations.findFirst({
         where: eq(locations.id, locationId),
+        columns: { googleLocationId: true },
         with: {
-          account: true,
+          account: {
+            columns: {
+              id: true,
+              accessToken: true,
+              refreshToken: true,
+              tokenExpiresAt: true,
+              googleAccountId: true,
+            },
+          },
         },
       });
 
@@ -238,11 +275,14 @@ export const syncPosts = inngest.createFunction(
       let updated = 0;
       const skipped = 0;
 
+      const uniqueNames = [...new Set(googlePosts.map((p) => p.name))];
+      const existingPostIds =
+        uniqueNames.length > 0
+          ? await loadExistingPostIds(uniqueNames)
+          : new Map<string, string>();
+
       for (const googlePost of googlePosts) {
-        // Check if post already exists
-        const existingPost = await db.query.posts.findFirst({
-          where: eq(posts.googlePostId, googlePost.name),
-        });
+        const existingPostId = existingPostIds.get(googlePost.name);
 
         // Map Google state to our state
         const mapState = (
@@ -403,21 +443,28 @@ export const syncPosts = inngest.createFunction(
           updatedAt: new Date(),
         };
 
-        if (existingPost) {
+        if (existingPostId !== undefined) {
           // Update existing post
           await db
             .update(posts)
             .set(postData)
-            .where(eq(posts.id, existingPost.id));
+            .where(eq(posts.id, existingPostId));
           updated++;
         } else {
           // Create new post
-          await db.insert(posts).values({
-            ...postData,
-            createdAt: googlePost.createTime
-              ? new Date(googlePost.createTime)
-              : new Date(),
-          });
+          const [inserted] = await db
+            .insert(posts)
+            .values({
+              ...postData,
+              createdAt: googlePost.createTime
+                ? new Date(googlePost.createTime)
+                : new Date(),
+            })
+            .returning({ id: posts.id });
+          // A repeated name later in this page must update, not re-insert
+          if (inserted !== undefined) {
+            existingPostIds.set(googlePost.name, inserted.id);
+          }
           created++;
         }
       }

@@ -251,6 +251,7 @@ export const checkSyncStatus = createSafeAction(
     }>(sql`
       WITH user_locations AS (
         SELECT l.id, l.location_name, l.primary_category, l.is_syncing,
+               l.updated_at, l.last_sync_at,
                l.phone, l.description, l.regular_hours,
                l.metadata, l.social_profiles
         FROM locations l
@@ -260,7 +261,11 @@ export const checkSyncStatus = createSafeAction(
       location_stats AS (
         SELECT
           COUNT(*) AS locations_count,
-          COUNT(*) FILTER (WHERE is_syncing = true) AS syncing_count,
+          -- 30-minute guard: a lost Inngest run can leave is_syncing stuck true, so stale flags are ignored
+          COUNT(*) FILTER (
+            WHERE is_syncing = true
+              AND GREATEST(COALESCE(updated_at, 'epoch'), COALESCE(last_sync_at, 'epoch')) > NOW() - INTERVAL '30 minutes'
+          ) AS syncing_count,
           COUNT(*) FILTER (WHERE phone IS NOT NULL OR description IS NOT NULL OR regular_hours IS NOT NULL) AS business_info_count,
           COUNT(*) FILTER (WHERE (metadata->>'logoUrl') IS NOT NULL OR (metadata->>'coverUrl') IS NOT NULL) AS media_count,
           COUNT(*) FILTER (WHERE social_profiles IS NOT NULL AND social_profiles::text != '{}') AS social_count

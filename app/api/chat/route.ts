@@ -228,7 +228,7 @@ async function loadChatHistory(
   limit: number = 50,
 ): Promise<ModelMessage[]> {
   const chatMessages = await db
-    .select()
+    .select({ role: messages.role, content: messages.content })
     .from(messages)
     .where(eq(messages.chatId, chatId))
     .orderBy(desc(messages.createdAt))
@@ -287,28 +287,60 @@ interface LocationWithRelations {
   } | null;
 }
 
-async function fetchLocationContext(
+// Only the fields read below; skips hours, settings, sync state and the
+// knowledge_base embedding/fts columns.
+async function queryLocationWithRelations(
   locationId: string,
-  userId: string,
-): Promise<LocationContext | null> {
-  const locationData = (await db.query.locations.findFirst({
+): Promise<LocationWithRelations | undefined> {
+  return (await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
+    columns: {
+      locationName: true,
+      primaryCategory: true,
+      additionalCategories: true,
+      description: true,
+      phone: true,
+      websiteUrl: true,
+      address: true,
+      latitude: true,
+      longitude: true,
+      serviceArea: true,
+      socialProfiles: true,
+      metadata: true,
+    },
     with: {
       account: { columns: { profileId: true } },
       businessDna: {
+        // The knowledgeBase relation below overrides the knowledgeBase text
+        // column on the same key, so the column is not selected.
+        columns: {
+          voiceTone: true,
+          languageStyle: true,
+          useEmojis: true,
+          signature: true,
+          businessType: true,
+          keyServices: true,
+          contactPhone: true,
+          contactEmail: true,
+          refundPolicy: true,
+          bookingPolicy: true,
+          neverMention: true,
+          allowDiscountOffers: true,
+        },
         with: {
           knowledgeBase: {
+            columns: { question: true, answer: true, category: true },
             limit: 20,
           },
         },
       },
     },
   })) as LocationWithRelations | undefined;
+}
 
-  if (!isDefined(locationData) || locationData.account?.profileId !== userId)
-    return null;
-
-  // Calculate profile score for AI awareness
+function buildProfileScore(
+  locationData: LocationWithRelations,
+): ProfileScoreContext {
   const profileScoreResult = calculateProfileScore({
     locationName: locationData.locationName,
     primaryCategory: locationData.primaryCategory,
@@ -327,7 +359,7 @@ async function fetchLocationContext(
     metadata: locationData.metadata,
   });
 
-  const profileScore: ProfileScoreContext = {
+  return {
     percentage: profileScoreResult.percentage,
     status: profileScoreResult.status,
     improvements: profileScoreResult.improvements.map((imp) => ({
@@ -339,21 +371,53 @@ async function fetchLocationContext(
     })),
     stats: profileScoreResult.stats,
   };
+}
 
-  if (!isDefined(locationData.businessDna)) {
-    return {
-      id: locationId, // CRITICAL: Include location ID for tool calls
-      name: locationData.locationName,
-      category: toNullableString(locationData.primaryCategory),
-      description: toNullableString(locationData.description),
-      phone: toNullableString(locationData.phone),
-      websiteUrl: toNullableString(locationData.websiteUrl),
-      dna: null,
-      profileScore,
-    };
-  }
+interface KnowledgeBaseEntry {
+  question: string;
+  answer: string;
+  category: string | null;
+}
 
-  const dna = locationData.businessDna;
+function buildDnaContext(
+  dna: NonNullable<LocationWithRelations["businessDna"]>,
+): LocationContext["dna"] {
+  const faqEntries = dna.knowledgeBase as unknown as
+    | KnowledgeBaseEntry[]
+    | null;
+  return {
+    voiceTone: dna.voiceTone,
+    languageStyle: dna.languageStyle,
+    useEmojis: dna.useEmojis,
+    signature: toNullableString(dna.signature),
+    businessType: dna.businessType,
+    keyServices: dna.keyServices,
+    keywords: dna.keyServices,
+    contactPhone: toNullableString(dna.contactPhone),
+    contactEmail: toNullableString(dna.contactEmail),
+    refundPolicy: toNullableString(dna.refundPolicy),
+    bookingPolicy: toNullableString(dna.bookingPolicy),
+    neverMention: dna.neverMention as string[],
+    allowDiscountOffers: dna.allowDiscountOffers,
+    knowledgeBase: toNullableString(dna.knowledgeBase),
+    faq:
+      faqEntries?.map((kb) => ({
+        question: kb.question,
+        answer: kb.answer,
+        category: toNullableString(kb.category),
+      })) ?? [],
+  };
+}
+
+async function fetchLocationContext(
+  locationId: string,
+  userId: string,
+): Promise<LocationContext | null> {
+  const locationData = await queryLocationWithRelations(locationId);
+
+  if (!isDefined(locationData) || locationData.account?.profileId !== userId)
+    return null;
+
   return {
     id: locationId, // CRITICAL: Include location ID for tool calls
     name: locationData.locationName,
@@ -361,41 +425,10 @@ async function fetchLocationContext(
     description: toNullableString(locationData.description),
     phone: toNullableString(locationData.phone),
     websiteUrl: toNullableString(locationData.websiteUrl),
-    dna: {
-      voiceTone: dna.voiceTone,
-      languageStyle: dna.languageStyle,
-      useEmojis: dna.useEmojis,
-      signature: toNullableString(dna.signature),
-      businessType: dna.businessType,
-      keyServices: dna.keyServices,
-      keywords: dna.keyServices,
-      contactPhone: toNullableString(dna.contactPhone),
-      contactEmail: toNullableString(dna.contactEmail),
-      refundPolicy: toNullableString(dna.refundPolicy),
-      bookingPolicy: toNullableString(dna.bookingPolicy),
-      neverMention: dna.neverMention as string[],
-      allowDiscountOffers: dna.allowDiscountOffers,
-      knowledgeBase: toNullableString(dna.knowledgeBase),
-      faq:
-        (
-          dna.knowledgeBase as Array<{
-            question: string;
-            answer: string;
-            category: string | null;
-          }> | null
-        )?.map(
-          (kb: {
-            question: string;
-            answer: string;
-            category: string | null;
-          }) => ({
-            question: kb.question,
-            answer: kb.answer,
-            category: toNullableString(kb.category),
-          }),
-        ) ?? [],
-    },
-    profileScore,
+    dna: isDefined(locationData.businessDna)
+      ? buildDnaContext(locationData.businessDna)
+      : null,
+    profileScore: buildProfileScore(locationData),
   };
 }
 
@@ -1392,15 +1425,22 @@ export async function GET(req: NextRequest): Promise<Response> {
     }
 
     const chat = await db
-      .select()
+      .select({ title: chats.title })
       .from(chats)
       .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
       .limit(1);
     if (chat.length === 0)
       return NextResponse.json({ error: "Chat not found" }, { status: 404 });
 
+    // Same fields getChatMessagesAction feeds to the dashboard's toUIMessage.
     const chatMessages = await db
-      .select()
+      .select({
+        id: messages.id,
+        role: messages.role,
+        content: messages.content,
+        toolCalls: messages.toolCalls,
+        createdAt: messages.createdAt,
+      })
       .from(messages)
       .where(eq(messages.chatId, chatId))
       .orderBy(messages.createdAt)

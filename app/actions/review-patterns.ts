@@ -9,7 +9,7 @@ import {
 } from "@/lib/ai/review-analysis/pattern-detector";
 import { db } from "@/lib/db";
 import { reviewPatterns, reviews } from "@/lib/db/schema";
-import { eq, desc, and, gte, sql, count } from "drizzle-orm";
+import { eq, desc, and, gte, sql, count, inArray } from "drizzle-orm";
 
 // =============================================================================
 // EMOJI MAPPING (internal use only - cannot export objects from "use server")
@@ -292,6 +292,86 @@ const normalizeExistingPatternsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
 });
 
+interface PatternHead {
+  id: string;
+  topic: string;
+  patternType: string;
+  occurrenceCount: number;
+}
+
+function toStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? (value as string[]) : [];
+}
+
+function groupPatternsByTopic(
+  patterns: PatternHead[],
+): Map<string, PatternHead[]> {
+  const groups = new Map<string, PatternHead[]>();
+  for (const pattern of patterns) {
+    const key = `${normalizeTopicName(pattern.topic)}:${pattern.patternType}`;
+    groups.set(key, [...(groups.get(key) ?? []), pattern]);
+  }
+  return groups;
+}
+
+async function renamePattern(id: string, topic: string): Promise<void> {
+  await db
+    .update(reviewPatterns)
+    .set({ topic, updatedAt: new Date() })
+    .where(eq(reviewPatterns.id, id));
+}
+
+/**
+ * Merge a group of duplicate patterns into the one with the highest
+ * occurrence count. review_ids and sample_quotes are only read here, for the
+ * rows being merged, because they are the heavy columns.
+ */
+async function mergePatternGroup(
+  normalizedTopic: string,
+  group: PatternHead[],
+): Promise<number> {
+  const [primary, ...toMerge] = [...group].sort(
+    (a, b) => b.occurrenceCount - a.occurrenceCount,
+  );
+  const payloads = await db
+    .select({
+      id: reviewPatterns.id,
+      reviewIds: reviewPatterns.reviewIds,
+      sampleQuotes: reviewPatterns.sampleQuotes,
+    })
+    .from(reviewPatterns)
+    .where(
+      inArray(
+        reviewPatterns.id,
+        group.map((p) => p.id),
+      ),
+    );
+  const byId = new Map(payloads.map((p) => [p.id, p]));
+  const ordered = [primary, ...toMerge].map((p) => byId.get(p.id));
+  const allReviewIds = new Set(
+    ordered.flatMap((p) => toStringArray(p?.reviewIds)),
+  );
+  const allQuotes = new Set(
+    ordered.flatMap((p) => toStringArray(p?.sampleQuotes)),
+  );
+
+  await db
+    .update(reviewPatterns)
+    .set({
+      topic: normalizedTopic,
+      occurrenceCount: allReviewIds.size,
+      reviewIds: Array.from(allReviewIds),
+      sampleQuotes: Array.from(allQuotes).slice(0, 5),
+      updatedAt: new Date(),
+    })
+    .where(eq(reviewPatterns.id, primary.id));
+
+  for (const pattern of toMerge) {
+    await db.delete(reviewPatterns).where(eq(reviewPatterns.id, pattern.id));
+  }
+  return toMerge.length;
+}
+
 /**
  * Normalize existing patterns in the database
  * Merges duplicate topics (e.g., "food" + "food_quality" -> "food_quality")
@@ -304,98 +384,28 @@ export const normalizeExistingPatternsAction = createSafeAction(
       throw new Error("You don't have access to this location");
     }
 
-    // Get all patterns for this location
+    // Light columns only; this runs on every reviews-tab mount.
     const patterns = await db
-      .select()
+      .select({
+        id: reviewPatterns.id,
+        topic: reviewPatterns.topic,
+        patternType: reviewPatterns.patternType,
+        occurrenceCount: reviewPatterns.occurrenceCount,
+      })
       .from(reviewPatterns)
       .where(eq(reviewPatterns.locationId, input.locationId));
-
-    // Group patterns by normalized topic + patternType
-    const patternGroups = new Map<string, (typeof patterns)[0][]>();
-
-    for (const pattern of patterns) {
-      const normalizedTopic = normalizeTopicName(pattern.topic);
-      const key = `${normalizedTopic}:${pattern.patternType}`;
-
-      if (!patternGroups.has(key)) {
-        patternGroups.set(key, []);
-      }
-      patternGroups.get(key)!.push(pattern);
-    }
 
     let mergedCount = 0;
     let updatedCount = 0;
 
-    // Process each group
-    for (const [key, group] of patternGroups) {
+    for (const [key, group] of groupPatternsByTopic(patterns)) {
       const [normalizedTopic] = key.split(":");
 
-      if (group.length === 1) {
-        // Single pattern - just update topic name if needed
-        const pattern = group[0];
-        if (pattern.topic !== normalizedTopic) {
-          await db
-            .update(reviewPatterns)
-            .set({
-              topic: normalizedTopic,
-              updatedAt: new Date(),
-            })
-            .where(eq(reviewPatterns.id, pattern.id));
-          updatedCount++;
-        }
-      } else {
-        // Multiple patterns need merging
-        // Keep the one with highest occurrence count, merge others into it
-        const sorted = group.sort(
-          (a, b) => b.occurrenceCount - a.occurrenceCount,
-        );
-        const primary = sorted[0];
-        const toMerge = sorted.slice(1);
-
-        // Collect all review IDs and quotes
-        const allReviewIds = new Set<string>(
-          Array.isArray(primary.reviewIds)
-            ? (primary.reviewIds as string[])
-            : [],
-        );
-        const allQuotes = new Set<string>(
-          Array.isArray(primary.sampleQuotes)
-            ? (primary.sampleQuotes as string[])
-            : [],
-        );
-
-        for (const pattern of toMerge) {
-          const reviewIds = Array.isArray(pattern.reviewIds)
-            ? (pattern.reviewIds as string[])
-            : [];
-          const quotes = Array.isArray(pattern.sampleQuotes)
-            ? (pattern.sampleQuotes as string[])
-            : [];
-
-          reviewIds.forEach((id) => allReviewIds.add(id));
-          quotes.forEach((q) => allQuotes.add(q));
-        }
-
-        // Update primary pattern
-        await db
-          .update(reviewPatterns)
-          .set({
-            topic: normalizedTopic,
-            occurrenceCount: allReviewIds.size,
-            reviewIds: Array.from(allReviewIds),
-            sampleQuotes: Array.from(allQuotes).slice(0, 5),
-            updatedAt: new Date(),
-          })
-          .where(eq(reviewPatterns.id, primary.id));
-
-        // Delete merged patterns
-        for (const pattern of toMerge) {
-          await db
-            .delete(reviewPatterns)
-            .where(eq(reviewPatterns.id, pattern.id));
-        }
-
-        mergedCount += toMerge.length;
+      if (group.length > 1) {
+        mergedCount += await mergePatternGroup(normalizedTopic, group);
+        updatedCount++;
+      } else if (group[0].topic !== normalizedTopic) {
+        await renamePattern(group[0].id, normalizedTopic);
         updatedCount++;
       }
     }

@@ -7,7 +7,7 @@
 
 import { db } from "@/lib/db";
 import { reviewPatterns, type NewReviewPattern } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
 import type { IssueCategory, SentimentAnalysis } from "./index";
 
@@ -187,9 +187,16 @@ export async function upsertPattern(
   // Normalize topic to canonical form
   const normalizedTopic = normalizeTopic(topic);
 
-  // Check if pattern already exists
+  // Check if pattern already exists. review_ids grows with every review, so
+  // membership is checked in SQL instead of reading the array.
   const [existingPattern] = await db
-    .select()
+    .select({
+      id: reviewPatterns.id,
+      occurrenceCount: reviewPatterns.occurrenceCount,
+      sampleQuotes: reviewPatterns.sampleQuotes,
+      severity: reviewPatterns.severity,
+      hasReview: sql<boolean>`${reviewPatterns.reviewIds} @> jsonb_build_array(${reviewId}::text)`,
+    })
     .from(reviewPatterns)
     .where(
       and(
@@ -202,16 +209,12 @@ export async function upsertPattern(
 
   if (existingPattern !== undefined && existingPattern !== null) {
     // Update existing pattern
-    const existingReviewIds = Array.isArray(existingPattern.reviewIds)
-      ? (existingPattern.reviewIds as string[])
-      : [];
     const existingQuotes = Array.isArray(existingPattern.sampleQuotes)
       ? (existingPattern.sampleQuotes as string[])
       : [];
 
     // Avoid duplicates
-    if (!existingReviewIds.includes(reviewId)) {
-      const updatedReviewIds = [...existingReviewIds, reviewId];
+    if (!existingPattern.hasReview) {
       const quoteValid = quote !== undefined && quote !== null && quote !== "";
       const updatedQuotes =
         quoteValid && existingQuotes.length < 5
@@ -222,7 +225,7 @@ export async function upsertPattern(
         .update(reviewPatterns)
         .set({
           occurrenceCount: existingPattern.occurrenceCount + 1,
-          reviewIds: updatedReviewIds,
+          reviewIds: sql`${reviewPatterns.reviewIds} || jsonb_build_array(${reviewId}::text)`,
           sampleQuotes: updatedQuotes,
           lastSeenAt: new Date(),
           updatedAt: new Date(),
@@ -350,7 +353,12 @@ export async function getPatternSummary(locationId: string): Promise<{
   topPraises: string[];
 }> {
   const patterns = await db
-    .select()
+    .select({
+      patternType: reviewPatterns.patternType,
+      topic: reviewPatterns.topic,
+      occurrenceCount: reviewPatterns.occurrenceCount,
+      isAddressed: reviewPatterns.isAddressed,
+    })
     .from(reviewPatterns)
     .where(eq(reviewPatterns.locationId, locationId));
 

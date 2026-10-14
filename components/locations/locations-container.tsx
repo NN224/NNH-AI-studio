@@ -61,6 +61,9 @@ function calculateStats(locations: LocationData[]): {
   return { totalPending, locationWithMostPending };
 }
 
+// About 5 minutes at one poll every 3 seconds
+const MAX_SYNC_POLLS = 100;
+
 export function LocationsContainer({
   initialLocations,
   hasGoogleAccount,
@@ -78,6 +81,7 @@ export function LocationsContainer({
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hasTriggeredInitialSync = useRef(false); // Prevent multiple auto-sync triggers
   const hasShownCompletionToast = useRef(false); // Prevent duplicate completion toasts
+  const syncPollCount = useRef(0);
 
   // Use useServerAction hook for triggerInitialSync
   const { execute: triggerInitialSyncAction, isPending: isInitialSyncPending } =
@@ -107,8 +111,22 @@ export function LocationsContainer({
 
     // Reset completion toast flag when starting a new sync
     hasShownCompletionToast.current = false;
+    syncPollCount.current = 0;
 
     const pollSyncStatus = async (): Promise<void> => {
+      syncPollCount.current += 1;
+      if (syncPollCount.current > MAX_SYNC_POLLS) {
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+        }
+        setIsSyncing(false);
+        logError(
+          `Sync status polling stopped after ${MAX_SYNC_POLLS} polls; sync still reported in progress`,
+        );
+        return;
+      }
+
       try {
         const result = await checkSyncStatus();
         if (result?.data && !result.data.isSyncing) {

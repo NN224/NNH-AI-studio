@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email/send-email";
 import { createPublicAction } from "@/lib/safe-action";
+import { checkRateLimitByKey } from "@/lib/rate-limit";
 
 // ==================== VALIDATION SCHEMAS ====================
 
@@ -35,6 +36,14 @@ const conversationSummarySchema = z.object({
 export const submitHandoffRequestAction = createPublicAction(
   handoffSchema,
   async (input, _ctx) => {
+    const rateLimit = await checkRateLimitByKey(
+      "widget",
+      input.sessionId !== "" ? input.sessionId : "anonymous",
+    );
+    if (!rateLimit.success) {
+      throw new Error("RATE_LIMITED");
+    }
+
     const {
       sessionId,
       email,
@@ -138,6 +147,14 @@ export const getConversationSummaryAction = createPublicAction(
   conversationSummarySchema,
   async (input, _ctx) => {
     const { sessionId } = input;
+
+    const rateLimit = await checkRateLimitByKey(
+      "widget",
+      sessionId !== "" ? sessionId : "anonymous",
+    );
+    if (!rateLimit.success) {
+      throw new Error("RATE_LIMITED");
+    }
 
     // Find session
     const session = await db.query.widgetChatSessions.findFirst({

@@ -475,6 +475,7 @@ export const syncLocations = inngest.createFunction(
                       logoUrl?: string | null;
                       coverUrl?: string | null;
                       mapsUri?: string | null;
+                      lastFullReviewSyncAt?: string | null;
                     } | null)
                   : null;
 
@@ -592,6 +593,11 @@ export const syncLocations = inngest.createFunction(
               // Preserve existing logo/cover if new fetch returned null
               const enhancedMetadata = {
                 ...loc.metadata,
+                // Keep the review-sync bookkeeping key; without it every
+                // location sync would force a full review pass next hour.
+                ...(typeof existingMeta?.lastFullReviewSyncAt === "string"
+                  ? { lastFullReviewSyncAt: existingMeta.lastFullReviewSyncAt }
+                  : {}),
                 // Preserve existing values if new fetch failed
                 logoUrl:
                   (logoUrl ?? "") !== ""

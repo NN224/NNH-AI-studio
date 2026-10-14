@@ -107,30 +107,103 @@ interface RateLimitResult {
 }
 
 /**
+ * Same limit and window as each Upstash limiter above, used when Upstash is
+ * unconfigured or unreachable. Keep these in sync with `rateLimiters`.
+ */
+const memoryLimitConfig = {
+  chat: { limit: 30, windowMs: 60_000 },
+  search: { limit: 60, windowMs: 60_000 },
+  public: { limit: 100, windowMs: 60_000 },
+  strict: { limit: 10, windowMs: 60_000 },
+  auth: { limit: 5, windowMs: 15 * 60_000 },
+  login: { limit: 10, windowMs: 15 * 60_000 },
+  widget: { limit: 15, windowMs: 60_000 },
+} satisfies Record<RateLimitType, { limit: number; windowMs: number }>;
+
+const MEMORY_MAX_KEYS = 10_000;
+
+// Per-process store. Acceptable because the app runs as a single instance;
+// with several instances each one would enforce its own budget.
+const memoryStore = new Map<string, readonly number[]>();
+let memoryFallbackLogged = false;
+
+function pruneWindow(
+  timestamps: readonly number[],
+  now: number,
+  windowMs: number,
+): number[] {
+  return timestamps.filter((t) => t > now - windowMs);
+}
+
+function evictOldestKeys(): void {
+  const excess = memoryStore.size - MEMORY_MAX_KEYS;
+  if (excess <= 0) return;
+  // Map iterates in insertion order and entries are re-inserted on every hit,
+  // so the first keys are the least recently used.
+  const stale = Array.from(memoryStore.keys()).slice(0, excess);
+  stale.forEach((key) => memoryStore.delete(key));
+}
+
+function memoryLimit(type: RateLimitType, identifier: string): RateLimitResult {
+  const { limit, windowMs } = memoryLimitConfig[type];
+  const key = `${type}:${identifier}`;
+  const now = Date.now();
+  const recent = pruneWindow(memoryStore.get(key) ?? [], now, windowMs);
+  const success = recent.length < limit;
+  const next = success ? [...recent, now] : recent;
+
+  memoryStore.delete(key);
+  if (next.length > 0) memoryStore.set(key, next);
+  evictOldestKeys();
+
+  return {
+    success,
+    limit,
+    remaining: Math.max(0, limit - next.length),
+    reset: (next[0] ?? now) + windowMs,
+  };
+}
+
+function fallBackToMemory(
+  identifier: string,
+  type: RateLimitType,
+  error?: unknown,
+): RateLimitResult {
+  if (!memoryFallbackLogged) {
+    memoryFallbackLogged = true;
+    logError(
+      "[RateLimit] Backend unreachable, in-memory rate limiting active",
+      error,
+      { type },
+    );
+  }
+  return memoryLimit(type, identifier);
+}
+
+/**
  * Check rate limit for a given identifier
  *
- * Fails OPEN. Rate limiting is abuse protection layered on top of auth, not
+ * Never throws. Rate limiting is abuse protection layered on top of auth, not
  * auth itself — if the Redis backing it is unreachable, the correct outcome is
  * a degraded guarantee, not a dead site. This is not hypothetical: the
  * configured Upstash instance was deleted at some point and now returns
  * NXDOMAIN, and because this function let the error propagate it was taking
  * down sign-in, sign-up, the assistant, the public widget and the embeddings
- * endpoint with it. Every caller is already behind either an auth check or a
- * validating schema.
+ * endpoint with it. When Upstash is unconfigured or unreachable it falls back
+ * to a per-process in-memory sliding window with the same limits.
  *
  * @param identifier - User ID, IP address, or other unique identifier
  * @param type - Type of rate limit to apply
- * @returns Rate limit result, or null if rate limiting is disabled or unreachable
+ * @returns Rate limit result
  */
 async function checkRateLimit(
   identifier: string,
   type: RateLimitType = "public",
-): Promise<RateLimitResult | null> {
+): Promise<RateLimitResult> {
   const limiter = rateLimiters[type];
 
   if (!limiter) {
-    // Rate limiting disabled - allow all requests
-    return null;
+    return fallBackToMemory(identifier, type);
   }
 
   try {
@@ -143,11 +216,20 @@ async function checkRateLimit(
       reset: result.reset,
     };
   } catch (error) {
-    logError("[RateLimit] Backend unreachable, allowing request", error, {
-      type,
-    });
-    return null;
+    return fallBackToMemory(identifier, type, error);
   }
+}
+
+/**
+ * Rate limit check for Server Actions and other callers without a Request.
+ * Uses Upstash when available, the in-memory limiter otherwise.
+ */
+export async function checkRateLimitByKey(
+  type: RateLimitType,
+  identifier: string,
+): Promise<{ success: boolean; remaining: number; reset: number }> {
+  const { success, remaining, reset } = await checkRateLimit(identifier, type);
+  return { success, remaining, reset };
 }
 
 /**
@@ -161,11 +243,6 @@ export async function applyRateLimit(
   type: RateLimitType = "public",
 ): Promise<NextResponse | null> {
   const result = await checkRateLimit(identifier, type);
-
-  // Rate limiting disabled
-  if (!result) {
-    return null;
-  }
 
   // Rate limit exceeded
   if (!result.success) {
@@ -223,11 +300,6 @@ export async function checkRateLimitOrThrow(
   type: RateLimitType = "public",
 ): Promise<void> {
   const result = await checkRateLimit(identifier, type);
-
-  // Rate limiting disabled
-  if (!result) {
-    return;
-  }
 
   // Rate limit exceeded
   if (!result.success) {

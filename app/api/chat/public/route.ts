@@ -387,6 +387,12 @@ export async function POST(request: NextRequest): Promise<Response> {
 
 export async function GET(request: NextRequest): Promise<Response> {
   try {
+    // Same per-IP widget budget as POST
+    const ipHash = hashIp(getClientIp(request));
+    const rateLimitResponse = await applyRateLimit(ipHash, "widget");
+    if (rateLimitResponse !== null && rateLimitResponse !== undefined)
+      return rateLimitResponse;
+
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get("sessionId");
 

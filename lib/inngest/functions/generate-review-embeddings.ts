@@ -1,12 +1,16 @@
 // lib/inngest/functions/generate-review-embeddings.ts
-import { and, eq, isNull, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNull, isNotNull, sql, type SQL } from "drizzle-orm";
+import { isProviderAuthError } from "../utils/provider-errors";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { reviews } from "@/lib/db/schema";
+import { generateEmbedding as generateEmbeddingStrict } from "@/lib/ai/adapter";
 import {
   generateBatchEmbeddings,
   prepareTextForEmbedding,
 } from "@/lib/ai/embeddings";
+import { logError } from "@/lib/logger";
 
 /**
  * Backfill review embeddings for a location.
@@ -28,6 +32,86 @@ const BATCH_SIZE = 50;
 /** Enough passes to clear a first-time backfill without running unbounded. */
 const MAX_BATCHES = 20;
 
+/**
+ * lib/ai/embeddings swallows provider errors and returns an empty vector, so
+ * an auth failure there is indistinguishable from a bad text. The first text
+ * goes through the adapter directly, which rethrows, to surface auth errors.
+ */
+async function embedTexts(
+  texts: string[],
+  locationId: string,
+): Promise<(number[] | null)[]> {
+  const [first, ...rest] = texts;
+
+  try {
+    const probe = await generateEmbeddingStrict(first);
+    const others = await generateBatchEmbeddings(rest, BATCH_SIZE);
+    return [probe, ...others];
+  } catch (error) {
+    if (isProviderAuthError(error)) {
+      logError(
+        `[Embeddings] Provider rejected credentials for location ${locationId}: ` +
+          (error instanceof Error ? error.message : String(error)),
+        error,
+      );
+      throw new NonRetriableError(
+        "Embedding provider rejected credentials; fix AI keys and re-run",
+      );
+    }
+    return generateBatchEmbeddings(texts, BATCH_SIZE);
+  }
+}
+
+function pendingFilter(locationId: string): SQL | undefined {
+  return and(
+    eq(reviews.locationId, locationId),
+    isNull(reviews.embedding),
+    isNotNull(reviews.comment),
+    sql`${reviews.comment} <> ''`,
+  );
+}
+
+async function embedNextBatch(
+  locationId: string,
+): Promise<{ embedded: number; failed: number; done: boolean }> {
+  const pending = await db
+    .select({ id: reviews.id, comment: reviews.comment })
+    .from(reviews)
+    .where(pendingFilter(locationId))
+    .limit(BATCH_SIZE);
+
+  if (pending.length === 0) {
+    return { embedded: 0, failed: 0, done: true };
+  }
+
+  const embeddings = await embedTexts(
+    pending.map((r) => prepareTextForEmbedding(r.comment ?? "")),
+    locationId,
+  );
+
+  let embedded = 0;
+  let failed = 0;
+
+  for (const [index, review] of pending.entries()) {
+    const embedding = embeddings[index];
+
+    // Null or empty means the provider failed for that one text. Leaving the
+    // column null lets the next run retry it rather than burying it.
+    if (!embedding || embedding.length === 0) {
+      failed += 1;
+      continue;
+    }
+
+    await db
+      .update(reviews)
+      .set({ embedding, embeddingUpdatedAt: new Date() })
+      .where(eq(reviews.id, review.id));
+    embedded += 1;
+  }
+
+  return { embedded, failed, done: pending.length < BATCH_SIZE };
+}
+
 export const generateReviewEmbeddings = inngest.createFunction(
   {
     id: "generate-review-embeddings",
@@ -40,55 +124,25 @@ export const generateReviewEmbeddings = inngest.createFunction(
   async ({ event, step, logger }) => {
     const { locationId } = event.data;
 
+    const pendingCount = await step.run("count-pending", async () => {
+      const [row] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(reviews)
+        .where(pendingFilter(locationId));
+      return row?.count ?? 0;
+    });
+
+    if (pendingCount === 0) {
+      return { status: "nothing-to-do" };
+    }
+
     let totalEmbedded = 0;
     let totalFailed = 0;
 
     for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-      const result = await step.run(`embed-batch-${batch}`, async () => {
-        const pending = await db
-          .select({ id: reviews.id, comment: reviews.comment })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              isNull(reviews.embedding),
-              isNotNull(reviews.comment),
-              sql`${reviews.comment} <> ''`,
-            ),
-          )
-          .limit(BATCH_SIZE);
-
-        if (pending.length === 0) {
-          return { embedded: 0, failed: 0, done: true };
-        }
-
-        const embeddings = await generateBatchEmbeddings(
-          pending.map((r) => prepareTextForEmbedding(r.comment ?? "")),
-          BATCH_SIZE,
-        );
-
-        let embedded = 0;
-        let failed = 0;
-
-        for (const [index, review] of pending.entries()) {
-          const embedding = embeddings[index];
-
-          // A null here means the provider failed for that one text. Leaving
-          // the column null lets the next run retry it rather than burying it.
-          if (embedding === null || embedding === undefined) {
-            failed += 1;
-            continue;
-          }
-
-          await db
-            .update(reviews)
-            .set({ embedding, embeddingUpdatedAt: new Date() })
-            .where(eq(reviews.id, review.id));
-          embedded += 1;
-        }
-
-        return { embedded, failed, done: pending.length < BATCH_SIZE };
-      });
+      const result = await step.run(`embed-batch-${batch}`, () =>
+        embedNextBatch(locationId),
+      );
 
       totalEmbedded += result.embedded;
       totalFailed += result.failed;

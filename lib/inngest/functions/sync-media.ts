@@ -119,6 +119,10 @@ export const syncLocationMedia = inngest.createFunction(
           googleLocationId: locations.googleLocationId,
           locationName: locations.locationName,
           accountId: locations.accountId,
+          logoUrl: locations.logoUrl,
+          coverUrl: locations.coverUrl,
+          supabaseLogoUrl: locations.supabaseLogoUrl,
+          supabaseCoverUrl: locations.supabaseCoverUrl,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -321,16 +325,34 @@ export const syncLocationMedia = inngest.createFunction(
       };
     });
 
-    // Step 5: Upload images to Supabase Storage (cache to avoid Google CDN rate limits)
+    // Step 5: Cache logo and cover in Supabase Storage (avoids Google CDN rate limits).
+    // Uploads only when Google's URL changed since the last run or no cached copy
+    // exists; otherwise the existing cached URL is reused.
     const supabaseUrls = await step.run("upload-to-supabase", async () => {
+      // Values read in fetch-credentials, before update-db overwrote logoUrl/coverUrl.
+      const location = data.location;
       const results = {
         logoUrl: null as string | null,
         coverUrl: null as string | null,
         mediaUploaded: 0,
       };
 
+      const cachedLogoUrl = location.supabaseLogoUrl ?? "";
+      const cachedCoverUrl = location.supabaseCoverUrl ?? "";
+
       // Upload logo if exists
       if (
+        mediaData.logoUrl !== null &&
+        mediaData.logoUrl !== undefined &&
+        mediaData.logoUrl !== "" &&
+        mediaData.logoUrl === location.logoUrl &&
+        cachedLogoUrl !== ""
+      ) {
+        results.logoUrl = cachedLogoUrl;
+        logger.info(
+          `Logo unchanged for location ${locationId}, keeping cached copy`,
+        );
+      } else if (
         mediaData.logoUrl !== null &&
         mediaData.logoUrl !== undefined &&
         mediaData.logoUrl !== ""
@@ -352,6 +374,17 @@ export const syncLocationMedia = inngest.createFunction(
 
       // Upload cover if exists
       if (
+        mediaData.coverUrl !== null &&
+        mediaData.coverUrl !== undefined &&
+        mediaData.coverUrl !== "" &&
+        mediaData.coverUrl === location.coverUrl &&
+        cachedCoverUrl !== ""
+      ) {
+        results.coverUrl = cachedCoverUrl;
+        logger.info(
+          `Cover unchanged for location ${locationId}, keeping cached copy`,
+        );
+      } else if (
         mediaData.coverUrl !== null &&
         mediaData.coverUrl !== undefined &&
         mediaData.coverUrl !== ""
