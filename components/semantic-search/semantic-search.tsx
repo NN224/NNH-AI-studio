@@ -22,6 +22,12 @@ import { useTranslations } from "next-intl";
 import { getEmbeddingStatsAction } from "@/app/actions/embeddings";
 import { logError } from "@/lib/logger";
 
+const isUpgradeRequired = (data: {
+  code?: unknown;
+  upgradeUrl?: unknown;
+}): boolean =>
+  data.code === "UPGRADE_REQUIRED" || typeof data.upgradeUrl === "string";
+
 interface SemanticSearchResult {
   id: string;
   text: string;
@@ -61,8 +67,26 @@ export function SemanticSearch({
   locationId,
 }: SemanticSearchProps): React.JSX.Element {
   const t = useTranslations("semanticSearch");
-  const tBilling = useTranslations("billing");
+  const tPlan = useTranslations("plan");
   const router = useRouter();
+
+  const showUpgradeToast = useCallback(
+    (data: { upgradeUrl?: unknown }): void => {
+      toast.error(tPlan("upgrade_required_title"), {
+        description: tPlan("upgrade_required_desc"),
+        action: {
+          label: tPlan("upgrade_cta"),
+          onClick: () =>
+            router.push(
+              typeof data.upgradeUrl === "string"
+                ? data.upgradeUrl
+                : "/pricing",
+            ),
+        },
+      });
+    },
+    [tPlan, router],
+  );
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -96,25 +120,8 @@ export function SemanticSearch({
       const data = await response.json();
 
       if (!response.ok) {
-        if (
-          response.status === 403 &&
-          (data.code === "AI_NOT_AVAILABLE" ||
-            typeof data.upgradeUrl === "string")
-        ) {
-          toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
-            description:
-              tBilling("ai_requires_upgrade") ??
-              "AI features require a Starter plan or higher.",
-            action: {
-              label: tBilling("upgrade") ?? "Upgrade",
-              onClick: () =>
-                router.push(
-                  typeof data.upgradeUrl === "string"
-                    ? data.upgradeUrl
-                    : "/pricing",
-                ),
-            },
-          });
+        if (response.status === 403 && isUpgradeRequired(data)) {
+          showUpgradeToast(data);
           return;
         }
         throw new Error(data.error ?? "Search failed");
@@ -135,8 +142,7 @@ export function SemanticSearch({
     threshold,
     limit,
     useCache,
-    tBilling,
-    router,
+    showUpgradeToast,
   ]);
 
   const fetchStats = useCallback(async () => {
@@ -175,25 +181,8 @@ export function SemanticSearch({
         const data = await response.json();
 
         if (!response.ok) {
-          if (
-            response.status === 403 &&
-            (data.code === "AI_NOT_AVAILABLE" ||
-              typeof data.upgradeUrl === "string")
-          ) {
-            toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
-              description:
-                tBilling("ai_requires_upgrade") ??
-                "AI features require a Starter plan or higher.",
-              action: {
-                label: tBilling("upgrade") ?? "Upgrade",
-                onClick: () =>
-                  router.push(
-                    typeof data.upgradeUrl === "string"
-                      ? data.upgradeUrl
-                      : "/pricing",
-                  ),
-              },
-            });
+          if (response.status === 403 && isUpgradeRequired(data)) {
+            showUpgradeToast(data);
             return;
           }
           throw new Error(data.error ?? "Failed to generate embeddings");
@@ -213,7 +202,7 @@ export function SemanticSearch({
         setIsGeneratingEmbeddings(false);
       }
     },
-    [locationId, fetchStats, tBilling, router],
+    [locationId, fetchStats, showUpgradeToast],
   );
 
   // Fetch stats on mount

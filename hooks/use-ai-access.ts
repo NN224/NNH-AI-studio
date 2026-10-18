@@ -11,10 +11,47 @@ interface UseAIAccessOptions {
   onError?: (error: Error) => void;
 }
 
+type BillingErrorCode = "UPGRADE_REQUIRED" | "QUOTA_EXCEEDED";
+
 interface AIAccessError {
-  code: string;
+  code: BillingErrorCode;
   message: string;
-  requiredPlan?: string;
+  requiredPlan: "pro";
+  limit?: number;
+  used?: number;
+}
+
+// Server actions return { code, limit, used }; API routes return the same
+// shape as JSON; thrown errors carry them as properties. Legacy strings are
+// kept so an older cached client still shows the upgrade prompt.
+function readBillingError(
+  error: unknown,
+): { code: BillingErrorCode; limit?: number; used?: number } | null {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const { code, limit, used } = error as {
+      code?: unknown;
+      limit?: unknown;
+      used?: unknown;
+    };
+    if (code === "UPGRADE_REQUIRED" || code === "QUOTA_EXCEEDED") {
+      return {
+        code,
+        limit: typeof limit === "number" ? limit : undefined,
+        used: typeof used === "number" ? used : undefined,
+      };
+    }
+  }
+  const text = String(error);
+  if (text.includes("QUOTA_EXCEEDED")) return { code: "QUOTA_EXCEEDED" };
+  if (
+    text.includes("UPGRADE_REQUIRED") ||
+    text.includes("AI_NOT_AVAILABLE") ||
+    text.includes("Upgrade to Starter") ||
+    text.includes("available on the Pro plan")
+  ) {
+    return { code: "UPGRADE_REQUIRED" };
+  }
+  return null;
 }
 
 export function useAIAccess(options: UseAIAccessOptions = {}): {
@@ -29,50 +66,39 @@ export function useAIAccess(options: UseAIAccessOptions = {}): {
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const [lastError, setLastError] = useState<AIAccessError | null>(null);
   const router = useRouter();
-  const t = useTranslations("billing");
+  const tPlan = useTranslations("plan");
 
   const handleAIError = useCallback(
     (error: unknown): boolean => {
-      const errorString = String(error);
-      const isAIAccessError =
-        errorString.includes("AI_NOT_AVAILABLE") ||
-        errorString.includes("Upgrade to Starter") ||
-        errorString.includes("AI features") ||
-        (error instanceof Error &&
-          "code" in error &&
-          (error as AIAccessError).code === "AI_NOT_AVAILABLE");
+      const billing = readBillingError(error);
+      if (billing === null) return false;
 
-      if (isAIAccessError) {
-        setLastError({
-          code: "AI_NOT_AVAILABLE",
-          message:
-            t("ai_requires_upgrade") ||
-            "AI features require a Starter plan or higher.",
-          requiredPlan: "starter",
-        });
-        setShowUpgradeDialog(true);
-        return true;
-      }
-
-      return false;
+      const message =
+        billing.code === "QUOTA_EXCEEDED"
+          ? tPlan("quota_exceeded_desc", {
+              used: billing.used ?? 0,
+              limit: billing.limit ?? 0,
+            })
+          : tPlan("upgrade_required_desc");
+      setLastError({ ...billing, message, requiredPlan: "pro" });
+      setShowUpgradeDialog(true);
+      return true;
     },
-    [t],
+    [tPlan],
   );
 
   const showUpgradeToast = useCallback(() => {
-    toast.error(t("upgrade_required") || "Upgrade Required", {
-      description:
-        t("ai_requires_upgrade") ||
-        "AI features require a Starter plan or higher.",
+    toast.error(tPlan("upgrade_required_title"), {
+      description: tPlan("upgrade_required_desc"),
       action: {
-        label: t("upgrade") || "Upgrade",
+        label: tPlan("upgrade_cta"),
         onClick: () => {
           options.onUpgrade?.();
           router.push("/pricing");
         },
       },
     });
-  }, [t, router, options]);
+  }, [tPlan, router, options]);
 
   const goToUpgrade = useCallback(() => {
     options.onUpgrade?.();

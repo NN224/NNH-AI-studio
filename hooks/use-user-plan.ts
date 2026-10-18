@@ -1,33 +1,48 @@
 /**
- * Hook to get current user's subscription plan and permissions
- * Used to show/hide AI features in the UI
+ * Hook to get current user's subscription plan, quotas and monthly usage
+ * Used to show/hide and meter AI features in the UI
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { getEntitlementsAction } from "@/app/actions/subscription";
+import type { QuotaKey } from "@/app/data/subscription";
 import {
-  canUseAI,
+  getMaxLocations,
   getPlanConfig,
-  getPlanFeatures,
-  type PlanId,
+  type EffectivePlan,
   type PlanFeatures,
+  type PlanQuotas,
 } from "@/lib/config/subscription-plans";
 
 interface UserPlanState {
-  planId: PlanId;
+  planId: EffectivePlan;
   planName: string;
   features: PlanFeatures;
+  quotas: PlanQuotas;
+  usage: Record<QuotaKey, number>;
+  remaining: Record<QuotaKey, number>;
+  maxLocations: number;
   canUseAI: boolean;
   isLoading: boolean;
   error: string | null;
 }
 
+const FREE_CONFIG = getPlanConfig("free");
+
 const DEFAULT_STATE: UserPlanState = {
   planId: "free",
-  planName: "Free",
-  features: getPlanFeatures("free"),
-  canUseAI: false,
+  planName: FREE_CONFIG.name,
+  features: FREE_CONFIG.features,
+  quotas: FREE_CONFIG.quotas,
+  usage: { aiRepliesPerMonth: 0, chatMessagesPerMonth: 0, postsPerMonth: 0 },
+  remaining: {
+    aiRepliesPerMonth: FREE_CONFIG.quotas.aiRepliesPerMonth,
+    chatMessagesPerMonth: FREE_CONFIG.quotas.chatMessagesPerMonth,
+    postsPerMonth: FREE_CONFIG.quotas.postsPerMonth,
+  },
+  maxLocations: getMaxLocations("free", 0),
+  canUseAI: FREE_CONFIG.features.ai,
   isLoading: true,
   error: null,
 };
@@ -36,61 +51,37 @@ export function useUserPlan(): UserPlanState {
   const [state, setState] = useState<UserPlanState>(DEFAULT_STATE);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchUserPlan(): Promise<void> {
       try {
-        const supabase = createClient();
+        const result = await getEntitlementsAction({});
+        if (cancelled) return;
 
-        // Get current user
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-
-        if (authError || !user) {
+        if (!result.success || result.data === undefined) {
           setState({
             ...DEFAULT_STATE,
             isLoading: false,
-            error: "Not authenticated",
+            error: result.error ?? "Failed to load plan",
           });
           return;
         }
 
-        // Get user's subscription tier from profile
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("subscription_tier")
-          .eq("id", user.id)
-          .single();
-
-        if (
-          profileError !== null ||
-          profile === null ||
-          profile === undefined
-        ) {
-          setState({
-            ...DEFAULT_STATE,
-            isLoading: false,
-            error: "Profile not found",
-          });
-          return;
-        }
-
-        const tier = profile.subscription_tier;
-        const planId = (
-          tier !== undefined && tier !== null && tier !== "" ? tier : "free"
-        ) as PlanId;
-        const planConfig = getPlanConfig(planId);
-        const features = getPlanFeatures(planId);
-
+        const entitlements = result.data;
         setState({
-          planId,
-          planName: planConfig.name,
-          features,
-          canUseAI: canUseAI(planId),
+          planId: entitlements.plan,
+          planName: getPlanConfig(entitlements.plan).name,
+          features: entitlements.features,
+          quotas: entitlements.quotas,
+          usage: entitlements.usage,
+          remaining: entitlements.remaining,
+          maxLocations: entitlements.maxLocations,
+          canUseAI: entitlements.features.ai,
           isLoading: false,
           error: null,
         });
       } catch (err) {
+        if (cancelled) return;
         setState({
           ...DEFAULT_STATE,
           isLoading: false,
@@ -100,6 +91,9 @@ export function useUserPlan(): UserPlanState {
     }
 
     void fetchUserPlan();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return state;

@@ -27,6 +27,7 @@ import { eq, and, desc, gte, ne, inArray, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 
 // ============================================================================
 // Types
@@ -37,6 +38,7 @@ interface LocationWithDna {
   locationName: string;
   googleLocationId: string;
   accountId: string;
+  profileId: string;
   dna: {
     id: string;
     voiceTone: string;
@@ -61,6 +63,7 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
       locationName: locations.locationName,
       googleLocationId: locations.googleLocationId,
       accountId: locations.accountId,
+      profileId: googleAccounts.profileId,
       dnaId: businessDna.id,
       voiceTone: businessDna.voiceTone,
       languageStyle: businessDna.languageStyle,
@@ -72,19 +75,14 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
     .leftJoin(businessDna, eq(locations.id, businessDna.locationId))
-    .where(
-      and(
-        eq(profiles.isDeleted, false),
-        eq(profiles.isSuspended, false),
-        ne(profiles.subscriptionTier, "free"), // AI features: paid subscribers only
-      ),
-    );
+    .where(and(eq(profiles.isDeleted, false), eq(profiles.isSuspended, false)));
 
   return results.map((r) => ({
     id: r.id,
     locationName: r.locationName,
     googleLocationId: r.googleLocationId,
     accountId: r.accountId,
+    profileId: r.profileId,
     dna:
       r.dnaId !== undefined && r.dnaId !== null && r.dnaId !== ""
         ? {
@@ -99,6 +97,30 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
           }
         : null,
   }));
+}
+
+/**
+ * Keep only locations whose owner's plan includes the daily brief.
+ * Entitlements are fetched once per profile.
+ */
+async function filterDailyBriefLocations(
+  candidates: LocationWithDna[],
+): Promise<LocationWithDna[]> {
+  const allowedByProfile = new Map<string, boolean>();
+
+  for (const location of candidates) {
+    if (!allowedByProfile.has(location.profileId)) {
+      const entitlements = await getEntitlementsForProfile(location.profileId);
+      allowedByProfile.set(
+        location.profileId,
+        entitlements.features.dailyBrief,
+      );
+    }
+  }
+
+  return candidates.filter(
+    (location) => allowedByProfile.get(location.profileId) === true,
+  );
 }
 
 /** Max review drafts generated per location per day */
@@ -471,7 +493,7 @@ export const generateDailyBrief = inngest.createFunction(
 
     // Step 1: Get all active locations
     const activeLocations = await step.run("get-active-locations", async () => {
-      return getActiveLocations();
+      return filterDailyBriefLocations(await getActiveLocations());
     });
 
     logWarn(

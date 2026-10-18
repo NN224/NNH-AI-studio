@@ -5,16 +5,14 @@ import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import {
-  getPlanByStripePriceId,
-  type PlanId,
-  SUBSCRIPTION_PLANS,
-} from "@/lib/config/subscription-plans";
+import { getPlanByStripePriceId } from "@/lib/config/subscription-plans";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Webhook Handler
- * Handles subscription lifecycle events and syncs with database
+ * Handles subscription lifecycle events and syncs with database.
+ * Pro is billed per location: the subscription item quantity is mirrored
+ * into profiles.paid_locations.
  *
  * Required env vars:
  * - STRIPE_SECRET_KEY: Stripe API key
@@ -23,44 +21,11 @@ import { logError, logInfo, logWarn } from "@/lib/logger";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 
-/**
- * Map Stripe Price ID to internal plan tier
- * Falls back to "starter" if price ID not found in config
- */
-function mapPriceIdToTier(priceId: string): PlanId {
-  const plan = getPlanByStripePriceId(priceId);
-
-  if (plan) {
-    return plan.id;
-  }
-
-  // Fallback: Check if price ID contains hints about the tier
-  const priceLower = priceId.toLowerCase();
-  if (priceLower.includes("pro") || priceLower.includes("professional")) {
-    return "pro";
-  }
-  if (priceLower.includes("agency") || priceLower.includes("enterprise")) {
-    return "agency";
-  }
-  if (priceLower.includes("starter") || priceLower.includes("basic")) {
-    return "starter";
-  }
-
-  // Default to starter for unknown prices
-  logWarn("[Stripe Webhook] Unknown price ID, defaulting to starter", {
-    priceId,
-    availablePrices: Object.values(SUBSCRIPTION_PLANS).map((p) => ({
-      id: p.id,
-      priceId: p.stripePriceId,
-    })),
-  });
-
-  return "starter";
-}
-
 // Relevant Stripe event types we handle
 const HANDLED_EVENTS = [
   "checkout.session.completed",
+  "customer.subscription.created",
+  "customer.subscription.updated",
   "invoice.payment_succeeded",
   "customer.subscription.deleted",
 ] as const;
@@ -138,6 +103,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await handleCheckoutSessionCompleted(event);
         break;
 
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+        await applySubscriptionToProfile(
+          event.data.object as Stripe.Subscription,
+        );
+        break;
+
       case "invoice.payment_succeeded":
         await handleInvoicePaymentSucceeded(event);
         break;
@@ -175,9 +147,148 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
+type ProfileRow = typeof profiles.$inferSelect;
+
+interface ProfileLookupHints {
+  /** profileId from checkout session metadata */
+  profileId?: string | null;
+  /** Customer email; only checkout.session.completed passes this */
+  email?: string | null;
+}
+
+function customerIdOf(
+  customer: string | Stripe.Customer | Stripe.DeletedCustomer | null,
+): string | null {
+  if (typeof customer === "string") return customer;
+  return customer?.id ?? null;
+}
+
+function nonEmpty(value: string | null | undefined): string | null {
+  const trimmed = (value ?? "").trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+async function findProfileById(id: string): Promise<ProfileRow | undefined> {
+  return db.query.profiles.findFirst({ where: eq(profiles.id, id) });
+}
+
+/**
+ * Find the profile for a subscription: Stripe customer id first, then
+ * subscription metadata profileId (set via subscription_data.metadata), then
+ * checkout metadata profileId, then (checkout only) customer email.
+ */
+async function findProfileForSubscription(
+  subscription: Stripe.Subscription,
+  hints: ProfileLookupHints,
+): Promise<ProfileRow | undefined> {
+  const customerId = customerIdOf(subscription.customer);
+  if (customerId !== null) {
+    const byCustomer = await db.query.profiles.findFirst({
+      where: eq(profiles.stripeCustomerId, customerId),
+    });
+    if (byCustomer) return byCustomer;
+  }
+
+  // userId is the metadata key used by checkouts created before per-location pricing
+  const candidateIds = [
+    nonEmpty(subscription.metadata?.profileId),
+    nonEmpty(hints.profileId),
+    nonEmpty(subscription.metadata?.userId),
+  ].filter((id): id is string => id !== null);
+
+  for (const id of candidateIds) {
+    const byId = await findProfileById(id);
+    if (byId) return byId;
+  }
+
+  const email = nonEmpty(hints.email);
+  if (email !== null) {
+    return db.query.profiles.findFirst({ where: eq(profiles.email, email) });
+  }
+
+  return undefined;
+}
+
+/**
+ * Mirror a Stripe subscription onto the owning profile: tier, paid locations
+ * and stripe_* columns. Unknown price ids keep the current tier.
+ */
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
+  "active",
+  "trialing",
+  "past_due",
+]);
+
+async function applySubscriptionToProfile(
+  subscription: Stripe.Subscription,
+  hints: ProfileLookupHints = {},
+): Promise<void> {
+  const item = subscription.items.data[0];
+  if (item === undefined) {
+    throw new Error(`No items found in subscription ${subscription.id}`);
+  }
+
+  const priceId = item.price.id;
+  const quantity = item.quantity ?? 1;
+  const currentPeriodEnd = new Date(item.current_period_end * 1000);
+  const resolved = getPlanByStripePriceId(priceId);
+
+  const profile = await findProfileForSubscription(subscription, hints);
+  if (profile === undefined) {
+    logError("[Stripe Webhook] Profile not found for subscription", {
+      subscriptionId: subscription.id,
+      customerId: customerIdOf(subscription.customer),
+    });
+    throw new Error(
+      `Profile not found for Stripe subscription: ${subscription.id}`,
+    );
+  }
+
+  if (resolved === null) {
+    logWarn("[Stripe Webhook] Unknown price ID, keeping current tier", {
+      profileId: profile.id,
+      priceId,
+      currentTier: profile.subscriptionTier,
+    });
+  }
+
+  // Stripe sends updates for subscriptions that never completed payment or
+  // lapsed; those must not grant a paid tier. Grace statuses keep access.
+  const grantsAccess = ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status);
+  const nextTier = grantsAccess
+    ? (resolved?.plan ?? profile.subscriptionTier)
+    : "free";
+
+  const customerId = customerIdOf(subscription.customer);
+
+  await db
+    .update(profiles)
+    .set({
+      subscriptionTier: nextTier,
+      paidLocations: quantity,
+      ...(customerId !== null ? { stripeCustomerId: customerId } : {}),
+      stripeSubscriptionId: subscription.id,
+      stripePriceId: priceId,
+      stripeCurrentPeriodEnd: currentPeriodEnd,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, profile.id));
+
+  logWarn("[Stripe Webhook] Subscription applied to profile", {
+    profileId: profile.id,
+    subscriptionId: subscription.id,
+    status: subscription.status,
+    priceId,
+    plan: nextTier,
+    interval: resolved?.interval ?? null,
+    quantity,
+    currentPeriodEnd: currentPeriodEnd.toISOString(),
+  });
+}
+
 /**
  * Handle checkout.session.completed event
- * Updates user profile with Stripe customer and subscription IDs, upgrades to pro
+ * Retrieves the new subscription and applies it to the profile
  */
 async function handleCheckoutSessionCompleted(
   event: Stripe.Event,
@@ -188,83 +299,32 @@ async function handleCheckoutSessionCompleted(
     sessionId: session.id,
     customerId: session.customer,
     subscriptionId: session.subscription,
-    customerEmail: session.customer_email,
   });
 
-  // Validate required fields
-  const customerEmail =
-    session.customer_email ?? session.customer_details?.email;
-  const customerId = session.customer;
-  const subscriptionId = session.subscription;
+  const subscriptionId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : (session.subscription?.id ?? null);
 
-  const emailStr =
-    (customerEmail ?? "").trim() !== "" ? (customerEmail as string) : "";
-  if (emailStr === "") {
-    throw new Error("No customer email found in checkout session");
-  }
-
-  if (typeof customerId !== "string") {
-    throw new Error("Invalid or missing customer ID in checkout session");
-  }
-
-  if (typeof subscriptionId !== "string") {
-    throw new Error("Invalid or missing subscription ID in checkout session");
-  }
-
-  // Retrieve subscription to get price ID and period end
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  const subscriptionItem = subscription.items.data[0];
-
-  if (subscriptionItem === undefined || subscriptionItem === null) {
-    throw new Error("No subscription items found in subscription");
-  }
-
-  const priceId = subscriptionItem.price.id;
-  // In the latest Stripe API, current_period_end is on subscription items
-  const currentPeriodEnd = new Date(subscriptionItem.current_period_end * 1000);
-
-  // Map Stripe price to our internal tier
-  const planTier = mapPriceIdToTier(priceId);
-
-  // Find user by email
-  const existingProfile = await db.query.profiles.findFirst({
-    where: eq(profiles.email, emailStr),
-  });
-
-  if (existingProfile === undefined || existingProfile === null) {
-    logError("[Stripe Webhook] Profile not found for email", {
-      email: emailStr,
+  if (subscriptionId === null) {
+    logWarn("[Stripe Webhook] Checkout session has no subscription, skipping", {
+      sessionId: session.id,
+      mode: session.mode,
     });
-    throw new Error(`Profile not found for email: ${emailStr}`);
+    return;
   }
 
-  // Update profile with Stripe data and set the appropriate tier
-  await db
-    .update(profiles)
-    .set({
-      stripeCustomerId: customerId,
-      stripeSubscriptionId: subscriptionId,
-      stripePriceId: priceId,
-      stripeCurrentPeriodEnd: currentPeriodEnd,
-      subscriptionTier: planTier,
-      updatedAt: new Date(),
-    })
-    .where(eq(profiles.id, existingProfile.id));
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-  logWarn(`[Stripe Webhook] Profile upgraded to ${planTier}`, {
-    profileId: existingProfile.id,
-    email: emailStr,
-    customerId,
-    subscriptionId,
-    priceId,
-    planTier,
-    currentPeriodEnd: currentPeriodEnd.toISOString(),
+  await applySubscriptionToProfile(subscription, {
+    profileId: session.metadata?.profileId ?? session.metadata?.userId,
+    email: session.customer_email ?? session.customer_details?.email,
   });
 }
 
 /**
  * Handle invoice.payment_succeeded event
- * Updates the subscription period end date after successful payment
+ * Re-syncs the subscription (period end, price, quantity) after payment
  */
 async function handleInvoicePaymentSucceeded(
   event: Stripe.Event,
@@ -272,88 +332,30 @@ async function handleInvoicePaymentSucceeded(
   const invoice = event.data.object as Stripe.Invoice;
 
   // In the latest Stripe API, subscription info is in invoice.parent.subscription_details
-  const subscriptionDetails = invoice.parent?.subscription_details;
-  const subscriptionId = subscriptionDetails?.subscription;
+  const subscriptionRef = invoice.parent?.subscription_details?.subscription;
+  const subscriptionId =
+    typeof subscriptionRef === "string"
+      ? subscriptionRef
+      : (subscriptionRef?.id ?? null);
 
   logWarn("[Stripe Webhook] Processing invoice.payment_succeeded", {
     invoiceId: invoice.id,
     customerId: invoice.customer,
-    subscriptionId:
-      typeof subscriptionId === "string" ? subscriptionId : subscriptionId?.id,
+    subscriptionId,
   });
 
-  const customerId = invoice.customer;
-
-  if (typeof customerId !== "string") {
-    throw new Error("Invalid or missing customer ID in invoice");
-  }
-
-  // Get subscription ID - could be string or object
-  let subscriptionIdStr: string | undefined;
-  if (typeof subscriptionId === "string") {
-    subscriptionIdStr = subscriptionId;
-  } else if (
-    subscriptionId &&
-    typeof subscriptionId === "object" &&
-    "id" in subscriptionId
-  ) {
-    subscriptionIdStr = subscriptionId.id;
-  }
-
-  if ((subscriptionIdStr ?? "").trim() === "") {
-    // This might be a one-time payment, not a subscription
+  if (nonEmpty(subscriptionId) === null) {
+    // One-time payment, not a subscription
     logWarn("[Stripe Webhook] Invoice is not for a subscription, skipping", {
       invoiceId: invoice.id,
     });
     return;
   }
 
-  // Retrieve subscription to get current period end
   const subscription = await stripe.subscriptions.retrieve(
-    subscriptionIdStr as string,
+    subscriptionId as string,
   );
-  const subscriptionItem = subscription.items.data[0];
-
-  if (subscriptionItem === undefined || subscriptionItem === null) {
-    throw new Error("No subscription items found in subscription");
-  }
-
-  // In the latest Stripe API, current_period_end is on subscription items
-  const currentPeriodEnd = new Date(subscriptionItem.current_period_end * 1000);
-  const priceId = subscriptionItem.price.id;
-
-  // Map Stripe price to our internal tier (handles plan upgrades/downgrades)
-  const planTier = mapPriceIdToTier(priceId);
-
-  // Find user by Stripe customer ID
-  const existingProfile = await db.query.profiles.findFirst({
-    where: eq(profiles.stripeCustomerId, customerId),
-  });
-
-  if (existingProfile === undefined || existingProfile === null) {
-    logError("[Stripe Webhook] Profile not found for customer ID", {
-      customerId,
-    });
-    throw new Error(`Profile not found for Stripe customer: ${customerId}`);
-  }
-
-  // Update subscription period end and tier (handles plan changes)
-  await db
-    .update(profiles)
-    .set({
-      stripeCurrentPeriodEnd: currentPeriodEnd,
-      stripePriceId: priceId,
-      subscriptionTier: planTier,
-      updatedAt: new Date(),
-    })
-    .where(eq(profiles.id, existingProfile.id));
-
-  logWarn("[Stripe Webhook] Subscription renewed/updated", {
-    profileId: existingProfile.id,
-    planTier,
-    priceId,
-    currentPeriodEnd: currentPeriodEnd.toISOString(),
-  });
+  await applySubscriptionToProfile(subscription);
 }
 
 /**
@@ -368,39 +370,31 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
     customerId: subscription.customer,
   });
 
-  const customerId = subscription.customer;
-
-  if (typeof customerId !== "string") {
-    throw new Error("Invalid or missing customer ID in subscription");
-  }
-
-  // Find user by Stripe customer ID
-  const existingProfile = await db.query.profiles.findFirst({
-    where: eq(profiles.stripeCustomerId, customerId),
-  });
-
-  if (existingProfile === undefined || existingProfile === null) {
-    logError("[Stripe Webhook] Profile not found for customer ID", {
-      customerId,
+  const profile = await findProfileForSubscription(subscription, {});
+  if (profile === undefined) {
+    logError("[Stripe Webhook] Profile not found for deleted subscription", {
+      subscriptionId: subscription.id,
+      customerId: customerIdOf(subscription.customer),
     });
-    throw new Error(`Profile not found for Stripe customer: ${customerId}`);
+    throw new Error(
+      `Profile not found for Stripe subscription: ${subscription.id}`,
+    );
   }
 
-  // Downgrade to free tier and clear subscription data
   await db
     .update(profiles)
     .set({
       subscriptionTier: "free",
+      paidLocations: 0,
       stripeSubscriptionId: null,
       stripePriceId: null,
       stripeCurrentPeriodEnd: null,
       updatedAt: new Date(),
     })
-    .where(eq(profiles.id, existingProfile.id));
+    .where(eq(profiles.id, profile.id));
 
   logWarn("[Stripe Webhook] Profile downgraded to free", {
-    profileId: existingProfile.id,
-    email: existingProfile.email,
+    profileId: profile.id,
   });
 }
 

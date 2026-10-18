@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { canUseAI } from "@/app/data/subscription";
+import { getEntitlements } from "@/app/data/subscription";
 import { getLocation } from "@/app/data/locations";
 import {
   getLocationReviews,
@@ -30,7 +30,7 @@ interface ReviewsPageProps {
  *
  * This eliminates 2 client-side round-trips:
  * - getLocationAction (location name, placeId, mapsUri)
- * - getSubscriptionStatus (canUseAI flag)
+ * - getEntitlements (AI reply availability + monthly reply quota)
  */
 async function ReviewsDataFetcher({
   locationId,
@@ -45,7 +45,7 @@ async function ReviewsDataFetcher({
   const { ReviewsClient } = await import("./reviews-client");
 
   // Fetch location + subscription IN PARALLEL on server
-  const [location, initialReviewsData, aiEnabled] = await Promise.all([
+  const [location, initialReviewsData, entitlements] = await Promise.all([
     getLocation(locationId),
     getLocationReviews({
       locationId,
@@ -54,7 +54,7 @@ async function ReviewsDataFetcher({
       filter: initialFilter,
       sortBy: initialSortBy,
     }),
-    canUseAI(),
+    getEntitlements(),
   ]);
 
   if (!location) {
@@ -76,7 +76,10 @@ async function ReviewsDataFetcher({
         mapsUri: metadata?.mapsUri ?? null,
         logoUrl: metadata?.logoUrl ?? null,
       }}
-      initialCanUseAI={aiEnabled}
+      canDraftReplies={entitlements.features.ai}
+      repliesUsed={entitlements.usage.aiRepliesPerMonth}
+      repliesLimit={entitlements.quotas.aiRepliesPerMonth}
+      repliesRemaining={entitlements.remaining.aiRepliesPerMonth}
       initialReviewsData={initialReviewsData}
       initialFilter={initialFilter}
       initialSortBy={initialSortBy}

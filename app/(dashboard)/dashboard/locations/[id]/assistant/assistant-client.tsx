@@ -44,7 +44,7 @@ export function AssistantClient({
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
   const router = useRouter();
-  const { features } = useUserPlan();
+  const { usage, quotas, remaining } = useUserPlan();
   const [, startTransition] = useTransition();
 
   const {
@@ -193,7 +193,9 @@ export function AssistantClient({
         scrollRef={scrollRef}
         textareaRef={textareaRef}
         agentStats={agentStats}
-        features={features}
+        chatUsed={usage.chatMessagesPerMonth}
+        chatLimit={quotas.chatMessagesPerMonth}
+        chatRemaining={remaining.chatMessagesPerMonth}
         onApproveReply={handleApproveReply}
         onApproveToolAction={handleApproveToolAction}
         onActionClick={handleActionClick}

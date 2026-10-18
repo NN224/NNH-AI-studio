@@ -37,6 +37,7 @@ import { routeToTemplate } from "@/lib/ai/review-analysis/template-router";
 import { normalizeAutoReplyFlags } from "@/lib/reviews/auto-reply-settings";
 import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-drafts";
 import type { TemplateVariables } from "@/lib/utils/template-resolver";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 
 // ============================================================================
 // Types
@@ -53,6 +54,28 @@ interface PostResultFailure {
 }
 
 type PostResult = PostResultSuccess | PostResultFailure;
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+interface ReplyEntitlement {
+  /** Plan allows posting replies without approval. */
+  autoReply: boolean;
+  /** At least one AI reply draft is still allowed this month. */
+  canDraft: boolean;
+}
+
+/** What the owner's plan allows for this review. */
+async function readReplyEntitlement(
+  profileId: string,
+): Promise<ReplyEntitlement> {
+  const entitlements = await getEntitlementsForProfile(profileId);
+  return {
+    autoReply: entitlements.features.autoReply,
+    canDraft: entitlements.remaining.aiRepliesPerMonth > 0,
+  };
+}
 
 // ============================================================================
 // Handler
@@ -139,6 +162,24 @@ export const handleNewReview = inngest.createFunction(
         dna: dnaResults[0] ?? null,
       };
     });
+
+    // Plans without autoReply still get a reply generated, but only as a
+    // draft for approval; nothing is posted automatically.
+    const replyEntitlement = await step.run(
+      "check-auto-reply-entitlement",
+      async () => readReplyEntitlement(locationData.location.profileId),
+    );
+    const autoReplyAllowed = replyEntitlement.autoReply;
+
+    if (!replyEntitlement.canDraft) {
+      logger.info({
+        action: "auto-reply",
+        message: "Monthly AI reply allowance used up; no draft generated",
+        reviewId,
+        locationId,
+      });
+      return { status: "skipped", reason: "reply_quota_exceeded", reviewId };
+    }
 
     // ─── Step 2: Check if auto-reply is applicable ──────────────────
     const isPositive = starRating >= 4;
@@ -338,8 +379,11 @@ export const handleNewReview = inngest.createFunction(
       generatedReply = aiResult.reply;
     }
 
-    // ─── Step 6a: Negative → save draft + create pending action ─────
-    if (isNegative) {
+    // ─── Step 6a: Negative (or not in plan) → save draft + pending action ─
+    if (isNegative || !autoReplyAllowed) {
+      const approvalReason = autoReplyAllowed
+        ? `the rating is ${starRating}/5 stars`
+        : "auto-reply is not included in the current plan";
       await step.run("save-draft-for-approval", async () => {
         await saveReviewReplyDraftForApproval({
           database: db,
@@ -349,7 +393,7 @@ export const handleNewReview = inngest.createFunction(
           starRating,
           comment,
           draftReply: generatedReply,
-          reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Requires approval because the rating is ${starRating}/5 stars.`,
+          reasoning: `Auto-generated ${replySource === "template" ? "template-based" : "AI"} reply for ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}). Requires approval because ${approvalReason}.`,
           confidenceScore: replySource === "template" ? 0.8 : 0.7,
           priority: starRating <= 1 ? "high" : "medium",
           metadata: {
@@ -363,7 +407,9 @@ export const handleNewReview = inngest.createFunction(
 
         logger.info({
           action: "auto-reply",
-          message: "Draft saved for approval",
+          message: autoReplyAllowed
+            ? "Draft saved for approval"
+            : "Auto-reply not in plan; saved as draft",
           reviewId,
           locationId,
           replySource,

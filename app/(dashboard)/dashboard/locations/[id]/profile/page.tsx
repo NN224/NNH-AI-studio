@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { getLocation } from "@/app/data/locations";
 import { normalizeServiceArea } from "@/lib/profile/service-area";
-import { canUseAI } from "@/app/data/subscription";
+import { getEntitlements } from "@/app/data/subscription";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
 import ProfileLoading from "./loading";
@@ -37,10 +37,9 @@ async function ProfileDataFetcher({
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch location + subscription status IN PARALLEL
-  const [location, aiEnabled] = await Promise.all([
+  const [location, entitlements] = await Promise.all([
     getLocation(locationId),
-    // Check AI access via subscription tier
-    canUseAI(),
+    getEntitlements(),
   ]);
 
   if (!location) {
@@ -72,7 +71,7 @@ async function ProfileDataFetcher({
     <ProfileClient
       locationId={locationId}
       initialData={profileData}
-      canUseAI={aiEnabled}
+      canOptimizeDescription={entitlements.features.descriptionOptimizer}
     />
   );
 }

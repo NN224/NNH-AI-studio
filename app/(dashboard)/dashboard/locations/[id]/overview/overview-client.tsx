@@ -56,7 +56,7 @@ interface LocationOverviewClientProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
   performanceData: OverviewPerformanceData;
-  isFreeTier: boolean;
+  canUseDailyBrief: boolean;
 }
 
 // ============================================================================
@@ -68,7 +68,7 @@ export function LocationOverviewClient({
   location,
   briefData,
   performanceData,
-  isFreeTier,
+  canUseDailyBrief,
 }: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
@@ -174,7 +174,7 @@ export function LocationOverviewClient({
     [setOptimisticBriefData],
   );
 
-  const tBilling = useTranslations("billing");
+  const tPlan = useTranslations("plan");
 
   const getErrorMessage = useCallback(
     (error?: string | null): string => {
@@ -184,17 +184,29 @@ export function LocationOverviewClient({
     [tErrors],
   );
 
-  const showUpgradeToast = useCallback(() => {
-    toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
-      description:
-        tBilling("ai_requires_upgrade") ??
-        "AI features require a Starter plan or higher.",
-      action: {
-        label: tBilling("upgrade") ?? "Upgrade",
-        onClick: () => router.push("/pricing"),
-      },
-    });
-  }, [tBilling, router]);
+  const showPlanErrorToast = useCallback(
+    (result: { code?: string; used?: number; limit?: number }): void => {
+      const isQuota = result.code === "QUOTA_EXCEEDED";
+      toast.error(
+        isQuota
+          ? tPlan("quota_exceeded_title")
+          : tPlan("upgrade_required_title"),
+        {
+          description: isQuota
+            ? tPlan("quota_exceeded_desc", {
+                used: result.used ?? 0,
+                limit: result.limit ?? 0,
+              })
+            : tPlan("upgrade_required_desc"),
+          action: {
+            label: tPlan("upgrade_cta"),
+            onClick: () => router.push("/pricing"),
+          },
+        },
+      );
+    },
+    [tPlan, router],
+  );
 
   const memoizedDrafts = useMemo(
     (): Array<{
@@ -364,8 +376,11 @@ export function LocationOverviewClient({
       void (async (): Promise<void> => {
         const result = await regenerateSuggestedPost({ postId, language });
         if (!result.success) {
-          if (result.code === "AI_NOT_AVAILABLE") {
-            showUpgradeToast();
+          if (
+            result.code === "UPGRADE_REQUIRED" ||
+            result.code === "QUOTA_EXCEEDED"
+          ) {
+            showPlanErrorToast(result);
           } else {
             const errorMessage = getErrorMessage(result.error);
             toast.error(
@@ -383,7 +398,7 @@ export function LocationOverviewClient({
   // Render
   // ============================================================================
 
-  // Always show sidebar: free tier sees paywall, paid tier sees action items or empty state
+  // Always show sidebar: plans without the daily brief see a paywall, others see action items or empty state
   const showSidebar = true;
 
   return (
@@ -403,7 +418,7 @@ export function LocationOverviewClient({
         {showSidebar && (
           <OverviewSidebar
             briefData={optimisticBriefData}
-            isFreeTier={isFreeTier}
+            canUseDailyBrief={canUseDailyBrief}
             locationId={locationId}
             onRefresh={handleRefresh}
             handleApproveDraft={handleApproveDraft}

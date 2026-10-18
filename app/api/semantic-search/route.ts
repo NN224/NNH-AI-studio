@@ -11,7 +11,11 @@ import type { ActionState } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
-import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
+import {
+  assertFeature,
+  FeatureNotAvailableError,
+  QuotaExceededError,
+} from "@/lib/billing-gate";
 import { z } from "zod";
 import { logError } from "@/lib/logger";
 
@@ -39,6 +43,38 @@ const generateEmbeddingsSchema = z.object({
   batchSize: z.coerce.number().min(1).max(10).default(5),
 });
 
+function billingErrorResponse(error: unknown): NextResponse | null {
+  if (error instanceof QuotaExceededError) {
+    return NextResponse.json(
+      {
+        error: error.message,
+        code: error.code,
+        requiredPlan: error.requiredPlan,
+        currentPlan: error.currentPlan,
+        quota: error.quota,
+        limit: error.limit,
+        used: error.used,
+        upgradeUrl: "/pricing",
+      },
+      { status: 403 },
+    );
+  }
+  if (error instanceof FeatureNotAvailableError) {
+    return NextResponse.json(
+      {
+        error: error.message,
+        code: error.code,
+        requiredPlan: error.requiredPlan,
+        currentPlan: error.currentPlan,
+        feature: error.feature,
+        upgradeUrl: "/pricing",
+      },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
 /**
  * GET /api/semantic-search
  *
@@ -52,6 +88,7 @@ const generateEmbeddingsSchema = z.object({
  * - threshold: Similarity threshold (default: 0.7)
  * - useCache: Whether to use cache (default: true)
  */
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     // 1. Authentication check
@@ -67,19 +104,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      await checkAIAccess(user.id);
+      await assertFeature(user.id, "semanticSearch");
     } catch (error) {
-      if (error instanceof FeatureNotAvailableError) {
-        return NextResponse.json(
-          {
-            error: error.message,
-            code: error.code,
-            requiredPlan: error.requiredPlan,
-            upgradeUrl: "/pricing",
-          },
-          { status: 403 },
-        );
-      }
+      const billingResponse = billingErrorResponse(error);
+      if (billingResponse !== null) return billingResponse;
       throw error;
     }
 
@@ -175,19 +203,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      await checkAIAccess(user.id);
+      await assertFeature(user.id, "semanticSearch");
     } catch (error) {
-      if (error instanceof FeatureNotAvailableError) {
-        return NextResponse.json(
-          {
-            error: error.message,
-            code: error.code,
-            requiredPlan: error.requiredPlan,
-            upgradeUrl: "/pricing",
-          },
-          { status: 403 },
-        );
-      }
+      const billingResponse = billingErrorResponse(error);
+      if (billingResponse !== null) return billingResponse;
       throw error;
     }
 

@@ -1,8 +1,44 @@
 // lib/inngest/functions/cron-scheduler.ts
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts } from "@/lib/db/schema";
+import { googleAccounts, profiles } from "@/lib/db/schema";
+import { normalizePlan } from "@/lib/config/subscription-plans";
+
+/** Free plans sync daily; this is the UTC hour their run is dispatched. */
+const FREE_PLAN_SYNC_UTC_HOUR = 3;
+
+interface DueUsers {
+  userIds: string[];
+  skippedFreeDaily: number;
+}
+
+/**
+ * Drop free-plan profiles unless this is the daily free-sync hour.
+ * Paid profiles are always due. One query for all tiers.
+ */
+async function selectUsersDueForSync(
+  profileIds: string[],
+  now: Date,
+): Promise<DueUsers> {
+  if (
+    profileIds.length === 0 ||
+    now.getUTCHours() === FREE_PLAN_SYNC_UTC_HOUR
+  ) {
+    return { userIds: profileIds, skippedFreeDaily: 0 };
+  }
+
+  const rows = await db
+    .select({ id: profiles.id, tier: profiles.subscriptionTier })
+    .from(profiles)
+    .where(inArray(profiles.id, profileIds));
+  const tierById = new Map(rows.map((row) => [row.id, row.tier]));
+
+  const userIds = profileIds.filter(
+    (id) => normalizePlan(tierById.get(id)) !== "free",
+  );
+  return { userIds, skippedFreeDaily: profileIds.length - userIds.length };
+}
 
 /**
  * CRON Scheduler - Automated User-Level Sync Orchestrator
@@ -77,11 +113,13 @@ export const cronScheduler = inngest.createFunction(
           .map((account) => account.profileId)
           .filter((id): id is string => id !== null);
 
+        const due = await selectUsersDueForSync(userIds, new Date());
+
         logger.info(
-          `Found ${userIds.length} active user(s) with connected accounts`,
+          `Found ${userIds.length} active user(s) with connected accounts; skipped ${due.skippedFreeDaily} free-daily`,
         );
 
-        return userIds;
+        return due.userIds;
       } catch (error) {
         logger.error(`Failed to fetch active users: ${error}`);
         throw new Error(

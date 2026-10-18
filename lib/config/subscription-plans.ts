@@ -1,144 +1,160 @@
 /**
  * Subscription Plans Configuration
  * ================================
- * Central configuration for tiered pricing strategy.
- * This file is the "Brain" of all subscription limit logic.
+ * Single source of truth for plans, quotas, feature flags and Pro per-location pricing.
  *
- * Usage:
- * - Import helpers to check user permissions
- * - Use plan IDs that match the `subscriptionTier` enum in the database
+ * The DB enum `subscription_tier` keeps `free | starter | pro | agency`. `starter` is a
+ * legacy value and is treated exactly like `pro` (see `normalizePlan`).
  */
-
-/** Helper to use env var or fallback (satisfies strict-boolean-expressions) */
-function envOr(value: string | undefined, fallback: string): string {
-  return value !== undefined && value !== null && value !== ""
-    ? value
-    : fallback;
-}
 
 // ============================================================================
 // Type Definitions
 // ============================================================================
 
-/**
- * Plan identifiers - must match database `subscription_tier` enum
- */
+/** Raw DB enum values for `subscription_tier` */
 export type PlanId = "free" | "starter" | "pro" | "agency";
 
-/**
- * Feature flags for each plan
- */
+/** Plans the app actually reasons about */
+export type EffectivePlan = "free" | "pro" | "agency";
+
+export type BillingInterval = "month" | "year";
+
 export interface PlanFeatures {
-  /** AI-powered review responses */
+  /** Review analysis + manual AI reply drafts (true on every plan) */
   ai: boolean;
-  /** Automatic Google Business sync */
+  /** Autopilot replies without approval */
+  autoReply: boolean;
+  dailyBrief: boolean;
+  /** AI-generated post suggestions / regeneration */
+  aiPosts: boolean;
+  /** Embeddings-backed search + clustering */
+  semanticSearch: boolean;
+  descriptionOptimizer: boolean;
+  /** Learn-from-edit */
+  aiLearning: boolean;
   autoSync: boolean;
-  /** Bulk post scheduling */
   bulkPosting: boolean;
-  /** API access */
   apiAccess: boolean;
-  /** White-label reports */
   whiteLabel: boolean;
-  /** Priority support */
   prioritySupport: boolean;
 }
 
-/**
- * Quota limits for each plan
- */
 export interface PlanQuotas {
-  /** Maximum number of locations */
+  /** Pro holds a placeholder; resolve the real cap with `getMaxLocations()` */
   maxLocations: number;
-  /** Maximum AI responses per month */
-  maxAiResponsesPerMonth: number;
-  /** Maximum team members */
+  aiRepliesPerMonth: number;
+  chatMessagesPerMonth: number;
+  postsPerMonth: number;
+  syncIntervalHours: number;
   maxTeamMembers: number;
-  /** Maximum posts per month */
-  maxPostsPerMonth: number;
-  /** Rank tracking frequency in hours (24 = daily, 168 = weekly) */
-  rankTrackingIntervalHours: number;
 }
 
-/**
- * Complete plan configuration
- */
 export interface PlanConfig {
-  /** Plan identifier */
-  id: PlanId;
-  /** Display name */
+  id: EffectivePlan;
   name: string;
-  /** Plan description */
   description: string;
-  /** Stripe Price ID (empty for free tier) */
+  /** Default Stripe price for this plan ("" when none). Prefer `STRIPE_PRICE_IDS`. */
   stripePriceId: string;
-  /** Monthly price in cents (0 for free) */
+  /** Cents. Pro = first-location price; agency = 0 (custom) */
   priceMonthly: number;
-  /** Yearly price in cents (0 for free) */
   priceYearly: number;
-  /** Quota limits */
   quotas: PlanQuotas;
-  /** Feature flags */
   features: PlanFeatures;
-  /** Whether this plan is visible on pricing page */
   isPublic: boolean;
-  /** Sort order for display */
   sortOrder: number;
+}
+
+// ============================================================================
+// Pricing & Stripe
+// ============================================================================
+
+export const PRO_PRICING = {
+  firstLocationMonthly: 1900,
+  additionalLocationMonthly: 1200,
+  firstLocationYearly: 19000,
+  additionalLocationYearly: 12000,
+} as const;
+
+function envValue(value: string | undefined): string {
+  return value !== undefined && value !== null ? value.trim() : "";
+}
+
+export const STRIPE_PRICE_IDS: { proMonthly: string; proYearly: string } = {
+  proMonthly: envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY),
+  proYearly: envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_YEARLY),
+};
+
+const AGENCY_PRICE_ID: string = envValue(
+  process.env.NEXT_PUBLIC_STRIPE_AGENCY_PRICE_ID,
+);
+
+export const LEGACY_STRIPE_PRICE_IDS: string[] = [
+  envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER),
+  envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH),
+  AGENCY_PRICE_ID,
+].filter((id) => id !== "");
+
+/** Total Pro price in cents for a number of locations; locations < 1 → 0 */
+export function calculateProPrice(
+  locations: number,
+  interval: BillingInterval,
+): number {
+  const count = Math.floor(locations);
+  if (!Number.isFinite(count) || count < 1) return 0;
+  const first =
+    interval === "year"
+      ? PRO_PRICING.firstLocationYearly
+      : PRO_PRICING.firstLocationMonthly;
+  const additional =
+    interval === "year"
+      ? PRO_PRICING.additionalLocationYearly
+      : PRO_PRICING.additionalLocationMonthly;
+  return first + (count - 1) * additional;
 }
 
 // ============================================================================
 // Plan Configurations
 // ============================================================================
 
-/**
- * Subscription Plans Registry
- * All plan configurations in one place
- */
-export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
+const PAID_FEATURES: PlanFeatures = {
+  ai: true,
+  autoReply: true,
+  dailyBrief: true,
+  aiPosts: true,
+  semanticSearch: true,
+  descriptionOptimizer: true,
+  aiLearning: true,
+  autoSync: true,
+  bulkPosting: true,
+  apiAccess: false,
+  whiteLabel: false,
+  prioritySupport: true,
+};
+
+export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
   free: {
     id: "free",
     name: "Free",
-    description: "Basic access with limited features",
+    description: "One location with review analysis and limited AI",
     stripePriceId: "",
     priceMonthly: 0,
     priceYearly: 0,
     quotas: {
       maxLocations: 1,
-      maxAiResponsesPerMonth: 0, // No AI for free tier
+      aiRepliesPerMonth: 15,
+      chatMessagesPerMonth: 20,
+      postsPerMonth: 5,
+      syncIntervalHours: 24,
       maxTeamMembers: 1,
-      maxPostsPerMonth: 5,
-      rankTrackingIntervalHours: 168, // Weekly
-    },
-    features: {
-      ai: false,
-      autoSync: false,
-      bulkPosting: false,
-      apiAccess: false,
-      whiteLabel: false,
-      prioritySupport: false,
-    },
-    isPublic: false,
-    sortOrder: 0,
-  },
-
-  starter: {
-    id: "starter",
-    name: "Starter",
-    description: "Automate your single location with powerful AI",
-    stripePriceId: envOr(
-      process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER,
-      "price_starter_placeholder",
-    ),
-    priceMonthly: 1900, // $19
-    priceYearly: 19000, // ~$15.83/mo * 12
-    quotas: {
-      maxLocations: 1,
-      maxAiResponsesPerMonth: Infinity, // Unlimited AI replies
-      maxTeamMembers: 1,
-      maxPostsPerMonth: 30,
-      rankTrackingIntervalHours: 24, // Daily
     },
     features: {
       ai: true,
+      autoReply: false,
+      dailyBrief: false,
+      aiPosts: false,
+      semanticSearch: false,
+      descriptionOptimizer: false,
+      aiLearning: false,
       autoSync: true,
       bulkPosting: false,
       apiAccess: false,
@@ -146,116 +162,119 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
       prioritySupport: false,
     },
     isPublic: true,
-    sortOrder: 1,
+    sortOrder: 0,
   },
 
   pro: {
     id: "pro",
-    name: "Growth",
-    description: "Best value for growing businesses. Maximize your visibility.",
-    stripePriceId: envOr(
-      process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH,
-      "price_growth_placeholder",
-    ),
-    priceMonthly: 4900, // $49
-    priceYearly: 49000, // ~$40.83/mo * 12
+    name: "Pro",
+    description: "Everything, unlimited, priced per location",
+    stripePriceId: STRIPE_PRICE_IDS.proMonthly,
+    priceMonthly: PRO_PRICING.firstLocationMonthly,
+    priceYearly: PRO_PRICING.firstLocationYearly,
     quotas: {
-      maxLocations: 3,
-      maxAiResponsesPerMonth: Infinity, // Unlimited AI replies
+      maxLocations: 1,
+      aiRepliesPerMonth: Infinity,
+      chatMessagesPerMonth: Infinity,
+      postsPerMonth: Infinity,
+      syncIntervalHours: 1,
       maxTeamMembers: 3,
-      maxPostsPerMonth: Infinity, // Unlimited posts
-      rankTrackingIntervalHours: 1, // Real-time (hourly)
     },
-    features: {
-      ai: true,
-      autoSync: true,
-      bulkPosting: true,
-      apiAccess: false,
-      whiteLabel: false,
-      prioritySupport: true,
-    },
+    features: PAID_FEATURES,
     isPublic: true,
-    sortOrder: 2,
+    sortOrder: 1,
   },
 
   agency: {
     id: "agency",
     name: "Agency",
-    description: "For agencies managing multiple clients",
-    stripePriceId: envOr(
-      process.env.NEXT_PUBLIC_STRIPE_AGENCY_PRICE_ID,
-      "price_agency_placeholder",
-    ),
-    priceMonthly: 0, // Custom pricing
+    description: "10+ locations, white label and API",
+    stripePriceId: AGENCY_PRICE_ID,
+    priceMonthly: 0,
     priceYearly: 0,
     quotas: {
       maxLocations: Infinity,
-      maxAiResponsesPerMonth: Infinity,
+      aiRepliesPerMonth: Infinity,
+      chatMessagesPerMonth: Infinity,
+      postsPerMonth: Infinity,
+      syncIntervalHours: 1,
       maxTeamMembers: Infinity,
-      maxPostsPerMonth: Infinity,
-      rankTrackingIntervalHours: 1, // Real-time (hourly)
     },
-    features: {
-      ai: true,
-      autoSync: true,
-      bulkPosting: true,
-      apiAccess: true,
-      whiteLabel: true,
-      prioritySupport: true,
-    },
+    features: { ...PAID_FEATURES, apiAccess: true, whiteLabel: true },
     isPublic: true,
-    sortOrder: 3,
+    sortOrder: 2,
   },
-} as const;
+};
 
 // ============================================================================
 // Helper Functions
 // ============================================================================
 
-/**
- * Get plan configuration by ID
- * Falls back to free plan if invalid ID provided
- */
-export function getPlanConfig(planId: string): PlanConfig {
-  const plan = SUBSCRIPTION_PLANS[planId as PlanId];
-  return plan ?? SUBSCRIPTION_PLANS.free;
+/** "starter" → "pro"; unknown/null → "free" */
+export function normalizePlan(tier: string | null | undefined): EffectivePlan {
+  switch (tier) {
+    case "pro":
+    case "starter":
+      return "pro";
+    case "agency":
+      return "agency";
+    default:
+      return "free";
+  }
+}
+
+/** Pro monthly/yearly → pro; agency id → agency; any other legacy id → pro/month */
+export function getPlanByStripePriceId(
+  priceId: string,
+): { plan: EffectivePlan; interval: BillingInterval } | null {
+  const id = priceId.trim();
+  if (id === "") return null;
+  if (id === STRIPE_PRICE_IDS.proMonthly)
+    return { plan: "pro", interval: "month" };
+  if (id === STRIPE_PRICE_IDS.proYearly)
+    return { plan: "pro", interval: "year" };
+  if (id === AGENCY_PRICE_ID) return { plan: "agency", interval: "month" };
+  if (LEGACY_STRIPE_PRICE_IDS.includes(id))
+    return { plan: "pro", interval: "month" };
+  return null;
+}
+
+export function getPlanConfig(tier: string | null | undefined): PlanConfig {
+  return SUBSCRIPTION_PLANS[normalizePlan(tier)];
+}
+
+export function getPlanLimits(tier: string | null | undefined): PlanQuotas {
+  return getPlanConfig(tier).quotas;
+}
+
+export function getPlanFeatures(tier: string | null | undefined): PlanFeatures {
+  return getPlanConfig(tier).features;
 }
 
 /**
- * Get quota limits for a plan
+ * Location cap. Pro accounts pay per location (`paidLocations` mirrors the Stripe
+ * quantity); legacy accounts with 0 keep their old caps: starter 1, pro 3.
  */
-export function getPlanLimits(planId: string): PlanQuotas {
-  return getPlanConfig(planId).quotas;
+export function getMaxLocations(
+  tier: string | null | undefined,
+  paidLocations: number,
+): number {
+  const plan = normalizePlan(tier);
+  if (plan === "free") return 1;
+  if (plan === "agency") return Infinity;
+  if (paidLocations > 0) return paidLocations;
+  return tier === "starter" ? 1 : 3;
 }
 
-/**
- * Get feature flags for a plan
- */
-export function getPlanFeatures(planId: string): PlanFeatures {
-  return getPlanConfig(planId).features;
+export function canAddLocation(
+  currentCount: number,
+  tier: string | null | undefined,
+  paidLocations: number,
+): boolean {
+  return currentCount < getMaxLocations(tier, paidLocations);
 }
 
-/**
- * Check if user can add another location
- */
-export function canAddLocation(currentCount: number, planId: string): boolean {
-  const limits = getPlanLimits(planId);
-  return currentCount < limits.maxLocations;
-}
-
-/**
- * Check if user can use AI features
- */
-export function canUseAI(planId: string): boolean {
-  return getPlanFeatures(planId).ai;
-}
-
-/**
- * Find plan by Stripe Price ID
- */
-export function getPlanByStripePriceId(priceId: string): PlanConfig | null {
-  const plan = Object.values(SUBSCRIPTION_PLANS).find(
-    (p) => p.stripePriceId === priceId,
-  );
-  return plan ?? null;
+/** Kept for compatibility; AI (analysis + manual drafts) is on every plan */
+export function canUseAI(tier: string | null | undefined): boolean {
+  return getPlanFeatures(tier).ai;
 }

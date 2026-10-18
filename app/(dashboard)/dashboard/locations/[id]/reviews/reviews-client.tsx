@@ -3,7 +3,7 @@
 import type React from "react";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
-// useRouter removed - not currently used in this component
+import { useRouter } from "next/navigation";
 import {
   Search,
   Loader2,
@@ -167,7 +167,10 @@ interface ReviewsClientProps {
     mapsUri?: string | null;
     logoUrl?: string | null;
   };
-  initialCanUseAI: boolean;
+  canDraftReplies: boolean;
+  repliesUsed: number;
+  repliesLimit: number;
+  repliesRemaining: number;
   initialReviewsData?: LocationReviewsResult | null;
   initialFilter?: "all" | "pending" | "replied" | "negative";
   initialSortBy?: SortBy;
@@ -231,6 +234,47 @@ function canGenerateReplyDraft(
   return review.isReplied !== true && !hasDraftReply(review);
 }
 
+type PlanErrorResult = {
+  code?: string;
+  used?: number;
+  limit?: number;
+};
+
+function isPlanErrorCode(code: string | undefined): boolean {
+  return code === "UPGRADE_REQUIRED" || code === "QUOTA_EXCEEDED";
+}
+
+function usePlanErrorToast(): (result: PlanErrorResult) => void {
+  const tPlan = useTranslations("plan");
+  const router = useRouter();
+
+  return useCallback(
+    (result: PlanErrorResult): void => {
+      const isQuota = result.code === "QUOTA_EXCEEDED";
+      // Fixed id so repeated failures (e.g. refetches) don't stack toasts
+      toast.error(
+        isQuota
+          ? tPlan("quota_exceeded_title")
+          : tPlan("upgrade_required_title"),
+        {
+          id: "plan-error",
+          description: isQuota
+            ? tPlan("quota_exceeded_desc", {
+                used: result.used ?? 0,
+                limit: result.limit ?? 0,
+              })
+            : tPlan("upgrade_required_desc"),
+          action: {
+            label: tPlan("upgrade_cta"),
+            onClick: () => router.push("/pricing"),
+          },
+        },
+      );
+    },
+    [tPlan, router],
+  );
+}
+
 function isNegativeReview(starRating: number): boolean {
   return starRating <= 3;
 }
@@ -278,6 +322,7 @@ function useInfiniteReviews(
   const prevFilterRef = useRef(filter);
   const prevSearchRef = useRef(searchQuery);
   const prevSortRef = useRef(sortBy);
+  const showPlanErrorToast = usePlanErrorToast();
 
   const fetchReviews = useCallback(
     async (pageNum: number, reset = false) => {
@@ -302,15 +347,11 @@ function useInfiniteReviews(
             (result.error ?? "") !== ""
               ? (result.error ?? "")
               : "Failed to fetch reviews";
-          const isFeatureError =
-            errorMessage.includes("Upgrade to Starter") ||
-            errorMessage.includes("AI_NOT_AVAILABLE") ||
-            result.code === "AI_NOT_AVAILABLE";
-
-          if (isFeatureError) {
+          if (isPlanErrorCode(result.code)) {
             logWarn(
-              "AI features require upgrade - reviews page available in basic mode",
+              "Plan limit reached - reviews page available in basic mode",
             );
+            showPlanErrorToast(result);
             setError(null);
             setStats({
               totalCount: 0,
@@ -359,7 +400,15 @@ function useInfiniteReviews(
         setIsFetching(false);
       }
     },
-    [locationId, filter, searchQuery, sortBy, isFetching, page],
+    [
+      locationId,
+      filter,
+      searchQuery,
+      sortBy,
+      isFetching,
+      page,
+      showPlanErrorToast,
+    ],
   );
 
   useEffect(() => {
@@ -426,7 +475,10 @@ function useInfiniteReviews(
 export function ReviewsClient({
   locationId,
   initialLocationData,
-  initialCanUseAI,
+  canDraftReplies,
+  repliesUsed,
+  repliesLimit,
+  repliesRemaining,
   initialReviewsData = null,
   initialFilter = "all",
   initialSortBy = "date_desc",
@@ -434,6 +486,8 @@ export function ReviewsClient({
   const t = useTranslations("reviews_page");
   const tRecovery = useTranslations("recovery");
   const tTemplates = useTranslations("review_templates");
+  const tPlan = useTranslations("plan");
+  const showPlanErrorToast = usePlanErrorToast();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -462,7 +516,8 @@ export function ReviewsClient({
 
   // ✅ Use server-prefetched data instead of client-side fetch
   const locationData = initialLocationData;
-  const canUseAI = initialCanUseAI;
+  const aiRepliesRemaining = canDraftReplies ? repliesRemaining : 0;
+  const showRepliesMeter = Number.isFinite(repliesLimit);
 
   // View Plan Dialog
   const [viewPlanDialogOpen, setViewPlanDialogOpen] = useState(false);
@@ -589,13 +644,9 @@ export function ReviewsClient({
           result.error !== undefined &&
           (result.error ?? "") !== ""
         ) {
-          const isFeatureError =
-            result.error.includes("Upgrade to Starter") ||
-            result.error.includes("AI_NOT_AVAILABLE") ||
-            result.code === "AI_NOT_AVAILABLE";
-
-          if (isFeatureError) {
-            logWarn("AI features require upgrade - review topics unavailable");
+          if (isPlanErrorCode(result.code)) {
+            logWarn("Plan limit reached - review topics unavailable");
+            showPlanErrorToast(result);
           } else {
             logError("Failed to load review topics:", result.error);
           }
@@ -614,7 +665,7 @@ export function ReviewsClient({
     return (): void => {
       window.clearTimeout(timer);
     };
-  }, [locationId]);
+  }, [locationId, showPlanErrorToast]);
 
   // Load pattern summary, unaddressed complaints
   useEffect((): (() => void) => {
@@ -848,6 +899,8 @@ export function ReviewsClient({
         setTimeout(() => {
           refresh();
         }, 3000);
+      } else if (isPlanErrorCode(result.code)) {
+        showPlanErrorToast(result);
       } else {
         toast.error(
           (result.error ?? "") !== ""
@@ -1229,6 +1282,14 @@ export function ReviewsClient({
             <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <h3 className="text-white font-semibold">{t("all_reviews")}</h3>
+                {showRepliesMeter && (
+                  <span className="text-xs text-zinc-400">
+                    {tPlan("usage_meter", {
+                      used: repliesUsed,
+                      limit: repliesLimit,
+                    })}
+                  </span>
+                )}
 
                 <div
                   className="flex bg-zinc-800/50 rounded-lg p-0.5"
@@ -1476,7 +1537,7 @@ export function ReviewsClient({
                           onGenerateAIReply={() => handleGenerateAI(review)}
                           onWriteReply={() => handleWriteReply(review)}
                           onEditReply={() => handleEditReply(review)}
-                          canUseAI={canUseAI}
+                          repliesRemaining={aiRepliesRemaining}
                         />
                       </div>
                     );

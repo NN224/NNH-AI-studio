@@ -10,7 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { LocationOverviewClient } from "./overview-client";
 import { OverviewHeader } from "./_components/overview-header";
 import { getCachedAuth } from "@/lib/auth";
-import { getSubscriptionTier } from "@/app/data/subscription";
+import { getEntitlements } from "@/app/data/subscription";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
@@ -108,20 +108,20 @@ async function OverviewDataFetcher({
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch all data in parallel to eliminate waterfall
-  const [location, briefData, performanceData, tDailyBrief, subscriptionTier] =
+  const [location, briefData, performanceData, tDailyBrief, entitlements] =
     await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
       getTranslations("daily_brief"),
-      getSubscriptionTier(),
+      getEntitlements(),
     ]);
 
   if (!location) {
     notFound();
   }
 
-  const isFreeTier = subscriptionTier === "free";
+  const canUseDailyBrief = entitlements.features.dailyBrief;
 
   const pendingReviewActions = buildPendingReviewActions(
     briefData,
@@ -140,7 +140,7 @@ async function OverviewDataFetcher({
       location={location}
       briefData={briefData}
       performanceData={performanceData}
-      isFreeTier={isFreeTier}
+      canUseDailyBrief={canUseDailyBrief}
     />
   );
 }

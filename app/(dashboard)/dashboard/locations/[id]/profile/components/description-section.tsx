@@ -63,7 +63,7 @@ interface DescriptionSectionProps {
   locationId: string;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
-  canUseAI?: boolean;
+  canOptimizeDescription?: boolean;
   onUpgradeClick?: () => void;
 }
 
@@ -72,7 +72,7 @@ export function DescriptionSection({
   locationId,
   onUpdate,
   isUpdating,
-  canUseAI = true,
+  canOptimizeDescription = true,
   onUpgradeClick,
 }: DescriptionSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
@@ -161,7 +161,7 @@ export function DescriptionSection({
             <Label className="text-xs text-muted-foreground">
               {t("description")}
             </Label>
-            {canUseAI ? (
+            {canOptimizeDescription ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button

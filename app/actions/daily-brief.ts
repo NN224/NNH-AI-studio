@@ -14,7 +14,7 @@ import {
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { revalidatePath } from "next/cache";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertFeature } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
 import { logError, logInfo, logWarn } from "@/lib/logger";
@@ -181,8 +181,8 @@ export const triggerDailyBrief = createSafeAction(
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
-    // 2. Check AI access based on subscription plan
-    await checkAIAccess(user.id);
+    // 2. Daily brief is a Pro feature
+    await assertFeature(user.id, "dailyBrief");
 
     // 3. Get location with Business DNA
     const [locationData] = await dbClient

@@ -111,14 +111,14 @@ describe("subscription tier", () => {
     expect(limitMock).toHaveBeenCalledTimes(1);
   });
 
-  it("reports AI access from the tier", async () => {
+  it("grants basic AI (analysis and drafts) on the free tier since 2026-10-19", async () => {
     // Arrange
     getCachedAuthMock.mockResolvedValue(AUTHENTICATED);
     limitMock.mockResolvedValue([{ tier: "free" }]);
     const { canUseAI } = await import("@/app/data/subscription");
 
     // Act + Assert
-    await expect(canUseAI()).resolves.toBe(false);
+    await expect(canUseAI()).resolves.toBe(true);
   });
 
   it("grants AI access on a paid tier", async () => {
