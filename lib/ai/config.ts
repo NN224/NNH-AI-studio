@@ -19,8 +19,16 @@ export const google = createGoogleGenerativeAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
 });
 
+// Organization-level keys (not scoped to a workspace) must name the workspace
+// on every request, otherwise the API answers 400. Workspace-scoped keys
+// ignore the header, so sending it when set is always safe.
+const anthropicWorkspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim() ?? "";
+
 export const anthropic = createAnthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
+  ...(anthropicWorkspaceId !== ""
+    ? { headers: { "anthropic-workspace-id": anthropicWorkspaceId } }
+    : {}),
 });
 
 export function hasAnthropicKey(): boolean {

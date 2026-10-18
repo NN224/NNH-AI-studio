@@ -175,6 +175,9 @@ async function main(): Promise<void> {
   console.log("Environment variables:");
   console.log(`   ANTHROPIC_API_KEY: ${maskKey("ANTHROPIC_API_KEY")}`);
   console.log(
+    `   ANTHROPIC_WORKSPACE_ID: ${process.env.ANTHROPIC_WORKSPACE_ID?.trim() ? "set" : "not set (only needed for organization-level keys)"}`,
+  );
+  console.log(
     `   GOOGLE_GENERATIVE_AI_API_KEY: ${maskKey("GOOGLE_GENERATIVE_AI_API_KEY")}`,
   );
 
