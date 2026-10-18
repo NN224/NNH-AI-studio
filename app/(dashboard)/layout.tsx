@@ -96,9 +96,13 @@ export default async function DashboardLayout({
   // This ensures users go through the sync flow before accessing dashboard
   // Skip redirects if already on settings page to avoid infinite loop
 
-  // Check 1: Token expired - needs to reconnect
+  // Check 1: Token expired - needs to reconnect.
+  // No search params on this redirect: when the shell has already streamed
+  // (loading.tsx), Next performs it client-side, and a target with ?error=…
+  // makes the router refetch the page in an endless loop. The settings page
+  // reads the reason from the account status itself.
   if (hasExpiredAccount && !isSettingsPage) {
-    redirect("/dashboard/settings?error=token_expired");
+    redirect("/dashboard/settings");
   }
 
   // Check 2: No connected account or disconnected
@@ -107,7 +111,7 @@ export default async function DashboardLayout({
       redirect("/onboarding");
     } else {
       // User was onboarded before but connection is now missing/disconnected
-      redirect("/dashboard/settings?error=google_disconnected");
+      redirect("/dashboard/settings");
     }
   }
 

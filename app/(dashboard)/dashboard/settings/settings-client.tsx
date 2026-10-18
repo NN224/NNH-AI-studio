@@ -46,6 +46,7 @@ import {
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
 import { getNotificationSettingsAction } from "@/app/actions/notification-settings";
+import { getGoogleConnectionStatusAction } from "@/app/actions/auth";
 import {
   createPortalSession,
   updateSubscriptionQuantityAction,
@@ -245,9 +246,19 @@ export function SettingsClient(): React.JSX.Element {
   const isRTL = locale === "ar";
   const searchParams = useSearchParams();
 
-  // Check for errors from URL - do this first before any other state
-  const disconnectError = searchParams.get("error") === "google_disconnected";
-  const tokenExpiredError = searchParams.get("error") === "token_expired";
+  // The dashboard layout sends people here with a plain URL when their Google
+  // connection is expired or missing. A redirect that carries ?error=… makes
+  // Next's client router refetch this page forever (tree key mismatch on
+  // search params), so the reason is read from the account itself. The old
+  // ?error= links keep working for anyone who still has one.
+  const [connectionIssue, setConnectionIssue] = useState<
+    "expired" | "disconnected" | null
+  >(null);
+  const errorParam = searchParams.get("error");
+  const disconnectError =
+    errorParam === "google_disconnected" || connectionIssue === "disconnected";
+  const tokenExpiredError =
+    errorParam === "token_expired" || connectionIssue === "expired";
   const hasError = disconnectError || tokenExpiredError;
   const requestedTab = searchParams.get("tab");
   const initialTab: TabId = isTabId(requestedTab)
@@ -462,6 +473,20 @@ export function SettingsClient(): React.JSX.Element {
   }, []);
 
   // Auto-scroll to connected accounts section if there's an error
+  useEffect(() => {
+    let cancelled = false;
+    void getGoogleConnectionStatusAction().then((result) => {
+      if (cancelled || !result.success || !result.data) return;
+      const status = result.data.status;
+      setConnectionIssue(
+        status === "expired" || status === "disconnected" ? status : null,
+      );
+    });
+    return (): void => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (!isLoading && hasError) {
       setTimeout(() => {
