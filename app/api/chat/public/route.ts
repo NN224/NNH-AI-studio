@@ -1,9 +1,16 @@
 // app/api/chat/public/route.ts
 // Public chat API for the support widget (no auth required)
 
-import { google } from "@ai-sdk/google";
-import { anthropic } from "@ai-sdk/anthropic";
 import { streamText, type LanguageModel } from "ai";
+import {
+  AI_CONFIG,
+  CLAUDE_MODEL_ID,
+  GEMINI_MODEL_ID,
+  anthropic,
+  google,
+  hasAnthropicKey,
+  hasGoogleKey,
+} from "@/lib/ai/config";
 import { db } from "@/lib/db";
 import {
   widgetChatSessions,
@@ -28,6 +35,7 @@ export const maxDuration = 30;
 
 interface ProviderConfig {
   name: string;
+  modelId: string;
   model: LanguageModel;
   available: boolean;
 }
@@ -38,20 +46,22 @@ const hasValue = (value: string | null | undefined): value is string =>
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
 
-  // 1. Google Gemini (Primary)
-  if (hasValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY)) {
+  // 1. Anthropic Claude (Primary)
+  if (hasAnthropicKey()) {
     providers.push({
-      name: "gemini",
-      model: google("gemini-2.0-flash"),
+      name: "claude",
+      modelId: CLAUDE_MODEL_ID,
+      model: anthropic(CLAUDE_MODEL_ID),
       available: true,
     });
   }
 
-  // 2. Anthropic Claude (Fallback)
-  if (hasValue(process.env.ANTHROPIC_API_KEY)) {
+  // 2. Google Gemini (Fallback)
+  if (hasGoogleKey()) {
     providers.push({
-      name: "claude",
-      model: anthropic("claude-haiku-4-5-20251001"),
+      name: "gemini",
+      modelId: GEMINI_MODEL_ID,
+      model: google(GEMINI_MODEL_ID),
       available: true,
     });
   }
@@ -317,10 +327,25 @@ export async function POST(request: NextRequest): Promise<Response> {
     // 10. Try providers with fallback
     for (const provider of providers) {
       try {
+        const systemWithCaching =
+          provider.name === "claude"
+            ? {
+                role: "system" as const,
+                content: contextualPrompt,
+                providerOptions: {
+                  anthropic: { cacheControl: { type: "ephemeral" } },
+                },
+              }
+            : contextualPrompt;
+
         const result = streamText({
           model: provider.model,
-          system: contextualPrompt,
+          system: systemWithCaching,
           messages: aiMessages,
+          maxOutputTokens: AI_CONFIG.maxOutputTokens.chat,
+          ...(provider.name === "claude"
+            ? { providerOptions: AI_CONFIG.providerOptions }
+            : {}),
           // No tools for widget chat - simple Q&A only
           onFinish: async ({ text }) => {
             try {

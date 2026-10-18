@@ -11,7 +11,7 @@ import {
   ReviewSearchResult,
   KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
-import { AI_CONFIG } from "./config";
+import { AI_CONFIG, CLAUDE_MODEL_ID } from "./config";
 import { logError } from "@/lib/logger";
 
 interface ReviewInput {
@@ -273,13 +273,15 @@ Provide:
 3. A brief reasoning explaining your confidence score`;
 
   try {
-    // Use Gemini 2.0 Flash with structured output for self-evaluation
+    // Use Claude Haiku 5.5 with structured output for self-evaluation
     const { object, usage } = await generateObject({
       model: AI_CONFIG.chatModel,
       schema: replyEvaluationSchema,
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.7,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.reply,
+      providerOptions: AI_CONFIG.providerOptions,
     });
 
     // Track AI usage if userId is provided
@@ -294,9 +296,9 @@ Provide:
         userId,
         locationId,
         actionType: "reply",
-        modelName: "gemini-2.0-flash-exp",
-        tokensInput: usage.totalTokens ?? 0,
-        tokensOutput: 0, // Not available in this format
+        modelName: CLAUDE_MODEL_ID,
+        tokensInput: usage.inputTokens ?? 0,
+        tokensOutput: usage.outputTokens ?? 0,
         metadata: {
           reviewerName: review.reviewerName,
           rating: review.rating,

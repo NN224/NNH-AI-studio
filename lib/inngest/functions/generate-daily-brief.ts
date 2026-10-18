@@ -286,6 +286,8 @@ Reply:`;
   try {
     const result = await generateText({
       model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
       temperature: 0.8, // Higher creativity for more personalized replies
     });
@@ -411,6 +413,8 @@ IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo
   try {
     const result = await generateText({
       model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
       temperature: 0.9, // Higher creativity for varied content
     });

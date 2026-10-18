@@ -13,7 +13,12 @@ import {
   businessDna,
 } from "@/lib/db/schema";
 import { generateText } from "ai";
-import { google, anthropic } from "@/lib/ai/config";
+import {
+  google,
+  anthropic,
+  CLAUDE_MODEL_ID,
+  GEMINI_MODEL_ID,
+} from "@/lib/ai/config";
 import {
   count,
   isNull,
@@ -632,7 +637,7 @@ async function checkGemini(): Promise<IntegrationStatus> {
   }
   try {
     await generateText({
-      model: google("gemini-2.0-flash"),
+      model: google(GEMINI_MODEL_ID),
       prompt: "OK",
       maxRetries: 1,
     });
@@ -673,7 +678,7 @@ async function checkAnthropic(): Promise<IntegrationStatus> {
   }
   try {
     await generateText({
-      model: anthropic("claude-haiku-4-5-20251001"),
+      model: anthropic(CLAUDE_MODEL_ID),
       prompt: "OK",
       maxRetries: 1,
     });

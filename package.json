@@ -78,6 +78,7 @@
     "postinstall": "npx msw init public/ --save",
     "prepare": "husky",
     "verify:supabase": "npx tsx scripts/verify-supabase-keys.ts",
+    "verify:ai": "npx tsx scripts/verify-ai-keys.ts",
     "setup:storage": "npx tsx scripts/setup-storage-bucket.ts",
     "knip": "knip",
     "i18n:translate": "node scripts/translate-i18n.mjs --clean",

@@ -1,6 +1,4 @@
 // app/api/chat/route.ts
-import { google } from "@ai-sdk/google";
-import { anthropic } from "@ai-sdk/anthropic";
 import { streamText, tool, type LanguageModel, stepCountIs } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
@@ -17,6 +15,15 @@ import {
 import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
 import { GRACEFUL_FALLBACK_RESPONSES } from "@/lib/ai/adapter";
+import {
+  AI_CONFIG,
+  CLAUDE_MODEL_ID,
+  GEMINI_MODEL_ID,
+  anthropic,
+  google,
+  hasAnthropicKey,
+  hasGoogleKey,
+} from "@/lib/ai/config";
 import { generateEmbedding } from "@/lib/ai/embeddings";
 import {
   buildModelMessagesForChatRequest,
@@ -62,6 +69,7 @@ export const maxDuration = 30;
 
 interface ProviderConfig {
   name: string;
+  modelId: string;
   model: LanguageModel;
   available: boolean;
 }
@@ -78,20 +86,22 @@ const toNullableString = (value: string | null | undefined): string | null =>
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
 
-  // 1. Google Gemini (Primary)
-  if (hasValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY)) {
+  // 1. Anthropic Claude (Primary)
+  if (hasAnthropicKey()) {
     providers.push({
-      name: "gemini",
-      model: google("gemini-2.0-flash"),
+      name: "claude",
+      modelId: CLAUDE_MODEL_ID,
+      model: anthropic(CLAUDE_MODEL_ID),
       available: true,
     });
   }
 
-  // 2. Anthropic Claude (Fallback)
-  if (hasValue(process.env.ANTHROPIC_API_KEY)) {
+  // 2. Google Gemini (Fallback)
+  if (hasGoogleKey()) {
     providers.push({
-      name: "claude",
-      model: anthropic("claude-haiku-4-5-20251001"),
+      name: "gemini",
+      modelId: GEMINI_MODEL_ID,
+      model: google(GEMINI_MODEL_ID),
       available: true,
     });
   }
@@ -635,6 +645,10 @@ async function generateResponseWithFallback(
         model: provider.model,
         system: systemWithCaching,
         messages: validMessages,
+        maxOutputTokens: AI_CONFIG.maxOutputTokens.chat,
+        ...(provider.name === "claude"
+          ? { providerOptions: AI_CONFIG.providerOptions }
+          : {}),
         tools: scopedTools,
         stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
         onFinish: async ({
@@ -669,7 +683,7 @@ async function generateResponseWithFallback(
                 userId: user.id,
                 locationId: trackingContext?.locationId,
                 actionType: "chat",
-                modelName: provider.name,
+                modelName: provider.modelId,
                 tokensInput: usage.totalTokens ?? 0,
                 tokensOutput: 0, // Not available in this format
                 metadata: {

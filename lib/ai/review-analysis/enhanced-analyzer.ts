@@ -11,7 +11,7 @@
  */
 
 import { generateObject } from "ai";
-import { google } from "@ai-sdk/google";
+import { AI_CONFIG } from "@/lib/ai/config";
 import { z } from "zod";
 import { logError, logger } from "@/lib/logger";
 import {
@@ -169,7 +169,9 @@ export async function analyzeReviewWithAI(
 
   try {
     const { object } = await generateObject({
-      model: google("gemini-2.0-flash"),
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema: enhancedAnalysisSchema,
       prompt: `Analyze this customer review for a business.
 

@@ -1,8 +1,19 @@
 // lib/ai/config.ts
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createAnthropic } from "@ai-sdk/anthropic";
+import {
+  createAnthropic,
+  type AnthropicLanguageModelOptions,
+} from "@ai-sdk/anthropic";
 
-// 1. Initialize Providers
+// 1. Model IDs
+// Primary text model: Claude Haiku 5.5 (cheapest current Claude model)
+export const CLAUDE_MODEL_ID = "claude-haiku-5-5";
+// Text fallback: Gemini 2.0 Flash
+export const GEMINI_MODEL_ID = "gemini-2.0-flash";
+// Embeddings: Gemini only (Anthropic has no embeddings API)
+export const EMBEDDING_MODEL_ID = "gemini-embedding-001";
+
+// 2. Initialize Providers
 // Make sure to add API keys in .env file
 export const google = createGoogleGenerativeAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -12,19 +23,46 @@ export const anthropic = createAnthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-// 2. Define The AI Stack (2025 Edition)
-export const AI_CONFIG = {
-  // Primary Brain: Gemini 2.0 Flash
-  // Ultra-fast with excellent context analysis
-  chatModel: google("gemini-2.0-flash"),
+export function hasAnthropicKey(): boolean {
+  const key = process.env.ANTHROPIC_API_KEY;
+  return typeof key === "string" && key.trim() !== "";
+}
 
-  // Fast/Human Touch: Claude Haiku 4.5
-  // For tasks requiring distinctive language styling
-  fastModel: anthropic("claude-haiku-4-5-20251001"),
+export function hasGoogleKey(): boolean {
+  const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  return typeof key === "string" && key.trim() !== "";
+}
+
+// 3. Define The AI Stack
+export const AI_CONFIG = {
+  // Primary Brain: Claude Haiku 5.5
+  chatModel: anthropic(CLAUDE_MODEL_ID),
+  fastModel: anthropic(CLAUDE_MODEL_ID),
+
+  // Fallback when the Claude call fails: Gemini 2.0 Flash
+  fallbackModel: google(GEMINI_MODEL_ID),
 
   // Memory Core: Gemini Embedding 001
   // 768 dimensions for semantic search; use providerOptions in embed() for outputDimensionality
-  embeddingModel: google.embedding("gemini-embedding-001"),
+  embeddingModel: google.embedding(EMBEDDING_MODEL_ID),
+
+  // Haiku 5.5 supports adaptive thinking; for this app's short, structured
+  // outputs we turn it off and run at the lowest effort to minimise cost.
+  providerOptions: {
+    anthropic: {
+      // Classification and short replies: no thinking tokens, lowest effort.
+      // Explicit "disabled" also keeps the SDK from stripping `temperature`.
+      thinking: { type: "disabled" },
+      effort: "low",
+    } satisfies AnthropicLanguageModelOptions,
+  },
+
+  maxOutputTokens: {
+    reply: 600,
+    analysis: 800,
+    chat: 1500,
+    brief: 1500,
+  } as const,
 
   // Settings
   maxRetries: 3,
