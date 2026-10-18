@@ -22,7 +22,12 @@ import {
   ne,
 } from "drizzle-orm";
 import { generateText, embed } from "ai";
-import { google, anthropic } from "@/lib/ai/config";
+import {
+  google,
+  anthropic,
+  CLAUDE_MODEL_ID,
+  GEMINI_MODEL_ID,
+} from "@/lib/ai/config";
 import { isOwnerEmail } from "@/lib/config/owner";
 
 const hasValue = (value: string | null | undefined): value is string =>
@@ -300,7 +305,7 @@ export const runAIDiagnosticsAction = createSafeAction(
       const geminiGenStart = performance.now();
       try {
         const result = await generateText({
-          model: google("gemini-2.0-flash"),
+          model: google(GEMINI_MODEL_ID),
           prompt: "Reply with exactly: OK",
         });
 
@@ -315,7 +320,7 @@ export const runAIDiagnosticsAction = createSafeAction(
             : `Unexpected response: ${result.text?.substring(0, 50)}`,
           latency: Math.round(performance.now() - geminiGenStart),
           details: {
-            model: "gemini-2.0-flash",
+            model: GEMINI_MODEL_ID,
             response: result.text?.substring(0, 100),
           },
         });
@@ -330,7 +335,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           latency: Math.round(performance.now() - geminiGenStart),
           error:
             `[Gemini Text Generation Failed]\n` +
-            `  Model: gemini-2.0-flash\n` +
+            `  Model: ${GEMINI_MODEL_ID}\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
             `    - Invalid or expired API key\n` +
@@ -435,7 +440,7 @@ export const runAIDiagnosticsAction = createSafeAction(
       const claudeGenStart = performance.now();
       try {
         const result = await generateText({
-          model: anthropic("claude-haiku-4-5-20251001"),
+          model: anthropic(CLAUDE_MODEL_ID),
           prompt: "Reply with exactly: OK",
         });
 
@@ -450,7 +455,7 @@ export const runAIDiagnosticsAction = createSafeAction(
             : `Unexpected response: ${result.text?.substring(0, 50)}`,
           latency: Math.round(performance.now() - claudeGenStart),
           details: {
-            model: "claude-haiku-4-5-20251001",
+            model: CLAUDE_MODEL_ID,
             response: result.text?.substring(0, 100),
           },
         });
@@ -465,7 +470,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           latency: Math.round(performance.now() - claudeGenStart),
           error:
             `[Claude Text Generation Failed]\n` +
-            `  Model: claude-haiku-4-5-20251001\n` +
+            `  Model: ${CLAUDE_MODEL_ID}\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
             `    - Invalid or expired API key\n` +

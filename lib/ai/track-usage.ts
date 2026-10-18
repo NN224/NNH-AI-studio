@@ -1,12 +1,22 @@
 import { db } from "@/lib/db";
 import { aiUsageLog } from "@/lib/db/schema";
 
-// Gemini Pricing (as of Jan 2026)
-const GEMINI_PRICING = {
-  "gemini-2.0-flash-exp": {
-    input: 0.0001 / 1000, // $0.0001 per 1K tokens
-    output: 0.0004 / 1000, // $0.0004 per 1K tokens
-  },
+// Pricing in USD per token
+const CLAUDE_HAIKU_PRICING = {
+  input: 0.1 / 1_000_000, // $0.10 per MTok
+  output: 0.5 / 1_000_000, // $0.50 per MTok
+};
+
+const GEMINI_FLASH_PRICING = {
+  input: 0.1 / 1_000_000, // $0.10 per MTok
+  output: 0.4 / 1_000_000, // $0.40 per MTok
+};
+
+const MODEL_PRICING = {
+  "claude-haiku-5-5": CLAUDE_HAIKU_PRICING,
+  "gemini-2.0-flash": GEMINI_FLASH_PRICING,
+  // Legacy model name still present in older usage rows
+  "gemini-2.0-flash-exp": GEMINI_FLASH_PRICING,
   "gemini-embedding-001": {
     input: 0.00001 / 1000, // $0.00001 per 1K tokens
     output: 0,
@@ -45,8 +55,8 @@ export async function trackAIUsage({
   metadata?: Record<string, unknown>;
 }): Promise<{ totalTokens: number; totalCost: number }> {
   const pricing =
-    GEMINI_PRICING[modelName as keyof typeof GEMINI_PRICING] ??
-    GEMINI_PRICING["gemini-2.0-flash-exp"];
+    MODEL_PRICING[modelName as keyof typeof MODEL_PRICING] ??
+    MODEL_PRICING["claude-haiku-5-5"];
 
   const costInput = tokensInput * pricing.input;
   const costOutput = tokensOutput * pricing.output;

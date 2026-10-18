@@ -4,7 +4,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { generateObject } from "ai";
-import { google } from "@ai-sdk/google";
+import { AI_CONFIG } from "@/lib/ai/config";
 import { profiles, reviewTemplates } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
@@ -106,7 +106,9 @@ export const optimizeTemplateAction = createSafeAction(
     };
 
     const { object } = await generateObject({
-      model: google("gemini-2.0-flash"),
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema: optimizedResultSchema,
       prompt: `You are an expert at writing business review response templates.
 

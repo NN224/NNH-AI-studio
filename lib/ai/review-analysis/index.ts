@@ -6,7 +6,7 @@
  */
 
 import { generateObject } from "ai";
-import { google } from "@ai-sdk/google";
+import { AI_CONFIG } from "@/lib/ai/config";
 import { z } from "zod";
 import { logError } from "@/lib/logger";
 
@@ -79,7 +79,9 @@ async function analyzeSentiment(
 
   try {
     const { object } = await generateObject({
-      model: google("gemini-2.0-flash"),
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema: sentimentSchema,
       prompt: `Analyze the sentiment of this customer review.
 
@@ -149,7 +151,9 @@ async function categorizeIssues(
 
   try {
     const { object } = await generateObject({
-      model: google("gemini-2.0-flash"),
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema: issueSchema,
       prompt: `Extract issues and complaints from this negative review.
 

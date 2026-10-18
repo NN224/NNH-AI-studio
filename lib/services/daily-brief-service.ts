@@ -77,6 +77,8 @@ Reply:`;
 
     const result = await generateText({
       model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
       temperature: 0.7,
     });
@@ -218,6 +220,8 @@ Write the post now:`;
 
     const result = await generateText({
       model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
       temperature: 0.75,
     });

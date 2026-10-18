@@ -243,6 +243,8 @@ Identify specific patterns in the user's edits. Focus on:
   try {
     const result = await generateObject({
       model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema,
       prompt,
       temperature: 0.3, // Lower for more consistent analysis

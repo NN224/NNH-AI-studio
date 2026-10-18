@@ -1,6 +1,11 @@
 // lib/ai/adapter.ts
-import { embed, generateText } from "ai";
-import { AI_CONFIG } from "./config";
+import { embed, generateText, type LanguageModel } from "ai";
+import {
+  AI_CONFIG,
+  CLAUDE_MODEL_ID,
+  GEMINI_MODEL_ID,
+  hasGoogleKey,
+} from "./config";
 import { logError } from "@/lib/logger";
 
 // ==================== GRACEFUL FALLBACK RESPONSES ====================
@@ -50,7 +55,7 @@ export function getGracefulReviewReply(
 }
 
 /**
- * Generate Embeddings using Gemini 004
+ * Generate Embeddings using Gemini Embedding 001
  * Used for: Semantic Search & Business Context Memory
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
@@ -75,57 +80,95 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   }
 }
 
+type AIActionType =
+  | "chat"
+  | "reply"
+  | "post"
+  | "embedding"
+  | "daily_brief"
+  | "analyze";
+
+type TextGeneration = Awaited<ReturnType<typeof generateText>>;
+
+async function runTextGeneration(
+  model: LanguageModel,
+  systemPrompt: string,
+  userPrompt: string,
+  withAnthropicOptions: boolean,
+): Promise<TextGeneration> {
+  return generateText({
+    model,
+    system: systemPrompt,
+    prompt: userPrompt,
+    temperature: 0.7,
+    maxRetries: AI_CONFIG.maxRetries,
+    maxOutputTokens: AI_CONFIG.maxOutputTokens.reply,
+    ...(withAnthropicOptions
+      ? { providerOptions: AI_CONFIG.providerOptions }
+      : {}),
+  });
+}
+
 /**
- * Generate Text Response using Gemini 2.0 or Claude Haiku
+ * Generate with Claude Haiku 5.5, falling back once to Gemini 2.0 Flash
+ * when the Claude call fails and a Google key is configured.
+ */
+async function generateWithFallback(
+  systemPrompt: string,
+  userPrompt: string,
+): Promise<{ result: TextGeneration; modelName: string }> {
+  try {
+    const result = await runTextGeneration(
+      AI_CONFIG.chatModel,
+      systemPrompt,
+      userPrompt,
+      true,
+    );
+    return { result, modelName: CLAUDE_MODEL_ID };
+  } catch (error) {
+    if (!hasGoogleKey()) throw error;
+    logError("[AI Generation Error] Claude failed, trying Gemini:", error);
+    const result = await runTextGeneration(
+      AI_CONFIG.fallbackModel,
+      systemPrompt,
+      userPrompt,
+      false,
+    );
+    return { result, modelName: GEMINI_MODEL_ID };
+  }
+}
+
+/**
+ * Generate Text Response using Claude Haiku 5.5 (Gemini fallback)
  * Used for: Review Replies, Brand Descriptions, Analysis
  */
 export async function generateAIResponse(
   systemPrompt: string,
   userPrompt: string,
+  // Kept for API compatibility; both preferences use the same model now.
   modelPreference: "smart" | "fast" = "smart",
   options?: {
     userId?: string;
     locationId?: string;
-    actionType?:
-      | "chat"
-      | "reply"
-      | "post"
-      | "embedding"
-      | "daily_brief"
-      | "analyze";
+    actionType?: AIActionType;
   },
 ): Promise<string> {
   try {
-    // Smart = Gemini 2.0 Flash (Default)
-    // Fast = Claude Haiku (Optional fallback or specific use case)
-    const model =
-      modelPreference === "smart" ? AI_CONFIG.chatModel : AI_CONFIG.fastModel;
+    const { result, modelName } = await generateWithFallback(
+      systemPrompt,
+      userPrompt,
+    );
+    const { text, usage } = result;
 
-    const { text, usage } = await generateText({
-      model: model,
-      system: systemPrompt,
-      prompt: userPrompt,
-      temperature: 0.7,
-      maxRetries: AI_CONFIG.maxRetries,
-    });
-
-    // Track AI usage if options are provided
-    if (
-      options?.userId !== undefined &&
-      options.userId !== "" &&
-      usage !== undefined
-    ) {
+    if (options?.userId !== undefined && options.userId !== "") {
       const { trackAIUsage } = await import("./track-usage");
       await trackAIUsage({
         userId: options.userId,
         locationId: options.locationId,
         actionType: options.actionType ?? "analyze",
-        modelName:
-          modelPreference === "smart"
-            ? "gemini-2.0-flash-exp"
-            : "claude-3-haiku",
-        tokensInput: usage.totalTokens ?? 0,
-        tokensOutput: 0, // Not available in this format
+        modelName,
+        tokensInput: usage.inputTokens ?? 0,
+        tokensOutput: usage.outputTokens ?? 0,
         metadata: {
           modelPreference,
           systemPromptLength: systemPrompt.length,
