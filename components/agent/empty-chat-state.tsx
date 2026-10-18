@@ -6,11 +6,13 @@ import { Send, ChevronRight, Lock, Crown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useUserPlan } from "@/hooks/use-user-plan";
 
 interface EmptyChatStateProps {
   stats?: LocationStats | null;
   activeTab?: string;
   onSuggestedPrompt?: (prompt: string) => void;
+  /** Extra lock from the caller; the monthly chat quota is checked here as well */
   upgradeRequired?: boolean;
 }
 
@@ -299,6 +301,17 @@ export function EmptyChatState({
   upgradeRequired = false,
 }: EmptyChatStateProps): React.JSX.Element {
   const t = useTranslations("agent");
+  const tPlan = useTranslations("plan");
+  const { remaining, usage, quotas, isLoading } = useUserPlan();
+  const chatRemaining = remaining.chatMessagesPerMonth;
+  // Unlimited plans report Infinity; a non-number is treated as unlimited.
+  const chatQuotaReached =
+    !isLoading && typeof chatRemaining === "number" && chatRemaining <= 0;
+  const isLocked = upgradeRequired || chatQuotaReached;
+  const quotaMessage = tPlan("quota_exceeded_desc", {
+    used: usage.chatMessagesPerMonth,
+    limit: quotas.chatMessagesPerMonth,
+  });
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -324,7 +337,7 @@ export function EmptyChatState({
         <div>
           <div className="bg-zinc-950/40 backdrop-blur-xl border border-brand/20 rounded-3xl p-5 transition-all duration-300 shadow-2xl relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            {upgradeRequired ? (
+            {isLocked ? (
               <>
                 <p className="text-zinc-200 text-sm leading-relaxed">
                   {t("welcome_greeting")}{" "}
@@ -332,7 +345,9 @@ export function EmptyChatState({
                   {t("welcome_page_suffix")}
                 </p>
                 <p className="text-amber-400/80 text-sm mt-2 leading-relaxed">
-                  {t("upgrade_required_message")}
+                  {chatQuotaReached
+                    ? quotaMessage
+                    : tPlan("upgrade_required_desc")}
                 </p>
               </>
             ) : (
@@ -393,7 +408,7 @@ export function EmptyChatState({
             {t("quick_actions")}
           </p>
 
-          {upgradeRequired ? (
+          {isLocked ? (
             /* Locked State for Free Users */
             <div className="grid gap-2">
               {actions.slice(0, 3).map((action, index) => (
@@ -458,7 +473,7 @@ export function EmptyChatState({
 
       {/* Floating Input or Upgrade CTA */}
       <div className="shrink-0 p-4">
-        {upgradeRequired ? (
+        {isLocked ? (
           /* Upgrade CTA for Free Users */
           <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-3xl p-4">
             <div className="flex items-center gap-3">
@@ -467,17 +482,21 @@ export function EmptyChatState({
               </div>
               <div className="flex-1 min-w-0">
                 <h4 className="text-sm font-semibold text-white">
-                  {t("upgrade_title")}
+                  {chatQuotaReached
+                    ? tPlan("quota_exceeded_title")
+                    : tPlan("upgrade_required_title")}
                 </h4>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  {t("upgrade_description")}
+                  {chatQuotaReached
+                    ? quotaMessage
+                    : tPlan("upgrade_required_desc")}
                 </p>
               </div>
             </div>
             <Link href="/pricing" className="block mt-3">
               <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl h-10">
                 <Sparkles className="w-4 h-4 mr-2" />
-                {t("upgrade_cta")}
+                {tPlan("upgrade_cta")}
               </Button>
             </Link>
           </div>

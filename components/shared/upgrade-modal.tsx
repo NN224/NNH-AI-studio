@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +19,32 @@ import {
   Lock,
   ArrowRight,
   CheckCircle2,
+  Building2,
 } from "lucide-react";
+import {
+  PRO_PRICING,
+  SUBSCRIPTION_PLANS,
+  calculateProPrice,
+  type PlanFeatures,
+  type PlanId,
+} from "@/lib/config/subscription-plans";
+
+// Keys in the `pricing_page` namespace for Pro feature bullets
+const PRO_FEATURE_LABEL_KEYS: Partial<Record<keyof PlanFeatures, string>> = {
+  ai: "feature_unlimited_ai",
+  autoReply: "feature_auto_reply",
+  dailyBrief: "feature_daily_brief",
+  aiPosts: "feature_ai_posts",
+  semanticSearch: "feature_semantic_search",
+  descriptionOptimizer: "feature_description_optimizer",
+  autoSync: "feature_hourly_sync",
+  prioritySupport: "feature_priority_support",
+};
+
+const formatUsd = (cents: number): string => {
+  const dollars = cents / 100;
+  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+};
 
 interface UpgradeModalProps {
   /**
@@ -46,9 +73,9 @@ interface UpgradeModalProps {
   previewContent?: React.ReactNode;
 
   /**
-   * Recommended plan (defaults to "starter")
+   * @deprecated The modal always offers Pro and Agency; legacy values are accepted for existing callers.
    */
-  recommendedPlan?: "starter" | "pro" | "agency";
+  recommendedPlan?: PlanId;
 }
 
 /**
@@ -77,9 +104,10 @@ export function UpgradeModal({
   featureName,
   featureDescription,
   previewContent,
-  recommendedPlan = "starter",
 }: UpgradeModalProps): React.JSX.Element {
   const router = useRouter();
+  const tPlan = useTranslations("plan");
+  const tPricing = useTranslations("pricing_page");
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Reset redirecting state when modal closes
@@ -93,41 +121,13 @@ export function UpgradeModal({
     router.push(`/pricing?feature=${encodeURIComponent(featureName)}`);
   };
 
-  const planFeatures = {
-    starter: [
-      "Unlimited AI Review Replies",
-      "30 Posts per Month",
-      "Daily Rank Tracking",
-      "Email Support",
-    ],
-    pro: [
-      "Everything in Starter",
-      "Up to 3 Locations",
-      "Unlimited Posts",
-      "Real-time Rank Tracking",
-      "Priority Support",
-    ],
-    agency: [
-      "Everything in Pro",
-      "Unlimited Locations",
-      "White-label Reports",
-      "Dedicated Account Manager",
-      "Custom Integrations",
-      "SLA Guarantee",
-    ],
-  };
-
-  const planPrices = {
-    starter: "$19",
-    pro: "$49",
-    agency: "Custom",
-  };
-
-  const planNames = {
-    starter: "Starter",
-    pro: "Growth",
-    agency: "Agency",
-  };
+  const proFeatures = (
+    Object.keys(SUBSCRIPTION_PLANS.pro.features) as (keyof PlanFeatures)[]
+  ).filter((feature) => SUBSCRIPTION_PLANS.pro.features[feature]);
+  const proFirstLocationPrice = formatUsd(calculateProPrice(1, "month"));
+  const proAdditionalLocationPrice = formatUsd(
+    PRO_PRICING.additionalLocationMonthly,
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -166,29 +166,69 @@ export function UpgradeModal({
           </div>
         )}
 
-        {/* Value Proposition */}
+        {/* Plan Options */}
         <div className="space-y-4">
           <div className="p-4 rounded-lg bg-brand/5 border border-brand/20">
             <div className="flex items-start gap-3">
               <Sparkles className="size-5 text-brand mt-0.5" />
-              <div>
-                <h4 className="font-semibold text-white mb-1">
-                  Why Upgrade to {planNames[recommendedPlan]}?
-                </h4>
-                <p className="text-sm text-gray-400 mb-3">
-                  Save hours every week with AI-powered automation
+              <div className="flex-1">
+                <div className="flex items-baseline justify-between gap-2 mb-1">
+                  <h4 className="font-semibold text-white">{tPlan("pro")}</h4>
+                  <span className="text-white font-semibold">
+                    {proFirstLocationPrice}
+                    <span className="text-sm text-gray-400 font-normal">
+                      {tPricing("per_month")}
+                    </span>
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  {tPlan("first_location")}: {proFirstLocationPrice}
+                  {tPricing("per_month")} · {tPlan("additional_location")}: +
+                  {proAdditionalLocationPrice}
+                  {tPricing("per_month")}
                 </p>
-                <ul className="space-y-2">
-                  {planFeatures[recommendedPlan].map((feature, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-center gap-2 text-sm text-gray-300"
-                    >
-                      <CheckCircle2 className="size-4 text-green-400 flex-shrink-0" />
-                      {feature}
-                    </li>
-                  ))}
+                <ul className="space-y-2 mt-3">
+                  {proFeatures.map((feature) => {
+                    const labelKey = PRO_FEATURE_LABEL_KEYS[feature];
+                    if (labelKey === undefined) return null;
+                    return (
+                      <li
+                        key={feature}
+                        className="flex items-center gap-2 text-sm text-gray-300"
+                      >
+                        <CheckCircle2 className="size-4 text-green-400 flex-shrink-0" />
+                        {tPricing(labelKey)}
+                      </li>
+                    );
+                  })}
                 </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+            <div className="flex items-start gap-3">
+              <Building2 className="size-5 text-purple-400 mt-0.5" />
+              <div className="flex-1">
+                <div className="flex items-baseline justify-between gap-2 mb-1">
+                  <h4 className="font-semibold text-white">
+                    {tPlan("agency")}
+                  </h4>
+                  <span className="text-white font-semibold">
+                    {tPricing("price_custom")}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  {tPricing("agency_desc")}
+                </p>
+                <Link
+                  href="/contact"
+                  onClick={handleClose}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-purple-400 mt-2 hover:underline"
+                >
+                  {tPricing("contact_sales")}
+                  <ArrowRight className="size-4" />
+                </Link>
               </div>
             </div>
           </div>
@@ -219,8 +259,8 @@ export function UpgradeModal({
             ) : (
               <>
                 <Sparkles className="size-5 mr-2" />
-                Upgrade to {planNames[recommendedPlan]} - Starting at{" "}
-                {planPrices[recommendedPlan]}/mo
+                {tPlan("upgrade_cta")} - {proFirstLocationPrice}
+                {tPricing("per_month")}
                 <ArrowRight className="size-5 ml-2" />
               </>
             )}

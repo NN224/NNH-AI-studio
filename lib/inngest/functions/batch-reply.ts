@@ -26,6 +26,7 @@ import {
 import { logger, logError } from "@/lib/logger";
 import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
 import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-drafts";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 
 interface BatchReplyResult {
   reviewId: string;
@@ -55,7 +56,7 @@ export const batchGenerateReplies = inngest.createFunction(
   },
   { event: "app/review.batch_reply" },
   async ({ event, step }) => {
-    const { locationId, reviewIds, userId: _userId } = event.data;
+    const { locationId, reviewIds, userId } = event.data;
     const reviewSelection = validateReviewBatchSelection(reviewIds, []);
     const requestedReviewIds = reviewSelection.uniqueReviewIds;
 
@@ -153,6 +154,40 @@ export const batchGenerateReplies = inngest.createFunction(
       return {
         status: "error",
         message: "No reviews found",
+        results: [],
+      };
+    }
+
+    // Free accounts get a monthly allowance of AI reply drafts. A batch may
+    // not spend more than what is left; the rest is reported, not generated.
+    const replyAllowance = await step.run("check-reply-quota", async () => {
+      const entitlements = await getEntitlementsForProfile(userId);
+      const remaining = entitlements.remaining.aiRepliesPerMonth;
+      return {
+        allowed: Number.isFinite(remaining)
+          ? Math.max(0, Math.floor(remaining))
+          : reviewsToProcess.length,
+        limit: entitlements.quotas.aiRepliesPerMonth,
+      };
+    });
+    const skippedForQuota = Math.max(
+      0,
+      reviewsToProcess.length - replyAllowance.allowed,
+    );
+    if (skippedForQuota > 0) {
+      logger.warn({
+        action: "batch-reply",
+        message: `Reply quota reached (${replyAllowance.limit}/month); skipping ${skippedForQuota} review(s)`,
+        locationId,
+      });
+      reviewsToProcess.splice(replyAllowance.allowed);
+    }
+    if (reviewsToProcess.length === 0) {
+      return {
+        status: "quota_exceeded",
+        message: "Monthly AI reply allowance used up",
+        totalRequested: requestedReviewIds.length,
+        skippedForQuota,
         results: [],
       };
     }

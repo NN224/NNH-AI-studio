@@ -28,7 +28,7 @@ import { QuickFixDialog } from "./components/quick-fix-dialog";
 interface ProfileClientProps {
   locationId: string;
   initialData: ProfileData | null;
-  canUseAI: boolean;
+  canOptimizeDescription: boolean;
 }
 
 // ============================================================================
@@ -38,7 +38,7 @@ interface ProfileClientProps {
 export function ProfileClient({
   locationId,
   initialData,
-  canUseAI,
+  canOptimizeDescription,
 }: ProfileClientProps): React.JSX.Element {
   const t = useTranslations("profile");
   const router = useRouter();
@@ -215,7 +215,7 @@ export function ProfileClient({
               locationId={locationId}
               onUpdate={handleUpdate}
               isUpdating={isUpdating}
-              canUseAI={canUseAI}
+              canOptimizeDescription={canOptimizeDescription}
               onUpgradeClick={() => router.push("/pricing")}
             />
           </div>

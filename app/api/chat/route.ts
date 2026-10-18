@@ -58,7 +58,11 @@ import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
-import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
+import {
+  assertQuota,
+  FeatureNotAvailableError,
+  QuotaExceededError,
+} from "@/lib/billing-gate";
 import { trackAIUsage } from "@/lib/ai/track-usage";
 import { logError } from "@/lib/logger";
 
@@ -815,6 +819,38 @@ async function generateResponseWithFallback(
   return null;
 }
 
+function billingErrorResponse(error: unknown): NextResponse | null {
+  if (error instanceof QuotaExceededError) {
+    return NextResponse.json(
+      {
+        error: error.message,
+        code: error.code,
+        requiredPlan: error.requiredPlan,
+        currentPlan: error.currentPlan,
+        quota: error.quota,
+        limit: error.limit,
+        used: error.used,
+        upgradeUrl: "/pricing",
+      },
+      { status: 403 },
+    );
+  }
+  if (error instanceof FeatureNotAvailableError) {
+    return NextResponse.json(
+      {
+        error: error.message,
+        code: error.code,
+        requiredPlan: error.requiredPlan,
+        currentPlan: error.currentPlan,
+        feature: error.feature,
+        upgradeUrl: "/pricing",
+      },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
 // ==================== POST HANDLER ====================
 
 export async function POST(req: Request): Promise<Response> {
@@ -827,21 +863,12 @@ export async function POST(req: Request): Promise<Response> {
     } = await supabase.auth.getUser();
     if (!isDefined(user)) return new Response("Unauthorized", { status: 401 });
 
-    // Check AI access based on subscription plan
+    // Enforce monthly chat message quota (free plan)
     try {
-      await checkAIAccess(user.id);
+      await assertQuota(user.id, "chatMessagesPerMonth");
     } catch (error) {
-      if (error instanceof FeatureNotAvailableError) {
-        return NextResponse.json(
-          {
-            error: error.message,
-            code: error.code,
-            requiredPlan: error.requiredPlan,
-            upgradeUrl: "/pricing",
-          },
-          { status: 403 },
-        );
-      }
+      const billingResponse = billingErrorResponse(error);
+      if (billingResponse !== null) return billingResponse;
       throw error;
     }
 

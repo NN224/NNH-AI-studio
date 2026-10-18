@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type AIUpgradeVariant = "dialog" | "inline" | "compact";
+export type AIUpgradeCode = "UPGRADE_REQUIRED" | "QUOTA_EXCEEDED";
 
 interface AIUpgradePromptProps {
   variant?: AIUpgradeVariant;
@@ -23,7 +24,12 @@ interface AIUpgradePromptProps {
   onOpenChange?: (open: boolean) => void;
   onUpgrade?: () => void;
   onDismiss?: () => void;
+  /** @deprecated copy is plan-based now; kept for existing callers */
   feature?: string;
+  /** Server error code; QUOTA_EXCEEDED with used/limit shows the monthly quota message */
+  code?: AIUpgradeCode;
+  used?: number;
+  limit?: number;
   className?: string;
 }
 
@@ -33,21 +39,30 @@ export function AIUpgradePrompt({
   onOpenChange,
   onUpgrade,
   onDismiss,
-  feature = "AI features",
+  code = "UPGRADE_REQUIRED",
+  used,
+  limit,
   className,
 }: AIUpgradePromptProps): React.JSX.Element | null {
   const router = useRouter();
   const t = useTranslations("billing");
+  const tPlan = useTranslations("plan");
 
   const handleUpgrade = (): void => {
     onUpgrade?.();
     router.push("/pricing");
   };
 
-  const title = t("upgrade_for_ai_title") || "Unlock AI Features";
-  const description =
-    t("upgrade_for_ai_description") ||
-    `${feature} requires a Starter plan or higher. Upgrade to unlock AI-powered replies, descriptions, insights, and more.`;
+  const isQuota =
+    code === "QUOTA_EXCEEDED" &&
+    typeof used === "number" &&
+    typeof limit === "number";
+  const title = isQuota
+    ? tPlan("quota_exceeded_title")
+    : tPlan("upgrade_required_title");
+  const description = isQuota
+    ? tPlan("quota_exceeded_desc", { used, limit })
+    : tPlan("upgrade_required_desc");
 
   if (variant === "dialog") {
     return (
@@ -144,7 +159,7 @@ export function AIUpgradePrompt({
         )}
       >
         <Lock className="h-3 w-3 mr-1.5" />
-        {t("upgrade_for_ai") || "Upgrade for AI"}
+        {tPlan("upgrade_cta")}
       </Button>
     );
   }

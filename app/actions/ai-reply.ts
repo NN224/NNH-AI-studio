@@ -5,7 +5,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
 import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertQuota } from "@/lib/billing-gate";
 import { logError } from "@/lib/logger";
 
 const generateReplySchema = z.object({
@@ -27,8 +27,8 @@ export const generateAIResponse = createSafeAction(
       throw new Error("Unauthorized: You don't have access to this location");
     }
 
-    // Check AI access based on subscription plan
-    await checkAIAccess(user.id);
+    // Enforce monthly AI reply quota (free plan)
+    await assertQuota(user.id, "aiRepliesPerMonth");
 
     try {
       // 1. جلب بيانات الموقع

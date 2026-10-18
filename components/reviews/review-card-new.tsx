@@ -9,7 +9,9 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Lock,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { AIUpgradePrompt } from "@/components/billing";
 
 interface ReviewCardNewProps {
   review: {
@@ -36,7 +37,7 @@ interface ReviewCardNewProps {
   selectable?: boolean;
   isSelected?: boolean;
   compact?: boolean; // Compact mode for list view
-  canUseAI?: boolean; // Whether user's plan allows AI features
+  repliesRemaining?: number; // AI reply drafts left this month (Infinity = unlimited)
   onSelectionChange?: (selected: boolean) => void;
   onGenerateAIReply?: (review: ReviewCardNewProps["review"]) => void;
   onWriteReply?: (review: ReviewCardNewProps["review"]) => void;
@@ -84,14 +85,16 @@ export function ReviewCardNew({
   selectable = false,
   isSelected = false,
   compact = false,
-  canUseAI = true, // Default to true for backward compatibility
+  repliesRemaining = Infinity,
   onSelectionChange,
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
 }: ReviewCardNewProps): React.JSX.Element {
   const t = useTranslations("review_card");
+  const tPlan = useTranslations("plan");
   const [showReply, setShowReply] = useState(false);
+  const canDraftAIReply = repliesRemaining > 0;
 
   const initials = review.reviewerName
     .split(" ")
@@ -257,7 +260,7 @@ export function ReviewCardNew({
             </Button>
           ) : (
             <div className="flex items-center gap-2">
-              {canUseAI ? (
+              {canDraftAIReply ? (
                 <Button
                   size="sm"
                   onClick={(e) => {
@@ -270,7 +273,21 @@ export function ReviewCardNew({
                   {t("ai_reply")}
                 </Button>
               ) : (
-                <AIUpgradePrompt variant="compact" />
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2.5 text-[10px] border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                >
+                  <Link
+                    href="/pricing"
+                    title={tPlan("upgrade_cta")}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Lock className="w-3 h-3 mr-1" />
+                    {tPlan("quota_exceeded_title")}
+                  </Link>
+                </Button>
               )}
               <Button
                 size="sm"
@@ -455,7 +472,7 @@ export function ReviewCardNew({
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row gap-2">
-            {canUseAI ? (
+            {canDraftAIReply ? (
               <Button
                 onClick={() => onGenerateAIReply?.(review)}
                 className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md hover:shadow-lg transition-all gap-2"
@@ -464,7 +481,16 @@ export function ReviewCardNew({
                 {t("generate_ai_reply")}
               </Button>
             ) : (
-              <AIUpgradePrompt variant="compact" className="flex-1" />
+              <Button
+                asChild
+                variant="outline"
+                className="flex-1 gap-2 border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
+              >
+                <Link href="/pricing" title={tPlan("upgrade_cta")}>
+                  <Lock className="h-4 w-4" />
+                  {tPlan("quota_exceeded_title")}
+                </Link>
+              </Button>
             )}
             <Button
               onClick={() => onWriteReply?.(review)}

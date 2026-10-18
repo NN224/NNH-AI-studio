@@ -19,7 +19,7 @@ import {
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertFeature } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
@@ -993,7 +993,7 @@ export const regenerateSuggestedPost = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "aiPosts");
 
     try {
       // 1. Verify ownership

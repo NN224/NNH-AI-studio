@@ -7,23 +7,25 @@
  * - User Mode: For logged-in users (more context, dashboard help)
  */
 
-import { SUBSCRIPTION_PLANS } from "@/lib/config/subscription-plans";
+import {
+  PRO_PRICING,
+  SUBSCRIPTION_PLANS,
+} from "@/lib/config/subscription-plans";
+
+function usd(cents: number): string {
+  return `$${cents / 100}`;
+}
 
 // Build pricing info from single source of truth
 function getPricingInfo(): string {
-  const plans = Object.entries(SUBSCRIPTION_PLANS)
-    .map(([id, plan]) => {
-      const price =
-        plan.priceMonthly === 0
-          ? id === "agency"
-            ? "Custom pricing"
-            : "Free"
-          : `$${plan.priceMonthly / 100}/month`;
-      return `- ${plan.name}: ${price} - ${plan.description}`;
-    })
-    .join("\n");
+  const { free, pro, agency } = SUBSCRIPTION_PLANS;
+  const q = free.quotas;
 
-  return plans;
+  return [
+    `- ${free.name}: Free - ${q.maxLocations} location, review analysis, ${q.aiRepliesPerMonth} AI reply drafts, ${q.chatMessagesPerMonth} assistant messages and ${q.postsPerMonth} posts per month, daily sync. No auto-reply, daily brief or AI post generation.`,
+    `- ${pro.name}: ${usd(PRO_PRICING.firstLocationMonthly)}/month for the first location, ${usd(PRO_PRICING.additionalLocationMonthly)}/month for each additional location (yearly: ${usd(PRO_PRICING.firstLocationYearly)} + ${usd(PRO_PRICING.additionalLocationYearly)} per additional location, 2 months free). ${pro.description}: unlimited AI, auto-reply, daily brief, hourly sync, up to ${pro.quotas.maxTeamMembers} team members.`,
+    `- ${agency.name}: Custom pricing for 10+ locations - ${agency.description}.`,
+  ].join("\n");
 }
 
 // Product features summary
@@ -49,10 +51,10 @@ Q: How does the AI review reply work?
 A: Our AI analyzes each review and generates a personalized, professional response that matches your brand voice. You can approve, edit, or customize replies before posting them.
 
 Q: Can I connect multiple Google Business locations?
-A: Yes! The Free plan includes 1 location, Starter includes 1, Pro includes up to 3, and Agency offers unlimited locations.
+A: Yes! The Free plan includes 1 location. Pro is priced per location ($19/month for the first, $12/month for each additional one), so you pay for exactly the locations you connect. Agency covers 10+ locations with custom pricing.
 
 Q: Is there a free trial?
-A: The Free plan is always free with limited features. Paid plans (Starter, Pro) include core features with higher limits. Sign up to get started.
+A: The Free plan is always free, with review analysis and a monthly allowance of AI replies, assistant messages and posts. Pro unlocks everything with no limits. Sign up to get started.
 
 Q: How do I get started?
 A: Click "Start Free" or "Sign Up", connect your Google Business Profile, and you're ready to go. Setup takes less than 5 minutes.

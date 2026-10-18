@@ -14,14 +14,10 @@ import {
   X,
   XCircle,
   Copy,
-  Lock,
-  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
-import { useUserPlan } from "@/hooks/use-user-plan";
-import { UpgradeModal } from "@/components/shared/upgrade-modal";
 
 interface ReplyApprovalCardProps {
   reviewId: string;
@@ -50,19 +46,9 @@ export function ReplyApprovalCard({
   const [isRejected, setIsRejected] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(replyText);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-
-  // 🔒 FREEMIUM: Check user's plan
-  const { features } = useUserPlan();
-  const canUseAI = features.ai;
-
+  // Posting a draft that already exists is free on every plan: the monthly
+  // allowance is spent when a draft is generated, not when it is approved.
   const handleApprove = async (): Promise<void> => {
-    // 🔒 FREEMIUM GATE: Block free users from auto-posting
-    if (!canUseAI) {
-      setShowUpgradeModal(true);
-      return;
-    }
-
     if (!onApprove) {
       toast.error(t("error_approval_not_configured"));
       return;
@@ -100,8 +86,7 @@ export function ReplyApprovalCard({
     }
 
     toast.success(t("reply_copied_to_clipboard"), {
-      description: canUseAI ? "" : t("upgrade_to_post_automatically"),
-      icon: canUseAI ? "✅" : "🔒",
+      icon: "✅",
     });
   };
 
@@ -240,14 +225,11 @@ export function ReplyApprovalCard({
               {t("reject")}
             </Button>
 
-            {/* 🚀 Post Button (Locked for Free Users) */}
+            {/* 🚀 Post Button */}
             <Button
               onClick={() => void handleApprove()}
               disabled={isApproving || (isEditing && !editedReply.trim())}
-              className={cn(
-                "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
-                !canUseAI && "relative",
-              )}
+              className="flex-1 bg-brand hover:bg-brand-hover text-white gap-2"
               size="sm"
               aria-label={
                 isEditing
@@ -262,12 +244,8 @@ export function ReplyApprovalCard({
                 </>
               ) : (
                 <>
-                  {!canUseAI && <Lock className="size-4" />}
-                  {canUseAI && <CheckCircle2 className="size-4" />}
+                  <CheckCircle2 className="size-4" />
                   {isEditing ? t("save_and_post") : t("approve_and_post")}
-                  {!canUseAI && (
-                    <Sparkles className="size-3 ml-1 text-yellow-400" />
-                  )}
                 </>
               )}
             </Button>
@@ -281,20 +259,6 @@ export function ReplyApprovalCard({
           </div>
         )}
       </motion.div>
-
-      {/* 🔒 Upgrade Modal */}
-      <UpgradeModal
-        open={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        featureName={t("feature_autopost_title")}
-        featureDescription={t("feature_autopost_desc")}
-        recommendedPlan="starter"
-        previewContent={
-          <div className="p-4 rounded-lg bg-zinc-900/50 border border-white/5">
-            <p className="text-sm text-gray-300 leading-relaxed">{replyText}</p>
-          </div>
-        }
-      />
     </>
   );
 }

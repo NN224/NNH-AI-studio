@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertFeature } from "@/lib/billing-gate";
 import {
   reviewDrafts,
   agentActions,
@@ -298,7 +298,7 @@ export const learnFromEdit = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient, requestId } = ctx;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "aiLearning");
 
     logWarn("🧠 [AI Learning] Starting analysis", {
       requestId,

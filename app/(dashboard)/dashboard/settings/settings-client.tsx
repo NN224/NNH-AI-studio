@@ -17,7 +17,6 @@ import {
   Clock,
   ExternalLink,
   Sparkles,
-  Zap,
   Building2,
   Shield,
   Crown,
@@ -33,15 +32,35 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
 import { getNotificationSettingsAction } from "@/app/actions/notification-settings";
-import { createPortalSession } from "@/app/actions/stripe";
 import {
-  SUBSCRIPTION_PLANS,
+  createPortalSession,
+  updateSubscriptionQuantityAction,
+} from "@/app/actions/stripe";
+import {
+  calculateProPrice,
+  getMaxLocations,
+  getPlanFeatures,
+  normalizePlan,
+  type EffectivePlan,
+  type PlanFeatures,
   type PlanId,
+  type PlanQuotas,
 } from "@/lib/config/subscription-plans";
+import { useUserPlan } from "@/hooks/use-user-plan";
 import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
 import { logError } from "@/lib/logger";
 import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
@@ -127,8 +146,56 @@ const toDateValue = (value: unknown): Date | null => {
   return null;
 };
 
+const PLAN_IDS: readonly PlanId[] = ["free", "starter", "pro", "agency"];
+
 const isPlanId = (value: string): value is PlanId =>
-  Object.prototype.hasOwnProperty.call(SUBSCRIPTION_PLANS, value);
+  (PLAN_IDS as readonly string[]).includes(value);
+
+const toNonNegativeInt = (value: unknown): number => {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+};
+
+const formatUsd = (cents: number): string => {
+  const dollars = cents / 100;
+  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+};
+
+// Keys in the `pricing_page` namespace; ai/autoSync are resolved per plan below.
+const FEATURE_LABEL_KEYS: Partial<Record<keyof PlanFeatures, string>> = {
+  autoReply: "feature_auto_reply",
+  dailyBrief: "feature_daily_brief",
+  aiPosts: "feature_ai_posts",
+  semanticSearch: "feature_semantic_search",
+  descriptionOptimizer: "feature_description_optimizer",
+  apiAccess: "feature_api_access",
+  whiteLabel: "feature_white_label",
+  prioritySupport: "feature_priority_support",
+};
+
+const getFeatureLabelKey = (
+  feature: keyof PlanFeatures,
+  plan: EffectivePlan,
+): string | undefined => {
+  if (feature === "ai") {
+    return plan === "free" ? "feature_review_analysis" : "feature_unlimited_ai";
+  }
+  if (feature === "autoSync") {
+    return plan === "free" ? "feature_daily_sync" : "feature_hourly_sync";
+  }
+  return FEATURE_LABEL_KEYS[feature];
+};
+
+type MeteredQuota = keyof Pick<
+  PlanQuotas,
+  "aiRepliesPerMonth" | "chatMessagesPerMonth" | "postsPerMonth"
+>;
+
+const METERED_QUOTAS: readonly MeteredQuota[] = [
+  "aiRepliesPerMonth",
+  "chatMessagesPerMonth",
+  "postsPerMonth",
+];
 
 // Helper component to reduce cognitive complexity
 function AvatarDisplay({
@@ -168,6 +235,12 @@ function AvatarDisplay({
 
 export function SettingsClient(): React.JSX.Element {
   const t = useTranslations("settings");
+  const tPlan = useTranslations("plan");
+  const tPricing = useTranslations("pricing_page");
+  const tAgent = useTranslations("agent");
+  const tLocations = useTranslations("locations");
+  const tCommon = useTranslations("common");
+  const { usage, quotas } = useUserPlan();
   const locale = useLocale();
   const isRTL = locale === "ar";
   const searchParams = useSearchParams();
@@ -249,6 +322,10 @@ export function SettingsClient(): React.JSX.Element {
   const [stripeCurrentPeriodEnd, setStripeCurrentPeriodEnd] =
     useState<Date | null>(null);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const [paidLocations, setPaidLocations] = useState(0);
+  const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
+  const [isAddingLocation, setIsAddingLocation] = useState(false);
+  const effectivePlan = normalizePlan(subscriptionTier);
 
   // Avatar state
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -276,7 +353,7 @@ export function SettingsClient(): React.JSX.Element {
         const { data: profileData, error: profileError } = await supabase
           .from("profiles")
           .select(
-            "full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_current_period_end",
+            "full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_current_period_end, paid_locations",
           )
           .eq("id", user.id)
           .single();
@@ -314,6 +391,7 @@ export function SettingsClient(): React.JSX.Element {
           setStripeCurrentPeriodEnd(
             toDateValue(profileRecord.stripe_current_period_end),
           );
+          setPaidLocations(toNonNegativeInt(profileRecord.paid_locations));
         } else {
           // Fallback to user metadata
           const metadataFullName = toStringValue(metadata.full_name);
@@ -790,9 +868,7 @@ export function SettingsClient(): React.JSX.Element {
                     {profile.email}
                   </p>
                   <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-green-500/10 text-green-400 border border-green-500/20">
-                    {subscriptionTier === "free"
-                      ? t("beta_access")
-                      : SUBSCRIPTION_PLANS[subscriptionTier].name}
+                    {tPlan(effectivePlan)}
                   </div>
                 </div>
               </div>
@@ -1407,8 +1483,9 @@ export function SettingsClient(): React.JSX.Element {
 
                 {/* Current Plan Card */}
                 {((): React.JSX.Element => {
-                  const currentPlan = SUBSCRIPTION_PLANS[subscriptionTier];
-                  const isPaid = subscriptionTier !== "free";
+                  const isPaid = effectivePlan !== "free";
+                  const isPro = effectivePlan === "pro";
+                  const planFeatures = getPlanFeatures(subscriptionTier);
                   const hasStripeSubscription = hasValue(stripeSubscriptionId);
                   const stripePeriodEndLabel =
                     stripeCurrentPeriodEnd?.toLocaleDateString() ?? "";
@@ -1416,6 +1493,24 @@ export function SettingsClient(): React.JSX.Element {
                     hasStripeSubscription &&
                     stripeCurrentPeriodEnd !== null &&
                     stripeCurrentPeriodEnd > new Date();
+                  const locationsAllowed = getMaxLocations(
+                    subscriptionTier,
+                    paidLocations,
+                  );
+                  // Legacy subscriptions (paid_locations = 0) are on old prices;
+                  // changing their quantity there would bill the wrong amount.
+                  const isPerLocationBilling =
+                    isPro && paidLocations > 0 && hasStripeSubscription;
+                  const monthlyTotalCents = isPerLocationBilling
+                    ? calculateProPrice(paidLocations, "month")
+                    : 0;
+                  const nextMonthlyTotalCents = calculateProPrice(
+                    paidLocations + 1,
+                    "month",
+                  );
+                  const enabledFeatures = (
+                    Object.keys(planFeatures) as (keyof PlanFeatures)[]
+                  ).filter((feature) => planFeatures[feature]);
 
                   const handleOpenBillingPortal = async (): Promise<void> => {
                     setIsOpeningPortal(true);
@@ -1433,50 +1528,54 @@ export function SettingsClient(): React.JSX.Element {
                     }
                   };
 
-                  const getPlanIcon = (): React.JSX.Element => {
-                    switch (subscriptionTier) {
-                      case "starter":
-                        return <Zap className="w-6 h-6" />;
-                      case "pro":
-                        return <Sparkles className="w-6 h-6" />;
-                      case "agency":
-                        return <Building2 className="w-6 h-6" />;
-                      default:
-                        return <Shield className="w-6 h-6" />;
+                  const handleConfirmAddLocation = async (): Promise<void> => {
+                    setIsAddingLocation(true);
+                    try {
+                      const result = await updateSubscriptionQuantityAction({
+                        quantity: paidLocations + 1,
+                      });
+                      if (result.success && result.data !== undefined) {
+                        setPaidLocations(result.data.quantity);
+                        setIsAddLocationOpen(false);
+                      } else {
+                        toast.error(
+                          result.error ?? tCommon("something_went_wrong"),
+                        );
+                      }
+                    } catch {
+                      toast.error(tCommon("something_went_wrong"));
+                    } finally {
+                      setIsAddingLocation(false);
                     }
                   };
 
-                  const getPlanColor = (): string => {
-                    switch (subscriptionTier) {
-                      case "starter":
-                        return "from-blue-500/20 to-blue-600/10 border-blue-500/30";
-                      case "pro":
-                        return "from-primary/20 to-primary/10 border-primary/30";
-                      case "agency":
-                        return "from-purple-500/20 to-purple-600/10 border-purple-500/30";
-                      default:
-                        return "from-zinc-700/20 to-zinc-800/10 border-zinc-600/30";
-                    }
+                  const planStyles: Record<
+                    EffectivePlan,
+                    { icon: React.JSX.Element; card: string; iconBg: string }
+                  > = {
+                    free: {
+                      icon: <Shield className="w-6 h-6" />,
+                      card: "from-zinc-700/20 to-zinc-800/10 border-zinc-600/30",
+                      iconBg: "bg-zinc-700/20 text-zinc-400",
+                    },
+                    pro: {
+                      icon: <Sparkles className="w-6 h-6" />,
+                      card: "from-primary/20 to-primary/10 border-primary/30",
+                      iconBg: "bg-primary/20 text-primary",
+                    },
+                    agency: {
+                      icon: <Building2 className="w-6 h-6" />,
+                      card: "from-purple-500/20 to-purple-600/10 border-purple-500/30",
+                      iconBg: "bg-purple-500/20 text-purple-400",
+                    },
                   };
-
-                  const getIconBg = (): string => {
-                    switch (subscriptionTier) {
-                      case "starter":
-                        return "bg-blue-500/20 text-blue-400";
-                      case "pro":
-                        return "bg-primary/20 text-primary";
-                      case "agency":
-                        return "bg-purple-500/20 text-purple-400";
-                      default:
-                        return "bg-zinc-700/20 text-zinc-400";
-                    }
-                  };
+                  const planStyle = planStyles[effectivePlan];
 
                   return (
                     <div
                       className={cn(
                         "bg-gradient-to-br rounded-xl border p-6 relative overflow-hidden",
-                        getPlanColor(),
+                        planStyle.card,
                       )}
                     >
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -1485,10 +1584,10 @@ export function SettingsClient(): React.JSX.Element {
                           <div
                             className={cn(
                               "w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0",
-                              getIconBg(),
+                              planStyle.iconBg,
                             )}
                           >
-                            {getPlanIcon()}
+                            {planStyle.icon}
                           </div>
 
                           <div>
@@ -1503,20 +1602,30 @@ export function SettingsClient(): React.JSX.Element {
                               )}
                             </div>
                             <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
-                              {currentPlan.name}
-                              {subscriptionTier === "pro" && (
+                              {tPlan(effectivePlan)}
+                              {isPro && (
                                 <Crown className="w-5 h-5 text-primary" />
                               )}
                             </h3>
                             <p className="text-sm text-zinc-400 mt-1">
-                              {currentPlan.description}
+                              {tPricing(`${effectivePlan}_desc`)}
                             </p>
 
-                            {/* Price */}
-                            {currentPlan.priceMonthly > 0 && (
-                              <div className="mt-3">
+                            {/* Locations + Price */}
+                            {isPaid && (
+                              <p className="text-sm text-zinc-300 mt-3">
+                                {t("billing_feature_locations", {
+                                  count:
+                                    locationsAllowed === Infinity
+                                      ? "∞"
+                                      : locationsAllowed,
+                                })}
+                              </p>
+                            )}
+                            {monthlyTotalCents > 0 && (
+                              <div className="mt-1">
                                 <span className="text-2xl font-bold text-white">
-                                  ${currentPlan.priceMonthly / 100}
+                                  {formatUsd(monthlyTotalCents)}
                                 </span>
                                 <span className="text-zinc-400 text-sm">
                                   /{t("billing_month")}
@@ -1556,8 +1665,18 @@ export function SettingsClient(): React.JSX.Element {
                             >
                               <Link href="/pricing">
                                 <Sparkles className="w-4 h-4 mr-2" />
-                                {t("billing_upgrade")}
+                                {tPlan("upgrade_cta")}
                               </Link>
+                            </Button>
+                          )}
+
+                          {isPerLocationBilling && (
+                            <Button
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => setIsAddLocationOpen(true)}
+                            >
+                              {tLocations("add_location")}
                             </Button>
                           )}
 
@@ -1574,59 +1693,127 @@ export function SettingsClient(): React.JSX.Element {
                       </div>
 
                       {/* Plan Features */}
-                      {subscriptionTier !== "free" && (
-                        <div className="mt-6 pt-6 border-t border-white/5">
-                          <h4 className="text-xs font-semibold text-zinc-400 tracking-wider uppercase mb-3">
-                            {t("billing_your_features")}
-                          </h4>
-                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                            <div className="flex items-center gap-2 text-sm text-zinc-300">
-                              <Check className="w-4 h-4 text-green-400" />
-                              {t("billing_feature_locations", {
-                                count:
-                                  currentPlan.quotas.maxLocations === Infinity
-                                    ? "∞"
-                                    : currentPlan.quotas.maxLocations,
-                              })}
-                            </div>
-                            {currentPlan.features.ai && (
-                              <div className="flex items-center gap-2 text-sm text-zinc-300">
+                      <div className="mt-6 pt-6 border-t border-white/5">
+                        <h4 className="text-xs font-semibold text-zinc-400 tracking-wider uppercase mb-3">
+                          {t("billing_your_features")}
+                        </h4>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                          {enabledFeatures.map((feature) => {
+                            const labelKey = getFeatureLabelKey(
+                              feature,
+                              effectivePlan,
+                            );
+                            if (labelKey === undefined) return null;
+                            return (
+                              <div
+                                key={feature}
+                                className="flex items-center gap-2 text-sm text-zinc-300"
+                              >
                                 <Check className="w-4 h-4 text-green-400" />
-                                {t("billing_feature_ai")}
+                                {tPricing(labelKey)}
                               </div>
-                            )}
-                            {currentPlan.features.autoSync && (
-                              <div className="flex items-center gap-2 text-sm text-zinc-300">
-                                <Check className="w-4 h-4 text-green-400" />
-                                {t("billing_feature_sync")}
-                              </div>
-                            )}
-                            {currentPlan.features.prioritySupport && (
-                              <div className="flex items-center gap-2 text-sm text-zinc-300">
-                                <Check className="w-4 h-4 text-green-400" />
-                                {t("billing_feature_support")}
-                              </div>
-                            )}
-                          </div>
+                            );
+                          })}
                         </div>
-                      )}
+                      </div>
 
-                      {/* Free Plan Upgrade Prompt */}
-                      {subscriptionTier === "free" && (
-                        <div className="mt-6 pt-6 border-t border-white/5">
+                      {/* Free Plan Usage + Upgrade Prompt */}
+                      {!isPaid && (
+                        <div className="mt-6 pt-6 border-t border-white/5 space-y-4">
+                          <div className="grid gap-2 md:grid-cols-3">
+                            {METERED_QUOTAS.map((quota) => {
+                              const label =
+                                quota === "aiRepliesPerMonth"
+                                  ? tPricing("compare_ai_replies")
+                                  : quota === "chatMessagesPerMonth"
+                                    ? tAgent("tab_assistant")
+                                    : tAgent("tab_posts");
+                              const limit = quotas[quota];
+                              return (
+                                <div
+                                  key={quota}
+                                  className="rounded-lg border border-white/5 bg-zinc-900/40 p-3"
+                                >
+                                  <p className="text-sm text-zinc-300">
+                                    {label}
+                                  </p>
+                                  <p className="text-xs text-zinc-500 mt-0.5">
+                                    {Number.isFinite(limit)
+                                      ? tPlan("usage_meter", {
+                                          used: usage[quota],
+                                          limit,
+                                        })
+                                      : tPlan("usage_unlimited")}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
                           <div className="flex items-start gap-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
                             <Sparkles className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                            <div>
+                            <div className="flex-1">
                               <h4 className="text-sm font-medium text-white mb-1">
                                 {t("billing_unlock_title")}
                               </h4>
                               <p className="text-xs text-zinc-400">
-                                {t("billing_unlock_desc")}
+                                {tPlan("upgrade_required_desc")}
                               </p>
+                              <Link
+                                href="/pricing"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary mt-2 hover:underline"
+                              >
+                                {tPlan("upgrade_cta")}
+                                <ArrowRight className="w-3 h-3" />
+                              </Link>
                             </div>
                           </div>
                         </div>
                       )}
+
+                      {/* Add Location Confirmation */}
+                      <AlertDialog
+                        open={isAddLocationOpen}
+                        onOpenChange={(open) => {
+                          if (!isAddingLocation) setIsAddLocationOpen(open);
+                        }}
+                      >
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>
+                              {tLocations("add_location")}
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {t("billing_feature_locations", {
+                                count: paidLocations + 1,
+                              })}
+                              {" · "}
+                              {tPlan("calculator_total", {
+                                interval: t("billing_month"),
+                              })}
+                              {": "}
+                              {formatUsd(nextMonthlyTotalCents)}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isAddingLocation}>
+                              {t("cancel")}
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                              disabled={isAddingLocation}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                void handleConfirmAddLocation();
+                              }}
+                            >
+                              {isAddingLocation ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                tLocations("add_location")
+                              )}
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   );
                 })()}

@@ -9,7 +9,7 @@ import { logError } from "@/lib/logger";
 
 /**
  * Enhanced Action State
- * Includes optional metadata for FeatureNotAvailableError
+ * Includes optional metadata for FeatureNotAvailableError / QuotaExceededError
  */
 export type ActionState<T = void> = {
   success: boolean;
@@ -18,11 +18,14 @@ export type ActionState<T = void> = {
   fieldErrors?: Record<string, string[]>;
   requestId?: string;
   timestamp?: Date;
-  // FeatureNotAvailableError metadata (optional)
+  // FeatureNotAvailableError / QuotaExceededError metadata (optional)
   code?: string;
   requiredPlan?: string;
   currentPlan?: string;
   feature?: string;
+  quota?: string;
+  limit?: number;
+  used?: number;
 };
 
 /**
@@ -272,6 +275,51 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
   };
 }
 
+// --- Billing error passthrough (FeatureNotAvailableError / QuotaExceededError) ---
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function buildBillingErrorState<TOutput>(
+  error: Error,
+  requestId: string,
+  timestamp: Date,
+): ActionState<TOutput> {
+  const meta = error as Error & Record<string, unknown>;
+  const fields = {
+    code: nonEmptyString(meta.code),
+    requiredPlan: nonEmptyString(meta.requiredPlan),
+    currentPlan: nonEmptyString(meta.currentPlan),
+    feature: nonEmptyString(meta.feature),
+    quota: nonEmptyString(meta.quota),
+    limit: finiteNumber(meta.limit),
+    used: finiteNumber(meta.used),
+  };
+  return {
+    success: false,
+    error: error.message,
+    requestId,
+    timestamp,
+    ...(fields.code !== undefined && { code: fields.code }),
+    ...(fields.requiredPlan !== undefined && {
+      requiredPlan: fields.requiredPlan,
+    }),
+    ...(fields.currentPlan !== undefined && {
+      currentPlan: fields.currentPlan,
+    }),
+    ...(fields.feature !== undefined && { feature: fields.feature }),
+    ...(fields.quota !== undefined && { quota: fields.quota }),
+    ...(fields.limit !== undefined && { limit: fields.limit }),
+    ...(fields.used !== undefined && { used: fields.used }),
+  };
+}
+
 // --- Error Handler Utility ---
 function handleServerError<TOutput>(
   error: unknown,
@@ -279,59 +327,16 @@ function handleServerError<TOutput>(
 ): ActionState<TOutput> {
   const timestamp = new Date();
 
-  // PRIORITY 1: Check for FeatureNotAvailableError FIRST (before database errors)
+  // PRIORITY 1: Check billing errors FIRST (before database errors)
   // This prevents billing errors from being misidentified as database errors
   if (error instanceof Error) {
-    // Preserve FeatureNotAvailableError metadata for better client-side handling
     if (
-      error.name === "FeatureNotAvailableError" &&
+      (error.name === "FeatureNotAvailableError" ||
+        error.name === "QuotaExceededError") &&
       "code" in error &&
       typeof (error as { code: unknown }).code === "string"
     ) {
-      const featureError = error as {
-        code: string;
-        requiredPlan?: string;
-        currentPlan?: string;
-        feature?: string;
-      };
-      const result: ActionState<TOutput> = {
-        success: false,
-        error: error.message,
-        requestId,
-        timestamp,
-      };
-
-      // Add metadata if present
-      if (
-        featureError.code !== null &&
-        featureError.code !== undefined &&
-        featureError.code !== ""
-      ) {
-        result.code = featureError.code;
-      }
-      if (
-        featureError.requiredPlan !== null &&
-        featureError.requiredPlan !== undefined &&
-        featureError.requiredPlan !== ""
-      ) {
-        result.requiredPlan = featureError.requiredPlan;
-      }
-      if (
-        featureError.currentPlan !== null &&
-        featureError.currentPlan !== undefined &&
-        featureError.currentPlan !== ""
-      ) {
-        result.currentPlan = featureError.currentPlan;
-      }
-      if (
-        featureError.feature !== null &&
-        featureError.feature !== undefined &&
-        featureError.feature !== ""
-      ) {
-        result.feature = featureError.feature;
-      }
-
-      return result;
+      return buildBillingErrorState<TOutput>(error, requestId, timestamp);
     }
 
     // Check for ZodError (validation errors that were thrown instead of handled)

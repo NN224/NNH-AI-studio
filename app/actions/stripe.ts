@@ -1,19 +1,23 @@
 "use server";
 
 import { z } from "zod";
-import { createSafeAction } from "@/lib/safe-action";
-import { stripe } from "@/lib/stripe";
+import { count, eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { createSafeAction, type ActionContext } from "@/lib/safe-action";
+import { stripe } from "@/lib/stripe";
+import { googleAccounts, locations, profiles } from "@/lib/db/schema";
+import {
+  STRIPE_PRICE_IDS,
+  calculateProPrice,
+  type BillingInterval,
+} from "@/lib/config/subscription-plans";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
  * Stripe Checkout Actions
- * Server actions for creating Stripe checkout sessions and managing subscriptions
+ * Server actions for creating Stripe checkout sessions and managing subscriptions.
+ * Pro is billed per location: subscription quantity = number of locations.
  */
-
-// ============================================================================
-// Ownership Verification
-// ============================================================================
 
 /**
  * Verify user ownership (user-scoped resource)
@@ -23,78 +27,120 @@ function verifyOwnership(userId: string): boolean {
   return Boolean(userId); // Auth is handled by createSafeAction
 }
 
-// Schema for checkout session creation
+async function getOrigin(): Promise<string> {
+  const headersList = await headers();
+  const originHeader = headersList.get("origin") ?? "";
+  return originHeader.trim() !== ""
+    ? originHeader
+    : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+}
+
+function resolvePriceId(interval: BillingInterval): string {
+  const priceId =
+    interval === "year"
+      ? STRIPE_PRICE_IDS.proYearly
+      : STRIPE_PRICE_IDS.proMonthly;
+  if (priceId === "") {
+    const envName =
+      interval === "year"
+        ? "NEXT_PUBLIC_STRIPE_PRICE_PRO_YEARLY"
+        : "NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY";
+    throw new Error(`Pro ${interval}ly price is not configured (${envName})`);
+  }
+  return priceId;
+}
+
+async function countUserLocations(
+  db: ActionContext["db"],
+  profileId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(eq(googleAccounts.profileId, profileId));
+  return Number(row?.value ?? 0);
+}
+
+/** Returns the profile's Stripe customer id, creating the customer when missing. */
+async function getOrCreateCustomerId(
+  db: ActionContext["db"],
+  profileId: string,
+  email: string | undefined,
+): Promise<string> {
+  const profile = await db.query.profiles.findFirst({
+    where: eq(profiles.id, profileId),
+    columns: { stripeCustomerId: true, email: true },
+  });
+
+  const existing = (profile?.stripeCustomerId ?? "").trim();
+  if (existing !== "") return existing;
+
+  const customer = await stripe.customers.create({
+    email: email ?? profile?.email ?? undefined,
+    metadata: { profileId },
+  });
+
+  await db
+    .update(profiles)
+    .set({ stripeCustomerId: customer.id, updatedAt: new Date() })
+    .where(eq(profiles.id, profileId));
+
+  return customer.id;
+}
+
 const createCheckoutSessionSchema = z.object({
-  priceId: z.string().min(1, "Price ID is required"),
+  interval: z.enum(["month", "year"]),
 });
 
 type CreateCheckoutSessionInput = z.infer<typeof createCheckoutSessionSchema>;
 
 /**
- * Create a Stripe Checkout Session for subscription
- * Redirects user to Stripe's hosted checkout page
- *
- * SECURITY NOTE: priceId is validated by Stripe against configured prices.
- * We never trust client-provided amounts - Stripe determines the price server-side.
+ * Create a Stripe Checkout Session for the Pro subscription.
+ * The price comes from server config and the quantity from the user's own
+ * location count; the client only picks the billing interval.
  */
 export const createCheckoutSession = createSafeAction(
   createCheckoutSessionSchema,
   async (input: CreateCheckoutSessionInput, ctx): Promise<{ url: string }> => {
-    const { priceId } = input;
-    const { user, requestId } = ctx;
+    const { interval } = input;
+    const { user, db, requestId } = ctx;
 
-    // Verify ownership (user-scoped resource)
     if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
-
-    logWarn("💳 [Stripe Checkout] Starting", {
-      requestId,
-      userId: user.id,
-      priceId,
-      timestamp: new Date().toISOString(),
-    });
-
-    // Get the origin from headers for redirect URLs
-    const headersList = await headers();
-    const originHeader = headersList.get("origin") ?? "";
-    const origin =
-      originHeader.trim() !== ""
-        ? originHeader
-        : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+    const priceId = resolvePriceId(interval);
 
     try {
-      // Create Stripe checkout session
-      // IMPORTANT: Price is determined by Stripe's priceId configuration, NOT client input
+      const [locationCount, customerId, origin] = await Promise.all([
+        countUserLocations(db, user.id),
+        getOrCreateCustomerId(db, user.id, user.email),
+        getOrigin(),
+      ]);
+      const quantity = Math.max(1, locationCount);
+
+      logWarn("💳 [Stripe Checkout] Starting", {
+        requestId,
+        userId: user.id,
+        priceId,
+        interval,
+        quantity,
+      });
+
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         payment_method_types: ["card"],
-        line_items: [
-          {
-            price: priceId,
-            quantity: 1,
-          },
-        ],
-        // Pre-fill customer email for better UX
-        customer_email: user.email,
-        // Success and cancel URLs
+        customer: customerId,
+        line_items: [{ price: priceId, quantity }],
         success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/pricing?checkout=cancelled`,
-        // Store user ID in metadata for webhook processing
-        metadata: {
-          userId: user.id,
-        },
-        // Allow promotion codes
+        metadata: { profileId: user.id },
         allow_promotion_codes: true,
-        // Billing address collection
         billing_address_collection: "auto",
-        // Subscription data
         subscription_data: {
-          metadata: {
-            userId: user.id,
-          },
+          metadata: { profileId: user.id },
         },
       });
 
@@ -123,6 +169,92 @@ export const createCheckoutSession = createSafeAction(
   },
 );
 
+const updateSubscriptionQuantitySchema = z.object({
+  quantity: z.number().int().min(1).max(500),
+});
+
+type UpdateSubscriptionQuantityInput = z.infer<
+  typeof updateSubscriptionQuantitySchema
+>;
+
+/**
+ * Change the number of paid locations on the user's Pro subscription.
+ * Stripe prorates the difference; profiles.paid_locations mirrors the new quantity.
+ */
+export const updateSubscriptionQuantityAction = createSafeAction(
+  updateSubscriptionQuantitySchema,
+  async (
+    input: UpdateSubscriptionQuantityInput,
+    ctx,
+  ): Promise<{ quantity: number; monthlyTotalCents: number }> => {
+    const { quantity } = input;
+    const { user, db, requestId } = ctx;
+
+    if (verifyOwnership(user.id) !== true) {
+      throw new Error("Unauthorized");
+    }
+
+    const startTime = Date.now();
+
+    try {
+      const profile = await db.query.profiles.findFirst({
+        where: eq(profiles.id, user.id),
+        columns: { stripeSubscriptionId: true },
+      });
+
+      const subscriptionId = (profile?.stripeSubscriptionId ?? "").trim();
+      if (subscriptionId === "") {
+        throw new Error(
+          "No active subscription found. Please subscribe first.",
+        );
+      }
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const item = subscription.items.data[0];
+      if (item === undefined) {
+        throw new Error("Subscription has no items");
+      }
+
+      await stripe.subscriptions.update(subscriptionId, {
+        items: [{ id: item.id, quantity }],
+        proration_behavior: "create_prorations",
+      });
+
+      await db
+        .update(profiles)
+        .set({ paidLocations: quantity, updatedAt: new Date() })
+        .where(eq(profiles.id, user.id));
+
+      const interval: BillingInterval =
+        item.price.recurring?.interval === "year" ? "year" : "month";
+
+      logInfo("✅ [Stripe Quantity] Subscription updated", {
+        requestId,
+        userId: user.id,
+        subscriptionId,
+        quantity,
+        interval,
+        duration: `${Date.now() - startTime}ms`,
+      });
+
+      // Named "monthly" by contract; for yearly subscriptions this is the yearly total.
+      return {
+        quantity,
+        monthlyTotalCents: calculateProPrice(quantity, interval),
+      };
+    } catch (error) {
+      logError("❌ [Stripe Quantity] Failed", {
+        requestId,
+        userId: user.id,
+        quantity,
+        duration: `${Date.now() - startTime}ms`,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  },
+);
+
 // Schema for customer portal session
 const createPortalSessionSchema = z.object({
   returnUrl: z.string().url().optional(),
@@ -137,7 +269,6 @@ export const createPortalSession = createSafeAction(
   async (input, ctx): Promise<{ url: string }> => {
     const { user, db, requestId } = ctx;
 
-    // Verify ownership (user-scoped resource)
     if (verifyOwnership(user.id) !== true) {
       throw new Error("Unauthorized");
     }
@@ -151,10 +282,6 @@ export const createPortalSession = createSafeAction(
     });
 
     try {
-      // Get customer's Stripe ID from database
-      const { profiles } = await import("@/lib/db/schema");
-      const { eq } = await import("drizzle-orm");
-
       const profile = await db.query.profiles.findFirst({
         where: eq(profiles.id, user.id),
       });
@@ -166,20 +293,12 @@ export const createPortalSession = createSafeAction(
       }
 
       const customerId = profile.stripeCustomerId as string;
-
-      // Get origin for return URL
-      const headersList = await headers();
-      const originHeader = headersList.get("origin") ?? "";
-      const origin =
-        originHeader.trim() !== ""
-          ? originHeader
-          : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+      const origin = await getOrigin();
       const returnUrl =
         (input.returnUrl ?? "").trim() !== ""
           ? (input.returnUrl as string)
           : `${origin}/dashboard/settings`;
 
-      // Create portal session
       const session = await stripe.billingPortal.sessions.create({
         customer: customerId,
         return_url: returnUrl,

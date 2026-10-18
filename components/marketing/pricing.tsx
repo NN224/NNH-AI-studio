@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Check, Sparkles, Building2, Zap, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { SUBSCRIPTION_PLANS } from "@/lib/config/subscription-plans";
+import { PRO_PRICING } from "@/lib/config/subscription-plans";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -23,88 +23,104 @@ const staggerContainer = {
   },
 };
 
-// Plan display configuration (maps to subscription-plans.ts)
+type LandingPlanId = "free" | "pro" | "agency";
+
+// Plan display configuration (prices come from subscription-plans.ts)
 const PLAN_DISPLAY_CONFIG: Record<
-  "starter" | "pro" | "agency",
+  LandingPlanId,
   {
     icon: typeof Zap;
     highlighted: boolean;
-    badge?: string;
     featureKeys: string[];
   }
 > = {
-  starter: {
+  free: {
     icon: Zap,
     highlighted: false,
     featureKeys: [
-      "pricing_starter_f1", // 1 Google Business Profile
-      "pricing_starter_f2", // AI Review Responses
-      "pricing_starter_f3", // Basic Analytics
-      "pricing_starter_f4", // Daily Rank Tracking
-      "pricing_starter_f5", // Email Support
+      "feature_1_location",
+      "feature_review_analysis",
+      "feature_ai_drafts_limited",
+      "feature_assistant_limited",
+      "feature_posts_limited",
+      "feature_daily_sync",
     ],
   },
   pro: {
     icon: Sparkles,
     highlighted: true,
-    badge: "pricing_most_popular",
     featureKeys: [
-      "pricing_pro_f1", // Up to 3 Locations
-      "pricing_pro_f2", // Everything in Starter
-      "pricing_pro_f4", // Real-time Rank Tracking
-      "pricing_pro_f5", // Bulk Post Scheduling
-      "pricing_pro_f6", // Priority Support
+      "feature_unlimited_ai",
+      "feature_auto_reply",
+      "feature_daily_brief",
+      "feature_ai_posts",
+      "feature_hourly_sync",
+      "feature_team_3",
+      "feature_priority_support",
     ],
   },
   agency: {
     icon: Building2,
     highlighted: false,
     featureKeys: [
-      "pricing_enterprise_f1", // Unlimited Locations
-      "pricing_enterprise_f2", // Everything in Growth
-      "pricing_enterprise_f3", // White-label Reports
-      "pricing_enterprise_f4", // Dedicated Account Manager
-      "pricing_enterprise_f5", // Custom Integrations
-      "pricing_enterprise_f6", // SLA Guarantee
-      "pricing_enterprise_f7", // On-boarding Training
+      "feature_unlimited_locations",
+      "feature_everything_in_pro",
+      "feature_white_label",
+      "feature_api_access",
+      "feature_dedicated_manager",
     ],
   },
 };
 
+const PLAN_DESCRIPTION_KEYS: Record<LandingPlanId, string> = {
+  free: "free_desc",
+  pro: "pro_desc",
+  agency: "agency_desc",
+};
+
+function formatUsd(cents: number): string {
+  return `$${(cents / 100).toLocaleString("en-US")}`;
+}
+
 export function Pricing(): React.ReactElement {
   const t = useTranslations("landing");
+  const tPage = useTranslations("pricing_page");
+  const tPlan = useTranslations("plan");
 
-  // Build plans from the single source of truth
-  const plans = (["starter", "pro", "agency"] as const).map((planId) => {
-    const planConfig = SUBSCRIPTION_PLANS[planId];
+  const plans = (["free", "pro", "agency"] as const).map((planId) => {
     const displayConfig = PLAN_DISPLAY_CONFIG[planId];
+    const isAgency = planId === "agency";
+    const isPro = planId === "pro";
 
-    // Price: convert from cents to dollars, or "Custom" for agency
-    const isCustomPricing =
-      planConfig.priceMonthly === 0 && planId === "agency";
-    const price = isCustomPricing
+    const price = isAgency
       ? t("pricing_custom")
-      : String(planConfig.priceMonthly / 100);
+      : planId === "free"
+        ? tPage("price_free")
+        : formatUsd(PRO_PRICING.firstLocationMonthly);
 
     return {
       id: planId,
-      name: planConfig.name,
-      description: planConfig.description,
+      name: tPlan(planId),
+      description: tPage(PLAN_DESCRIPTION_KEYS[planId]),
       price,
-      period: isCustomPricing ? "" : t("pricing_per_month"),
+      period: isPro ? t("pricing_per_month") : "",
+      priceNote: isPro
+        ? `${tPage("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationMonthly)}${t("pricing_per_month")} ${tPage("additional_location_price")}`
+        : "",
       icon: displayConfig.icon,
-      features: displayConfig.featureKeys.map((key) => t(key)),
-      cta: isCustomPricing ? t("pricing_contact_sales") : t("start_free_trial"),
-      ctaLink: isCustomPricing
+      features: displayConfig.featureKeys.map((key) => tPage(key)),
+      cta: isAgency
+        ? t("pricing_contact_sales")
+        : isPro
+          ? tPage("cta_subscribe")
+          : tPage("cta_get_started"),
+      ctaLink: isAgency
         ? "/contact?inquiry=enterprise"
-        : `/signup?plan=${planId}`,
+        : isPro
+          ? "/signup?plan=pro"
+          : "/signup",
       highlighted: displayConfig.highlighted,
-      badge:
-        displayConfig.badge !== null &&
-        displayConfig.badge !== undefined &&
-        displayConfig.badge !== ""
-          ? t(displayConfig.badge)
-          : undefined,
+      badge: isPro ? t("pricing_most_popular") : undefined,
     };
   });
 
@@ -129,7 +145,7 @@ export function Pricing(): React.ReactElement {
             </span>
           </h2>
           <p className="text-zinc-400 max-w-xl mx-auto">
-            {t("pricing_description")}
+            {tPage("pricing_description")}
           </p>
         </motion.div>
 
@@ -182,14 +198,12 @@ export function Pricing(): React.ReactElement {
               {/* Price */}
               <div className="mb-6">
                 <span className="text-4xl font-bold text-white">
-                  {plan.price !== null &&
-                  plan.price !== undefined &&
-                  plan.price === t("pricing_custom")
-                    ? ""
-                    : "$"}
                   {plan.price}
                 </span>
                 <span className="text-zinc-500 text-sm">{plan.period}</span>
+                {plan.priceNote !== "" ? (
+                  <p className="text-xs text-zinc-500 mt-2">{plan.priceNote}</p>
+                ) : null}
               </div>
 
               {/* Features */}

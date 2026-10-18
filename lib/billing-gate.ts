@@ -1,93 +1,109 @@
 /**
  * Billing Gate - Backend Enforcement of Subscription Limits
  * =========================================================
- * Security layer that enforces subscription limits at the server level.
- * All limit checks happen here before any resource-intensive operations.
+ * Server-side checks that run before any resource-intensive operation.
  *
  * Usage:
  * ```typescript
- * // In server actions or API routes
- * await checkAIAccess(userId);       // Throws if AI not available
+ * await assertFeature(userId, "autoReply");          // Throws FeatureNotAvailableError
+ * await assertQuota(userId, "aiRepliesPerMonth");    // Throws QuotaExceededError
  * ```
  */
 
-import { db } from "@/lib/db";
-import { profiles } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
-import { canUseAI, type PlanId } from "@/lib/config/subscription-plans";
-
-// ============================================================================
-// Custom Error Classes
-// ============================================================================
+import {
+  getEntitlementsForProfile,
+  type Entitlements,
+  type QuotaKey,
+} from "@/app/data/subscription";
+import type {
+  EffectivePlan,
+  PlanFeatures,
+} from "@/lib/config/subscription-plans";
 
 /**
- * Error thrown when a feature is not available on user's plan
+ * Error thrown when a feature is not available on the user's plan
  */
 export class FeatureNotAvailableError extends Error {
-  public readonly code: string;
-  public readonly requiredPlan: PlanId;
-  public readonly currentPlan: PlanId;
-  public readonly feature: string;
+  public readonly code = "UPGRADE_REQUIRED" as const;
+  public readonly feature: keyof PlanFeatures;
+  public readonly requiredPlan = "pro" as const;
+  public readonly currentPlan: EffectivePlan;
 
   constructor(options: {
-    message: string;
-    code: string;
-    requiredPlan: PlanId;
-    currentPlan: PlanId;
-    feature: string;
+    feature: keyof PlanFeatures;
+    currentPlan: EffectivePlan;
+    message?: string;
   }) {
-    super(options.message);
+    super(options.message ?? "This feature is available on the Pro plan.");
     this.name = "FeatureNotAvailableError";
-    this.code = options.code;
-    this.requiredPlan = options.requiredPlan;
-    this.currentPlan = options.currentPlan;
     this.feature = options.feature;
+    this.currentPlan = options.currentPlan;
   }
 }
 
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
 /**
- * Get user's current subscription tier from database
+ * Error thrown when a monthly quota is used up
  */
-async function getUserPlan(userId: string): Promise<PlanId> {
-  const profile = await db.query.profiles.findFirst({
-    where: eq(profiles.id, userId),
-    columns: {
-      subscriptionTier: true,
-    },
-  });
+export class QuotaExceededError extends Error {
+  public readonly code = "QUOTA_EXCEEDED" as const;
+  public readonly quota: QuotaKey;
+  public readonly limit: number;
+  public readonly used: number;
+  public readonly requiredPlan = "pro" as const;
+  public readonly currentPlan: EffectivePlan;
 
-  if (!profile) {
-    throw new Error(`User profile not found: ${userId}`);
+  constructor(options: {
+    quota: QuotaKey;
+    limit: number;
+    used: number;
+    currentPlan: EffectivePlan;
+  }) {
+    super(
+      `You have used ${options.used} of ${options.limit} this month. Upgrade to Pro for unlimited.`,
+    );
+    this.name = "QuotaExceededError";
+    this.quota = options.quota;
+    this.limit = options.limit;
+    this.used = options.used;
+    this.currentPlan = options.currentPlan;
   }
-
-  return profile.subscriptionTier as PlanId;
 }
 
-// ============================================================================
-// Main Gate Functions
-// ============================================================================
+export async function assertFeature(
+  userId: string,
+  feature: keyof PlanFeatures,
+): Promise<Entitlements> {
+  const entitlements = await getEntitlementsForProfile(userId);
 
-/**
- * Check if user has access to AI features
- * Throws FeatureNotAvailableError if AI is not available
- *
- * @param userId - The user's ID
- * @throws {FeatureNotAvailableError} If AI features are not available
- */
-export async function checkAIAccess(userId: string): Promise<void> {
-  const planId = await getUserPlan(userId);
-
-  if (!canUseAI(planId)) {
+  if (!entitlements.features[feature]) {
     throw new FeatureNotAvailableError({
-      message: "Upgrade to Starter plan to use AI features",
-      code: "AI_NOT_AVAILABLE",
-      requiredPlan: "starter",
-      currentPlan: planId,
-      feature: "ai",
+      feature,
+      currentPlan: entitlements.plan,
     });
   }
+
+  return entitlements;
+}
+
+export async function assertQuota(
+  userId: string,
+  quota: QuotaKey,
+): Promise<Entitlements> {
+  const entitlements = await getEntitlementsForProfile(userId);
+
+  if (entitlements.remaining[quota] <= 0) {
+    throw new QuotaExceededError({
+      quota,
+      limit: entitlements.quotas[quota],
+      used: entitlements.usage[quota],
+      currentPlan: entitlements.plan,
+    });
+  }
+
+  return entitlements;
+}
+
+/** @deprecated use assertFeature(userId, "ai") */
+export async function checkAIAccess(userId: string): Promise<void> {
+  await assertFeature(userId, "ai");
 }

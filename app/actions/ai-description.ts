@@ -9,7 +9,7 @@ import {
   generateAIResponse,
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertFeature } from "@/lib/billing-gate";
 import { logError, logWarn } from "@/lib/logger";
 
 interface LocationContext {
@@ -127,8 +127,8 @@ export const generateDescription = createSafeAction(
   async (input, ctx) => {
     const { user, db } = ctx;
 
-    // Check AI access based on subscription plan
-    await checkAIAccess(user.id);
+    // Description optimizer is a Pro feature
+    await assertFeature(user.id, "descriptionOptimizer");
 
     try {
       // Step 1: Verify ownership

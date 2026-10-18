@@ -10,7 +10,7 @@ import {
   semanticSearchCache,
 } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { checkAIAccess } from "@/lib/billing-gate";
+import { assertFeature } from "@/lib/billing-gate";
 import {
   generateEmbedding,
   generateBatchEmbeddings,
@@ -70,7 +70,7 @@ export const generateReviewEmbeddingsAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "semanticSearch");
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
@@ -158,7 +158,7 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "semanticSearch");
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
@@ -251,7 +251,7 @@ export const semanticSearchReviewsAction = createSafeAction(
     const { db, user } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "semanticSearch");
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
@@ -378,7 +378,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
     const { db, user } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "semanticSearch");
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
@@ -619,7 +619,7 @@ export const hybridSearchReviewsAction = createSafeAction(
       useCache,
     } = input;
 
-    await checkAIAccess(user.id);
+    await assertFeature(user.id, "semanticSearch");
 
     // Verify user owns this location
     const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);

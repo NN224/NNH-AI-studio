@@ -87,7 +87,7 @@ function ReviewDraftCard({
   onEdit?: DraftEditHandler;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
-  const tBilling = useTranslations("billing");
+  const tPlan = useTranslations("plan");
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
@@ -154,21 +154,36 @@ function ReviewDraftCard({
           editedText: editedReply.trim(),
           wasApproved: true,
         });
+        const learnError = learnResult as {
+          code?: string;
+          used?: number;
+          limit?: number;
+        };
         if (
           !learnResult.success &&
-          (learnResult as { code?: string }).code === "AI_NOT_AVAILABLE"
+          (learnError.code === "UPGRADE_REQUIRED" ||
+            learnError.code === "QUOTA_EXCEEDED")
         ) {
-          toast.error(tBilling("upgrade_required") ?? "Upgrade Required", {
-            description:
-              tBilling("ai_requires_upgrade") ??
-              "AI features require a Starter plan or higher.",
-            action: {
-              label: tBilling("upgrade") ?? "Upgrade",
-              onClick: () => {
-                router.push("/pricing");
+          const isQuota = learnError.code === "QUOTA_EXCEEDED";
+          toast.error(
+            isQuota
+              ? tPlan("quota_exceeded_title")
+              : tPlan("upgrade_required_title"),
+            {
+              description: isQuota
+                ? tPlan("quota_exceeded_desc", {
+                    used: learnError.used ?? 0,
+                    limit: learnError.limit ?? 0,
+                  })
+                : tPlan("upgrade_required_desc"),
+              action: {
+                label: tPlan("upgrade_cta"),
+                onClick: () => {
+                  router.push("/pricing");
+                },
               },
             },
-          });
+          );
         }
       }
       setIsEditing(false);

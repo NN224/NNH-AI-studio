@@ -14,8 +14,7 @@ import {
   type GoogleLocation,
 } from "@/lib/google/api-client";
 import {
-  canAddLocation,
-  getPlanLimits,
+  getMaxLocations,
   getPlanConfig,
   type PlanId,
 } from "@/lib/config/subscription-plans";
@@ -168,9 +167,52 @@ type UserPlanInfo = {
   planId: PlanId;
   planName: string;
   currentLocationCount: number;
-  maxLocations: number;
+  /** null = unlimited (Infinity does not survive step JSON serialization) */
+  maxLocations: number | null;
   canAddMore: boolean;
 };
+
+/**
+ * Load the owner's plan and current location count (across all their
+ * Google accounts) to enforce the location cap during sync.
+ */
+async function loadUserPlanInfo(
+  profileId: string,
+  accountId: string,
+): Promise<UserPlanInfo> {
+  const [profile] = await db
+    .select({
+      subscriptionTier: profiles.subscriptionTier,
+      paidLocations: profiles.paidLocations,
+    })
+    .from(profiles)
+    .where(eq(profiles.id, profileId))
+    .limit(1);
+
+  if (profile === undefined) {
+    throw new NonRetriableError(
+      `User profile not found for account: ${accountId}`,
+    );
+  }
+
+  const planId = profile.subscriptionTier as PlanId;
+  const max = getMaxLocations(planId, profile.paidLocations);
+
+  const [locationCount] = await db
+    .select({ count: count() })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(eq(googleAccounts.profileId, profileId));
+  const totalLocations = locationCount?.count ?? 0;
+
+  return {
+    planId,
+    planName: getPlanConfig(planId).name,
+    currentLocationCount: totalLocations,
+    maxLocations: Number.isFinite(max) ? max : null,
+    canAddMore: totalLocations < max,
+  };
+}
 
 export const syncLocations = inngest.createFunction(
   {
@@ -238,50 +280,12 @@ export const syncLocations = inngest.createFunction(
     })) as AccountRecord;
 
     // Step 1.5: Check user's plan limits
-    const userPlanInfo = (await step.run("check-plan-limits", async () => {
-      // Get user's profile to check subscription tier
-      const profile = await db
-        .select({ subscriptionTier: profiles.subscriptionTier })
-        .from(profiles)
-        .where(eq(profiles.id, account.profileId))
-        .limit(1);
-
-      if (profile.length === 0) {
-        throw new NonRetriableError(
-          `User profile not found for account: ${accountId}`,
-        );
-      }
-
-      const planId = profile[0].subscriptionTier as PlanId;
-      const planConfig = getPlanConfig(planId);
-      const limits = getPlanLimits(planId);
-
-      // Count existing locations for this user (across all their accounts)
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, account.profileId));
-
-      let totalLocations = 0;
-      for (const acc of userAccounts) {
-        const locationCount = await db
-          .select({ count: count() })
-          .from(locations)
-          .where(eq(locations.accountId, acc.id));
-        totalLocations += locationCount[0]?.count ?? 0;
-      }
-
-      return {
-        planId,
-        planName: planConfig.name,
-        currentLocationCount: totalLocations,
-        maxLocations: limits.maxLocations,
-        canAddMore: canAddLocation(totalLocations, planId),
-      } as UserPlanInfo;
-    })) as UserPlanInfo;
+    const userPlanInfo = (await step.run("check-plan-limits", async () =>
+      loadUserPlanInfo(account.profileId, accountId),
+    )) as UserPlanInfo;
 
     logger.info(
-      `User plan info: ${userPlanInfo.planName}, locations: ${userPlanInfo.currentLocationCount}/${userPlanInfo.maxLocations}`,
+      `User plan info: ${userPlanInfo.planName}, locations: ${userPlanInfo.currentLocationCount}/${userPlanInfo.maxLocations ?? "unlimited"}`,
     );
 
     // Step 2: Get valid access token
@@ -308,7 +312,7 @@ export const syncLocations = inngest.createFunction(
     });
 
     // Step 3: Fetch and upsert locations from Google API
-    const syncedLocations = await step.run(
+    const syncResult = await step.run(
       "fetch-and-upsert-locations",
       async () => {
         // Initialize Google My Business API
@@ -345,7 +349,7 @@ export const syncLocations = inngest.createFunction(
               accountId,
               hint: "User may not have a Google Business Profile linked",
             });
-            return [];
+            return { locations: [], skippedOverLimit: 0 };
           }
 
           accountName =
@@ -392,6 +396,8 @@ export const syncLocations = inngest.createFunction(
         let pageToken: string | undefined;
         const allLocations: Array<{ id: string; googleLocationId: string }> =
           [];
+        let insertedCount = 0;
+        let skippedOverLimit = 0;
 
         do {
           try {
@@ -650,18 +656,17 @@ export const syncLocations = inngest.createFunction(
                   `Updated location ${googleLocationId} with ID ${locationId}`,
                 );
               } else {
-                // Check plan limit before inserting new location
-                const currentSyncedCount = allLocations.length;
+                // Check plan limit before inserting new location.
+                // currentLocationCount already includes existing rows, so
+                // only newly inserted ones are added on top.
                 const totalAfterInsert =
-                  userPlanInfo.currentLocationCount + currentSyncedCount + 1;
+                  userPlanInfo.currentLocationCount + insertedCount + 1;
 
                 if (
-                  totalAfterInsert > userPlanInfo.maxLocations &&
-                  Number.isFinite(userPlanInfo.maxLocations) === true
+                  userPlanInfo.maxLocations !== null &&
+                  totalAfterInsert > userPlanInfo.maxLocations
                 ) {
-                  logger.warn(
-                    `Skipping location ${googleLocationId} - plan limit reached (${userPlanInfo.currentLocationCount + currentSyncedCount}/${userPlanInfo.maxLocations} on ${userPlanInfo.planName} plan)`,
-                  );
+                  skippedOverLimit++;
                   continue; // Skip this location but continue syncing others
                 }
 
@@ -673,6 +678,7 @@ export const syncLocations = inngest.createFunction(
                   .returning({ id: locations.id });
 
                 locationId = inserted[0].id;
+                insertedCount++;
                 logger.info(
                   `Inserted new location ${googleLocationId} with ID ${locationId}`,
                 );
@@ -754,9 +760,18 @@ export const syncLocations = inngest.createFunction(
           `Synced ${allLocations.length} locations for account ${accountId}`,
         );
 
-        return allLocations;
+        return { locations: allLocations, skippedOverLimit };
       },
     );
+
+    const syncedLocations = syncResult.locations;
+    const { skippedOverLimit } = syncResult;
+
+    if (skippedOverLimit > 0) {
+      logger.warn(
+        `Location limit reached (max ${userPlanInfo.maxLocations}); skipped ${skippedOverLimit} new location(s)`,
+      );
+    }
 
     if (syncedLocations.length === 0) {
       logger.info(`No locations found for account ${accountId}`);
@@ -765,6 +780,7 @@ export const syncLocations = inngest.createFunction(
         message: "No locations to sync",
         locationsSynced: 0,
         reviewEventsDispatched: 0,
+        skippedOverLimit,
       };
     }
 
@@ -815,6 +831,7 @@ export const syncLocations = inngest.createFunction(
       mediaEventsDispatched: syncedLocations.length,
       dnaEventsDispatched: syncedLocations.length,
       postsEventsDispatched: syncedLocations.length,
+      skippedOverLimit,
       account: {
         id: account.id,
         email: account.email,

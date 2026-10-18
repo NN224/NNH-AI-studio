@@ -69,7 +69,10 @@ export interface ChatInterfaceProps {
    * Additional props
    */
   agentStats: LocationStats;
-  features: { ai: boolean };
+  /** Assistant chat messages this month; limit/remaining are Infinity when unlimited */
+  chatUsed: number;
+  chatLimit: number;
+  chatRemaining: number;
   onApproveReply: (reviewId: string, replyText: string) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
@@ -117,14 +120,19 @@ export function ChatInterface({
   scrollRef,
   textareaRef,
   agentStats,
-  features,
+  chatUsed,
+  chatLimit,
+  chatRemaining,
   onApproveReply,
   onApproveToolAction,
   onActionClick,
   className,
 }: ChatInterfaceProps): React.JSX.Element {
   const t = useTranslations("overview_page");
+  const tPlan = useTranslations("plan");
   const locale = useLocale();
+  const upgradeRequired = chatRemaining <= 0;
+  const showChatMeter = Number.isFinite(chatLimit);
   const isRtl = locale === "ar";
   const trimmedInput = input.trim();
 
@@ -171,7 +179,7 @@ export function ChatInterface({
           onSuggestedPrompt={(prompt) => {
             void handleSuggestedPrompt(prompt);
           }}
-          upgradeRequired={!features.ai}
+          upgradeRequired={upgradeRequired}
           stats={agentStats}
         />
       );
@@ -269,6 +277,11 @@ export function ChatInterface({
               )}
             </Button>
           </div>
+          {showChatMeter && (
+            <p className="text-xs text-muted-foreground">
+              {tPlan("usage_meter", { used: chatUsed, limit: chatLimit })}
+            </p>
+          )}
         </div>
       </>
     );

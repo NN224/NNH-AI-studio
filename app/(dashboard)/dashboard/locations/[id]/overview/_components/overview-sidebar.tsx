@@ -81,7 +81,7 @@ const MOCK_SUGGESTED_POSTS = [
 
 function FreeTierOverlay(): React.JSX.Element {
   const router = useRouter();
-  const t = useTranslations("billing");
+  const t = useTranslations("plan");
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center">
@@ -96,11 +96,10 @@ function FreeTierOverlay(): React.JSX.Element {
         <div className="space-y-2">
           <h3 className="text-lg font-semibold text-white flex items-center justify-center gap-2">
             <Lock className="h-4 w-4 text-purple-400" />
-            {t("ai_assistant_title") || "AI Assistant"}
+            {t("upgrade_required_title")}
           </h3>
           <p className="text-sm text-zinc-400 leading-relaxed max-w-[260px] mx-auto">
-            {t("ai_sidebar_preview_desc") ||
-              "AI automatically drafts review replies & suggests posts. Approve with one click."}
+            {t("upgrade_required_desc")}
           </p>
         </div>
         <Button
@@ -108,7 +107,7 @@ function FreeTierOverlay(): React.JSX.Element {
           className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-lg shadow-purple-500/20"
         >
           <Sparkles className="h-4 w-4 mr-2" />
-          {t("unlock_ai") || "Unlock AI Features"}
+          {t("upgrade_cta")}
         </Button>
       </div>
     </div>
@@ -121,7 +120,7 @@ function FreeTierOverlay(): React.JSX.Element {
 
 interface OverviewSidebarProps {
   briefData: DailyBriefData | null;
-  isFreeTier: boolean;
+  canUseDailyBrief: boolean;
   locationId: string;
   onRefresh?: () => void;
   handleApproveDraft: (id: string) => void;
@@ -134,7 +133,7 @@ interface OverviewSidebarProps {
 
 export function OverviewSidebar({
   briefData,
-  isFreeTier,
+  canUseDailyBrief,
   locationId,
   onRefresh,
   handleApproveDraft,
@@ -160,8 +159,8 @@ export function OverviewSidebar({
 
   const sidebarContent = (
     <>
-      {/* Free tier: show mock data with blur overlay */}
-      {isFreeTier && (
+      {/* Daily brief locked: show mock data with blur overlay */}
+      {!canUseDailyBrief && (
         <>
           <FreeTierOverlay />
           <div
@@ -176,8 +175,8 @@ export function OverviewSidebar({
         </>
       )}
 
-      {/* Paid tier: real action items or empty state */}
-      {!isFreeTier && briefData !== null && (
+      {/* Daily brief available: real action items or empty state */}
+      {canUseDailyBrief && briefData !== null && (
         <OverviewErrorBoundary onReset={onRefresh}>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter((d) =>
@@ -197,8 +196,8 @@ export function OverviewSidebar({
         </OverviewErrorBoundary>
       )}
 
-      {/* Paid tier: no brief data yet */}
-      {!isFreeTier && briefData === null && (
+      {/* Daily brief available: no brief data yet */}
+      {canUseDailyBrief && briefData === null && (
         <div className="p-4 relative z-10">
           <ActionItems
             reviewDrafts={[]}
@@ -219,7 +218,7 @@ export function OverviewSidebar({
       </aside>
 
       {/* Mobile floating button + Sheet */}
-      {(pendingCount > 0 || isFreeTier) && (
+      {(pendingCount > 0 || !canUseDailyBrief) && (
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button
