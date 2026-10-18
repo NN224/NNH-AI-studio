@@ -9,7 +9,8 @@ import {
 // Primary text model: Claude Haiku 5.5 (cheapest current Claude model)
 export const CLAUDE_MODEL_ID = "claude-haiku-5-5";
 // Text fallback: Gemini 2.0 Flash
-export const GEMINI_MODEL_ID = "gemini-2.0-flash";
+// gemini-2.0-flash was retired by Google (404 since Oct 2026); lite is the cheapest current tier.
+export const GEMINI_MODEL_ID = "gemini-3.5-flash-lite";
 // Embeddings: Gemini only (Anthropic has no embeddings API)
 export const EMBEDDING_MODEL_ID = "gemini-embedding-001";
 

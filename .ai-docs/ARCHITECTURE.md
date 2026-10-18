@@ -434,7 +434,7 @@ User requests AI feature
 
 ```typescript
 // lib/ai/gemini.ts
-const model = "gemini-2.0-flash";
+const model = AI_CONFIG.chatModel; // Claude Haiku 5.5 via lib/ai/config.ts
 
 // Review reply generation
 const prompt = buildReviewReplyPrompt({

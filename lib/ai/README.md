@@ -100,7 +100,7 @@ import { generateText } from "@/lib/ai/adapter";
 // Use Gemini specifically
 const geminiResult = await generateText(messages, {
   provider: "gemini",
-  model: "gemini-2.0-flash",
+  model: AI_CONFIG.chatModel,
 });
 
 // Use Claude specifically
@@ -114,10 +114,10 @@ const claudeResult = await generateText(messages, {
 
 ### Google Gemini
 
-- **Default**: `gemini-2.0-flash-exp` (latest, fastest)
-- **Advanced**: `gemini-2.0-flash-thinking-exp-01-21` (reasoning capabilities)
-- **Stable**: `gemini-2.0-flash` (production-ready)
-- **Pro**: `gemini-2.0-flash` (most capable)
+- **Primary (all text)**: `claude-haiku-5-5` (thinking off, effort low)
+- **Fallback**: `gemini-3.5-flash-lite`
+- **Embeddings**: `gemini-embedding-001` at 768 dimensions (Anthropic has no embeddings API)
+- Model IDs live only in `lib/ai/config.ts`; never hardcode them elsewhere.
 
 ### Anthropic Claude
 
