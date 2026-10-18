@@ -14,6 +14,9 @@ const GEMINI_FLASH_PRICING = {
 
 const MODEL_PRICING = {
   "claude-haiku-5-5": CLAUDE_HAIKU_PRICING,
+  // Lite is billed below Flash; the Flash rate is a conservative placeholder
+  // until confirmed at ai.google.dev/pricing.
+  "gemini-3.5-flash-lite": GEMINI_FLASH_PRICING,
   "gemini-2.0-flash": GEMINI_FLASH_PRICING,
   // Legacy model name still present in older usage rows
   "gemini-2.0-flash-exp": GEMINI_FLASH_PRICING,
