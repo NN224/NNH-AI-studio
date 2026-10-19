@@ -8007,5 +8007,24 @@
     "days_ago": "{days} days ago",
     "never": "Never",
     "no_data": "No data"
+  },
+  "settings_notifications": {
+    "title": "Notifications",
+    "description": "Choose when we email you about customer reviews.",
+    "card_title": "Email alerts",
+    "card_description": "Alerts go out as soon as a new review is synced from Google.",
+    "urgent_reviews_label": "Email me about 1-2 star reviews",
+    "urgent_reviews_desc": "Get an email when a customer leaves a 1 or 2 star review, so you can reply quickly.",
+    "new_reviews_label": "Email me about every new review",
+    "new_reviews_desc": "Get an email for every new review, whatever the rating.",
+    "alerts_disclaimer": "Alerts are sent to your account email, and only for reviews posted in the last 48 hours.",
+    "loading": "Loading notification settings...",
+    "load_error": "Could not load notification settings.",
+    "retry": "Retry",
+    "failed_to_save": "Could not save notification settings."
+  },
+  "location_limit": {
+    "plan_covers": "Your plan covers {count, plural, one {# location} other {# locations}}. If your Google account has more, they are not imported until you add them to your plan.",
+    "add_locations": "Add locations"
   }
 }

@@ -507,14 +507,33 @@ export const syncReviews = inngest.createFunction(
                     }),
                   );
 
-                  await step.sendEvent(
-                    `dispatch-new-review-events-page-${currentPage}`,
-                    reviewEvents,
+                  // inngest.send, not step.sendEvent: step tools cannot be
+                  // nested inside this step.run. Event ids dedupe retries.
+                  await inngest.send(
+                    reviewEvents.map((e) => ({
+                      ...e,
+                      id: `review-created-${e.data.reviewId}`,
+                    })),
                   );
                   logger.info(
                     `Dispatched ${reviewEvents.length} new review events to autonomous agent for location ${locationId}`,
                   );
                 }
+              }
+
+              // Send notification event for new reviews (independent of autonomousEnabled)
+              if (newReviewIds.length > 0) {
+                await inngest.send({
+                  name: "app/reviews.notify",
+                  id: `reviews-notify-${newReviewIds[0]}`,
+                  data: {
+                    locationId: location.id,
+                    reviewIds: newReviewIds,
+                  },
+                });
+                logger.info(
+                  `Dispatched review notification event for ${newReviewIds.length} new reviews for location ${locationId}`,
+                );
               }
 
               return {

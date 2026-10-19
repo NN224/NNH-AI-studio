@@ -9,10 +9,12 @@ import {
   reviews,
   media,
   posts,
+  profiles,
 } from "@/lib/db/schema";
 import { eq, inArray, sql, and, count, max } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
+import { getMaxLocations } from "@/lib/config/subscription-plans";
 import { isValidUUID } from "@/lib/utils/validation";
 import type {
   LocationAddress,
@@ -177,6 +179,58 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
     hasGoogleAccount: hasConnected,
   };
 });
+
+/**
+ * Location limit and connected locations count for the authenticated user
+ */
+export type LocationLimit = {
+  max: number | null;
+  connected: number;
+};
+
+/**
+ * Get location limit and connected count for the authenticated user.
+ * Connected = number of active locations the user owns; max = null for unlimited.
+ */
+export const getLocationLimit = cache(
+  async (): Promise<LocationLimit | null> => {
+    const { userId, isAuthenticated } = await getCachedAuth();
+    if (isAuthenticated !== true || (userId ?? "").trim() === "") {
+      return null;
+    }
+    const uid = userId as string;
+
+    const [profile] = await db
+      .select({
+        subscriptionTier: profiles.subscriptionTier,
+        paidLocations: profiles.paidLocations,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, uid))
+      .limit(1);
+
+    if (profile === undefined) {
+      return null;
+    }
+
+    const rawMax = getMaxLocations(
+      profile.subscriptionTier,
+      profile.paidLocations,
+    );
+    const max = Number.isFinite(rawMax) ? rawMax : null;
+
+    const [locationCount] = await db
+      .select({ count: count() })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, uid));
+
+    return {
+      max,
+      connected: locationCount?.count ?? 0,
+    };
+  },
+);
 
 /**
  * Single location data type (for detail pages)

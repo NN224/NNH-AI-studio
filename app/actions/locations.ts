@@ -7,6 +7,7 @@ import { googleAccounts, locations } from "@/lib/db/schema";
 import { toGoogleServiceArea } from "@/lib/profile/service-area";
 import { createSafeAction } from "@/lib/safe-action";
 import { getValidAccessToken } from "@/lib/google/api-client";
+import { buildSocialAttributesPatch } from "@/lib/google/social-attributes";
 import { logger } from "@/lib/logger";
 
 const isDefined = <T>(value: T | null | undefined): value is T =>
@@ -202,6 +203,7 @@ const updateLocationSchema = z.object({
         youtube: z.string().url().nullable().optional(),
         tiktok: z.string().url().nullable().optional(),
         pinterest: z.string().url().nullable().optional(),
+        whatsapp: z.string().url().nullable().optional(),
       })
       .nullable()
       .optional(),
@@ -592,9 +594,7 @@ export const syncLocationToGoogle = createSafeAction(
         updateMaskFields.push("profile.description");
       }
 
-      // NOTE: Social Media URLs are synced via Attributes API (separate endpoint)
-      // See syncSocialProfilesToGoogle() function below
-      // They cannot be sent in the main location update payload
+      // Social media URLs are synced via the Google Business Information Attributes API endpoint after the main location update.
 
       // === SENSITIVE FIELDS (may trigger re-verification on Google) ===
       // These fields might require Google verification, but we let the user try
@@ -776,6 +776,72 @@ export const syncLocationToGoogle = createSafeAction(
         throw new Error(errorMessage);
       }
 
+      // Step 6b: Sync social profiles via Google Attributes API if present on location
+      let socialSyncError: string | undefined;
+
+      const socialPatch =
+        loc.socialProfiles !== null && loc.socialProfiles !== undefined
+          ? buildSocialAttributesPatch(
+              googleLocationId,
+              loc.socialProfiles as Record<string, string | null | undefined>,
+            )
+          : null;
+
+      if (socialPatch !== null && socialPatch.attributeMask !== "") {
+        try {
+          const { attributeMask, body } = socialPatch;
+
+          const attributesUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}/attributes?attributeMask=${encodeURIComponent(attributeMask)}`;
+
+          const attrResponse = await fetch(attributesUrl, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+          });
+
+          if (!attrResponse.ok) {
+            const errorText = await attrResponse.text();
+            logger.warn({
+              action: "syncLocationToGoogle",
+              requestId,
+              userId: user.id,
+              locationId: input.locationId,
+              status: "social_attributes_patch_failed",
+              statusCode: attrResponse.status,
+              error: errorText,
+            });
+
+            if (attrResponse.status === 404) {
+              socialSyncError =
+                "Attribute not found. Social attributes may not be available for your business category.";
+            } else if (attrResponse.status === 400) {
+              socialSyncError =
+                "Invalid attribute value. Please check your selections and try again.";
+            } else if (attrResponse.status === 403) {
+              socialSyncError =
+                "Permission denied. Please reconnect your Google account.";
+            } else {
+              socialSyncError = `Failed to update attributes: ${attrResponse.status}`;
+            }
+          }
+        } catch (attrError) {
+          const message =
+            attrError instanceof Error ? attrError.message : String(attrError);
+          logger.warn({
+            action: "syncLocationToGoogle",
+            requestId,
+            userId: user.id,
+            locationId: input.locationId,
+            status: "social_attributes_patch_error",
+            error: message,
+          });
+          socialSyncError = `Failed to update attributes: ${message}`;
+        }
+      }
+
       // Step 7: Update last sync time using db
       await db
         .update(locations)
@@ -801,6 +867,7 @@ export const syncLocationToGoogle = createSafeAction(
         locationId: input.locationId,
         message: "Changes synced to Google successfully!",
         syncedFields: updateMaskFields,
+        ...(socialSyncError !== undefined ? { socialSyncError } : {}),
       };
     } catch (error) {
       logger.error({

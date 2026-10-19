@@ -43,6 +43,14 @@ export function SyncPromptBanner({
         toast.success("Synced to Google!", {
           description: "Changes will appear within a few minutes.",
         });
+        const socialSyncError = (
+          result.data as { socialSyncError?: string } | undefined
+        )?.socialSyncError;
+        if (socialSyncError !== undefined) {
+          toast.warning("Social links were not updated on Google", {
+            description: socialSyncError,
+          });
+        }
         onClose();
       }
     } finally {

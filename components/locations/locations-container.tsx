@@ -31,6 +31,8 @@ import {
 } from "@/app/actions/sync-enhanced";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
+import { LocationLimitNotice } from "./location-limit-notice";
+import type { LocationLimit } from "@/app/data/locations";
 import Link from "next/link";
 import { logError } from "@/lib/logger";
 
@@ -40,6 +42,7 @@ interface LocationsContainerProps {
   error?: string;
   errorCode?: "NO_AUTH" | "NO_GOOGLE_ACCOUNT" | "TOKEN_EXPIRED" | "SYNC_ERROR";
   isSyncing?: boolean;
+  locationLimit?: LocationLimit | null;
 }
 
 // Calculate summary stats
@@ -70,6 +73,7 @@ export function LocationsContainer({
   error,
   errorCode,
   isSyncing: initialIsSyncing = false,
+  locationLimit,
 }: LocationsContainerProps): React.JSX.Element {
   const t = useTranslations("locations");
   const router = useRouter();
@@ -506,6 +510,8 @@ export function LocationsContainer({
           {/* Content */}
           {viewMode === "list" ? (
             <div className="space-y-4">
+              <LocationLimitNotice locationLimit={locationLimit} />
+
               {/* Location Cards */}
               {filteredLocations.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-orange-500 bg-zinc-900/30">

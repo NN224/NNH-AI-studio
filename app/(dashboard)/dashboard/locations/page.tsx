@@ -1,4 +1,4 @@
-import { getLocations } from "@/app/data/locations";
+import { getLocations, getLocationLimit } from "@/app/data/locations";
 import { LocationsContainer } from "@/components/locations";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -14,7 +14,10 @@ export const metadata: Metadata = {
  * Wrapped in Suspense at the page level for streaming.
  */
 async function LocationsDataFetcher(): Promise<React.ReactElement> {
-  const data = await getLocations();
+  const [data, locationLimit] = await Promise.all([
+    getLocations(),
+    getLocationLimit(),
+  ]);
 
   if (!data) {
     redirect("/login");
@@ -25,6 +28,7 @@ async function LocationsDataFetcher(): Promise<React.ReactElement> {
       initialLocations={data.locations}
       hasGoogleAccount={data.hasGoogleAccount}
       isSyncing={false}
+      locationLimit={locationLimit}
     />
   );
 }
