@@ -30,11 +30,17 @@ import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 // Types
 // ============================================================================
 
+export type BriefMode = "daily" | "weekly" | "none";
+
 interface LocationOverviewClientProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
   performanceData: OverviewPerformanceData;
   canUseDailyBrief: boolean;
+  briefMode?: BriefMode;
+  remainingReplies?: number;
+  replyQuota?: number;
+  nextBriefAt?: string;
 }
 
 // ============================================================================
@@ -46,6 +52,10 @@ export function LocationOverviewClient({
   briefData,
   performanceData,
   canUseDailyBrief,
+  briefMode,
+  remainingReplies,
+  replyQuota,
+  nextBriefAt,
 }: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
@@ -374,6 +384,10 @@ export function LocationOverviewClient({
           briefData={optimisticBriefData}
           performanceData={performanceData}
           canUseDailyBrief={canUseDailyBrief}
+          briefMode={briefMode}
+          remainingReplies={remainingReplies}
+          replyQuota={replyQuota}
+          nextBriefAt={nextBriefAt}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
           handleApproveDraft={handleApproveDraft}

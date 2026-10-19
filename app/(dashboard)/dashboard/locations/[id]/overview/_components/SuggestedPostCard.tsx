@@ -181,12 +181,14 @@ export function SuggestedPostCard({
   onApprove,
   onReject,
   onRegenerate,
+  canRegenerate = true,
 }: {
   post: SuggestedPostDisplay;
   locationId?: string;
   onApprove?: PostActionHandler;
   onReject?: PostActionHandler;
   onRegenerate?: PostRegenerateHandler;
+  canRegenerate?: boolean;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
@@ -366,7 +368,7 @@ export function SuggestedPostCard({
       <Separator className="bg-white/5 relative z-10" />
 
       {/* Language & Regenerate Controls */}
-      {onRegenerate !== undefined && (
+      {canRegenerate && onRegenerate !== undefined && (
         <div className="flex items-center gap-2 relative z-10">
           <div className="flex items-center gap-1 rounded-lg border border-orange-500 p-0.5">
             <Button

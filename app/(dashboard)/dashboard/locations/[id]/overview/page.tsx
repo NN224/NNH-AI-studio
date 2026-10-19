@@ -7,6 +7,7 @@ import { getCachedAuth } from "@/lib/auth";
 import { getEntitlements } from "@/app/data/subscription";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
+import { nextWeeklyBriefDate } from "@/lib/services/brief-schedule";
 
 interface PageProps {
   params: Promise<{
@@ -61,6 +62,21 @@ async function OverviewDataFetcher({
   }
 
   const canUseDailyBrief = entitlements.features.dailyBrief;
+  const isWeeklyBrief = Boolean(
+    (entitlements.features as { weeklyBrief?: boolean }).weeklyBrief,
+  );
+  const briefMode: "daily" | "weekly" | "none" = canUseDailyBrief
+    ? "daily"
+    : isWeeklyBrief
+      ? "weekly"
+      : "none";
+
+  const remainingReplies = entitlements.remaining.aiRepliesPerMonth;
+  const replyQuota = entitlements.quotas.aiRepliesPerMonth;
+  const nextBriefAt =
+    briefMode === "weekly"
+      ? nextWeeklyBriefDate(new Date()).toISOString()
+      : undefined;
 
   return (
     <LocationOverviewClient
@@ -68,6 +84,10 @@ async function OverviewDataFetcher({
       briefData={briefData}
       performanceData={performanceData}
       canUseDailyBrief={canUseDailyBrief}
+      briefMode={briefMode}
+      remainingReplies={remainingReplies}
+      replyQuota={replyQuota}
+      nextBriefAt={nextBriefAt}
     />
   );
 }
