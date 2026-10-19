@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { locations, googleAccounts, media } from "@/lib/db/schema";
+import { locations, media } from "@/lib/db/schema";
 import { eq, and, desc, count } from "drizzle-orm";
 import {
   getValidAccessToken,
@@ -87,13 +87,9 @@ export const uploadMediaToGoogleAction = createSafeAction(
     // 4. Get valid access token
     const accessToken = await getValidAccessToken(account);
     if ((accessToken ?? "").trim() === "") {
-      // Mark account as expired
-      await db
-        .update(googleAccounts)
-        .set({ status: "expired", updatedAt: new Date() })
-        .where(eq(googleAccounts.id, account.id));
-
-      throw new Error("Google token expired. Please reconnect your account.");
+      throw new Error(
+        "Could not reach Google right now. Please try again in a minute. If it keeps failing, reconnect Google in Settings.",
+      );
     }
 
     // 5. Upload to Supabase Storage first (to get a public URL for Google)

@@ -247,6 +247,7 @@ export const profiles = pgTable(
     stripePriceId: text("stripe_price_id"),
     stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
     paidLocations: integer("paid_locations").default(0).notNull(),
+    syncPausedAt: timestamp("sync_paused_at"),
     // Suspension fields
     isSuspended: boolean("is_suspended").default(false).notNull(),
     suspendedAt: timestamp("suspended_at"),

@@ -23,6 +23,14 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   /**
+   * CRON trigger - Inactive free account lifecycle (pause / disconnect)
+   * Also usable as a manual trigger for testing
+   */
+  "app/cron.account_lifecycle": {
+    data: Record<string, never>;
+  };
+
+  /**
    * Account-level sync - Fetches locations for a single Google Account
    * Part of the fan-out pattern from cron-scheduler
    */

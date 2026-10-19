@@ -68,6 +68,17 @@ Other crons (independent of the chain):
 | `generate-daily-brief`         | `generate-daily-brief.ts`                                   | cron `0 3 * * *`                                          | limit 5 (global); default retries                              | Reads `locations`, `reviews`, `review_drafts`, `suggested_posts`, `agent_actions`, `media`; inserts `review_drafts`, `suggested_posts`                  |
 | `cleanup-search-cache`         | `cleanup-search-cache.ts`                                   | cron `30 3 * * *` + event `app/cron.cleanup_search_cache` | none; retries 2                                                | Deletes expired `semantic_search_cache` rows                                                                                                            |
 | `generate-review-embeddings`   | `generate-review-embeddings.ts`                             | `app/embeddings.generate_reviews`                         | 1 per `locationId`; retries 2                                  | Counts/reads `reviews` with null embedding (id, comment), 50 per batch, max 20 batches; updates `reviews.embedding`                                     |
+| `account-lifecycle`            | `account-lifecycle.ts`                                      | cron `0 4 * * *` + event `app/cron.account_lifecycle`     | none; retries 2                                                | Evaluates inactive free accounts; pauses after 30d, disconnects after 60d paused. Dry-run unless `ACCOUNT_LIFECYCLE_MODE=enforce`.                      |
+
+### Account Lifecycle Policy (`account-lifecycle.ts`)
+
+Enforces an account lifecycle policy for inactive free accounts (runs daily at 04:00 UTC, dry-run unless `ACCOUNT_LIFECYCLE_MODE=enforce`):
+
+- Only applies to users on the `free` tier with connected Google accounts (`starter`, `pro`, and `agency` plans are never paused or disconnected).
+- **Pause**: If the user has not signed in for 30+ days (or never signed in), sets `profiles.sync_paused_at = now` and sends a notification email. Hourly sync skips paused profiles while maintaining the connection.
+- **Resume**: If the user signs in after `sync_paused_at`, hourly sync resumes automatically and the daily lifecycle job clears `sync_paused_at`.
+- **Disconnect**: If `sync_paused_at` is 60+ days old without any sign in since, revokes OAuth tokens at Google, sets connected `google_accounts` status to `disconnected`, clears `sync_paused_at`, and sends a disconnect email.
+- **Safety**: In dry-run mode (default), decisions are computed and logged with masked emails, writing nothing to the database and sending no emails.
 
 ### Behavior as of 2026-10-14
 

@@ -6,9 +6,25 @@ import { getOAuth2Client } from "@/lib/google/auth";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
+ * Check if an error indicates that the Google OAuth grant has been revoked or expired permanently.
+ */
+export function isRevokedGrantError(error: unknown): boolean {
+  if (
+    (error as { response?: { data?: { error?: unknown } } })?.response?.data
+      ?.error === "invalid_grant"
+  ) {
+    return true;
+  }
+  if (error instanceof Error && error.message.includes("invalid_grant")) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Refresh access token if expired
  * Updates the token in the database automatically
- * Marks account as expired if refresh fails
+ * Marks account as expired only if grant is revoked ('invalid_grant')
  */
 async function refreshAccessToken(
   accountId: string,
@@ -25,12 +41,8 @@ async function refreshAccessToken(
       credentials.access_token === null ||
       credentials.access_token === undefined
     ) {
-      logError(
-        `[Auth] Token refresh returned no access token for account ${accountId}`,
-      );
-      await markAccountAsExpired(
-        accountId,
-        "No access token received from Google",
+      logWarn(
+        `[Auth] Token refresh returned no access token for account ${accountId}; leaving status unchanged, next sync will retry`,
       );
       return null;
     }
@@ -53,21 +65,35 @@ async function refreshAccessToken(
     logInfo(`[Auth] Successfully refreshed token for account ${accountId}`);
     return credentials.access_token;
   } catch (error) {
-    // Extract error details for better debugging
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
-    const errorDetails = JSON.stringify(error, null, 2);
+    const httpStatus = (error as { response?: { status?: number } })?.response
+      ?.status;
 
-    logError(
-      `[Auth] Failed to refresh Google OAuth token for account ${accountId}:`,
-      {
-        error: errorMessage,
-        details: errorDetails,
-      },
+    if (isRevokedGrantError(error)) {
+      const errorDetails = JSON.stringify(error, null, 2);
+
+      logError(
+        `[Auth] Failed to refresh Google OAuth token for account ${accountId}:`,
+        {
+          error: errorMessage,
+          details: errorDetails,
+        },
+      );
+
+      // Mark account as expired so user knows to reconnect
+      await markAccountAsExpired(accountId, errorMessage);
+
+      return null;
+    }
+
+    const statusInfo =
+      httpStatus !== undefined && httpStatus !== null
+        ? ` (status ${httpStatus})`
+        : "";
+    logWarn(
+      `[Auth] Temporary token refresh failure for account ${accountId}${statusInfo}: ${errorMessage}; leaving status unchanged, next sync will retry`,
     );
-
-    // Mark account as expired so user knows to reconnect
-    await markAccountAsExpired(accountId, errorMessage);
 
     return null;
   }

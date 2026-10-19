@@ -297,14 +297,8 @@ export const syncLocations = inngest.createFunction(
         token === undefined ||
         (typeof token === "string" && token === "")
       ) {
-        // Mark account as expired
-        await db
-          .update(googleAccounts)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(googleAccounts.id, accountId));
-
         throw new NonRetriableError(
-          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`,
+          `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
         );
       }
 
@@ -368,15 +362,10 @@ export const syncLocations = inngest.createFunction(
             { status, code: gaxiosError.code },
           );
 
-          // Auth errors - mark account as expired, don't retry
+          // Auth errors - non-retryable
           if (status === 401 || status === 403) {
-            await db
-              .update(googleAccounts)
-              .set({ status: "expired", updatedAt: new Date() })
-              .where(eq(googleAccounts.id, accountId));
-
             throw new NonRetriableError(
-              `Google account authorization failed. User needs to reconnect their Google account.`,
+              `Google rejected the request (${status}) for account ${accountId}; status left unchanged, the next token refresh decides`,
             );
           }
 
@@ -720,15 +709,10 @@ export const syncLocations = inngest.createFunction(
               throw error;
             }
 
-            // Auth errors - mark account as expired, don't retry
+            // Auth errors - non-retryable
             if (status === 401 || status === 403) {
-              await db
-                .update(googleAccounts)
-                .set({ status: "expired", updatedAt: new Date() })
-                .where(eq(googleAccounts.id, accountId));
-
               throw new NonRetriableError(
-                `Google account authorization failed. User needs to reconnect their Google account.`,
+                `Google rejected the request (${status}) for account ${accountId}; status left unchanged, the next token refresh decides`,
               );
             }
 

@@ -153,14 +153,12 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     const accessToken = await getValidAccessToken(account);
 
     if ((accessToken ?? "").trim() === "") {
-      await db
-        .update(googleAccounts)
-        .set({ status: "expired", updatedAt: new Date() })
-        .where(eq(googleAccounts.id, account.id));
       logError("❌ [Post Reply] Token refresh failed", {
         accountId: account.id,
       });
-      throw new Error("Token expired. Please reconnect your Google account");
+      throw new Error(
+        "Could not reach Google right now. Please try again in a minute. If it keeps failing, reconnect Google in Settings.",
+      );
     }
 
     // Step 7: Post reply to Google API (accessToken validated above)
