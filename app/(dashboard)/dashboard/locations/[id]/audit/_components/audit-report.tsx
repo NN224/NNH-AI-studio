@@ -8,6 +8,7 @@ import {
   Eye,
   MessageSquare,
   Activity,
+  QrCode,
   User,
   XCircle,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import type { AuditSignal, AuditSeverity } from "@/lib/audit/signals";
 import type { LocationAudit } from "@/app/data/audit";
+import { ReviewLinkPanel } from "@/components/locations/review-link-panel";
 import {
   getFindingActionHref,
   resolveFindingActionHref,
@@ -130,7 +132,7 @@ function SignalRow({
 }
 
 interface AuditReportProps {
-  audit: LocationAudit;
+  audit: LocationAudit & { reviewUrl?: string | null };
 }
 
 export async function AuditReport({
@@ -139,6 +141,7 @@ export async function AuditReport({
   const t = await getTranslations("audit");
   const locale = await getLocale();
   const formatNumber = (n: number): string => n.toLocaleString(locale);
+  const reviewUrl = audit.reviewUrl ?? null;
 
   const { summary, profileScore } = audit;
   const verdictStyle =
@@ -225,22 +228,35 @@ export async function AuditReport({
           {title}
         </h2>
         <div className="grid gap-2 sm:grid-cols-2">
-          {sorted.map((signal) => (
-            <SignalRow
-              key={signal.id}
-              signal={signal}
-              label={t(translationKey(signal.id))}
-              hint={t(`${translationKey(signal.id)}_hint`)}
-              detail={describe(signal)}
-              severityLabel={t(`severity_${signal.severity}`)}
-              actionHref={
-                signal.severity === "ok"
-                  ? null
-                  : getFindingActionHref(signal.id, audit.locationId)
-              }
-              actionLabel={t("action_fix")}
-            />
-          ))}
+          {sorted.map((signal) => {
+            const isReviewBoost =
+              signal.id === "new-reviews-30d" ||
+              signal.id === "new_reviews_30d" ||
+              signal.id === "review-count" ||
+              signal.id === "review_count";
+
+            const actionHref =
+              signal.severity === "ok"
+                ? null
+                : isReviewBoost
+                  ? reviewUrl
+                    ? "#get-reviews"
+                    : `/dashboard/locations/${encodeURIComponent(audit.locationId)}/reviews`
+                  : getFindingActionHref(signal.id, audit.locationId);
+
+            return (
+              <SignalRow
+                key={signal.id}
+                signal={signal}
+                label={t(translationKey(signal.id))}
+                hint={t(`${translationKey(signal.id)}_hint`)}
+                detail={describe(signal)}
+                severityLabel={t(`severity_${signal.severity}`)}
+                actionHref={actionHref}
+                actionLabel={t("action_fix")}
+              />
+            );
+          })}
         </div>
       </section>
     );
@@ -283,6 +299,22 @@ export async function AuditReport({
         renderSection(t("section_visibility"), Eye, audit.visibilitySignals)}
       {renderSection(t("section_activity"), Activity, audit.activitySignals)}
       {renderSection(t("section_reviews"), MessageSquare, audit.reviewSignals)}
+
+      {reviewUrl !== null &&
+        reviewUrl !== undefined &&
+        reviewUrl.trim() !== "" && (
+          <section id="get-reviews" className="space-y-3 scroll-mt-6">
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <QrCode className="h-3.5 w-3.5" />
+              {t("section_get_reviews")}
+            </h2>
+            <ReviewLinkPanel
+              variant="full"
+              reviewUrl={reviewUrl}
+              locationName={audit.locationName}
+            />
+          </section>
+        )}
 
       {/* Profile completeness — the existing score engine, surfaced here */}
       <section className="space-y-3">

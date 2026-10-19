@@ -73,6 +73,8 @@ export const REVIEW_THRESHOLDS = {
   NEGATIVE_CRITICAL_RATIO: 0.3,
   NEW_REVIEWS_30D_OK: 2,
   NEW_REVIEWS_90D_SILENCE_DAYS: 90,
+  /** Days before an unanswered negative review becomes critical. */
+  NEGATIVE_UNREPLIED_CRITICAL_DAYS: 2,
 } as const;
 
 export const VISIBILITY_THRESHOLDS = {
@@ -275,6 +277,8 @@ export interface ReviewInput {
   negativeCount: number;
   newReviews30d?: number | null;
   newestReviewAt?: TimestampInput;
+  negativeUnrepliedCount?: number | null;
+  oldestNegativeUnrepliedAt?: TimestampInput;
 }
 
 export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
@@ -340,6 +344,29 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
         ? new Date(newestReviewAt).toISOString().slice(0, 10)
         : null;
 
+  const negativeUnrepliedCount = input.negativeUnrepliedCount ?? 0;
+  const isOldestAbsent =
+    input.oldestNegativeUnrepliedAt === null ||
+    input.oldestNegativeUnrepliedAt === undefined;
+  const oldestNegativeAge =
+    negativeUnrepliedCount > 0
+      ? daysSince(input.oldestNegativeUnrepliedAt ?? null)
+      : null;
+
+  let negativeUnrepliedSeverity: AuditSeverity;
+  if (negativeUnrepliedCount === 0) {
+    negativeUnrepliedSeverity = "ok";
+  } else if (oldestNegativeAge === null && !isOldestAbsent) {
+    negativeUnrepliedSeverity = "unknown";
+  } else if (
+    oldestNegativeAge !== null &&
+    oldestNegativeAge < REVIEW_THRESHOLDS.NEGATIVE_UNREPLIED_CRITICAL_DAYS
+  ) {
+    negativeUnrepliedSeverity = "warning";
+  } else {
+    negativeUnrepliedSeverity = "critical";
+  }
+
   return [
     {
       id: "review-count",
@@ -370,6 +397,13 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       daysSince: null,
       value: unrepliedCount,
       ratio: unrepliedRatio,
+    },
+    {
+      id: "negative-unreplied",
+      severity: negativeUnrepliedSeverity,
+      daysSince: oldestNegativeAge,
+      value: negativeUnrepliedCount,
+      ratio: null,
     },
     {
       id: "average-rating",

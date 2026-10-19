@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Skeleton Loaders for Overview Dashboard
- * Matches target layout: NarrativeHero → CompactProfileHealth → MetricsStrip → TodayAction → SmartSuggestions
+ * Matches target layout: PriorityCard → NarrativeHero → MetricsStrip → TodayAction → MorePriorities
  */
 
 const CARD = "border border-white/5 bg-zinc-900/40 rounded-2xl";
@@ -27,7 +27,7 @@ function NarrativeHeroSkeleton(): React.JSX.Element {
   );
 }
 
-function CompactProfileHealthSkeleton(): React.JSX.Element {
+function PriorityCardSkeleton(): React.JSX.Element {
   return (
     <div className={cn(CARD, "px-4 py-3 flex items-center gap-3")}>
       <Skeleton className="h-4 w-4 flex-shrink-0" />
@@ -81,7 +81,7 @@ function TodayActionSkeleton(): React.JSX.Element {
   );
 }
 
-function SmartSuggestionsSkeleton(): React.JSX.Element {
+function MorePrioritiesSkeleton(): React.JSX.Element {
   return (
     <div className={cn(CARD, "p-5 lg:p-6")}>
       <div className="flex items-center gap-2 mb-4">
@@ -110,11 +110,11 @@ export function OverviewLoading(): React.JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
       <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full">
+        <PriorityCardSkeleton />
         <NarrativeHeroSkeleton />
-        <CompactProfileHealthSkeleton />
         <MetricsStripSkeleton />
         <TodayActionSkeleton />
-        <SmartSuggestionsSkeleton />
+        <MorePrioritiesSkeleton />
       </div>
     </div>
   );

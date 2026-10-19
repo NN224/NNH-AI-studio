@@ -1,16 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { DailyBriefCard } from "./DailyBriefCard";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { PriorityCard } from "./PriorityCard";
 import { NarrativeHero } from "./NarrativeHero";
-import { CompactProfileHealth } from "./CompactProfileHealth";
 import { MetricsStrip } from "./MetricsStrip";
-import { SmartSuggestions } from "./SmartSuggestions";
+import { DailyBriefCard } from "./DailyBriefCard";
+import { MorePriorities } from "./MorePriorities";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
   DailyBriefData,
   OverviewPerformanceData,
 } from "@/app/data/overview";
+import type { Priority } from "@/lib/audit/priorities";
 import { sanitizeUrl } from "@/lib/utils";
 import type { DraftActionHandler, DraftEditHandler } from "./ReviewDraftCard";
 import type {
@@ -29,6 +32,9 @@ interface OverviewContentProps {
   remainingReplies?: number;
   replyQuota?: number;
   nextBriefAt?: string;
+  priorities: Priority[];
+  reviewUrl: string | null;
+  auditIssueCount: number;
   handleRefresh: () => void;
   handleBatchApproveDrafts: (ids: string[]) => Promise<void>;
   handleApproveDraft: DraftActionHandler;
@@ -48,6 +54,9 @@ export function OverviewContent({
   remainingReplies,
   replyQuota,
   nextBriefAt,
+  priorities,
+  reviewUrl,
+  auditIssueCount,
   handleRefresh,
   handleBatchApproveDrafts,
   handleApproveDraft,
@@ -58,6 +67,7 @@ export function OverviewContent({
   handleRegeneratePost,
 }: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
+  const tPriority = useTranslations("overview_priority");
   const locationId = location.id;
   const locationName = location.locationName ?? "";
   const primaryName = locationName.trim().split(" ")[0] ?? "";
@@ -74,16 +84,32 @@ export function OverviewContent({
 
   return (
     <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin max-w-7xl mx-auto w-full">
-      {/* 1. NarrativeHero */}
+      {/* 1. PriorityCard (or all-good green banner) */}
+      {priorities.length > 0 && priorities[0] ? (
+        <PriorityCard
+          priority={priorities[0]}
+          locationId={locationId}
+          locationName={locationName}
+          reviewUrl={reviewUrl}
+        />
+      ) : (
+        <Link
+          href={`/dashboard/locations/${locationId}/audit`}
+          className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-950/30 hover:border-emerald-500/40 transition-colors text-sm font-medium group"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span className="flex-1">{tPriority("all_good_banner")}</span>
+          <ArrowRight className="w-4 h-4 text-emerald-400/70 group-hover:translate-x-0.5 transition-transform rtl:rotate-180 shrink-0" />
+        </Link>
+      )}
+
+      {/* 2. NarrativeHero */}
       <NarrativeHero
         location={location}
         comparison={comparison}
         pendingReviews={location.pendingReviewsCount ?? 0}
         mapsUri={sanitizedMapsUri}
       />
-
-      {/* 2. CompactProfileHealth */}
-      <CompactProfileHealth location={location} />
 
       {/* 3. MetricsStrip */}
       <MetricsStrip comparison={comparison} averageRating={averageRating} />
@@ -110,8 +136,12 @@ export function OverviewContent({
         onRegeneratePost={handleRegeneratePost}
       />
 
-      {/* 5. SmartSuggestions */}
-      <SmartSuggestions location={location} comparison={comparison} />
+      {/* 5. MorePriorities */}
+      <MorePriorities
+        priorities={priorities}
+        locationId={locationId}
+        auditIssueCount={auditIssueCount}
+      />
     </div>
   );
 }
