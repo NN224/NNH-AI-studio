@@ -35,6 +35,7 @@ import {
   cleanupSearchCache,
   generateReviewEmbeddings,
   accountLifecycle,
+  notifyNewReviews,
 } from "@/lib/inngest/functions";
 
 /**
@@ -111,6 +112,7 @@ export const { GET, POST, PUT } = serve({
     cleanupSearchCache, // Maintenance: Delete expired search cache (7:30 AM cron)
     generateReviewEmbeddings, // Reviews: Backfill embeddings after a sync
     accountLifecycle, // Lifecycle: Inactive free accounts (4 AM cron)
+    notifyNewReviews, // Notifications: New review alerts to location owner
   ],
   servePath: "/api/inngest",
   // Add logging for debugging body parsing issues

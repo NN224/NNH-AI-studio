@@ -15,3 +15,4 @@ export { generateDailyBrief } from "./generate-daily-brief";
 export { cleanupSearchCache } from "./cleanup-search-cache";
 export { generateReviewEmbeddings } from "./generate-review-embeddings";
 export { accountLifecycle } from "./account-lifecycle";
+export { notifyNewReviews } from "./notify-new-reviews";

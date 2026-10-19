@@ -18,6 +18,7 @@ import {
   getPlanConfig,
   type PlanId,
 } from "@/lib/config/subscription-plans";
+import { ATTRIBUTE_TO_PLATFORM } from "@/lib/google/social-attributes";
 
 // ============================================================================
 // Dead Letter Handler for Location Sync
@@ -535,18 +536,6 @@ export const syncLocations = inngest.createFunction(
                     ? attrData.attributes
                     : [];
 
-                  // Map Google attribute IDs to our platform IDs
-                  const platformMapping: Record<string, string> = {
-                    url_facebook: "facebook",
-                    url_instagram: "instagram",
-                    url_linkedin: "linkedin",
-                    url_twitter: "twitter",
-                    url_youtube: "youtube",
-                    url_tiktok: "tiktok",
-                    url_pinterest: "pinterest",
-                    url_whatsapp: "whatsapp",
-                  };
-
                   const profiles: Record<string, string> = {};
                   for (const attr of attributes) {
                     // Extract attribute ID from name (e.g., "locations/123/attributes/url_facebook")
@@ -555,14 +544,13 @@ export const syncLocations = inngest.createFunction(
                     ).split("/");
                     const attrId = nameParts[nameParts.length - 1];
 
-                    const platformId = platformMapping[attrId];
+                    const platformId: string | undefined =
+                      ATTRIBUTE_TO_PLATFORM[attrId];
                     const uri = (
                       attr as { uriValues?: Array<{ uri?: string }> }
                     ).uriValues?.[0]?.uri;
                     if (
-                      platformId !== null &&
                       platformId !== undefined &&
-                      platformId !== "" &&
                       uri !== null &&
                       uri !== undefined &&
                       uri !== ""

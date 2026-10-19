@@ -188,6 +188,16 @@ const eventSchemas = new EventSchemas().fromRecord<{
   // ===========================================
 
   /**
+   * Reviews Notify - Alert owner of new reviews according to notification settings
+   */
+  "app/reviews.notify": {
+    data: {
+      locationId: string; // Required: Location ID
+      reviewIds: string[]; // Required: Array of new review IDs to notify about
+    };
+  };
+
+  /**
    * Batch Generate Replies - Generate AI replies for multiple reviews
    * Triggered from the UI when user selects multiple reviews
    */
@@ -323,6 +333,13 @@ export type InngestEvents = {
       locationId: string;
       reviewIds: string[];
       userId: string;
+    };
+  };
+  // Notifications Events
+  "app/reviews.notify": {
+    data: {
+      locationId: string;
+      reviewIds: string[];
     };
   };
   // Overview Events

@@ -13,7 +13,6 @@ import {
   Camera,
   X,
   AlertCircle,
-  Mail,
   Clock,
   ExternalLink,
   Sparkles,
@@ -27,7 +26,6 @@ import { useTranslations, useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
 import { createClient } from "@/lib/supabase/client";
-import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -41,11 +39,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  getNotificationPreferencesAction,
-  updateNotificationPreferencesAction,
-} from "@/app/actions/notification-preferences";
-import { getNotificationSettingsAction } from "@/app/actions/notification-settings";
 import { getGoogleConnectionStatusAction } from "@/app/actions/auth";
 import {
   createPortalSession,
@@ -62,7 +55,7 @@ import {
   type PlanQuotas,
 } from "@/lib/config/subscription-plans";
 import { useUserPlan } from "@/hooks/use-user-plan";
-import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
+import { NotificationsTab } from "./_components/notifications-tab";
 import { logError } from "@/lib/logger";
 import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
@@ -73,32 +66,6 @@ interface UserProfile {
   email: string;
   phone: string;
   company: string;
-}
-
-interface NotificationSettings {
-  marketing: boolean;
-  security: boolean;
-  reviews: boolean;
-}
-
-interface NotificationPreferences {
-  inAppEnabled: boolean;
-  emailEnabled: boolean;
-  urgentEnabled: boolean;
-  importantEnabled: boolean;
-  opportunityEnabled: boolean;
-  infoEnabled: boolean;
-  quietHoursEnabled: boolean;
-  quietHoursStart: string;
-  quietHoursEnd: string;
-  dailyDigestEnabled: boolean;
-}
-
-interface OverviewNotificationSettingsState {
-  urgentReviewsEnabled: boolean;
-  dailyDigestEnabled: boolean;
-  digestTime: string;
-  weeklyReportEnabled: boolean;
 }
 
 type TabId = "profile" | "security" | "notifications" | "billing" | "connected";
@@ -291,36 +258,6 @@ export function SettingsClient(): React.JSX.Element {
   const [passwordError, setPasswordError] = useState("");
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  // Notifications state (legacy)
-  const [notifications, setNotifications] = useState<NotificationSettings>({
-    marketing: true,
-    security: true,
-    reviews: false,
-  });
-
-  // Phase 6 Notification Preferences
-  const [notificationPrefs, setNotificationPrefs] =
-    useState<NotificationPreferences>({
-      inAppEnabled: true,
-      emailEnabled: true,
-      urgentEnabled: true,
-      importantEnabled: true,
-      opportunityEnabled: true,
-      infoEnabled: false,
-      quietHoursEnabled: false,
-      quietHoursStart: "22:00",
-      quietHoursEnd: "08:00",
-      dailyDigestEnabled: true,
-    });
-  const [isSavingNotifications, setIsSavingNotifications] = useState(false);
-  const [overviewNotificationSettings, setOverviewNotificationSettings] =
-    useState<OverviewNotificationSettingsState>({
-      urgentReviewsEnabled: true,
-      dailyDigestEnabled: true,
-      digestTime: "08:00",
-      weeklyReportEnabled: true,
-    });
-
   const contentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -423,44 +360,6 @@ export function SettingsClient(): React.JSX.Element {
             phone: toStringValue(metadata.phone),
             company: toStringValue(metadata.company),
           });
-        }
-
-        // Load notification preferences from user metadata (legacy)
-        const legacyNotifications = metadata.notifications;
-        if (isDefined(legacyNotifications)) {
-          setNotifications(legacyNotifications as NotificationSettings);
-        }
-
-        // Load Phase 6 notification preferences using Server Action
-        try {
-          const notifResult = await getNotificationPreferencesAction({});
-          if (notifResult.success && notifResult.data?.preferences) {
-            const prefs = notifResult.data.preferences;
-            setNotificationPrefs({
-              inAppEnabled: prefs.channels?.inApp ?? true,
-              emailEnabled: prefs.channels?.email ?? true,
-              urgentEnabled: prefs.priorities?.urgent ?? true,
-              importantEnabled: prefs.priorities?.important ?? true,
-              opportunityEnabled: prefs.priorities?.opportunity ?? true,
-              infoEnabled: prefs.priorities?.info ?? false,
-              quietHoursEnabled: prefs.quietHours?.enabled ?? false,
-              quietHoursStart: prefs.quietHours?.start ?? "22:00",
-              quietHoursEnd: prefs.quietHours?.end ?? "08:00",
-              dailyDigestEnabled: prefs.dailyDigest?.enabled ?? true,
-            });
-          }
-        } catch (error) {
-          logError("[Settings] Notification preferences error:", error);
-          // Notification preferences may not exist yet - continue with defaults
-        }
-
-        try {
-          const overviewNotifResult = await getNotificationSettingsAction({});
-          if (overviewNotifResult.success && overviewNotifResult.data) {
-            setOverviewNotificationSettings(overviewNotifResult.data);
-          }
-        } catch (error) {
-          logError("[Settings] Overview notification settings error:", error);
         }
       } catch (error) {
         logError("[Settings] Unexpected error loading user data:", error);
@@ -691,54 +590,6 @@ export function SettingsClient(): React.JSX.Element {
       setPasswordError(t("password_update_failed"));
     } finally {
       setIsUpdatingPassword(false);
-    }
-  };
-
-  // Save notification settings (legacy) - keeping for future use
-  const _handleNotificationChange = async (
-    key: keyof NotificationSettings,
-    value: boolean,
-  ): Promise<void> => {
-    const newSettings = { ...notifications, [key]: value };
-    setNotifications(newSettings);
-
-    try {
-      const supabase = createClient();
-      await supabase.auth.updateUser({
-        data: { notifications: newSettings },
-      });
-    } catch (error) {
-      logError("Failed to save notification settings:", error);
-    }
-  };
-
-  // Save Phase 6 notification preferences using Server Action
-  const handleSaveNotificationPrefs = async (): Promise<void> => {
-    setIsSavingNotifications(true);
-    try {
-      const result = await updateNotificationPreferencesAction({
-        inAppEnabled: notificationPrefs.inAppEnabled,
-        emailEnabled: notificationPrefs.emailEnabled,
-        urgentEnabled: notificationPrefs.urgentEnabled,
-        importantEnabled: notificationPrefs.importantEnabled,
-        opportunityEnabled: notificationPrefs.opportunityEnabled,
-        infoEnabled: notificationPrefs.infoEnabled,
-        quietHoursEnabled: notificationPrefs.quietHoursEnabled,
-        quietHoursStart: notificationPrefs.quietHoursStart,
-        quietHoursEnd: notificationPrefs.quietHoursEnd,
-        dailyDigestEnabled: notificationPrefs.dailyDigestEnabled,
-      });
-
-      if (result.success) {
-        toast.success(t("notification_prefs_saved"));
-      } else {
-        throw new Error(result.error ?? t("failed_to_save"));
-      }
-    } catch (error) {
-      logError("Failed to save notification preferences:", error);
-      toast.error(t("notification_prefs_failed"));
-    } finally {
-      setIsSavingNotifications(false);
     }
   };
 
@@ -1185,309 +1036,13 @@ export function SettingsClient(): React.JSX.Element {
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════
-                  NOTIFICATIONS SECTION (Phase 6)
+                  NOTIFICATIONS SECTION
               ═══════════════════════════════════════════════════════════════ */}
               <section
                 id="notifications"
                 className="space-y-5 pt-8 border-t border-white/5"
               >
-                <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">
-                    {t("notifications")}
-                  </h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">
-                    {t("notifications_desc")}
-                  </p>
-                </div>
-
-                {/* Notification Channels */}
-                <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
-                  <h3 className="text-sm font-medium text-white flex items-center gap-2">
-                    <Bell className="w-4 h-4" />
-                    {t("notification_channels")}
-                  </h3>
-
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/50 border border-white/5">
-                    <div>
-                      <h4 className="text-sm font-medium text-white">
-                        {t("in_app_notifications")}
-                      </h4>
-                      <p className="text-xs text-zinc-500">
-                        {t("in_app_notifications_desc")}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={notificationPrefs.inAppEnabled}
-                      onCheckedChange={(checked) =>
-                        setNotificationPrefs({
-                          ...notificationPrefs,
-                          inAppEnabled: checked,
-                        })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/50 border border-white/5">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-zinc-400" />
-                      <div>
-                        <h4 className="text-sm font-medium text-white">
-                          {t("email_notifications")}
-                        </h4>
-                        <p className="text-xs text-zinc-500">
-                          {t("email_notifications_desc")}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={notificationPrefs.emailEnabled}
-                      onCheckedChange={(checked) =>
-                        setNotificationPrefs({
-                          ...notificationPrefs,
-                          emailEnabled: checked,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                {/* Priority Settings */}
-                <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
-                  <h3 className="text-sm font-medium text-white">
-                    {t("priority_settings")}
-                  </h3>
-                  <p className="text-xs text-zinc-500 mb-3">
-                    {t("priority_settings_desc")}
-                  </p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-red-950/20 border border-red-500/20">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
-                        <div>
-                          <h4 className="text-sm font-medium text-white">
-                            {t("urgent")}
-                          </h4>
-                          <p className="text-xs text-zinc-500">
-                            {t("urgent_desc")}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={notificationPrefs.urgentEnabled}
-                        onCheckedChange={(checked) =>
-                          setNotificationPrefs({
-                            ...notificationPrefs,
-                            urgentEnabled: checked,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-yellow-950/20 border border-yellow-500/20">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
-                        <div>
-                          <h4 className="text-sm font-medium text-white">
-                            {t("important")}
-                          </h4>
-                          <p className="text-xs text-zinc-500">
-                            {t("important_desc")}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={notificationPrefs.importantEnabled}
-                        onCheckedChange={(checked) =>
-                          setNotificationPrefs({
-                            ...notificationPrefs,
-                            importantEnabled: checked,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-green-950/20 border border-green-500/20">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-                        <div>
-                          <h4 className="text-sm font-medium text-white">
-                            {t("opportunities")}
-                          </h4>
-                          <p className="text-xs text-zinc-500">
-                            {t("opportunities_desc")}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={notificationPrefs.opportunityEnabled}
-                        onCheckedChange={(checked) =>
-                          setNotificationPrefs({
-                            ...notificationPrefs,
-                            opportunityEnabled: checked,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-blue-950/20 border border-blue-500/20">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
-                        <div>
-                          <h4 className="text-sm font-medium text-white">
-                            {t("info")}
-                          </h4>
-                          <p className="text-xs text-zinc-500">
-                            {t("info_desc")}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={notificationPrefs.infoEnabled}
-                        onCheckedChange={(checked) =>
-                          setNotificationPrefs({
-                            ...notificationPrefs,
-                            infoEnabled: checked,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Quiet Hours */}
-                <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-zinc-400" />
-                      <div>
-                        <h3 className="text-sm font-medium text-white">
-                          {t("quiet_hours")}
-                        </h3>
-                        <p className="text-xs text-zinc-500">
-                          {t("quiet_hours_desc")}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={notificationPrefs.quietHoursEnabled}
-                      onCheckedChange={(checked) =>
-                        setNotificationPrefs({
-                          ...notificationPrefs,
-                          quietHoursEnabled: checked,
-                        })
-                      }
-                    />
-                  </div>
-
-                  {notificationPrefs.quietHoursEnabled && (
-                    <div
-                      className={cn(
-                        "flex items-center gap-4 pt-3 mt-3 border-t border-white/5",
-                        isRTL && "flex-row-reverse",
-                      )}
-                    >
-                      <div className="flex-1">
-                        <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                          {t("from")}
-                        </label>
-                        <input
-                          type="time"
-                          value={notificationPrefs.quietHoursStart}
-                          onChange={(e) =>
-                            setNotificationPrefs({
-                              ...notificationPrefs,
-                              quietHoursStart: e.target.value,
-                            })
-                          }
-                          className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary transition-all"
-                        />
-                      </div>
-                      <div className="flex items-center justify-center pt-5">
-                        <ArrowRight
-                          className={cn(
-                            "w-4 h-4 text-zinc-500",
-                            isRTL && "rotate-180",
-                          )}
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                          {t("to")}
-                        </label>
-                        <input
-                          type="time"
-                          value={notificationPrefs.quietHoursEnd}
-                          onChange={(e) =>
-                            setNotificationPrefs({
-                              ...notificationPrefs,
-                              quietHoursEnd: e.target.value,
-                            })
-                          }
-                          className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary transition-all"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Daily Digest */}
-                <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-zinc-400" />
-                      <div>
-                        <h3 className="text-sm font-medium text-white">
-                          {t("daily_digest")}
-                        </h3>
-                        <p className="text-xs text-zinc-500">
-                          {t("daily_digest_desc")}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={notificationPrefs.dailyDigestEnabled}
-                      onCheckedChange={(checked) =>
-                        setNotificationPrefs({
-                          ...notificationPrefs,
-                          dailyDigestEnabled: checked,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                {/* Save Button */}
-                <div className="pt-3 flex justify-end border-t border-white/5">
-                  <Button
-                    onClick={() => {
-                      void handleSaveNotificationPrefs();
-                    }}
-                    isLoading={isSavingNotifications}
-                    loadingText={t("saving")}
-                    className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
-                  >
-                    {t("save_notification_settings")}
-                  </Button>
-                </div>
-              </section>
-
-              {/* ═══════════════════════════════════════════════════════════════
-                  OVERVIEW NOTIFICATIONS SECTION
-              ═══════════════════════════════════════════════════════════════ */}
-              <section className="space-y-5 pt-8 border-t border-white/5">
-                <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">
-                    {t("daily_brief_alerts")}
-                  </h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">
-                    {t("daily_brief_alerts_desc")}
-                  </p>
-                </div>
-
-                <OverviewNotificationSettings
-                  initialSettings={overviewNotificationSettings}
-                />
+                <NotificationsTab />
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

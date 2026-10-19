@@ -13,10 +13,15 @@ import { getNotificationSettings as getNotificationSettingsService } from "@/lib
 // ============================================================================
 
 const updateNotificationSettingsSchema = z.object({
-  urgentReviewsEnabled: z.boolean(),
-  dailyDigestEnabled: z.boolean(),
-  digestTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/),
-  weeklyReportEnabled: z.boolean(),
+  urgentReviews: z.array(z.string()).optional(),
+  newReviews: z.array(z.string()).optional(),
+  urgentReviewsEnabled: z.boolean().optional(),
+  dailyDigestEnabled: z.boolean().optional(),
+  digestTime: z
+    .string()
+    .regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/)
+    .optional(),
+  weeklyReportEnabled: z.boolean().optional(),
 });
 
 const getNotificationSettingsSchema = z.object({});
@@ -53,6 +58,8 @@ export const getNotificationSettingsAction = createSafeAction(
     }
 
     return {
+      urgentReviews: result.data.urgentReviews,
+      newReviews: result.data.newReviews,
       urgentReviewsEnabled: result.data.urgentReviews.length > 0,
       dailyDigestEnabled: result.data.dailyDigest,
       digestTime: result.data.digestTime,
@@ -70,10 +77,8 @@ export const getNotificationSettingsAction = createSafeAction(
  * @example
  * ```tsx
  * const result = await updateNotificationSettings({
- *   urgentReviewsEnabled: true,
- *   dailyDigestEnabled: true,
- *   digestTime: "09:00",
- *   weeklyReportEnabled: false,
+ *   urgentReviews: ["email"],
+ *   newReviews: ["in-app", "email"],
  * });
  * ```
  */
@@ -92,11 +97,6 @@ export const updateNotificationSettings = createSafeAction(
       userId: user.id,
     });
 
-    // Determine urgentReviews channels based on enabled flag
-    const urgentReviewsChannels: string[] = input.urgentReviewsEnabled
-      ? ["push", "email"] // Enable both push and email for urgent reviews
-      : []; // Disable all channels
-
     // Check if settings exist
     const [existingSettings] = await dbClient
       .select()
@@ -104,26 +104,53 @@ export const updateNotificationSettings = createSafeAction(
       .where(eq(notificationSettings.userId, user.id))
       .limit(1);
 
+    const urgentReviewsChannels: string[] =
+      input.urgentReviews !== undefined
+        ? input.urgentReviews
+        : input.urgentReviewsEnabled !== undefined
+          ? input.urgentReviewsEnabled
+            ? ["push", "email"]
+            : []
+          : ((existingSettings?.urgentReviews as string[]) ?? [
+              "push",
+              "email",
+            ]);
+
+    const newReviewsChannels: string[] =
+      input.newReviews !== undefined
+        ? input.newReviews
+        : ((existingSettings?.newReviews as string[]) ?? ["in-app"]);
+
     if (existingSettings !== undefined && existingSettings !== null) {
       // Update existing settings
+      const updateValues: Partial<typeof notificationSettings.$inferInsert> = {
+        urgentReviews: urgentReviewsChannels,
+        newReviews: newReviewsChannels,
+        updatedAt: new Date(),
+      };
+      if (input.dailyDigestEnabled !== undefined) {
+        updateValues.dailyDigest = input.dailyDigestEnabled;
+      }
+      if (input.digestTime !== undefined) {
+        updateValues.digestTime = input.digestTime;
+      }
+      if (input.weeklyReportEnabled !== undefined) {
+        updateValues.weeklyReport = input.weeklyReportEnabled;
+      }
+
       await dbClient
         .update(notificationSettings)
-        .set({
-          urgentReviews: urgentReviewsChannels,
-          dailyDigest: input.dailyDigestEnabled,
-          digestTime: input.digestTime,
-          weeklyReport: input.weeklyReportEnabled,
-          updatedAt: new Date(),
-        })
+        .set(updateValues)
         .where(eq(notificationSettings.userId, user.id));
     } else {
       // Create new settings
       await dbClient.insert(notificationSettings).values({
         userId: user.id,
         urgentReviews: urgentReviewsChannels,
-        dailyDigest: input.dailyDigestEnabled,
-        digestTime: input.digestTime,
-        weeklyReport: input.weeklyReportEnabled,
+        newReviews: newReviewsChannels,
+        dailyDigest: input.dailyDigestEnabled ?? true,
+        digestTime: input.digestTime ?? "08:00",
+        weeklyReport: input.weeklyReportEnabled ?? true,
       });
     }
 
