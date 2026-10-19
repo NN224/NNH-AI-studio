@@ -1,9 +1,10 @@
 // lib/inngest/functions/cron-scheduler.ts
-import { eq, inArray } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, profiles } from "@/lib/db/schema";
+import { googleAccounts } from "@/lib/db/schema";
 import { normalizePlan } from "@/lib/config/subscription-plans";
+import { isSyncPaused } from "@/lib/account-lifecycle/policy";
 
 /** Free plans sync daily; this is the UTC hour their run is dispatched. */
 const FREE_PLAN_SYNC_UTC_HOUR = 3;
@@ -11,9 +12,18 @@ const FREE_PLAN_SYNC_UTC_HOUR = 3;
 interface DueUsers {
   userIds: string[];
   skippedFreeDaily: number;
+  skippedPaused: number;
 }
 
+type ProfileSyncStatusRow = {
+  id: string;
+  subscription_tier: string | null;
+  sync_paused_at: string | Date | null;
+  last_sign_in_at: string | Date | null;
+};
+
 /**
+ * Drop paused profiles (sync_paused_at is set and user has not signed in since).
  * Drop free-plan profiles unless this is the daily free-sync hour.
  * Paid profiles are always due. One query for all tiers.
  */
@@ -21,23 +31,57 @@ async function selectUsersDueForSync(
   profileIds: string[],
   now: Date,
 ): Promise<DueUsers> {
-  if (
-    profileIds.length === 0 ||
-    now.getUTCHours() === FREE_PLAN_SYNC_UTC_HOUR
-  ) {
-    return { userIds: profileIds, skippedFreeDaily: 0 };
+  if (profileIds.length === 0) {
+    return { userIds: profileIds, skippedFreeDaily: 0, skippedPaused: 0 };
   }
 
-  const rows = await db
-    .select({ id: profiles.id, tier: profiles.subscriptionTier })
-    .from(profiles)
-    .where(inArray(profiles.id, profileIds));
-  const tierById = new Map(rows.map((row) => [row.id, row.tier]));
+  const result = await db.execute<ProfileSyncStatusRow>(sql`
+    select
+      p.id,
+      p.subscription_tier,
+      p.sync_paused_at,
+      u.last_sign_in_at
+    from profiles p
+    join auth.users u on u.id = p.id
+    where p.id in ${profileIds}
+  `);
 
-  const userIds = profileIds.filter(
-    (id) => normalizePlan(tierById.get(id)) !== "free",
-  );
-  return { userIds, skippedFreeDaily: profileIds.length - userIds.length };
+  const rows = (
+    (result as unknown as { rows: ProfileSyncStatusRow[] }).rows ?? result
+  ).map((row) => ({
+    ...row,
+    sync_paused_at: row.sync_paused_at ? new Date(row.sync_paused_at) : null,
+    last_sign_in_at: row.last_sign_in_at ? new Date(row.last_sign_in_at) : null,
+  }));
+
+  const isFreeDailyHour = now.getUTCHours() === FREE_PLAN_SYNC_UTC_HOUR;
+  const statusById = new Map(rows.map((row) => [row.id, row]));
+
+  let skippedPaused = 0;
+  let skippedFreeDaily = 0;
+  const userIds: string[] = [];
+
+  for (const id of profileIds) {
+    const status = statusById.get(id);
+    if (!status) {
+      continue;
+    }
+
+    if (isSyncPaused(status.sync_paused_at, status.last_sign_in_at)) {
+      skippedPaused++;
+      continue;
+    }
+
+    const plan = normalizePlan(status.subscription_tier);
+    if (plan === "free" && !isFreeDailyHour) {
+      skippedFreeDaily++;
+      continue;
+    }
+
+    userIds.push(id);
+  }
+
+  return { userIds, skippedFreeDaily, skippedPaused };
 }
 
 /**
@@ -116,7 +160,7 @@ export const cronScheduler = inngest.createFunction(
         const due = await selectUsersDueForSync(userIds, new Date());
 
         logger.info(
-          `Found ${userIds.length} active user(s) with connected accounts; skipped ${due.skippedFreeDaily} free-daily`,
+          `Found ${userIds.length} active user(s) with connected accounts; skipped ${due.skippedFreeDaily} free-daily, skipped ${due.skippedPaused} paused`,
         );
 
         return due.userIds;

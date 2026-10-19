@@ -289,13 +289,8 @@ export const syncReviews = inngest.createFunction(
               accessToken === undefined ||
               (typeof accessToken === "string" && accessToken === "")
             ) {
-              await db
-                .update(googleAccounts)
-                .set({ status: "expired", updatedAt: new Date() })
-                .where(eq(googleAccounts.id, accountId));
-
               throw new NonRetriableError(
-                `Failed to get valid token for account: ${accountId}`,
+                `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
               );
             }
 
@@ -561,21 +556,17 @@ export const syncReviews = inngest.createFunction(
                   throw apiError;
                 }
 
-                // Auth errors - non-retryable, mark account as expired
+                // Auth errors - non-retryable
                 if (
                   apiError.code === "UNAUTHORIZED" ||
                   apiError.code === "FORBIDDEN"
                 ) {
                   logger.error(
-                    `Auth error for location ${locationId} - marking account as expired`,
+                    `Auth error for location ${locationId}; account status left unchanged`,
                   );
-                  await db
-                    .update(googleAccounts)
-                    .set({ status: "expired", updatedAt: new Date() })
-                    .where(eq(googleAccounts.id, accountId));
 
                   throw new NonRetriableError(
-                    `Google account authorization failed: ${apiError.toUserMessage()}`,
+                    `Google rejected the request (${apiError.code}) for account ${accountId}; status left unchanged, the next token refresh decides`,
                   );
                 }
 

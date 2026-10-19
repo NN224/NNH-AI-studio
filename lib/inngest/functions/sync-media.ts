@@ -177,14 +177,8 @@ export const syncLocationMedia = inngest.createFunction(
         token === undefined ||
         (typeof token === "string" && token === "")
       ) {
-        // Mark account as expired
-        await db
-          .update(googleAccounts)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(googleAccounts.id, accountId));
-
         throw new NonRetriableError(
-          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`,
+          `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
         );
       }
 

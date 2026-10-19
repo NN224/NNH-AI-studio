@@ -5,7 +5,7 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { posts, locations, googleAccounts } from "@/lib/db/schema";
+import { posts, locations } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import {
@@ -230,18 +230,13 @@ export const syncPosts = inngest.createFunction(
             throw apiError;
           }
 
-          // Auth errors - non-retryable, mark account as expired
+          // Auth errors - non-retryable
           if (
             apiError.code === "UNAUTHORIZED" ||
             apiError.code === "FORBIDDEN"
           ) {
-            await db
-              .update(googleAccounts)
-              .set({ status: "expired", updatedAt: new Date() })
-              .where(eq(googleAccounts.id, locationData.account.id));
-
             throw new NonRetriableError(
-              `Google account authorization failed: ${apiError.toUserMessage()}`,
+              `Google rejected the request (${apiError.code}) for account ${locationData.account.id}; status left unchanged, the next token refresh decides`,
             );
           }
 

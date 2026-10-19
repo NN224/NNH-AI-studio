@@ -34,6 +34,7 @@ import {
   generateDailyBrief,
   cleanupSearchCache,
   generateReviewEmbeddings,
+  accountLifecycle,
 } from "@/lib/inngest/functions";
 
 /**
@@ -109,6 +110,7 @@ export const { GET, POST, PUT } = serve({
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
     cleanupSearchCache, // Maintenance: Delete expired search cache (7:30 AM cron)
     generateReviewEmbeddings, // Reviews: Backfill embeddings after a sync
+    accountLifecycle, // Lifecycle: Inactive free accounts (4 AM cron)
   ],
   servePath: "/api/inngest",
   // Add logging for debugging body parsing issues
