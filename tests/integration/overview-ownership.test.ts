@@ -13,7 +13,6 @@ import {
   beforeAll,
   afterAll,
 } from "@jest/globals";
-import { triggerDailyBrief } from "@/app/actions/daily-brief";
 import {
   getChatsAction,
   getChatMessagesAction,
@@ -46,19 +45,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  describe("triggerDailyBrief", () => {
-    it("should return error if user does not own the location", async () => {
-      mockDb.limit.mockResolvedValueOnce([]);
-
-      const result = await triggerDailyBrief({
-        locationId: "00000000-0000-0000-0000-000000000000",
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
-    });
   });
 
   describe("Chat Actions (Ownership via ctx.db queries)", () => {

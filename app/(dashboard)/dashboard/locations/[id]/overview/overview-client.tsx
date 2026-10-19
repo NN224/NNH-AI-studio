@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useCallback, useOptimistic, useTransition } from "react";
+import { useCallback, useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { OverviewContent } from "./_components/overview-content";
-import { OverviewSidebar } from "./_components/overview-sidebar";
 
 import {
   approveReviewDraft,
@@ -15,44 +14,23 @@ import {
   approveSuggestedPost,
   rejectSuggestedPost,
   regenerateSuggestedPost,
+  approveReviewDraftsBatch,
 } from "@/app/actions/overview";
 
 import type { LocationDetail } from "@/app/data/locations";
 import type {
   DailyBriefData,
   DraftStatus,
-  PostStatus,
   OverviewPerformanceData,
 } from "@/app/data/overview";
 import { isErrorCode } from "@/lib/errors";
 import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
 // ============================================================================
-// Constants & Validators
+// Types
 // ============================================================================
 
-const DRAFT_STATUS_SET = new Set<DraftStatus>([
-  "pending",
-  "approved",
-  "rejected",
-  "edited",
-]);
-const POST_STATUS_SET = new Set<PostStatus>([
-  "pending",
-  "approved",
-  "rejected",
-]);
-
-function isValidDraftStatus(s: string): s is DraftStatus {
-  return DRAFT_STATUS_SET.has(s as DraftStatus);
-}
-
-function isValidPostStatus(s: string): s is PostStatus {
-  return POST_STATUS_SET.has(s as PostStatus);
-}
-
 interface LocationOverviewClientProps {
-  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
   performanceData: OverviewPerformanceData;
@@ -64,7 +42,6 @@ interface LocationOverviewClientProps {
 // ============================================================================
 
 export function LocationOverviewClient({
-  headerSlot,
   location,
   briefData,
   performanceData,
@@ -72,6 +49,7 @@ export function LocationOverviewClient({
 }: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
+  const tPlan = useTranslations("plan");
   const router = useRouter();
   const locationId = location.id;
 
@@ -167,15 +145,6 @@ export function LocationOverviewClient({
     router.refresh();
   }, [router]);
 
-  const handleBatchApproveDrafts = useCallback(
-    async (ids: string[]): Promise<void> => {
-      setOptimisticBriefData({ type: "batch_approve_drafts", ids });
-    },
-    [setOptimisticBriefData],
-  );
-
-  const tPlan = useTranslations("plan");
-
   const getErrorMessage = useCallback(
     (error?: string | null): string => {
       if (error === null || error === undefined || error === "") return "";
@@ -208,228 +177,212 @@ export function LocationOverviewClient({
     [tPlan, router],
   );
 
-  const memoizedDrafts = useMemo(
-    (): Array<{
-      id: string;
-      reviewId: string;
-      draftReply: string;
-      confidence: string;
-      status: DraftStatus;
-      createdAt: Date;
-    }> =>
-      optimisticBriefData?.reviewDrafts.map((d) => ({
-        id: d.id,
-        reviewId: d.reviewId,
-        draftReply: d.draftReply,
-        confidence: d.confidence ?? "0.5",
-        status: isValidDraftStatus(d.status) ? d.status : ("pending" as const),
-        createdAt: d.createdAt,
-      })) ?? [],
-    [optimisticBriefData?.reviewDrafts],
-  );
-
-  const memoizedPosts = useMemo(
-    (): Array<{
-      id: string;
-      content: string;
-      status: PostStatus;
-      scheduledFor: string | null;
-      topicType: string | null;
-      createdAt: Date;
-    }> =>
-      optimisticBriefData?.suggestedPosts.map((p) => ({
-        id: p.id,
-        content: p.content,
-        status: isValidPostStatus(p.status) ? p.status : ("pending" as const),
-        scheduledFor: p.scheduledFor,
-        topicType: p.topicType,
-        createdAt: p.createdAt,
-      })) ?? [],
-    [optimisticBriefData?.suggestedPosts],
-  );
-
   // ============================================================================
-  // ActionItems Handlers
+  // Action Handlers
   // ============================================================================
 
   const [, startActionTransition] = useTransition();
 
-  const handleApproveDraft = (draftId: string): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        setOptimisticBriefData({
-          type: "approve",
-          id: draftId,
-          itemType: "draft",
-        });
-        const result = await approveReviewDraft({ draftId });
-        if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
-          );
-          handleRefresh(); // Rollback optimistic update
-          return;
-        }
-        handleRefresh();
-      })();
-    });
-  };
-
-  const handleRejectDraft = (draftId: string): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        setOptimisticBriefData({
-          type: "reject",
-          id: draftId,
-          itemType: "draft",
-        });
-        const result = await rejectReviewDraft({ draftId });
-        if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
-          );
-          handleRefresh();
-          return;
-        }
-        handleRefresh();
-      })();
-    });
-  };
-
-  const handleEditDraft = (draftId: string, newReply: string): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        setOptimisticBriefData({
-          type: "edit",
-          id: draftId,
-          itemType: "draft",
-          data: { draftReply: newReply },
-        });
-        const result = await updateReviewDraft({
-          draftId,
-          draftReply: newReply,
-        });
-        if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_update"),
-          );
-          handleRefresh();
-          return;
-        }
-        handleRefresh();
-      })();
-    });
-  };
-
-  const handleApprovePost = (postId: string): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        setOptimisticBriefData({
-          type: "approve",
-          id: postId,
-          itemType: "post",
-        });
-        const result = await approveSuggestedPost({ postId });
-        if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
-          );
-          handleRefresh();
-          return;
-        }
-        handleRefresh();
-      })();
-    });
-  };
-
-  const handleRejectPost = (postId: string): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        setOptimisticBriefData({
-          type: "reject",
-          id: postId,
-          itemType: "post",
-        });
-        const result = await rejectSuggestedPost({ postId });
-        if (!result.success) {
-          const errorMessage = getErrorMessage(result.error);
-          toast.error(
-            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
-          );
-          handleRefresh();
-          return;
-        }
-        handleRefresh();
-      })();
-    });
-  };
-
-  const handleRegeneratePost = (
-    postId: string,
-    language: "en" | "ar",
-  ): void => {
-    startActionTransition(() => {
-      void (async (): Promise<void> => {
-        const result = await regenerateSuggestedPost({ postId, language });
-        if (!result.success) {
-          if (
-            result.code === "UPGRADE_REQUIRED" ||
-            result.code === "QUOTA_EXCEEDED"
-          ) {
-            showPlanErrorToast(result);
-          } else {
+  const handleApproveDraft = useCallback(
+    (draftId: string): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          setOptimisticBriefData({
+            type: "approve",
+            id: draftId,
+            itemType: "draft",
+          });
+          const result = await approveReviewDraft({ draftId });
+          if (!result.success) {
             const errorMessage = getErrorMessage(result.error);
             toast.error(
-              errorMessage !== "" ? errorMessage : t("failed_to_regenerate"),
+              errorMessage !== "" ? errorMessage : t("failed_approve_draft"),
             );
+            handleRefresh();
+            return;
           }
-          return;
-        }
+          toast.success(t("draft_approved"));
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, setOptimisticBriefData, t],
+  );
+
+  const handleRejectDraft = useCallback(
+    (draftId: string): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          setOptimisticBriefData({
+            type: "reject",
+            id: draftId,
+            itemType: "draft",
+          });
+          const result = await rejectReviewDraft({ draftId });
+          if (!result.success) {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_reject_draft"),
+            );
+            handleRefresh();
+            return;
+          }
+          toast.success(t("draft_rejected"));
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, setOptimisticBriefData, t],
+  );
+
+  const handleEditDraft = useCallback(
+    (draftId: string, newReply: string): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          setOptimisticBriefData({
+            type: "edit",
+            id: draftId,
+            itemType: "draft",
+            data: { draftReply: newReply },
+          });
+          const result = await updateReviewDraft({
+            draftId,
+            draftReply: newReply,
+          });
+          if (!result.success) {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_update_draft"),
+            );
+            handleRefresh();
+            return;
+          }
+          toast.success(t("draft_updated"));
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, setOptimisticBriefData, t],
+  );
+
+  const handleApprovePost = useCallback(
+    (postId: string): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          setOptimisticBriefData({
+            type: "approve",
+            id: postId,
+            itemType: "post",
+          });
+          const result = await approveSuggestedPost({ postId });
+          if (!result.success) {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_approve_post"),
+            );
+            handleRefresh();
+            return;
+          }
+          toast.success(t("post_approved"));
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, setOptimisticBriefData, t],
+  );
+
+  const handleRejectPost = useCallback(
+    (postId: string): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          setOptimisticBriefData({
+            type: "reject",
+            id: postId,
+            itemType: "post",
+          });
+          const result = await rejectSuggestedPost({ postId });
+          if (!result.success) {
+            const errorMessage = getErrorMessage(result.error);
+            toast.error(
+              errorMessage !== "" ? errorMessage : t("failed_reject_post"),
+            );
+            handleRefresh();
+            return;
+          }
+          toast.success(t("post_rejected"));
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, setOptimisticBriefData, t],
+  );
+
+  const handleRegeneratePost = useCallback(
+    (postId: string, language: "en" | "ar"): void => {
+      startActionTransition(() => {
+        void (async (): Promise<void> => {
+          const result = await regenerateSuggestedPost({ postId, language });
+          if (!result.success) {
+            if (
+              result.code === "UPGRADE_REQUIRED" ||
+              result.code === "QUOTA_EXCEEDED"
+            ) {
+              showPlanErrorToast(result);
+            } else {
+              const errorMessage = getErrorMessage(result.error);
+              toast.error(
+                errorMessage !== ""
+                  ? errorMessage
+                  : t("failed_regenerate_post"),
+              );
+            }
+            return;
+          }
+          handleRefresh();
+        })();
+      });
+    },
+    [getErrorMessage, handleRefresh, showPlanErrorToast, t],
+  );
+
+  const handleBatchApproveDrafts = useCallback(
+    async (ids: string[]): Promise<void> => {
+      setOptimisticBriefData({ type: "batch_approve_drafts", ids });
+      const result = await approveReviewDraftsBatch({
+        locationId,
+        draftIds: ids,
+      });
+      if (!result.success) {
+        const errorMessage = getErrorMessage(result.error);
+        toast.error(
+          errorMessage !== "" ? errorMessage : t("failed_approve_draft"),
+        );
         handleRefresh();
-      })();
-    });
-  };
-
-  // ============================================================================
-  // Render
-  // ============================================================================
-
-  // Always show sidebar: plans without the daily brief see a paywall, others see action items or empty state
-  const showSidebar = true;
+        return;
+      }
+      toast.success(t("drafts_approved"));
+      handleRefresh();
+    },
+    [locationId, setOptimisticBriefData, getErrorMessage, t, handleRefresh],
+  );
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 flex overflow-hidden">
         <OverviewContent
-          headerSlot={headerSlot}
           location={location}
           briefData={optimisticBriefData}
-          memoizedDrafts={memoizedDrafts}
-          memoizedPosts={memoizedPosts}
           performanceData={performanceData}
           canUseDailyBrief={canUseDailyBrief}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
+          handleApproveDraft={handleApproveDraft}
+          handleRejectDraft={handleRejectDraft}
+          handleEditDraft={handleEditDraft}
+          handleApprovePost={handleApprovePost}
+          handleRejectPost={handleRejectPost}
+          handleRegeneratePost={handleRegeneratePost}
         />
-
-        {showSidebar && (
-          <OverviewSidebar
-            briefData={optimisticBriefData}
-            canUseDailyBrief={canUseDailyBrief}
-            locationId={locationId}
-            onRefresh={handleRefresh}
-            handleApproveDraft={handleApproveDraft}
-            handleRejectDraft={handleRejectDraft}
-            handleEditDraft={handleEditDraft}
-            handleApprovePost={handleApprovePost}
-            handleRejectPost={handleRejectPost}
-            handleRegeneratePost={handleRegeneratePost}
-          />
-        )}
       </div>
     </div>
   );

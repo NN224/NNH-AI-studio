@@ -5,9 +5,8 @@ import { useMemo } from "react";
 /**
  * SmartSuggestions — Data-driven next steps
  *
- * Replaces the empty "All caught up!" state with smart, contextual suggestions.
- * Each suggestion is data-driven: "Upload photos — last upload 18 days ago"
- * Always shows something useful, never shows empty space.
+ * Each suggestion is data-driven and links directly to the relevant action page.
+ * Shows 'Everything looks good' only when no suggestions apply AND profile is complete.
  */
 
 import {
@@ -15,10 +14,12 @@ import {
   TrendingDown,
   Sparkles,
   ChevronRight,
+  CheckCircle2,
 } from "lucide-react";
 import { cn, formatLocaleNumber } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
+import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import type { LocationDetail } from "@/app/data/locations";
 import type { PeriodComparison } from "@/lib/google/types/performance";
 
@@ -53,7 +54,31 @@ function generateSuggestions(
   const viewsChange = comparison?.changes.views.total ?? 0;
   const directions = comparison?.currentPeriod.actions.directions ?? 0;
 
-  // 1. Pending reviews (HIGH priority)
+  // Calculate profile completeness score
+  const profileScore = calculateProfileScore({
+    locationName: location.locationName,
+    primaryCategory: location.primaryCategory ?? null,
+    additionalCategories: location.additionalCategories ?? null,
+    phone: location.phone ?? null,
+    websiteUrl: location.websiteUrl ?? null,
+    description: location.description ?? null,
+    address: location.address ?? null,
+    latitude: location.latitude ?? null,
+    longitude: location.longitude ?? null,
+    serviceArea: location.serviceArea ?? null,
+    socialProfiles: location.socialProfiles ?? null,
+    metadata: {
+      ...location.metadata,
+      logoUrl: location.logoUrl ?? location.metadata?.logoUrl ?? null,
+      coverUrl: location.coverUrl ?? location.metadata?.coverUrl ?? null,
+      mapsUri: location.metadata?.mapsUri ?? null,
+    },
+  });
+
+  const isProfileComplete =
+    profileScore.percentage === 100 || profileScore.improvements.length === 0;
+
+  // 1. Pending reviews (HIGH priority) - only when there are pending reviews
   if (pendingReviews > 0) {
     suggestions.push({
       id: "reply-reviews",
@@ -67,8 +92,24 @@ function generateSuggestions(
     });
   }
 
-  // 2. Views dropped significantly (LOW — contextual)
-  if (viewsChange < -20 && comparison) {
+  // 2. Complete your profile (HIGH priority when score < 80)
+  if (profileScore.percentage < 80) {
+    suggestions.push({
+      id: "complete-profile",
+      icon: CheckCircle2,
+      iconColor: "text-amber-400",
+      iconBg: "bg-amber-500/10",
+      title: t("suggest_complete_profile"),
+      detail: t("suggest_complete_profile_detail", {
+        score: profileScore.percentage,
+      }),
+      href: `/dashboard/locations/${locationId}/profile`,
+      priority: "high",
+    });
+  }
+
+  // 3. Views dropped significantly (MEDIUM priority — contextual)
+  if (comparison && viewsChange < -20) {
     suggestions.push({
       id: "views-drop",
       icon: TrendingDown,
@@ -79,11 +120,40 @@ function generateSuggestions(
       }),
       detail: t("suggest_views_dropped_detail"),
       href: `/dashboard/locations/${locationId}/insights?tab=performance`,
-      priority: "low",
+      priority: "medium",
     });
   }
 
-  // 5. Ask for reviews — visitors this week (LOW — always useful)
+  // 4. Post an update (MEDIUM priority)
+  let shouldSuggestPost = false;
+  let postDetail = t("suggest_create_post_detail_never");
+  if (!location.lastPostDate) {
+    shouldSuggestPost = true;
+  } else {
+    const postDays = Math.floor(
+      (Date.now() - new Date(location.lastPostDate).getTime()) /
+        (1000 * 60 * 60 * 24),
+    );
+    if (postDays >= 7) {
+      shouldSuggestPost = true;
+      postDetail = t("suggest_create_post_detail_days", { days: postDays });
+    }
+  }
+
+  if (shouldSuggestPost) {
+    suggestions.push({
+      id: "post-update",
+      icon: Sparkles,
+      iconColor: "text-blue-400",
+      iconBg: "bg-blue-500/10",
+      title: t("suggest_create_post"),
+      detail: postDetail,
+      href: `/dashboard/locations/${locationId}/posts`,
+      priority: "medium",
+    });
+  }
+
+  // 5. Ask for reviews — visitors this week (LOW priority)
   if (directions > 0) {
     suggestions.push({
       id: "ask-reviews",
@@ -96,6 +166,22 @@ function generateSuggestions(
       }),
       href: `/dashboard/locations/${locationId}/reviews`,
       priority: "low",
+    });
+  }
+
+  // 6. If no other item applied but profile is NOT complete, suggest completing profile
+  if (suggestions.length === 0 && !isProfileComplete) {
+    suggestions.push({
+      id: "complete-profile",
+      icon: CheckCircle2,
+      iconColor: "text-amber-400",
+      iconBg: "bg-amber-500/10",
+      title: t("suggest_complete_profile"),
+      detail: t("suggest_complete_profile_detail", {
+        score: profileScore.percentage,
+      }),
+      href: `/dashboard/locations/${locationId}/profile`,
+      priority: "medium",
     });
   }
 

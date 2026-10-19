@@ -2,228 +2,65 @@
 
 ## Overview
 
-This Inngest function runs **every morning at 7 AM** to automatically generate:
+This Inngest function runs **every morning** (cron: `0 3 * * *`) to automatically generate:
 
-1. **Review Reply Drafts** - AI-generated responses for unreplied reviews
+1. **Review Reply Drafts** - AI-generated responses for unreplied reviews (from the last 48 hours)
 2. **Post Suggestions** - Fresh content ideas for Google Business Profile
 
-Users wake up to find **actionable suggestions** waiting in their Overview dashboard!
+Users wake up to find **actionable suggestions** waiting in their Overview dashboard.
 
 ---
 
-## How It Works
+## Single Code Path Architecture
 
-### 🕐 Schedule
-
-- **Cron**: `0 7 * * *` (7 AM daily)
-- Runs before most users start their day
-
-### 🔄 Processing Flow
+All core business logic and database queries are centralized in `lib/services/daily-brief-service.ts`.
+The Inngest function acts strictly as an orchestrator:
 
 ```
-1. Get Active Locations
-   ↓
-2. For Each Location:
-   ├─→ Find Unreplied Reviews (last 48h)
-   ├─→ Generate AI Reply Drafts
-   ├─→ Save to reviewDrafts table
-   ├─→ Generate Post Suggestion
-   └─→ Save to suggestedPosts table
-
-3. Return Stats
+Inngest: generateDailyBrief (generate-daily-brief.ts)
+  │
+  ├─→ Step 1: get-active-locations
+  │      └─ Filters active locations whose owners are entitled to dailyBrief
+  │
+  ├─→ Step 2: expire-stale-suggestions
+  │      └─ Marks pending suggestions older than 14 days as rejected
+  │
+  └─→ Step 3: process-locations
+         └─ Calls dailyBriefService.generateDailyBrief({ locationId, userId }) for each location
 ```
 
 ---
 
-## Features
+## Features & Implementation Details
 
 ### ✅ Review Reply Drafts
 
-**Criteria:**
-
-- Reviews without replies from last **48 hours**
+- Restricts to reviews with `isReplied = false` from the last **48 hours** (`reviews.reviewDate >= lookbackDate`)
+- Uses bounded column selects (never selects 768-dim embeddings to minimize database egress)
+- Single `inArray` query for existing drafts and agent actions (avoids N+1 per-review queries)
 - Max **5 reviews** per location per run
-- Skips reviews that already have drafts
-
-**AI Generation:**
-
-- Uses **Business DNA** for personalized tone
-- Adapts to review rating (positive/negative/neutral)
-- Calculates **confidence score** (65%-88%)
-- Writes in **same language** as review
-
-**Confidence Scoring:**
-
-- **88%**: Positive reviews (4-5 stars)
-- **75%**: Neutral reviews (3 stars)
-- **65%**: Negative reviews (1-2 stars)
-- Adjusted based on comment presence
-
----
+- Uses **Business DNA** for voice, tone, and language style
+- Strict prompt rules: real rating & review count, HARD RULE against hallucinating numbers or awards
+- Confidence scoring: 88% (positive), 75% (neutral), 65% (negative), adjusted by comment presence
 
 ### 📱 Post Suggestions
 
-**Criteria:**
+- Generated if no pending suggested post exists from the last **7 days**
+- Analyzes Business DNA, SEO keywords, and recent post topics to avoid repetition
+- Post types: `STANDARD`, `EVENT`, `OFFER`, `ALERT`
+- Content sanitized via `sanitizeRatingClaims` against actual rating
+- Random non-logo photo picked from media (preferring unused in last 7 days)
 
-- **One post** per location per run
-- Only if no pending post from last **7 days**
+### 📊 AI Token Usage & Cost Tracking
 
-**AI Generation:**
-
-- Uses Business DNA for voice/tone
-- Analyzes **recent reviews** for context
-- Suggests optimal post type (STANDARD/EVENT/OFFER/ALERT)
-- Generates **image prompt** for visuals
-
-**Post Types:**
-
-- `STANDARD`: General updates
-- `EVENT`: Special occasions
-- `OFFER`: Promotions
-- `ALERT`: Important announcements
-
----
-
-## Database Schema
-
-### reviewDrafts
-
-```typescript
-{
-  id: uuid;
-  reviewId: uuid(FK);
-  locationId: uuid(FK);
-  draftReply: text;
-  confidence: numeric(5, 4); // 0.0000 - 1.0000
-  status: "pending" | "approved" | "rejected" | "edited";
-  createdAt: timestamp;
-  updatedAt: timestamp;
-}
-```
-
-### suggestedPosts
-
-```typescript
-{
-  id: uuid;
-  locationId: uuid(FK);
-  content: text;
-  imageUrl: text(nullable);
-  imagePrompt: text;
-  topicType: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
-  status: "pending" | "approved" | "rejected";
-  scheduledFor: date(nullable);
-  createdAt: timestamp;
-  updatedAt: timestamp;
-}
-```
-
----
-
-## Rate Limiting
-
-To avoid API throttling:
-
-- **1 second** delay between AI generations
-- **2 seconds** delay between locations
-- **Max 5 reviews** per location
-- **Concurrency**: 5 locations at a time
-
----
-
-## Example Output
-
-### Stats Returned
-
-```json
-{
-  "success": true,
-  "stats": {
-    "locationsProcessed": 42,
-    "draftsCreated": 87,
-    "postsCreated": 38,
-    "errors": 0
-  }
-}
-```
-
----
-
-## Monitoring
-
-Check Inngest dashboard for:
-
-- Execution time
-- Success/failure rate
-- Retry attempts
-- Error logs
-
----
-
-## Testing
-
-### Manual Trigger (Dev)
-
-```bash
-# Via Inngest dashboard
-# Or use API:
-POST /api/inngest
-{
-  "name": "inngest/function.run",
-  "data": {
-    "functionId": "generate-daily-brief"
-  }
-}
-```
-
-### Verify Output
-
-```sql
--- Check drafts created today
-SELECT COUNT(*)
-FROM review_drafts
-WHERE created_at >= CURRENT_DATE;
-
--- Check posts created today
-SELECT COUNT(*)
-FROM suggested_posts
-WHERE created_at >= CURRENT_DATE;
-```
-
----
-
-## Dependencies
-
-- **AI Model**: Gemini 2.0 Flash (`AI_CONFIG.chatModel`)
-- **Database**: Drizzle ORM
-- **Tables**: reviews, locations, businessDna, reviewDrafts, suggestedPosts
-- **Auth**: Filters out suspended/deleted users
-
----
-
-## Error Handling
-
-- Continues processing other locations on error
-- Logs errors to console
-- Returns error count in stats
-- Inngest auto-retries failed runs
-
----
-
-## Future Enhancements
-
-- [ ] Multi-language support
-- [ ] Image generation for posts
-- [ ] Sentiment-based priority scoring
-- [ ] A/B testing different prompts
-- [ ] User feedback loop for improvement
-- [ ] Weekly digest instead of daily for some locations
+- Daily brief generation tracks aggregated token usage per location with `trackAIUsage({ actionType: "daily_brief", ... })`
+- On-demand post regeneration checks quota via `assertQuota(userId, "postsPerMonth")` and records usage with `trackAIUsage({ actionType: "post", ... })`
 
 ---
 
 ## Related Files
 
-- `app/data/overview.ts` - Read data
-- `app/actions/overview.ts` - Approve/reject actions
-- `components/dashboard/overview/` - UI components
-- `app/(dashboard)/dashboard/locations/[id]/page.tsx` - Overview page
+- `lib/services/daily-brief-service.ts` - Single source of truth for generation logic
+- `lib/inngest/functions/generate-daily-brief.ts` - Inngest cron & orchestration function
+- `app/data/overview.ts` - Read-only DAL for overview dashboard
+- `app/actions/overview.ts` - Server actions (approve/reject/regenerate)

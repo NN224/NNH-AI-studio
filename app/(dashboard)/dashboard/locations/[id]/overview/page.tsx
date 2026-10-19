@@ -1,72 +1,12 @@
 import { getLocation } from "@/app/data/locations";
-import {
-  getDailyBriefData,
-  getOverviewPerformance,
-  type DailyBriefData,
-} from "@/app/data/overview";
+import { getDailyBriefData, getOverviewPerformance } from "@/app/data/overview";
 import { notFound } from "next/navigation";
-import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
 import { LocationOverviewClient } from "./overview-client";
-import { OverviewHeader } from "./_components/overview-header";
 import { getCachedAuth } from "@/lib/auth";
 import { getEntitlements } from "@/app/data/subscription";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
-import type { PendingAction } from "@/components/agent/pending-approvals-banner";
-import type { PlanId } from "@/lib/config/subscription-plans";
-import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
-
-// Constants for review actions
-const TRUNCATION_LENGTH = 100;
-const STAR_LOW_THRESHOLD = 2;
-const STAR_HIGH_THRESHOLD = 4;
-
-function buildPendingReviewActions(
-  briefData: DailyBriefData | null,
-  anonymousLabel: string,
-): PendingAction[] {
-  return (
-    briefData?.reviewDrafts
-      .filter((draft) => isDraftAwaitingApproval(draft.status))
-      .map((draft) => {
-        const review = draft.review;
-        const reviewerName = review?.reviewerName?.trim();
-        const hasReviewerName =
-          reviewerName !== undefined && reviewerName !== "";
-        const displayReviewerName = hasReviewerName
-          ? reviewerName
-          : anonymousLabel;
-        const draftReplyText = draft.draftReply ?? "";
-        const description =
-          draftReplyText.length > TRUNCATION_LENGTH
-            ? `${draftReplyText.slice(0, TRUNCATION_LENGTH)}…`
-            : draftReplyText;
-        let priority: PendingAction["priority"] = "medium";
-        if (
-          review?.starRating !== null &&
-          review?.starRating !== undefined &&
-          review.starRating <= STAR_LOW_THRESHOLD
-        ) {
-          priority = "high";
-        } else if (
-          review?.starRating !== null &&
-          review?.starRating !== undefined &&
-          review.starRating >= STAR_HIGH_THRESHOLD
-        ) {
-          priority = "low";
-        }
-        return {
-          id: draft.id,
-          type: "review_reply",
-          title: displayReviewerName,
-          description,
-          createdAt: draft.createdAt,
-          priority,
-        };
-      }) ?? []
-  );
-}
 
 interface PageProps {
   params: Promise<{
@@ -108,12 +48,11 @@ async function OverviewDataFetcher({
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch all data in parallel to eliminate waterfall
-  const [location, briefData, performanceData, tDailyBrief, entitlements] =
+  const [location, briefData, performanceData, entitlements] =
     await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
-      getTranslations("daily_brief"),
       getEntitlements(),
     ]);
 
@@ -123,20 +62,8 @@ async function OverviewDataFetcher({
 
   const canUseDailyBrief = entitlements.features.dailyBrief;
 
-  const pendingReviewActions = buildPendingReviewActions(
-    briefData,
-    tDailyBrief("anonymous_reviewer"),
-  );
-  const headerSlot = (
-    <OverviewHeader
-      locationId={location.id}
-      pendingReviewActions={pendingReviewActions}
-    />
-  );
-
   return (
     <LocationOverviewClient
-      headerSlot={headerSlot}
       location={location}
       briefData={briefData}
       performanceData={performanceData}

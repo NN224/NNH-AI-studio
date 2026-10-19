@@ -9,7 +9,6 @@ import {
   reviewDrafts,
   agentActions,
   suggestedPosts,
-  posts,
   locations,
   googleAccounts,
   media,
@@ -19,12 +18,14 @@ import {
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { assertFeature } from "@/lib/billing-gate";
+import { assertFeature, assertQuota } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { extractReviewIdFromActionData } from "@/lib/reviews/review-agent-actions";
 import { postReply } from "@/app/actions/reviews";
 import { generatePostSuggestion } from "@/lib/services/daily-brief-service";
+import { trackAIUsage } from "@/lib/ai/track-usage";
+import { CLAUDE_MODEL_ID } from "@/lib/ai/config";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -640,13 +641,8 @@ export const updateReviewDraft = createSafeAction(
 /**
  * Approve a suggested post
  *
- * This creates a real post in the posts table and publishes it to Google.
- *
- * Flow:
- * 1. Fetch the suggested post
- * 2. Create a new post record in posts table
- * 3. Trigger Inngest to publish to Google
- * 4. Mark suggested post as approved
+ * Marks the suggestion as approved ("mark as posted").
+ * The UI also provides a direct link to the Posts tab for publishing.
  */
 export const approveSuggestedPost = createSafeAction(
   approveSuggestedPostSchema,
@@ -686,9 +682,6 @@ export const approveSuggestedPost = createSafeAction(
 
       const locationId = suggestedPost.locationId;
 
-      // Mark the suggestion as accepted. Publishing to Google was removed with
-      // the posting feature — this is now a recommendation the owner acts on
-      // themselves, and accepting it just records that they did.
       await db
         .update(suggestedPosts)
         .set({
@@ -993,6 +986,7 @@ export const regenerateSuggestedPost = createSafeAction(
     const { user, db, requestId } = ctx;
 
     await assertFeature(user.id, "aiPosts");
+    await assertQuota(user.id, "postsPerMonth");
 
     try {
       // 1. Verify ownership
@@ -1088,7 +1082,7 @@ export const regenerateSuggestedPost = createSafeAction(
               : null;
 
       // 7. Generate new content
-      const newContent = await generatePostSuggestion({
+      const postSuggestion = await generatePostSuggestion({
         locationName: locationData.locationName,
         city,
         primaryCategory: locationData.primaryCategory,
@@ -1116,12 +1110,14 @@ export const regenerateSuggestedPost = createSafeAction(
       });
 
       if (
-        newContent === null ||
-        newContent === undefined ||
-        newContent === ""
+        postSuggestion === null ||
+        postSuggestion === undefined ||
+        postSuggestion.content === ""
       ) {
         throw new Error("Failed to generate new post content");
       }
+
+      const newContent = postSuggestion.content;
 
       // 8. Update the post with new content
       const [updated] = await db
@@ -1135,6 +1131,22 @@ export const regenerateSuggestedPost = createSafeAction(
 
       if (updated === undefined) {
         throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      // 9. Track AI token usage
+      if (postSuggestion.usage) {
+        await trackAIUsage({
+          userId: user.id,
+          locationId,
+          actionType: "post",
+          modelName: CLAUDE_MODEL_ID,
+          tokensInput: postSuggestion.usage.inputTokens,
+          tokensOutput: postSuggestion.usage.outputTokens,
+          metadata: {
+            postId: input.postId,
+            language: input.language,
+          },
+        });
       }
 
       logger.info({

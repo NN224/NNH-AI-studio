@@ -3,12 +3,20 @@
 /**
  * MetricsStrip — Horizontal metric pills with context
  *
- * Shows 4 key metrics in a compact horizontal strip.
- * Each metric shows: value, change %, previous week value.
- * Replaces the heavy WeeklyComparison grid.
+ * Shows 4 key metrics in a compact horizontal strip:
+ * - Profile views
+ * - Search appearances
+ * - Total actions
+ * - Direction requests (or Calls)
  */
 
-import { Eye, MousePointerClick, Search, Star } from "lucide-react";
+import {
+  Eye,
+  MousePointerClick,
+  Navigation,
+  Phone,
+  Search,
+} from "lucide-react";
 import { cn, formatLocaleNumber } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
 import type { PeriodComparison } from "@/lib/google/types/performance";
@@ -20,11 +28,10 @@ import type { PeriodComparison } from "@/lib/google/types/performance";
 interface MetricPillProps {
   icon: React.ElementType;
   label: string;
-  current: number;
-  previous: number;
+  current: number | null | undefined;
+  previous?: number | null;
   change: number | null;
   locale: string;
-  isRating?: boolean;
 }
 
 function MetricPill({
@@ -34,13 +41,12 @@ function MetricPill({
   previous,
   change,
   locale,
-  isRating = false,
 }: MetricPillProps): React.JSX.Element {
   const t = useTranslations("narrative");
 
-  const formatVal = (val: number): string => {
-    if (isRating) return val > 0 ? val.toFixed(1) : "—";
-    return val > 0 ? formatLocaleNumber(val, locale) : "—";
+  const formatVal = (val: number | null | undefined): string => {
+    if (val === null || val === undefined) return "—";
+    return formatLocaleNumber(val, locale);
   };
 
   return (
@@ -54,22 +60,23 @@ function MetricPill({
         <span className="text-xl lg:text-2xl font-bold text-white font-mono tabular-nums">
           {formatVal(current)}
         </span>
-        {!isRating &&
-          (change === null ? (
-            <span className="text-xs font-medium text-zinc-400">—</span>
-          ) : change !== 0 ? (
-            <span
-              className={cn(
-                "text-xs font-medium",
-                change >= 0 ? "text-emerald-400" : "text-red-400",
-              )}
-            >
-              {change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(change))}%
-            </span>
-          ) : null)}
+        {change === null ? (
+          <span className="text-xs font-medium text-zinc-500">—</span>
+        ) : change !== 0 ? (
+          <span
+            className={cn(
+              "text-xs font-medium",
+              change >= 0 ? "text-emerald-400" : "text-red-400",
+            )}
+          >
+            {change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(change))}%
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-zinc-500">0%</span>
+        )}
       </div>
 
-      {previous > 0 && !isRating && (
+      {previous !== null && previous !== undefined && (
         <p className="text-[11px] text-zinc-600 mt-1 font-mono">
           {formatVal(previous)} {t("last_week_short")}
         </p>
@@ -84,28 +91,56 @@ function MetricPill({
 
 interface MetricsStripProps {
   comparison: PeriodComparison | null;
-  averageRating: number;
+  averageRating?: number;
 }
 
 export function MetricsStrip({
   comparison,
-  averageRating,
-}: MetricsStripProps): React.JSX.Element | null {
+}: MetricsStripProps): React.JSX.Element {
   const t = useTranslations("narrative");
   const locale = useLocale();
 
-  if (!comparison) return null;
+  const currentPeriod = comparison?.currentPeriod;
+  const previousPeriod = comparison?.previousPeriod;
+  const changes = comparison?.changes;
 
-  const { currentPeriod, previousPeriod, changes } = comparison;
-
-  const currentSearches =
-    currentPeriod.views.search_desktop + currentPeriod.views.search_mobile;
-  const previousSearches =
-    previousPeriod.views.search_desktop + previousPeriod.views.search_mobile;
+  const currentSearches = currentPeriod
+    ? currentPeriod.views.search_desktop + currentPeriod.views.search_mobile
+    : null;
+  const previousSearches = previousPeriod
+    ? previousPeriod.views.search_desktop + previousPeriod.views.search_mobile
+    : null;
   const searchChange =
-    previousSearches > 0
+    previousSearches !== null &&
+    previousSearches > 0 &&
+    currentSearches !== null
       ? ((currentSearches - previousSearches) / previousSearches) * 100
       : null;
+
+  // Use Direction requests if comparison has directions, otherwise Calls
+  const hasDirections =
+    comparison !== null &&
+    (currentPeriod?.actions.directions !== undefined ||
+      previousPeriod?.actions.directions !== undefined) &&
+    ((currentPeriod?.actions.directions ?? 0) > 0 ||
+      (previousPeriod?.actions.directions ?? 0) > 0 ||
+      (currentPeriod?.actions.calls ?? 0) === 0);
+
+  const fourthMetric = hasDirections
+    ? {
+        label: t("metric_directions"),
+        icon: Navigation,
+        current: currentPeriod?.actions.directions ?? null,
+        previous: previousPeriod?.actions.directions ?? null,
+        change: changes?.actions.directions ?? null,
+      }
+    : {
+        label: t("metric_calls"),
+        icon: Phone,
+        current: currentPeriod?.actions.calls ?? null,
+        previous: previousPeriod?.actions.calls ?? null,
+        change: changes?.actions.calls ?? null,
+      };
 
   return (
     <div>
@@ -121,9 +156,9 @@ export function MetricsStrip({
         <MetricPill
           icon={Eye}
           label={t("metric_views")}
-          current={currentPeriod.views.total}
-          previous={previousPeriod.views.total}
-          change={changes.views.total}
+          current={currentPeriod?.views.total ?? null}
+          previous={previousPeriod?.views.total ?? null}
+          change={changes?.views.total ?? null}
           locale={locale}
         />
         <MetricPill
@@ -137,21 +172,25 @@ export function MetricsStrip({
         <MetricPill
           icon={MousePointerClick}
           label={t("metric_actions")}
-          current={currentPeriod.actions.total}
-          previous={previousPeriod.actions.total}
-          change={changes.actions.total}
+          current={currentPeriod?.actions.total ?? null}
+          previous={previousPeriod?.actions.total ?? null}
+          change={changes?.actions.total ?? null}
           locale={locale}
         />
         <MetricPill
-          icon={Star}
-          label={t("metric_rating")}
-          current={averageRating}
-          previous={0}
-          change={null}
+          icon={fourthMetric.icon}
+          label={fourthMetric.label}
+          current={fourthMetric.current}
+          previous={fourthMetric.previous}
+          change={fourthMetric.change}
           locale={locale}
-          isRating
         />
       </div>
+
+      {/* When comparison is null, display a one-line note */}
+      {comparison === null && (
+        <p className="text-xs text-zinc-500 mt-2">{t("metrics_sync_note")}</p>
+      )}
     </div>
   );
 }
