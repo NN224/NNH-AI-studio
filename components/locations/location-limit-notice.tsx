@@ -3,8 +3,6 @@
 import type React from "react";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { LocationLimit } from "@/app/data/locations";
 
@@ -15,7 +13,7 @@ export interface LocationLimitNoticeProps {
 
 /**
  * Notice banner displayed when user has reached or exceeded their plan's location limit.
- * Alerts user that extra Google locations were not imported and provides an upgrade action.
+ * Informational only: the page's single "Add location" button carries the action.
  */
 export function LocationLimitNotice({
   locationLimit,
@@ -36,7 +34,7 @@ export function LocationLimitNotice({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl",
+        "flex items-center gap-4 p-4 rounded-xl",
         "bg-zinc-900/60 border border-white/10 text-zinc-300",
         className,
       )}
@@ -49,13 +47,6 @@ export function LocationLimitNotice({
           {t("plan_covers", { count: locationLimit.max })}
         </p>
       </div>
-      <Button
-        size="sm"
-        className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white font-medium shrink-0"
-        asChild
-      >
-        <Link href="/dashboard/settings?tab=billing">{t("add_locations")}</Link>
-      </Button>
     </div>
   );
 }

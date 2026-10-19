@@ -15,7 +15,15 @@ import {
 import { eq, inArray, sql, and, count, max, desc } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
-import { getMaxLocations } from "@/lib/config/subscription-plans";
+import {
+  getMaxLocations,
+  normalizePlan,
+} from "@/lib/config/subscription-plans";
+import {
+  resolveAddLocationAction,
+  type AddLocationAction,
+  type GoogleConnection,
+} from "@/lib/locations/add-location-action";
 import { isValidUUID } from "@/lib/utils/validation";
 import {
   lastCompleteDate,
@@ -326,6 +334,8 @@ export async function getLocationsPerformanceSummary(
 export type LocationLimit = {
   max: number | null;
   connected: number;
+  /** Where the single "Add location" button sends this account. */
+  addAction: AddLocationAction;
 };
 
 /**
@@ -344,6 +354,7 @@ export const getLocationLimit = cache(
       .select({
         subscriptionTier: profiles.subscriptionTier,
         paidLocations: profiles.paidLocations,
+        stripeCustomerId: profiles.stripeCustomerId,
       })
       .from(profiles)
       .where(eq(profiles.id, uid))
@@ -352,6 +363,18 @@ export const getLocationLimit = cache(
     if (profile === undefined) {
       return null;
     }
+
+    const accountRows = await db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, uid));
+    const google: GoogleConnection = accountRows.some(
+      (a) => a.status === "connected",
+    )
+      ? "connected"
+      : accountRows.length > 0
+        ? "expired"
+        : "none";
 
     const rawMax = getMaxLocations(
       profile.subscriptionTier,
@@ -365,9 +388,17 @@ export const getLocationLimit = cache(
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(eq(googleAccounts.profileId, uid));
 
+    const connected = locationCount?.count ?? 0;
     return {
       max,
-      connected: locationCount?.count ?? 0,
+      connected,
+      addAction: resolveAddLocationAction({
+        google,
+        connected,
+        max,
+        plan: normalizePlan(profile.subscriptionTier),
+        hasStripeCustomer: (profile.stripeCustomerId ?? "") !== "",
+      }),
     };
   },
 );
