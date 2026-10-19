@@ -1,39 +1,65 @@
 /**
  * 🧪 Daily Brief Service Unit Tests - NNH AI Studio
  *
- * Tests the daily brief generation logic.
+ * Tests the single-source-of-truth daily brief generation logic:
+ * - generateDailyBrief
+ * - generateReplyDraft
+ * - generatePostSuggestion
+ * - sanitizeRatingClaims
  */
 
-import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { generateDailyBrief } from "@/lib/services/daily-brief-service";
-import { mockDb } from "../../setup";
+import { describe, it, expect, beforeEach } from "@jest/globals";
 import {
-  reviewDrafts as _reviewDrafts,
-  suggestedPosts as _suggestedPosts,
-} from "@/lib/db/schema";
+  generateDailyBrief,
+  generateReplyDraft,
+  generatePostSuggestion,
+  sanitizeRatingClaims,
+} from "@/lib/services/daily-brief-service";
+import { mockDb } from "../../setup";
 
 // Mock the AI module
-const mockGenerateText = jest.fn<() => Promise<{ text: string }>>();
+type GenerateTextResult = {
+  text: string;
+  usage?: { inputTokens: number; outputTokens: number };
+};
+const mockGenerateText = jest.fn(
+  async (): Promise<GenerateTextResult> => ({ text: "" }),
+);
+// Deferred call: the mock factory is hoisted above this file's declarations.
 jest.mock("ai", () => ({
-  generateText: mockGenerateText,
+  generateText: (...args: unknown[]) =>
+    (mockGenerateText as unknown as (...a: unknown[]) => unknown)(...args),
 }));
 
 // Mock drizzle-orm functions
 jest.mock("drizzle-orm", () => ({
+  ...jest.requireActual<Record<string, unknown>>("drizzle-orm"),
   eq: jest.fn(),
   and: jest.fn(),
   desc: jest.fn(),
   gte: jest.fn(),
+  ne: jest.fn(),
+  inArray: jest.fn(),
+  sql: jest.fn((strings: TemplateStringsArray) => strings.join("")),
+}));
+
+// Mock trackAIUsage
+jest.mock("@/lib/ai/track-usage", () => ({
+  trackAIUsage: jest.fn(async () => ({ totalTokens: 100, totalCost: 0.001 })),
 }));
 
 describe("Daily Brief Service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset AI mock
-    mockGenerateText.mockImplementation(async () => ({ text: "" }));
+    mockGenerateText.mockImplementation(async () => ({
+      text: "",
+      usage: { inputTokens: 10, outputTokens: 20 },
+    }));
     // Reset mockDb chain
     mockDb.select.mockReturnThis();
     mockDb.from.mockReturnThis();
+    mockDb.innerJoin.mockReturnThis();
     mockDb.leftJoin.mockReturnThis();
     mockDb.where.mockReturnThis();
     mockDb.limit.mockResolvedValue([]);
@@ -50,9 +76,7 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "non-existent" });
 
-      // result.success should be false when location not found
       expect(result.success).toBe(false);
-      // result.error should be 'Location not found'
       expect(result.error).toBe("Location not found");
       expect(mockDb.select).toHaveBeenCalled();
     });
@@ -76,9 +100,7 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
-      // result.success should be true after running createDailyBriefs
       expect(result.success).toBe(true);
-      // result.data should contain expected draft/post/review counts
       expect(result.data).toEqual({
         draftsCreated: 0,
         draftsSkipped: 0,
@@ -111,8 +133,10 @@ describe("Daily Brief Service", () => {
 
       mockDb.limit.mockResolvedValueOnce([locationData]);
       mockDb.limit.mockResolvedValueOnce([mockReview]);
-      // Mock existing draft returns a draft
-      mockDb.limit.mockResolvedValueOnce([{ id: "draft-1" }]);
+      // Mock existing draft via inArray returns the reviewId
+      mockDb.limit.mockResolvedValueOnce([{ reviewId: "review-1" }]);
+      // Mock existing action query returns empty
+      mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
@@ -129,7 +153,7 @@ describe("Daily Brief Service", () => {
         {
           id: "loc-456",
           locationName: "Location without DNA",
-          dna: null, // No DNA
+          dna: null,
         },
       ]);
       mockDb.limit.mockResolvedValueOnce([]);
@@ -197,7 +221,7 @@ describe("Daily Brief Service", () => {
 
       expect(result.success).toBe(true);
       expect(result.data?.totalReviews).toBe(2);
-      expect(result.data?.draftsSkipped).toBe(2); // Both skipped due to AI mock
+      expect(result.data?.draftsSkipped).toBe(2); // Both skipped due to AI mock returning empty text
     });
 
     it("should handle null reviewer name", async () => {
@@ -320,6 +344,108 @@ describe("Daily Brief Service", () => {
         postsCreated: 0,
         totalReviews: 0,
       });
+    });
+  });
+
+  describe("generateReplyDraft", () => {
+    it("should generate reply with high confidence for 5-star review", async () => {
+      mockGenerateText.mockResolvedValueOnce({
+        text: "Thank you for the amazing 5-star review! We are delighted to serve you.",
+        usage: { inputTokens: 50, outputTokens: 25 },
+      });
+
+      const result = await generateReplyDraft(
+        {
+          id: "rev-1",
+          reviewerName: "Alice",
+          starRating: 5,
+          comment: "Loved the food and ambiance!",
+        },
+        {
+          locationName: "Test Bistro",
+          voiceTone: "friendly",
+          languageStyle: "modern",
+          useEmojis: true,
+        },
+      );
+
+      expect(result).not.toBeNull();
+      expect(result?.reply).toContain("Thank you");
+      expect(result?.confidence).toBeCloseTo(0.88);
+      expect(result?.usage?.inputTokens).toBe(50);
+    });
+
+    it("should lower confidence for 1-star reviews", async () => {
+      mockGenerateText.mockResolvedValueOnce({
+        text: "We are deeply sorry for your experience. Please reach out to us directly so we can resolve this.",
+        usage: { inputTokens: 50, outputTokens: 25 },
+      });
+
+      const result = await generateReplyDraft(
+        {
+          id: "rev-2",
+          reviewerName: "Bob",
+          starRating: 1,
+          comment: "Service was slow.",
+        },
+        {
+          locationName: "Test Bistro",
+          voiceTone: "empathetic",
+        },
+      );
+
+      expect(result).not.toBeNull();
+      expect(result?.confidence).toBeCloseTo(0.65);
+    });
+  });
+
+  describe("generatePostSuggestion", () => {
+    it("should generate and sanitize post suggestion", async () => {
+      mockGenerateText.mockResolvedValueOnce({
+        text: `TYPE: STANDARD\nCONTENT: Visit Test Bistro in Downtown for the best coffee. Rated 4.9 stars by our community!\nIMAGE_PROMPT: Cozy cafe interior`,
+        usage: { inputTokens: 100, outputTokens: 40 },
+      });
+
+      const result = await generatePostSuggestion({
+        locationName: "Test Bistro",
+        city: "Downtown",
+        primaryCategory: "Cafe",
+        description: "A cozy downtown cafe",
+        averageRating: 4.2,
+        totalReviewCount: 150,
+        seoKeywords: ["best coffee"],
+        recentPostTopics: [],
+        dna: {
+          voiceTone: "friendly",
+          languageStyle: "modern",
+          useEmojis: true,
+          keyServices: ["Espresso"],
+          businessType: "Cafe",
+          knowledgeBase: null,
+          neverMention: null,
+        },
+      });
+
+      expect(result).not.toBeNull();
+      expect(result?.topicType).toBe("STANDARD");
+      // sanitizeRatingClaims should have corrected the 4.9 stars claim to 4.2 stars
+      expect(result?.content).toContain("4.2 stars");
+      expect(result?.imagePrompt).toBe("Cozy cafe interior");
+      expect(result?.usage?.inputTokens).toBe(100);
+    });
+  });
+
+  describe("sanitizeRatingClaims", () => {
+    it("should replace hallucinated ratings with real rating", () => {
+      const content = "Come check us out, we have a 4.9-star rating!";
+      const sanitized = sanitizeRatingClaims(content, 4.3);
+      expect(sanitized).toBe("Come check us out, we have a 4.3-star rating!");
+    });
+
+    it("should preserve accurate ratings", () => {
+      const content = "Proudly maintaining our 4.5-star rating!";
+      const sanitized = sanitizeRatingClaims(content, 4.5);
+      expect(sanitized).toBe("Proudly maintaining our 4.5-star rating!");
     });
   });
 });

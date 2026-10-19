@@ -41,10 +41,6 @@ test.describe("Overview Tab E2E", () => {
     const draftsHeading = page.getByText(/Daily Brief|الموجز اليومي/i);
     await expect(draftsHeading).toBeVisible();
 
-    // 4. Verify Chat Interface (Overview sidebar/bottom chat)
-    const chatInput = page.getByPlaceholder(/Ask anything|اسأل أي شيء/i);
-    await expect(chatInput).toBeVisible();
-
     // Take a screenshot for verification
     await page.screenshot({ path: "tests/screenshots/overview-tab-e2e.png" });
   });

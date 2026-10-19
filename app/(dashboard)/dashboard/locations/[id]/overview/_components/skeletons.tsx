@@ -3,18 +3,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * Skeleton Loaders for Overview Dashboard
- * Matches layout: header → NarrativeHero → CompactProfileHealth → MetricsStrip → SmartSuggestions + LocationInfo → CTA
+ * Matches target layout: NarrativeHero → CompactProfileHealth → MetricsStrip → TodayAction → SmartSuggestions
  */
 
-const CARD = "border border-orange-500 bg-zinc-900/50 rounded-2xl";
-
-function HeaderSkeleton(): React.JSX.Element {
-  return (
-    <div className="py-1 px-2">
-      <Skeleton className="h-4 w-24" />
-    </div>
-  );
-}
+const CARD = "border border-white/5 bg-zinc-900/40 rounded-2xl";
 
 function NarrativeHeroSkeleton(): React.JSX.Element {
   return (
@@ -68,6 +60,27 @@ function MetricsStripSkeleton(): React.JSX.Element {
   );
 }
 
+function TodayActionSkeleton(): React.JSX.Element {
+  return (
+    <div className={cn(CARD, "p-5 lg:p-6 space-y-4")}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div className="space-y-1">
+            <Skeleton className="h-5 w-44" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+        <Skeleton className="h-8 w-28 rounded-lg" />
+      </div>
+      <div className="space-y-3 pt-2">
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
 function SmartSuggestionsSkeleton(): React.JSX.Element {
   return (
     <div className={cn(CARD, "p-5 lg:p-6")}>
@@ -93,58 +106,15 @@ function SmartSuggestionsSkeleton(): React.JSX.Element {
   );
 }
 
-function LocationInfoSkeleton(): React.JSX.Element {
-  return (
-    <div className={cn(CARD, "overflow-hidden")}>
-      <Skeleton className="h-20 lg:h-24 w-full" />
-      <div className="p-4 space-y-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-3 w-28" />
-        <Skeleton className="h-8 w-full rounded-lg mt-3" />
-      </div>
-    </div>
-  );
-}
-
-function AssistantCTASkeleton(): React.JSX.Element {
-  return (
-    <div className="flex items-center gap-4 p-4 rounded-xl border border-orange-500 bg-zinc-900/30">
-      <Skeleton className="h-12 w-12 rounded-xl shrink-0" />
-      <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-3 w-48" />
-      </div>
-      <Skeleton className="h-5 w-5 shrink-0" />
-    </div>
-  );
-}
-
 export function OverviewLoading(): React.JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
-      <div className="flex-1 flex overflow-hidden">
-        <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin">
-          <HeaderSkeleton />
-          <NarrativeHeroSkeleton />
-          <CompactProfileHealthSkeleton />
-          <MetricsStripSkeleton />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2">
-              <SmartSuggestionsSkeleton />
-            </div>
-            <LocationInfoSkeleton />
-          </div>
-          <AssistantCTASkeleton />
-        </div>
-
-        {/* Sidebar */}
-        <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card overflow-auto">
-          <div className="p-4 space-y-4">
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </div>
-        </aside>
+      <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full">
+        <NarrativeHeroSkeleton />
+        <CompactProfileHealthSkeleton />
+        <MetricsStripSkeleton />
+        <TodayActionSkeleton />
+        <SmartSuggestionsSkeleton />
       </div>
     </div>
   );

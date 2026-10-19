@@ -14,7 +14,6 @@ import {
 import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { AI_LEARNING_CONFIG } from "@/lib/constants";
 import { isValidUUID } from "@/lib/utils/validation";
 import { parseReplyReviewActionData } from "@/lib/reviews/review-agent-actions";
 import {
@@ -31,9 +30,6 @@ import type { PeriodComparison } from "@/lib/google/types/performance";
 // Constants
 // ============================================================================
 
-// Re-export for backwards compatibility
-export const PREFERENCES_FOR_MASTERY = AI_LEARNING_CONFIG.EDITS_FOR_MASTERY;
-
 /**
  * Maximum pending review drafts to fetch for the daily brief
  */
@@ -48,17 +44,6 @@ const MAX_PENDING_POSTS = 3;
  * Number of hours to look back for quick stats
  */
 const STATS_LOOKBACK_HOURS = 24;
-
-/**
- * Maximum number of learned preferences to display in the UI
- */
-const _MAX_DISPLAYED_PREFERENCES = 10;
-
-/**
- * Maximum number of memories to fetch from DB for AI learning stats
- * Limits query size for performance while still providing accurate stats
- */
-const _MAX_MEMORIES_QUERY = 200;
 
 // ============================================================================
 // Types
@@ -147,34 +132,6 @@ export interface DailyBriefData {
 export type OverviewPerformanceData = {
   comparison: PeriodComparison;
 } | null;
-
-/**
- * User Preference with Learning Context
- */
-export type UserPreferenceData = {
-  id: string;
-  preferenceKey: string;
-  preferenceValue: string;
-  confidence: string | null;
-  learnedFromEdits: number;
-  context: unknown;
-  updatedAt: Date;
-};
-
-/**
- * AI Learning Stats (aggregated)
- */
-export type AiLearningStats = {
-  accuracyScore: number; // Overall accuracy percentage (0-100)
-  totalEdits: number; // Total edits learned from
-  totalPreferences: number; // Total preferences stored
-  learnedPreferences: Array<{
-    category: string;
-    observation: string;
-    confidence: number; // 0-1
-  }>;
-  learningProgress: number; // Progress percentage (0-100)
-};
 
 // ============================================================================
 // Data Access Layer Functions
@@ -282,6 +239,7 @@ export async function getDailyBriefData(
         and(
           eq(reviewDrafts.locationId, locationId),
           inArray(reviewDrafts.status, ["pending", "edited"]),
+          eq(reviews.isReplied, false),
         ),
       )
       .orderBy(desc(reviewDrafts.createdAt))
@@ -343,7 +301,7 @@ export async function getDailyBriefData(
       .where(
         and(
           eq(reviews.locationId, locationId),
-          gte(reviews.createdAt, lookbackDate),
+          gte(reviews.reviewDate, lookbackDate),
         ),
       ),
 
@@ -465,77 +423,6 @@ export async function getDailyBriefData(
     reviewDrafts: reviewDraftsFormatted,
     suggestedPosts: suggestedPostsFormatted,
     quickStats,
-  };
-}
-
-/**
- * Calculate AI learning statistics from user preference memories
- *
- * Computes accuracy score (weighted average of confidence), learning progress,
- * and aggregates total edits from usage counts. Used to track how well the AI
- * understands user preferences over time.
- *
- * @param memories - Array of user preference memories from the database
- * @param memories[].confidence - Confidence score (0-1) for this preference, or null if not yet rated
- * @param memories[].usageCount - Number of times this preference was applied in edits, or null if never used
- * @returns Object containing learning statistics
- * @returns totalPreferences - Total number of learned preferences
- * @returns totalEdits - Sum of all usage counts across preferences
- * @returns accuracyScore - Weighted average confidence as percentage (0-100)
- * @returns learningProgress - Progress toward mastery as percentage (0-100), based on PREFERENCES_FOR_MASTERY threshold
- *
- * @example
- * ```ts
- * const memories = [
- *   { confidence: 0.95, usageCount: 10 },
- *   { confidence: 0.80, usageCount: 5 },
- *   { confidence: null, usageCount: 0 },
- * ];
- * const stats = calculateLearningStats(memories);
- * // Returns:
- * // {
- * //   totalPreferences: 3,
- * //   totalEdits: 15,
- * //   accuracyScore: 88,  // (0.95 + 0.80 + 0) / 3 * 100
- * //   learningProgress: 6  // 3 / 50 * 100
- * // }
- * ```
- */
-export function calculateLearningStats(
-  memories: Array<{
-    confidence: number | null;
-    usageCount: number | null;
-  }>,
-): {
-  totalPreferences: number;
-  totalEdits: number;
-  accuracyScore: number;
-  learningProgress: number;
-} {
-  const totalPreferences = memories.length;
-  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount ?? 0), 0);
-
-  // Calculate accuracy score (weighted average of confidence scores)
-  const accuracyScore =
-    totalPreferences > 0
-      ? Math.round(
-          (memories.reduce((sum, m) => sum + (m.confidence ?? 0), 0) /
-            totalPreferences) *
-            100,
-        )
-      : 0;
-
-  // Learning progress based on total preferences
-  const learningProgress = Math.min(
-    100,
-    Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
-  );
-
-  return {
-    totalPreferences,
-    totalEdits,
-    accuracyScore,
-    learningProgress,
   };
 }
 

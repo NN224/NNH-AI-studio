@@ -1,49 +1,53 @@
 "use client";
 
-import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Bot, ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { DailyBriefCard } from "./DailyBriefCard";
 import { NarrativeHero } from "./NarrativeHero";
 import { CompactProfileHealth } from "./CompactProfileHealth";
 import { MetricsStrip } from "./MetricsStrip";
 import { SmartSuggestions } from "./SmartSuggestions";
-import { LocationInfoCard } from "./LocationInfoCard";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
-  BriefDraftDisplay,
-  BriefPostDisplay,
   DailyBriefData,
   OverviewPerformanceData,
 } from "@/app/data/overview";
-import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
+import { sanitizeUrl } from "@/lib/utils";
+import type { DraftActionHandler, DraftEditHandler } from "./ReviewDraftCard";
+import type {
+  PostActionHandler,
+  PostRegenerateHandler,
+} from "./SuggestedPostCard";
 
 interface OverviewContentProps {
-  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
-  memoizedDrafts: BriefDraftDisplay[];
-  memoizedPosts: BriefPostDisplay[];
   performanceData: OverviewPerformanceData;
   canUseDailyBrief: boolean;
   handleRefresh: () => void;
-  handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
+  handleBatchApproveDrafts: (ids: string[]) => Promise<void>;
+  handleApproveDraft: DraftActionHandler;
+  handleRejectDraft: DraftActionHandler;
+  handleEditDraft: DraftEditHandler;
+  handleApprovePost: PostActionHandler;
+  handleRejectPost: PostActionHandler;
+  handleRegeneratePost: PostRegenerateHandler;
 }
 
 export function OverviewContent({
-  headerSlot,
   location,
   briefData,
-  memoizedDrafts,
-  memoizedPosts,
   performanceData,
   canUseDailyBrief,
   handleRefresh,
   handleBatchApproveDrafts,
+  handleApproveDraft,
+  handleRejectDraft,
+  handleEditDraft,
+  handleApprovePost,
+  handleRejectPost,
+  handleRegeneratePost,
 }: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
-  const t = useTranslations("overview_page");
   const locationId = location.id;
   const locationName = location.locationName ?? "";
   const primaryName = locationName.trim().split(" ")[0] ?? "";
@@ -56,72 +60,43 @@ export function OverviewContent({
       ? parseFloat(location.averageRating ?? "0")
       : 0;
 
-  const handleBatchApproveDraftsSafe = useCallback(
-    async (ids: string[]): Promise<void> => {
-      if (handleBatchApproveDrafts === undefined) return;
-      await handleBatchApproveDrafts(ids);
-    },
-    [handleBatchApproveDrafts],
-  );
+  const sanitizedMapsUri = sanitizeUrl(location.metadata?.mapsUri ?? null);
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
-      {headerSlot}
-
-      {/* Daily Brief - Only show if canUseDailyBrief is true and there are pending drafts */}
-      {canUseDailyBrief &&
-        briefData !== null &&
-        memoizedDrafts.filter((d) => isDraftAwaitingApproval(d.status)).length >
-          0 && (
-          <DailyBriefCard
-            userName={displayName}
-            locationId={locationId}
-            drafts={memoizedDrafts}
-            posts={memoizedPosts}
-            onRefresh={handleRefresh}
-            onBatchApprove={handleBatchApproveDraftsSafe}
-          />
-        )}
-
-      {/* 1. The Narrative — what happened this week */}
+    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin max-w-7xl mx-auto w-full">
+      {/* 1. NarrativeHero */}
       <NarrativeHero
         location={location}
         comparison={comparison}
         pendingReviews={location.pendingReviewsCount ?? 0}
+        mapsUri={sanitizedMapsUri}
       />
 
-      {/* 2. Profile Health — compact one-liner or expandable */}
+      {/* 2. CompactProfileHealth */}
       <CompactProfileHealth location={location} />
 
-      {/* 3. Metrics Strip — numbers with context */}
+      {/* 3. MetricsStrip */}
       <MetricsStrip comparison={comparison} averageRating={averageRating} />
 
-      {/* 4. Smart Suggestions + Location Info */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2">
-          <SmartSuggestions location={location} comparison={comparison} />
-        </div>
-        <LocationInfoCard location={location} />
-      </div>
+      {/* 4. ONE 'Today' action section */}
+      <DailyBriefCard
+        userName={displayName}
+        locationId={locationId}
+        canUseDailyBrief={canUseDailyBrief}
+        drafts={briefData?.reviewDrafts ?? []}
+        posts={briefData?.suggestedPosts ?? []}
+        onRefresh={handleRefresh}
+        onBatchApprove={handleBatchApproveDrafts}
+        onApproveDraft={handleApproveDraft}
+        onRejectDraft={handleRejectDraft}
+        onEditDraft={handleEditDraft}
+        onApprovePost={handleApprovePost}
+        onRejectPost={handleRejectPost}
+        onRegeneratePost={handleRegeneratePost}
+      />
 
-      {/* 5. AI Assistant CTA */}
-      <Link
-        href={`/dashboard/locations/${locationId}/assistant`}
-        className="group flex items-center gap-4 p-4 rounded-xl border border-orange-500 bg-zinc-900/30 hover:border-brand/30 hover:bg-brand/5 transition-all duration-300"
-      >
-        <div className="p-3 rounded-xl bg-brand/10 group-hover:bg-brand/20 transition-colors">
-          <Bot className="h-6 w-6 text-brand" />
-        </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-medium text-white">
-            {t("assistant_cta_title")}
-          </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            {t("assistant_cta_desc")}
-          </p>
-        </div>
-        <ArrowRight className="h-5 w-5 text-zinc-500 group-hover:text-brand group-hover:translate-x-1 transition-all" />
-      </Link>
+      {/* 5. SmartSuggestions */}
+      <SmartSuggestions location={location} comparison={comparison} />
     </div>
   );
 }
