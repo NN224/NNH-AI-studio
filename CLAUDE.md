@@ -4,13 +4,29 @@
 
 ---
 
-## MANDATORY: Read Before ANY Work
+## Read this first: the docs below are NOT requirements (owner decision, 2026-10-19)
 
-**You MUST read documentation in `.ai-docs/` before writing or modifying code.**
+The owner did not write `.ai-docs/` and does not know its content. It was produced by
+earlier agents while the project was neglected, and parts of it are wrong or out of date.
+
+- Treat `.ai-docs/*` (including every `*-tab-design.md`) as historical hints about past
+  intent, never as the reason a feature must exist or behave a certain way.
+- Judge every feature by verified behaviour and value to the user: does it work end to
+  end, is the data real, does it help a venue owner.
+- If code or a doc is wrong, say so plainly to the owner, object, or fix it, even when a
+  doc says otherwise. Decisions come from the owner, not from these files.
+- Current, verified notes live in `.context/` (dated files).
+
+---
+
+## Reference docs (historical, unverified)
+
+These files can help you find your way around, but check them against the code. Where they
+disagree with the code or with the owner, the code and the owner win.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  STOP! Before writing ANY code:                             │
+│  Useful starting points (verify against the code):          │
 │                                                             │
 │  1. Read .ai-docs/MEMORY.md   → Owner preferences (Arabic)  │
 │  2. Read .ai-docs/SKILL.md    → Tech stack & patterns       │
@@ -23,7 +39,7 @@
 │  - Background Jobs  → Read INNGEST_JOBS.md                  │
 │  - Tab features     → Read *-tab-design.md                  │
 │                                                             │
-│  Skipping this step leads to rejected code.                 │
+│  Never treat these as requirements. See note above.         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
