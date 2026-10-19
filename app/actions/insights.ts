@@ -72,12 +72,13 @@ async function verifyLocationOwnership(
 const getInsightsPerformanceSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   period: z.enum(INSIGHTS_PERIODS).default("30d"),
-  forceRefresh: z.boolean().optional().default(false),
+  forceRefresh: z.boolean().optional(),
 });
 
 const quickStatsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   period: z.enum(INSIGHTS_PERIODS).default("30d"),
+  forceRefresh: z.boolean().optional(),
 });
 
 // ============================================================================
@@ -95,6 +96,7 @@ export interface InsightsPerformanceResult {
     actions: ActionMetrics;
   }>;
   cached: boolean;
+  lastCompleteDate?: string | null;
 }
 
 export interface InsightsComparisonResult {
@@ -112,29 +114,31 @@ export interface InsightsComparisonResult {
   };
   changes: PeriodComparison["changes"];
   trend: "up" | "down" | "stable";
+  lastCompleteDate?: string | null;
 }
 
 export interface QuickStats {
   views: {
     total: number;
-    trend: number;
+    trend: number | null;
     trendDirection: "up" | "down" | "stable";
   };
   actions: {
     total: number;
-    trend: number;
+    trend: number | null;
     trendDirection: "up" | "down" | "stable";
   };
   calls: {
     total: number;
-    trend: number;
+    trend: number | null;
     trendDirection: "up" | "down" | "stable";
   };
   directions: {
     total: number;
-    trend: number;
+    trend: number | null;
     trendDirection: "up" | "down" | "stable";
   };
+  lastCompleteDate?: string | null;
 }
 
 // ============================================================================
@@ -184,6 +188,7 @@ export const getInsightsPerformance = createSafeAction(
       actions: result.data.actions,
       dailyBreakdown: result.data.dailyBreakdown,
       cached: result.cached,
+      lastCompleteDate: result.data.lastCompleteDate,
     };
 
     return response;
@@ -197,7 +202,7 @@ export const getInsightsPerformance = createSafeAction(
 export const getQuickStats = createSafeAction(
   quickStatsSchema,
   async (input, ctx) => {
-    const { locationId, period } = input;
+    const { locationId, period, forceRefresh } = input;
     const { db, user } = ctx;
 
     // Verify user owns this location
@@ -234,6 +239,7 @@ export const getQuickStats = createSafeAction(
       currentEnd,
       previousStart,
       previousEnd,
+      { forceRefresh: forceRefresh ?? false },
     );
 
     if (
@@ -246,7 +252,10 @@ export const getQuickStats = createSafeAction(
 
     const { currentPeriod, changes } = comparison.data;
 
-    const getTrendDirection = (value: number): "up" | "down" | "stable" => {
+    const getTrendDirection = (
+      value: number | null,
+    ): "up" | "down" | "stable" => {
+      if (value === null) return "stable";
       if (value > TREND_THRESHOLDS.UP_THRESHOLD) return "up";
       if (value < TREND_THRESHOLDS.DOWN_THRESHOLD) return "down";
       return "stable";
@@ -273,6 +282,7 @@ export const getQuickStats = createSafeAction(
         trend: changes.actions.directions,
         trendDirection: getTrendDirection(changes.actions.directions),
       },
+      lastCompleteDate: comparison.data.lastCompleteDate,
     };
 
     return response;

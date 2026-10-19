@@ -23,11 +23,12 @@ import {
   googleAccounts,
   media,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, ne, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, gte, ne, inArray, sql, lt } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
+import { sanitizeRatingClaims } from "@/lib/services/daily-brief-service";
 
 // ============================================================================
 // Types
@@ -39,6 +40,8 @@ interface LocationWithDna {
   googleLocationId: string;
   accountId: string;
   profileId: string;
+  averageRating: string | null;
+  totalReviewCount: number | null;
   dna: {
     id: string;
     voiceTone: string;
@@ -64,6 +67,8 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
       googleLocationId: locations.googleLocationId,
       accountId: locations.accountId,
       profileId: googleAccounts.profileId,
+      averageRating: locations.averageRating,
+      totalReviewCount: locations.totalReviewCount,
       dnaId: businessDna.id,
       voiceTone: businessDna.voiceTone,
       languageStyle: businessDna.languageStyle,
@@ -83,6 +88,8 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     googleLocationId: r.googleLocationId,
     accountId: r.accountId,
     profileId: r.profileId,
+    averageRating: r.averageRating,
+    totalReviewCount: r.totalReviewCount,
     dna:
       r.dnaId !== undefined && r.dnaId !== null && r.dnaId !== ""
         ? {
@@ -302,6 +309,7 @@ Generate a ${isPositive ? "grateful and appreciative" : isNegative ? "empathetic
 5. Match the business voice (${tone})
 6. DO NOT make promises you can't keep
 7. DO NOT be overly formal or robotic
+8. HARD RULE: Never state a star rating, review count, price, award or statistic other than the exact values provided; if unsure, do not mention numbers.
 
 Reply:`;
 
@@ -387,11 +395,17 @@ async function generatePostSuggestion(location: LocationWithDna): Promise<{
     .orderBy(desc(reviews.createdAt))
     .limit(10);
 
-  const avgRating =
-    recentReviews.length > 0
-      ? recentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) /
-        recentReviews.length
-      : 4.5;
+  const parsedRating =
+    location.averageRating !== null &&
+    location.averageRating !== undefined &&
+    location.averageRating !== ""
+      ? parseFloat(location.averageRating)
+      : null;
+  const ratingDisplay =
+    parsedRating !== null && !Number.isNaN(parsedRating)
+      ? `${(Math.round(parsedRating * 10) / 10).toFixed(1)}/5 stars`
+      : "Not yet rated";
+  const reviewCountDisplay = location.totalReviewCount ?? 0;
 
   const postBusinessType =
     location.dna?.businessType !== undefined &&
@@ -403,7 +417,8 @@ async function generatePostSuggestion(location: LocationWithDna): Promise<{
 
 **Business Context:**
 ${Array.isArray(location.dna?.keyServices) && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
-- Recent Average Rating: ${avgRating.toFixed(1)}/5 stars
+- Verified Average Rating: ${ratingDisplay}
+- Total Reviews: ${reviewCountDisplay}
 - Voice: ${location.dna?.voiceTone ?? "friendly"}
 
 **Your Task:**
@@ -426,6 +441,7 @@ Create an engaging post that:
 - Call-to-action at end
 - ${(location.dna?.useEmojis ?? false) ? "Use 2-3 relevant emojis" : "No emojis"}
 - Professional yet approachable
+- HARD RULE: Never state a star rating, review count, price, award or statistic other than the exact values provided; if unsure, do not mention numbers.
 
 **Output Format:**
 TYPE: [STANDARD/EVENT/OFFER/ALERT]
@@ -453,7 +469,8 @@ IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo
       | "EVENT"
       | "OFFER"
       | "ALERT";
-    const content = contentMatch?.[1]?.trim() ?? text;
+    const rawContent = contentMatch?.[1]?.trim() ?? text;
+    const content = sanitizeRatingClaims(rawContent, location.averageRating);
     const imgBusinessType = location.dna?.businessType;
     const fallbackBusiness =
       imgBusinessType !== undefined &&
@@ -496,12 +513,24 @@ export const generateDailyBrief = inngest.createFunction(
       return filterDailyBriefLocations(await getActiveLocations());
     });
 
-    logWarn(
-      `📍 [Daily Brief] Found ${activeLocations.length} active locations`,
-      { count: activeLocations.length },
-    );
+    // Step 2: Expire stale pending suggested posts older than 14 days
+    await step.run("expire-stale-suggestions", async () => {
+      const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      await db
+        .update(suggestedPosts)
+        .set({
+          status: "rejected",
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(suggestedPosts.status, "pending"),
+            lt(suggestedPosts.createdAt, fourteenDaysAgo),
+          ),
+        );
+    });
 
-    // Step 2: Process each location
+    // Step 3: Process each location
     const results = await step.run("process-locations", async () => {
       const stats = {
         locationsProcessed: 0,

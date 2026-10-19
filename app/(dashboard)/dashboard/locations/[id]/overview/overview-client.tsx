@@ -411,6 +411,7 @@ export function LocationOverviewClient({
           memoizedDrafts={memoizedDrafts}
           memoizedPosts={memoizedPosts}
           performanceData={performanceData}
+          canUseDailyBrief={canUseDailyBrief}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
         />

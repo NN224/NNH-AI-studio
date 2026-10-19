@@ -70,7 +70,7 @@ export function EmptyLocationsState({
 
           <CardFooter className="flex-col gap-3 pt-2">
             <Button className="w-full" size="lg" asChild>
-              <Link href="/dashboard/settings?tab=integrations">
+              <Link href="/dashboard/settings?tab=connected">
                 <Settings className="mr-2 h-4 w-4" />
                 {t("empty_go_to_settings")}
               </Link>

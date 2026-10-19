@@ -11,10 +11,8 @@ import { useMemo } from "react";
  */
 
 import {
-  PenSquare,
   MessageSquare,
   TrendingDown,
-  Camera,
   Sparkles,
   ChevronRight,
 } from "lucide-react";
@@ -51,23 +49,7 @@ function generateSuggestions(
 ): Suggestion[] {
   const suggestions: Suggestion[] = [];
   const locationId = location.id;
-  const now = new Date();
-
   const pendingReviews = location.pendingReviewsCount ?? 0;
-  const lastPhoto = location.lastPhotoDate;
-  const lastPost = location.lastPostDate;
-
-  const daysSincePhoto = lastPhoto
-    ? Math.floor(
-        (now.getTime() - new Date(lastPhoto).getTime()) / (1000 * 60 * 60 * 24),
-      )
-    : null;
-  const daysSincePost = lastPost
-    ? Math.floor(
-        (now.getTime() - new Date(lastPost).getTime()) / (1000 * 60 * 60 * 24),
-      )
-    : null;
-
   const viewsChange = comparison?.changes.views.total ?? 0;
   const directions = comparison?.currentPeriod.actions.directions ?? 0;
 
@@ -85,47 +67,7 @@ function generateSuggestions(
     });
   }
 
-  // 2. Stale photos or never uploaded — recommend every 5 days
-  if (daysSincePhoto === null || daysSincePhoto > 5) {
-    suggestions.push({
-      id: "upload-photos",
-      icon: Camera,
-      iconColor: "text-amber-400",
-      iconBg: "bg-amber-500/10",
-      title: t("suggest_upload_photos"),
-      detail:
-        daysSincePhoto !== null &&
-        daysSincePhoto !== undefined &&
-        !Number.isNaN(daysSincePhoto)
-          ? t("suggest_upload_photos_detail", { days: daysSincePhoto })
-          : t("suggest_upload_photos_detail_never"),
-      href: `/dashboard/locations/${locationId}/media`,
-      priority:
-        daysSincePhoto === null || daysSincePhoto > 10 ? "high" : "medium",
-    });
-  }
-
-  // 3. No recent post — recommend every 7 days
-  if (daysSincePost === null || daysSincePost > 7) {
-    suggestions.push({
-      id: "create-post",
-      icon: PenSquare,
-      iconColor: "text-blue-400",
-      iconBg: "bg-blue-500/10",
-      title: t("suggest_create_post"),
-      detail:
-        daysSincePost !== null &&
-        daysSincePost !== undefined &&
-        !Number.isNaN(daysSincePost)
-          ? t("suggest_create_post_detail_days", { days: daysSincePost })
-          : t("suggest_create_post_detail_never"),
-      href: `/dashboard/locations/${locationId}/posts?action=create`,
-      priority:
-        daysSincePost === null || daysSincePost > 14 ? "high" : "medium",
-    });
-  }
-
-  // 4. Views dropped significantly (LOW — contextual)
+  // 2. Views dropped significantly (LOW — contextual)
   if (viewsChange < -20 && comparison) {
     suggestions.push({
       id: "views-drop",
@@ -136,7 +78,7 @@ function generateSuggestions(
         percent: Math.abs(Math.round(viewsChange)),
       }),
       detail: t("suggest_views_dropped_detail"),
-      href: `/dashboard/locations/${locationId}/performance`,
+      href: `/dashboard/locations/${locationId}/insights?tab=performance`,
       priority: "low",
     });
   }

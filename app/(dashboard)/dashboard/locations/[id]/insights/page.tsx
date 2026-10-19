@@ -120,7 +120,53 @@ async function InsightsDataFetcher({
     notFound();
   }
 
-  return <InsightsClient initialData={insightsData} locationId={locationId} />;
+  const locationDetails = await db
+    .select({
+      locationName: locations.locationName,
+      primaryCategory: locations.primaryCategory,
+      additionalCategories: locations.additionalCategories,
+    })
+    .from(locations)
+    .where(eq(locations.id, locationId))
+    .limit(1)
+    .then((rows) => rows[0] ?? null);
+
+  const categories: string[] = [];
+  if (locationDetails?.primaryCategory) {
+    categories.push(locationDetails.primaryCategory);
+  }
+  if (Array.isArray(locationDetails?.additionalCategories)) {
+    for (const cat of locationDetails.additionalCategories) {
+      if (typeof cat === "string" && cat.trim() !== "") {
+        categories.push(cat.trim());
+      } else if (cat && typeof cat === "object") {
+        const dName =
+          (cat as { displayName?: string; name?: string }).displayName ??
+          (cat as { displayName?: string; name?: string }).name;
+        if (typeof dName === "string" && dName.trim() !== "") {
+          categories.push(dName.trim());
+        }
+        // Display names follow the profile language (often Arabic); the stable
+        // id ("gcid:dance_club") gives the English words keywords are matched on.
+        const categoryId = (cat as { categoryId?: string }).categoryId;
+        if (typeof categoryId === "string" && categoryId.startsWith("gcid:")) {
+          categories.push(categoryId.slice(5).replace(/_/g, " "));
+        }
+      }
+    }
+  }
+
+  const locationName =
+    locationDetails?.locationName ?? insightsData.location?.name ?? "Location";
+
+  return (
+    <InsightsClient
+      initialData={insightsData}
+      locationId={locationId}
+      locationName={locationName}
+      categories={categories}
+    />
+  );
 }
 
 // ============================================================================

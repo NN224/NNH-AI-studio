@@ -31,6 +31,13 @@ import {
   parseMetricValue,
   googleDateToDate,
 } from "./types/performance";
+import {
+  lastCompleteDate,
+  trimTrailingUnpublished,
+  comparableWindows,
+  percentChange,
+  fillMissingDays,
+} from "./performance-window";
 import { logError } from "@/lib/logger";
 
 // ============================================================================
@@ -43,6 +50,14 @@ const PERFORMANCE_API_BASE =
 // ============================================================================
 // MAIN SERVICE FUNCTIONS
 // ============================================================================
+
+/**
+ * Normalize Date to UTC midnight (date-only boundary, no times or ms)
+ */
+function toDateOnlyUtc(date: Date): Date {
+  const str = formatDateString(date);
+  return new Date(`${str}T00:00:00.000Z`);
+}
 
 /**
  * Get performance metrics for a location with caching
@@ -58,9 +73,12 @@ export async function getLocationPerformance(
   },
 ): Promise<PerformanceServiceResult> {
   try {
+    const normStart = toDateOnlyUtc(startDate);
+    const normEnd = toDateOnlyUtc(endDate);
+
     // 1. Check cache first (unless force refresh)
     if ((options?.forceRefresh ?? false) === false) {
-      const cached = await getCachedPerformance(locationId, startDate, endDate);
+      const cached = await getCachedPerformance(locationId, normStart, normEnd);
       if (cached !== null && cached !== undefined) {
         // Detect missing expiresAt and treat as cache miss
         if (!cached.expiresAt) {
@@ -140,13 +158,13 @@ export async function getLocationPerformance(
     const metrics = await fetchPerformanceFromGoogle(
       googleLocationName!,
       accessToken!,
-      startDate,
-      endDate,
+      normStart,
+      normEnd,
       options?.metrics || DEFAULT_METRICS,
     );
 
     // 5. Cache the results
-    await cachePerformanceData(locationId, startDate, endDate, metrics);
+    await cachePerformanceData(locationId, normStart, normEnd, metrics);
 
     return {
       success: true,
@@ -176,46 +194,125 @@ export async function getLocationPerformance(
 }
 
 /**
- * Get performance comparison between two periods
+ * Get performance comparison between two periods.
+ * Builds comparison periods from the last complete date with equal lengths.
  */
 export async function getPerformanceComparison(
   locationId: string,
   currentStart: Date,
   currentEnd: Date,
-  previousStart: Date,
-  previousEnd: Date,
+  previousStart?: Date,
+  previousEnd?: Date,
+  options?: { forceRefresh?: boolean },
 ): Promise<{ success: boolean; data?: PeriodComparison; error?: string }> {
   try {
-    // Fetch both periods
-    const [currentResult, previousResult] = await Promise.all([
-      getLocationPerformance(locationId, currentStart, currentEnd),
-      getLocationPerformance(locationId, previousStart, previousEnd),
-    ]);
+    const normStart = toDateOnlyUtc(currentStart);
+    const normEnd = toDateOnlyUtc(currentEnd);
 
-    if (!currentResult.success || !currentResult.data) {
+    // Calculate requested duration in calendar days
+    const days = Math.max(
+      1,
+      Math.round(
+        (normEnd.getTime() - normStart.getTime()) / (24 * 60 * 60 * 1000),
+      ) + 1,
+    );
+
+    // Fetch initial current period to determine published date boundary
+    const initialCurrentResult = await getLocationPerformance(
+      locationId,
+      normStart,
+      normEnd,
+      options,
+    );
+
+    if (!initialCurrentResult.success || !initialCurrentResult.data) {
       return {
         success: false,
         error:
-          (currentResult.error ?? "") !== ""
-            ? (currentResult.error ?? "")
+          (initialCurrentResult.error ?? "") !== ""
+            ? initialCurrentResult.error
             : "Failed to fetch current period",
       };
     }
 
-    if (!previousResult.success || !previousResult.data) {
-      return {
-        success: false,
-        error:
-          (previousResult.error ?? "") !== ""
-            ? (previousResult.error ?? "")
-            : "Failed to fetch previous period",
-      };
+    // Determine the last complete date (ignoring trailing unpublished zeros)
+    const effectiveLastComplete =
+      initialCurrentResult.data.lastCompleteDate ||
+      lastCompleteDate(initialCurrentResult.data.dailyBreakdown || []);
+
+    let currentPeriodMetrics = initialCurrentResult.data;
+    let previousPeriodMetrics: AggregatedMetrics | undefined;
+
+    if (effectiveLastComplete) {
+      // Build comparable windows of equal lengths ending at effectiveLastComplete
+      const windows = comparableWindows(effectiveLastComplete, days);
+      const curStart = new Date(`${windows.current.start}T00:00:00.000Z`);
+      const curEnd = new Date(`${windows.current.end}T00:00:00.000Z`);
+      const prevStart = new Date(`${windows.previous.start}T00:00:00.000Z`);
+      const prevEnd = new Date(`${windows.previous.end}T00:00:00.000Z`);
+
+      // If comparable current window shifted from initial query range, refetch
+      if (
+        windows.current.start !== formatDateString(normStart) ||
+        windows.current.end !== formatDateString(normEnd)
+      ) {
+        const curResult = await getLocationPerformance(
+          locationId,
+          curStart,
+          curEnd,
+          options,
+        );
+        if (curResult.success && curResult.data) {
+          currentPeriodMetrics = curResult.data;
+        }
+      }
+
+      const prevResult = await getLocationPerformance(
+        locationId,
+        prevStart,
+        prevEnd,
+        options,
+      );
+      if (!prevResult.success || !prevResult.data) {
+        return {
+          success: false,
+          error:
+            (prevResult.error ?? "") !== ""
+              ? prevResult.error
+              : "Failed to fetch previous period",
+        };
+      }
+      previousPeriodMetrics = prevResult.data;
+    } else {
+      // Fallback when all days are zero
+      const prevStart = previousStart
+        ? toDateOnlyUtc(previousStart)
+        : new Date(normStart.getTime() - days * 24 * 60 * 60 * 1000);
+      const prevEnd = previousEnd
+        ? toDateOnlyUtc(previousEnd)
+        : new Date(normStart.getTime() - 24 * 60 * 60 * 1000);
+      const prevResult = await getLocationPerformance(
+        locationId,
+        prevStart,
+        prevEnd,
+        options,
+      );
+      if (!prevResult.success || !prevResult.data) {
+        return {
+          success: false,
+          error:
+            (prevResult.error ?? "") !== ""
+              ? prevResult.error
+              : "Failed to fetch previous period",
+        };
+      }
+      previousPeriodMetrics = prevResult.data;
     }
 
-    // Calculate changes
+    // Calculate changes using percentChange
     const comparison = calculatePeriodComparison(
-      currentResult.data,
-      previousResult.data,
+      currentPeriodMetrics,
+      previousPeriodMetrics,
     );
 
     return { success: true, data: comparison };
@@ -302,6 +399,26 @@ async function fetchPerformanceFromGoogle(
   return processGoogleResponse(data, startDate, endDate);
 }
 
+function createEmptyDailyMetric(dateStr: string): ProcessedDailyMetric {
+  return {
+    date: dateStr,
+    views: {
+      maps_desktop: 0,
+      maps_mobile: 0,
+      search_desktop: 0,
+      search_mobile: 0,
+      total: 0,
+    },
+    actions: {
+      calls: 0,
+      website: 0,
+      directions: 0,
+      bookings: 0,
+      total: 0,
+    },
+  };
+}
+
 /**
  * Process Google API response into our aggregated format
  */
@@ -310,23 +427,6 @@ function processGoogleResponse(
   startDate: Date,
   endDate: Date,
 ): AggregatedMetrics {
-  // Initialize aggregated metrics
-  const views: ViewMetrics = {
-    maps_desktop: 0,
-    maps_mobile: 0,
-    search_desktop: 0,
-    search_mobile: 0,
-    total: 0,
-  };
-
-  const actions: ActionMetrics = {
-    calls: 0,
-    website: 0,
-    directions: 0,
-    bookings: 0,
-    total: 0,
-  };
-
   // Map to store daily data
   const dailyMap = new Map<string, ProcessedDailyMetric>();
 
@@ -347,23 +447,7 @@ function processGoogleResponse(
           // Get or create daily entry
           let daily = dailyMap.get(dateStr);
           if (!daily) {
-            daily = {
-              date: dateStr,
-              views: {
-                maps_desktop: 0,
-                maps_mobile: 0,
-                search_desktop: 0,
-                search_mobile: 0,
-                total: 0,
-              },
-              actions: {
-                calls: 0,
-                website: 0,
-                directions: 0,
-                bookings: 0,
-                total: 0,
-              },
-            };
+            daily = createEmptyDailyMetric(dateStr);
             dailyMap.set(dateStr, daily);
           }
 
@@ -371,35 +455,27 @@ function processGoogleResponse(
           switch (metricType) {
             case "BUSINESS_IMPRESSIONS_DESKTOP_MAPS":
               daily.views.maps_desktop += value;
-              views.maps_desktop += value;
               break;
             case "BUSINESS_IMPRESSIONS_MOBILE_MAPS":
               daily.views.maps_mobile += value;
-              views.maps_mobile += value;
               break;
             case "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH":
               daily.views.search_desktop += value;
-              views.search_desktop += value;
               break;
             case "BUSINESS_IMPRESSIONS_MOBILE_SEARCH":
               daily.views.search_mobile += value;
-              views.search_mobile += value;
               break;
             case "CALL_CLICKS":
               daily.actions.calls += value;
-              actions.calls += value;
               break;
             case "WEBSITE_CLICKS":
               daily.actions.website += value;
-              actions.website += value;
               break;
             case "BUSINESS_DIRECTION_REQUESTS":
               daily.actions.directions += value;
-              actions.directions += value;
               break;
             case "BUSINESS_BOOKINGS":
               daily.actions.bookings += value;
-              actions.bookings += value;
               break;
           }
         }
@@ -407,38 +483,43 @@ function processGoogleResponse(
     }
   }
 
-  // Calculate totals
-  views.total =
-    views.maps_desktop +
-    views.maps_mobile +
-    views.search_desktop +
-    views.search_mobile;
+  // Calculate daily totals for recorded entries
+  const rawBreakdown = Array.from(dailyMap.values()).map((d) => ({
+    ...d,
+    views: {
+      ...d.views,
+      total:
+        d.views.maps_desktop +
+        d.views.maps_mobile +
+        d.views.search_desktop +
+        d.views.search_mobile,
+    },
+    actions: {
+      ...d.actions,
+      total:
+        d.actions.calls +
+        d.actions.website +
+        d.actions.directions +
+        d.actions.bookings,
+    },
+  }));
 
-  actions.total =
-    actions.calls + actions.website + actions.directions + actions.bookings;
+  // Fill missing middle days with zero metrics so chart has continuous dates
+  const startStr = formatDateString(startDate);
+  const endStr = formatDateString(endDate);
+  const continuousDaily = fillMissingDays(
+    rawBreakdown,
+    startStr,
+    endStr,
+    createEmptyDailyMetric,
+  );
 
-  // Calculate daily totals
-  const dailyBreakdown = Array.from(dailyMap.values())
-    .map((d) => ({
-      ...d,
-      views: {
-        ...d.views,
-        total:
-          d.views.maps_desktop +
-          d.views.maps_mobile +
-          d.views.search_desktop +
-          d.views.search_mobile,
-      },
-      actions: {
-        ...d.actions,
-        total:
-          d.actions.calls +
-          d.actions.website +
-          d.actions.directions +
-          d.actions.bookings,
-      },
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // Trim trailing unpublished days so charts don't plunge to 0
+  const dailyBreakdown = trimTrailingUnpublished(continuousDaily);
+  const effectiveLastCompleteDate = lastCompleteDate(dailyBreakdown);
+
+  // Re-aggregate period totals from trimmed breakdown only
+  const { views, actions } = aggregateFromDailyBreakdown(dailyBreakdown);
 
   return {
     periodStart: startDate,
@@ -446,6 +527,7 @@ function processGoogleResponse(
     views,
     actions,
     dailyBreakdown,
+    lastCompleteDate: effectiveLastCompleteDate,
   };
 }
 
@@ -463,11 +545,14 @@ async function getCachedPerformance(
   endDate: Date,
 ): Promise<(AggregatedMetrics & { expiresAt?: Date }) | null> {
   try {
+    const normStart = toDateOnlyUtc(startDate);
+    const normEnd = toDateOnlyUtc(endDate);
+
     const cached = await db.query.locationPerformanceCache.findFirst({
       where: and(
         eq(locationPerformanceCache.locationId, locationId),
-        lte(locationPerformanceCache.periodStart, startDate),
-        gte(locationPerformanceCache.periodEnd, endDate),
+        lte(locationPerformanceCache.periodStart, normStart),
+        gte(locationPerformanceCache.periodEnd, normEnd),
         gte(locationPerformanceCache.expiresAt, new Date()),
       ),
       orderBy: desc(locationPerformanceCache.fetchedAt),
@@ -477,41 +562,44 @@ async function getCachedPerformance(
 
     // Convert cache entry to AggregatedMetrics
     const metrics = cached.metrics as CachedPerformanceMetrics;
-    const dailyBreakdown = metrics.dailyBreakdown || [];
+    const rawDailyBreakdown = metrics.dailyBreakdown || [];
+
+    // Ensure trailing zeros from old cache entries are trimmed
+    const dailyBreakdown = trimTrailingUnpublished(rawDailyBreakdown);
+    const effectiveLastCompleteDate = lastCompleteDate(dailyBreakdown);
 
     // Check if this is an exact match or a superset
     const cachedStartTime = cached.periodStart.getTime();
     const cachedEndTime = cached.periodEnd.getTime();
-    const requestedStartTime = startDate.getTime();
-    const requestedEndTime = endDate.getTime();
+    const requestedStartTime = normStart.getTime();
+    const requestedEndTime = normEnd.getTime();
 
     const isExactMatch =
       cachedStartTime === requestedStartTime &&
       cachedEndTime === requestedEndTime;
 
-    // If exact match, return cached totals directly
+    // If exact match
     if (isExactMatch) {
+      const needsReaggregate =
+        dailyBreakdown.length !== rawDailyBreakdown.length;
+      const finalMetrics = needsReaggregate
+        ? aggregateFromDailyBreakdown(dailyBreakdown)
+        : { views: metrics.views, actions: metrics.actions };
+
       return {
         periodStart: cached.periodStart,
         periodEnd: cached.periodEnd,
-        views: metrics.views,
-        actions: metrics.actions,
+        views: finalMetrics.views,
+        actions: finalMetrics.actions,
         dailyBreakdown,
+        lastCompleteDate: effectiveLastCompleteDate,
         expiresAt: cached.expiresAt,
       };
     }
 
     // For superset, filter dailyBreakdown and re-aggregate totals
-    // Format dates to YYYY-MM-DD for comparison
-    const formatDateStr = (d: Date): string => {
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    };
-
-    const startStr = formatDateStr(startDate);
-    const endStr = formatDateStr(endDate);
+    const startStr = formatDateString(normStart);
+    const endStr = formatDateString(normEnd);
 
     // Filter dailyBreakdown to only include dates in the requested range
     const filteredBreakdown = dailyBreakdown.filter((day) => {
@@ -519,23 +607,25 @@ async function getCachedPerformance(
       return dayDate >= startStr && dayDate <= endStr;
     });
 
-    // Re-aggregate totals from filtered breakdown
-    const aggregated = aggregateFromDailyBreakdown(filteredBreakdown);
+    const subsetTrimmed = trimTrailingUnpublished(filteredBreakdown);
+    const subsetLastComplete = lastCompleteDate(subsetTrimmed);
+    const aggregated = aggregateFromDailyBreakdown(subsetTrimmed);
 
     logger.info({
       action: "performance-cache-subset",
       locationId,
-      cachedRange: `${formatDateStr(cached.periodStart)} to ${formatDateStr(cached.periodEnd)}`,
+      cachedRange: `${formatDateString(cached.periodStart)} to ${formatDateString(cached.periodEnd)}`,
       requestedRange: `${startStr} to ${endStr}`,
-      filteredDays: filteredBreakdown.length,
+      filteredDays: subsetTrimmed.length,
     });
 
     return {
-      periodStart: startDate,
-      periodEnd: endDate,
+      periodStart: normStart,
+      periodEnd: normEnd,
       views: aggregated.views,
       actions: aggregated.actions,
-      dailyBreakdown: filteredBreakdown,
+      dailyBreakdown: subsetTrimmed,
+      lastCompleteDate: subsetLastComplete,
       expiresAt: cached.expiresAt,
     };
   } catch (error) {
@@ -590,7 +680,7 @@ function aggregateFromDailyBreakdown(
 }
 
 /**
- * Cache performance data in the database
+ * Cache performance data in the database with date-only boundaries
  */
 async function cachePerformanceData(
   locationId: string,
@@ -599,6 +689,9 @@ async function cachePerformanceData(
   metrics: AggregatedMetrics,
 ): Promise<void> {
   try {
+    const normStart = toDateOnlyUtc(startDate);
+    const normEnd = toDateOnlyUtc(endDate);
+
     const cacheData: CachedPerformanceMetrics = {
       views: metrics.views,
       actions: metrics.actions,
@@ -609,8 +702,8 @@ async function cachePerformanceData(
       .insert(locationPerformanceCache)
       .values({
         locationId,
-        periodStart: startDate,
-        periodEnd: endDate,
+        periodStart: normStart,
+        periodEnd: normEnd,
         metrics: cacheData,
         totalViews: metrics.views.total,
         totalActions: metrics.actions.total,
@@ -978,49 +1071,6 @@ const LOCATION_INDICATORS = [
 ];
 
 /**
- * Generic irrelevant terms that are clearly unrelated to any business category
- */
-const GENERIC_IRRELEVANT = [
-  "restaurants",
-  "restaurant",
-  "مطاعم",
-  "مطعم",
-  "hotel",
-  "hotels",
-  "فنادق",
-  "فندق",
-  "pharmacy",
-  "pharmacies",
-  "صيدلية",
-  "صيدليات",
-  "supermarket",
-  "grocery",
-  "بقالة",
-  "سوبرماركت",
-  "salon",
-  "salons",
-  "صالون",
-  "cafe",
-  "coffee",
-  "كافيه",
-  "قهوة",
-  "gym",
-  "fitness",
-  "نادي رياضي",
-  "school",
-  "مدرسة",
-  "university",
-  "جامعة",
-  "hospital",
-  "مستشفى",
-  "clinic",
-  "عيادة",
-  "bank",
-  "بنك",
-  "atm",
-];
-
-/**
  * Score keywords by relevance to the business category and name.
  *
  * Categories:
@@ -1078,16 +1128,6 @@ function scoreKeywordRelevance(
       kwLower.includes(loc.toLowerCase()),
     );
 
-    // 4. Check if it's a known irrelevant generic term
-    const isGenericIrrelevant = GENERIC_IRRELEVANT.some(
-      (term) =>
-        kwLower === term.toLowerCase() || kwLower.includes(term.toLowerCase()),
-    );
-
-    if (isGenericIrrelevant && !matchesCategory) {
-      return { ...kw, relevance: "irrelevant" as const };
-    }
-
     if (isLocation) {
       return { ...kw, relevance: "location" as const };
     }
@@ -1108,12 +1148,13 @@ function scoreKeywordRelevance(
 
 /**
  * Calculate percentage change between two values
+ * @deprecated Use percentChange from performance-window instead
  */
-function calculatePercentageChange(current: number, previous: number): number {
-  if (previous === 0) {
-    return current > 0 ? 100 : 0;
-  }
-  return Math.round(((current - previous) / previous) * 100);
+function calculatePercentageChange(
+  current: number,
+  previous: number,
+): number | null {
+  return percentChange(current, previous);
 }
 
 /**
@@ -1125,45 +1166,33 @@ function calculatePeriodComparison(
 ): PeriodComparison {
   const changes = {
     views: {
-      total: calculatePercentageChange(
-        current.views.total,
-        previous.views.total,
-      ),
-      maps_desktop: calculatePercentageChange(
+      total: percentChange(current.views.total, previous.views.total),
+      maps_desktop: percentChange(
         current.views.maps_desktop,
         previous.views.maps_desktop,
       ),
-      maps_mobile: calculatePercentageChange(
+      maps_mobile: percentChange(
         current.views.maps_mobile,
         previous.views.maps_mobile,
       ),
-      search_desktop: calculatePercentageChange(
+      search_desktop: percentChange(
         current.views.search_desktop,
         previous.views.search_desktop,
       ),
-      search_mobile: calculatePercentageChange(
+      search_mobile: percentChange(
         current.views.search_mobile,
         previous.views.search_mobile,
       ),
     },
     actions: {
-      total: calculatePercentageChange(
-        current.actions.total,
-        previous.actions.total,
-      ),
-      calls: calculatePercentageChange(
-        current.actions.calls,
-        previous.actions.calls,
-      ),
-      website: calculatePercentageChange(
-        current.actions.website,
-        previous.actions.website,
-      ),
-      directions: calculatePercentageChange(
+      total: percentChange(current.actions.total, previous.actions.total),
+      calls: percentChange(current.actions.calls, previous.actions.calls),
+      website: percentChange(current.actions.website, previous.actions.website),
+      directions: percentChange(
         current.actions.directions,
         previous.actions.directions,
       ),
-      bookings: calculatePercentageChange(
+      bookings: percentChange(
         current.actions.bookings,
         previous.actions.bookings,
       ),
@@ -1171,7 +1200,9 @@ function calculatePeriodComparison(
   };
 
   // Determine overall trend
-  const overallChange = (changes.views.total + changes.actions.total) / 2;
+  const viewsChange = changes.views.total ?? 0;
+  const actionsChange = changes.actions.total ?? 0;
+  const overallChange = (viewsChange + actionsChange) / 2;
   const trend: "up" | "down" | "stable" =
     overallChange > 5 ? "up" : overallChange < -5 ? "down" : "stable";
 
@@ -1180,6 +1211,7 @@ function calculatePeriodComparison(
     previousPeriod: previous,
     changes,
     trend,
+    lastCompleteDate: current.lastCompleteDate,
   };
 }
 

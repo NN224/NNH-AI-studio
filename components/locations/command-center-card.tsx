@@ -12,8 +12,6 @@ import {
   Star,
   MessageSquare,
   Settings,
-  ImageIcon,
-  Newspaper,
   Edit,
   ArrowUp,
   ArrowDown,
@@ -101,17 +99,20 @@ function getOpenStatus(
 
 // Helper to calculate trend direction
 function getTrendDirection(
-  trendValue: number | undefined,
+  trendValue: number | null | undefined,
 ): "up" | "down" | "neutral" {
-  if (trendValue === undefined) return "neutral";
+  if (trendValue === undefined || trendValue === null) return "neutral";
   if (trendValue > 0) return "up";
   if (trendValue < 0) return "down";
   return "neutral";
 }
 
 // Helper to format trend value string
-function formatTrendValue(trendValue: number | undefined): string | undefined {
-  if (trendValue === undefined) return undefined;
+function formatTrendValue(
+  trendValue: number | null | undefined,
+): string | undefined {
+  // null means no comparable previous period: show no percentage at all.
+  if (trendValue === undefined || trendValue === null) return undefined;
   return `${trendValue >= 0 ? "+" : ""}${trendValue}%`;
 }
 
@@ -232,8 +233,8 @@ export function CommandCenterCard({
   const [performanceData, setPerformanceData] = useState<{
     totalViews: number;
     totalActions: number;
-    viewsTrend: number;
-    actionsTrend: number;
+    viewsTrend: number | null;
+    actionsTrend: number | null;
   } | null>(null);
   const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
 
@@ -551,28 +552,6 @@ export function CommandCenterCard({
             <Link href={`/dashboard/locations/${location.id}/reviews`}>
               <MessageSquare className="w-3.5 h-3.5 mr-2" />
               {t("reply_to_reviews")}
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
-            asChild
-          >
-            <Link href={`/dashboard/locations/${location.id}/posts`}>
-              <Newspaper className="w-3.5 h-3.5 mr-2" />
-              {t("create_post")}
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
-            asChild
-          >
-            <Link href={`/dashboard/locations/${location.id}/media`}>
-              <ImageIcon className="w-3.5 h-3.5 mr-2" />
-              {t("add_photos")}
             </Link>
           </Button>
           <Button

@@ -22,15 +22,6 @@ export default function InsightsLoading(): React.JSX.Element {
         </div>
       </div>
 
-      {/* Tabs Skeleton */}
-      <div className="shrink-0 px-6 py-4 border-b border-white/5">
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28" />
-          <Skeleton className="h-9 w-28" />
-          <Skeleton className="h-9 w-28" />
-        </div>
-      </div>
-
       {/* Stats Cards Skeleton */}
       <div className="shrink-0 px-6 py-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

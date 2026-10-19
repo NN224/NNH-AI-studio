@@ -25,7 +25,6 @@ const notFoundStrings = {
   navigate_to_common_pages: "Navigate to common pages",
   link_dashboard: "Dashboard",
   link_locations: "Locations",
-  link_analytics: "Analytics",
   link_settings: "Settings",
 };
 
@@ -85,7 +84,7 @@ export default function RootNotFound(): React.ReactElement {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Link
                 href="/dashboard"
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
@@ -97,12 +96,6 @@ export default function RootNotFound(): React.ReactElement {
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
               >
                 {notFoundStrings.link_locations}
-              </Link>
-              <Link
-                href="/dashboard/analytics"
-                className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                {notFoundStrings.link_analytics}
               </Link>
               <Link
                 href="/dashboard/settings"

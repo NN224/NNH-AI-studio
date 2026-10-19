@@ -778,7 +778,6 @@ export const rejectSuggestedPost = createSafeAction(
       // 3. Revalidate cache
       revalidatePath(`/dashboard/locations/${locationId}`);
       revalidatePath(`/dashboard/locations/${locationId}/overview`);
-      revalidatePath(`/dashboard/locations/${locationId}/posts`);
 
       return {
         success: true,
@@ -1026,6 +1025,8 @@ export const regenerateSuggestedPost = createSafeAction(
           primaryCategory: locations.primaryCategory,
           description: locations.description,
           address: locations.address,
+          averageRating: locations.averageRating,
+          totalReviewCount: locations.totalReviewCount,
           dna: businessDna,
         })
         .from(locations)
@@ -1092,6 +1093,8 @@ export const regenerateSuggestedPost = createSafeAction(
         city,
         primaryCategory: locationData.primaryCategory,
         description: locationData.description,
+        averageRating: locationData.averageRating,
+        totalReviewCount: locationData.totalReviewCount,
         seoKeywords: trackedKeywords.map((k) => k.term),
         recentPostTopics: recentPosts
           .map((p) =>

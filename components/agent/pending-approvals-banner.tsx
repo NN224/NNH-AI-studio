@@ -101,11 +101,11 @@ export function PendingApprovalsBanner({
   const reviewHref =
     type === "reviews"
       ? `/dashboard/locations/${locationId}/reviews?showPending=true`
-      : `/dashboard/locations/${locationId}/posts?showPending=true`;
+      : `/dashboard/locations/${locationId}/overview`;
   const detailsHref =
     type === "reviews"
       ? `/dashboard/locations/${locationId}/reviews`
-      : `/dashboard/locations/${locationId}/posts`;
+      : `/dashboard/locations/${locationId}/overview`;
 
   return (
     <motion.div

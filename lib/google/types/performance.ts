@@ -148,6 +148,7 @@ export interface AggregatedMetrics {
   views: ViewMetrics;
   actions: ActionMetrics;
   dailyBreakdown: ProcessedDailyMetric[];
+  lastCompleteDate?: string | null;
 }
 
 // ============================================================================
@@ -242,21 +243,22 @@ export interface PeriodComparison {
   previousPeriod: AggregatedMetrics;
   changes: {
     views: {
-      total: number; // Percentage change
-      maps_desktop: number;
-      maps_mobile: number;
-      search_desktop: number;
-      search_mobile: number;
+      total: number | null; // Percentage change (null when previous period is 0)
+      maps_desktop: number | null;
+      maps_mobile: number | null;
+      search_desktop: number | null;
+      search_mobile: number | null;
     };
     actions: {
-      total: number;
-      calls: number;
-      website: number;
-      directions: number;
-      bookings: number;
+      total: number | null;
+      calls: number | null;
+      website: number | null;
+      directions: number | null;
+      bookings: number | null;
     };
   };
   trend: "up" | "down" | "stable";
+  lastCompleteDate?: string | null;
 }
 
 // ============================================================================

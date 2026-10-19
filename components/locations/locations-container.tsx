@@ -453,7 +453,6 @@ export function LocationsContainer({
               <AIInsightsBanner
                 locationId={stats.locationWithMostPending.id}
                 pendingReviews={stats.totalPending}
-                lastPostDays={7}
               />
             )}
 

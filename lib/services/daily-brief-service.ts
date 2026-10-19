@@ -72,6 +72,7 @@ Generate a reply that:
 3. Matches the business voice and tone
 4. Is concise (2-3 sentences)
 5. ${dna.useEmojis === true ? "Includes appropriate emojis" : "No emojis"}
+6. HARD RULE: Never state a star rating, review count, price, award or statistic other than the exact values provided; if unsure, do not mention numbers.
 
 Reply:`;
 
@@ -126,6 +127,45 @@ const POST_TOPIC_ROTATION = [
   "faq_answer", // Answer a common customer question
 ] as const;
 
+/**
+ * Detects patterns like 'N.N-star', 'N.N star', or 'N.N stars' whose number differs
+ * from the real rating and replaces it with the formatted real rating.
+ * Pure and cheap post-generation check to prevent false public claims.
+ */
+export function sanitizeRatingClaims(
+  content: string,
+  realRating: number | string | null | undefined,
+): string {
+  if (!content) return "";
+  if (realRating === null || realRating === undefined || realRating === "") {
+    return content;
+  }
+  const numericRating =
+    typeof realRating === "number"
+      ? realRating
+      : parseFloat(String(realRating));
+  if (Number.isNaN(numericRating) || numericRating <= 0) {
+    return content;
+  }
+  const formattedReal = (Math.round(numericRating * 10) / 10).toFixed(1);
+
+  return content.replace(
+    /\b(\d+\.\d+)([\s-]stars?)\b/gi,
+    (match, numStr: string, suffix: string) => {
+      const parsedNum = parseFloat(numStr);
+      if (
+        !Number.isNaN(parsedNum) &&
+        Math.abs(parsedNum - numericRating) >= 0.05
+      ) {
+        return `${formattedReal}${suffix}`;
+      }
+      return match;
+    },
+  );
+}
+
+export const sanitizePostClaims = sanitizeRatingClaims;
+
 export interface PostGenerationContext {
   locationName: string;
   city: string | null;
@@ -133,6 +173,8 @@ export interface PostGenerationContext {
   description: string | null;
   seoKeywords: string[];
   recentPostTopics: string[];
+  averageRating?: number | string | null;
+  totalReviewCount?: number | null;
   language?: "en" | "ar";
   dna: {
     voiceTone: string | null;
@@ -156,6 +198,19 @@ export async function generatePostSuggestion(
     );
     const topicIndex = dayOfYear % POST_TOPIC_ROTATION.length;
     const todaysTopic = POST_TOPIC_ROTATION[topicIndex];
+
+    // Format real rating and reviews count for truthfulness
+    const numericRating =
+      ctx.averageRating !== null &&
+      ctx.averageRating !== undefined &&
+      ctx.averageRating !== ""
+        ? parseFloat(String(ctx.averageRating))
+        : null;
+    const ratingDisplay =
+      numericRating !== null && !Number.isNaN(numericRating)
+        ? `${(Math.round(numericRating * 10) / 10).toFixed(1)}/5 stars`
+        : "Not yet rated";
+    const reviewCountDisplay = ctx.totalReviewCount ?? 0;
 
     // Build keyword guidance
     const keywordBlock =
@@ -193,6 +248,8 @@ export async function generatePostSuggestion(
 - Business type: ${(ctx.dna.businessType ?? "") !== "" ? ctx.dna.businessType : (ctx.primaryCategory ?? "") !== "" ? ctx.primaryCategory : "Local business"}
 - Category: ${(ctx.primaryCategory ?? "") !== "" ? ctx.primaryCategory : "N/A"}
 - City/Area: ${(ctx.city ?? "") !== "" ? ctx.city : "N/A"}
+- Verified Average Rating: ${ratingDisplay}
+- Total Reviews: ${reviewCountDisplay}
 - Key services: ${ctx.dna.keyServices !== null && ctx.dna.keyServices !== undefined && Array.isArray(ctx.dna.keyServices) && ctx.dna.keyServices.length > 0 ? ctx.dna.keyServices.join(", ") : "N/A"}
 - Business description: ${(ctx.description ?? "") !== "" ? ctx.description : "N/A"}
 ${ctx.dna.knowledgeBase !== null && ctx.dna.knowledgeBase !== undefined && ctx.dna.knowledgeBase !== "" ? `- Extra knowledge: ${ctx.dna.knowledgeBase.slice(0, 500)}` : ""}
@@ -215,6 +272,7 @@ ${recentBlock}
 6. Write for HUMANS first — Google rewards natural, helpful content.
 7. Do NOT use hashtags, markdown formatting, or bullet points.
 8. The post should read like a confident business update, not an ad.
+9. HARD RULE: Never state a star rating, review count, price, award or statistic other than the exact values provided; if unsure, do not mention numbers.
 
 Write the post now:`;
 
@@ -226,7 +284,8 @@ Write the post now:`;
       temperature: 0.75,
     });
 
-    return result.text.trim();
+    const rawContent = result.text.trim();
+    return sanitizeRatingClaims(rawContent, ctx.averageRating);
   } catch (error) {
     logError("Error generating post suggestion:", error);
     return null;
@@ -269,6 +328,8 @@ export async function generateDailyBrief(
         primaryCategory: locations.primaryCategory,
         description: locations.description,
         address: locations.address,
+        averageRating: locations.averageRating,
+        totalReviewCount: locations.totalReviewCount,
         dna: businessDna,
       })
       .from(locations)
@@ -455,6 +516,8 @@ export async function generateDailyBrief(
       city,
       primaryCategory: locationData.primaryCategory,
       description: locationData.description,
+      averageRating: locationData.averageRating,
+      totalReviewCount: locationData.totalReviewCount,
       seoKeywords,
       recentPostTopics,
       dna: {

@@ -197,7 +197,6 @@ export const uploadMediaToGoogleAction = createSafeAction(
           .where(eq(locations.id, locationId));
       }
 
-      revalidatePath(`/dashboard/locations/${locationId}/media`);
       revalidatePath(`/dashboard/locations/${locationId}/profile`);
 
       return {
