@@ -524,7 +524,7 @@ export function ReviewsClient({
   const [selectedIssue, setSelectedIssue] = useState<{
     topic: string;
     count: number;
-    impact: number;
+    impact?: number;
   } | null>(null);
 
   // Review topics (hurting/helping) from pattern analysis
@@ -1064,7 +1064,6 @@ export function ReviewsClient({
             setSelectedIssue({
               topic: topic.name,
               count: topic.count,
-              impact: (topic.count / (stats?.totalCount ?? 1)) * 100,
             });
             setViewPlanDialogOpen(true);
           }}
@@ -1083,7 +1082,6 @@ export function ReviewsClient({
               ? {
                   topic: hurtingTopics[0].name,
                   count: hurtingTopics[0].count,
-                  impact: Math.min(hurtingTopics[0].count * 0.1, 0.5),
                 }
               : null
           }
@@ -1093,8 +1091,6 @@ export function ReviewsClient({
               setSelectedIssue({
                 topic: hurtingTopics[0].name,
                 count: hurtingTopics[0].count,
-                impact:
-                  (hurtingTopics[0].count / (stats?.totalCount ?? 1)) * 100,
               });
               setViewPlanDialogOpen(true);
             }
@@ -1264,7 +1260,6 @@ export function ReviewsClient({
                   !Number.isNaN(action.count)
                     ? action.count
                     : 1,
-                impact: action.impact,
               });
               setViewPlanDialogOpen(true);
             } else if (action.id === "get-reviews") {

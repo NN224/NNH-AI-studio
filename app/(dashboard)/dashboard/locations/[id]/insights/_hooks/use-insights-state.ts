@@ -4,7 +4,12 @@ import { useState, useCallback, useRef, useEffect, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { getQuickStats, type QuickStats } from "@/app/actions/insights";
+import {
+  getQuickStats,
+  getInsightsPerformance,
+  type QuickStats,
+  type InsightsPerformanceResult,
+} from "@/app/actions/insights";
 import { useThrottledAction } from "@/hooks/use-throttled-action";
 import {
   UI_VISIBLE_PERIODS,
@@ -31,6 +36,8 @@ interface UseInsightsStateReturn {
   isStatsLoading: boolean;
   lastStatsUpdatedAt: Date | null;
   isAnyRefreshing: boolean;
+  refreshedPerformanceData: InsightsPerformanceResult | null;
+  refreshKey: number;
   handlePeriodChange: (newPeriod: InsightsPeriod) => void;
   handleSectionChange: (section: InsightsSection) => void;
   refresh: () => void;
@@ -78,6 +85,9 @@ export function useInsightsState({
   const [lastStatsUpdatedAt, setLastStatsUpdatedAt] = useState<Date | null>(
     null,
   );
+  const [refreshedPerformanceData, setRefreshedPerformanceData] =
+    useState<InsightsPerformanceResult | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [isServerRefreshing, startServerTransition] = useTransition();
   const isAnyRefreshing = isRefreshing || isServerRefreshing;
 
@@ -117,19 +127,32 @@ export function useInsightsState({
     const previousStats = quickStatsRef.current;
 
     try {
-      const statsResult = await getQuickStats({
-        locationId,
-        period,
-      });
+      const [statsResult, perfResult] = await Promise.all([
+        getQuickStats({
+          locationId,
+          period,
+          forceRefresh: true,
+        } as Parameters<typeof getQuickStats>[0] & { forceRefresh: boolean }),
+        getInsightsPerformance({
+          locationId,
+          period,
+          forceRefresh: true,
+        }),
+      ]);
 
       if (controller.signal.aborted || !isMountedRef.current) return;
 
       if (
         statsResult.success &&
         statsResult.data !== null &&
-        statsResult.data !== undefined
+        statsResult.data !== undefined &&
+        perfResult.success &&
+        perfResult.data !== null &&
+        perfResult.data !== undefined
       ) {
         setQuickStats(statsResult.data);
+        setRefreshedPerformanceData(perfResult.data);
+        setRefreshKey((k) => k + 1);
         setLastStatsUpdatedAt(new Date());
         startServerTransition(() => {
           if (isMountedRef.current) router.refresh();
@@ -137,7 +160,11 @@ export function useInsightsState({
         toast.success(t("data_refreshed"));
       } else {
         setQuickStats(previousStats);
-        toast.error(statsResult.error ?? t("failed_refresh"));
+        const errorMsg =
+          (!statsResult.success ? statsResult.error : null) ??
+          (!perfResult.success ? perfResult.error : null) ??
+          t("failed_refresh");
+        toast.error(errorMsg);
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
@@ -206,6 +233,7 @@ export function useInsightsState({
 
   const handlePeriodChange = useCallback(
     (newPeriod: InsightsPeriod): void => {
+      setRefreshedPerformanceData(null);
       updateSearchParams({ period: newPeriod });
     },
     [updateSearchParams],
@@ -224,6 +252,8 @@ export function useInsightsState({
     isStatsLoading,
     lastStatsUpdatedAt,
     isAnyRefreshing,
+    refreshedPerformanceData,
+    refreshKey,
     handlePeriodChange,
     handleSectionChange,
     refresh: (): void => {

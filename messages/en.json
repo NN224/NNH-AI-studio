@@ -1678,7 +1678,8 @@
     "step_communicate_description": "Update your Google Business Profile and reply to old reviews about the improvements made.",
     "step_communicate_ai": "Create a post announcing the improvements to show customers you listen.",
     "step_monitor_title": "Monitor Progress",
-    "step_monitor_description": "Track new reviews to ensure the issue is resolved and customer satisfaction improves."
+    "step_monitor_description": "Track new reviews to ensure the issue is resolved and customer satisfaction improves.",
+    "negative_reviews": "Negative reviews"
   },
   "knowledgeBase": {
     "title": "Knowledge Base",
@@ -4142,6 +4143,7 @@
     "actions": "Actions",
     "maps": "Maps",
     "search": "Search",
+    "highlights": "Highlights",
     "ai_insights": "AI Insights",
     "auto_generated": "Auto-generated",
     "insights_positive_start": "Off to a strong start",
@@ -4322,6 +4324,7 @@
     "select_month": "Select month",
     "total_impressions": "Total Impressions",
     "unique_keywords": "Unique Keywords",
+    "filter_all": "All",
     "keyword_relevant": "Relevant",
     "keyword_location": "Location",
     "keyword_irrelevant": "Irrelevant",
@@ -4627,7 +4630,8 @@
     "preview_note": "* Actual replies are personalized based on your Business DNA settings",
     "positive_auto_posts": "Auto-posts immediately without approval",
     "sent_today": "Sent today",
-    "pending_approval": "Pending approval"
+    "pending_approval": "Pending approval",
+    "free_plan_drafts_note": "Free accounts still get AI reply drafts to approve and post."
   },
   "auto_reply_card": {
     "title": "AI Auto-Reply",
@@ -5780,7 +5784,11 @@
     "use_section_editor": "Please use the section editor for this improvement",
     "website": "Website",
     "why_add_social_profiles": "💡 Why add social profiles?",
-    "no_profiles_empty": "No social profiles connected yet. Add one to get started."
+    "no_profiles_empty": "No social profiles connected yet. Add one to get started.",
+    "closed_today": "Closed today",
+    "closes_at": "Closes at {time}",
+    "until_next_day": "until {time} (next day)",
+    "next_day": "(next day)"
   },
   "profileAudit": {
     "score": "Score",
@@ -6200,7 +6208,11 @@
     "failed_to_load_photos": "Failed to load photos",
     "regenerate": "Regenerate",
     "post_regenerated": "Post regenerated!",
-    "failed_to_regenerate_post": "Failed to regenerate post"
+    "failed_to_regenerate_post": "Failed to regenerate post",
+    "copy_text": "Copy text",
+    "mark_as_posted": "Mark as posted",
+    "text_copied": "Text copied",
+    "copy_failed": "Could not copy the text"
   },
   "ai_learning": {
     "learning_progress": "Learning Progress",
@@ -6509,7 +6521,8 @@
     "needs_reply": "Needs Reply",
     "recovery_progress": "Recovery Progress",
     "actions_available": "{count} action(s) available",
-    "all_caught_up": "All caught up!"
+    "all_caught_up": "All caught up!",
+    "reviews_to_reach_target": "{count} five-star {count, plural, one {review} other {reviews}} to reach {target}"
   },
   "selected_reviews": {
     "n_selected": "{count} selected",

@@ -22,6 +22,8 @@ import {
   Brain,
   RefreshCw,
   Trash2,
+  Copy,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -535,6 +537,15 @@ function SuggestedPostCard({
     }
   };
 
+  const handleCopy = async (content: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(content);
+      toast.success(t("text_copied") || "Text copied to clipboard!");
+    } catch {
+      toast.error(t("copy_failed") || "Failed to copy text");
+    }
+  };
+
   const handleRegenerate = async (lang: "en" | "ar"): Promise<void> => {
     if (onRegenerate === undefined) return;
     setIsRegenerating(true);
@@ -686,18 +697,32 @@ function SuggestedPostCard({
       <div className="pt-1 flex flex-wrap gap-2 relative z-10">
         <Button
           size="sm"
+          variant="outline"
+          onClick={() => {
+            void handleCopy(currentContent);
+          }}
+          disabled={isLoading}
+          className="border-white/10 hover:bg-white/5"
+          aria-label={t("copy_text") || "Copy text"}
+        >
+          <Copy className="size-4 mr-1" />
+          {t("copy_text") || "Copy text"}
+        </Button>
+        <Button
+          size="sm"
           onClick={() => {
             void handleApprove();
           }}
           disabled={isLoading}
           className="bg-green-600 hover:bg-green-700"
+          aria-label={t("mark_as_posted") || "Mark as posted"}
         >
           {isLoading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <>
-              <CheckCircle2 className="size-4 mr-1" />
-              {t("approve")}
+              <Check className="size-4 mr-1" />
+              {t("mark_as_posted") || "Mark as posted"}
             </>
           )}
         </Button>

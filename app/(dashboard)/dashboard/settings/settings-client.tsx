@@ -1683,7 +1683,7 @@ export function SettingsClient(): React.JSX.Element {
                               <ExternalLink className="w-4 h-4 mr-2" />
                               {t("billing_manage")}
                             </Button>
-                          ) : (
+                          ) : !isPaid ? (
                             <Button
                               asChild
                               className="w-full shadow-[0_0_15px_rgba(255,107,0,0.3)]"
@@ -1693,7 +1693,9 @@ export function SettingsClient(): React.JSX.Element {
                                 {tPlan("upgrade_cta")}
                               </Link>
                             </Button>
-                          )}
+                          ) : null}
+                          {/* Paid plans granted by hand (no Stripe customer) get neither
+                              the billing portal nor an upgrade offer for the plan they have. */}
 
                           {isPerLocationBilling && (
                             <Button

@@ -40,7 +40,7 @@ function useNarrativeSegments(
       viewsCompare: string;
       ratingText: string;
       reviewsText: string;
-      viewsChange: number;
+      viewsChange: number | null;
       absChange: number;
     } {
   return useMemo(() => {
@@ -58,10 +58,14 @@ function useNarrativeSegments(
     const prevViewsFormatted = formatLocaleNumber(prevViews, locale);
     const actionsFormatted = formatLocaleNumber(actions, locale);
 
-    // Determine change context
+    // Determine change context. null = no comparable previous week: say nothing
+    // rather than invent a trend.
     let changeContext: string;
-    const absChange = Math.abs(Math.round(viewsChange));
-    if (viewsChange > 10) {
+    const absChange =
+      viewsChange === null ? 0 : Math.abs(Math.round(viewsChange));
+    if (viewsChange === null) {
+      changeContext = "";
+    } else if (viewsChange > 10) {
       changeContext = t("context_strong_growth");
     } else if (viewsChange > -10) {
       changeContext = t("context_stable");
@@ -75,7 +79,7 @@ function useNarrativeSegments(
 
     // Views comparison text
     const viewsCompare =
-      viewsChange !== 0
+      viewsChange !== null && viewsChange !== 0
         ? t("vs_last_week_of", { previous: prevViewsFormatted })
         : "";
 
@@ -97,7 +101,7 @@ function useNarrativeSegments(
       viewsCompare,
       ratingText,
       reviewsText,
-      viewsChange: Math.round(viewsChange),
+      viewsChange: viewsChange === null ? null : Math.round(viewsChange),
       absChange,
     };
   }, [comparison, rating, pendingReviews, locale, t]);

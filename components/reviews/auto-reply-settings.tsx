@@ -20,6 +20,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import Link from "next/link";
+import { useUserPlan } from "@/hooks/use-user-plan";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +62,9 @@ export function AutoReplySettingsPanel({
   locationId,
 }: AutoReplySettingsPanelProps): JSX.Element {
   const t = useTranslations("auto_reply_settings");
+  const tPlan = useTranslations("plan");
+  const { features: planFeatures, isLoading: isPlanLoading } = useUserPlan();
+  const hasAutoReplyFeature = planFeatures.autoReply;
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -179,6 +184,12 @@ export function AutoReplySettingsPanel({
 
   const handleToggle = useCallback(
     async (enabled: boolean) => {
+      // If enabling without feature entitlement, block with error toast
+      if (enabled && !hasAutoReplyFeature) {
+        toast.error(tPlan("upgrade_required_desc"));
+        return;
+      }
+
       // If disabling, just save directly
       if (!enabled) {
         await saveAutoReplyPreferences(enabled, state.scope);
@@ -217,7 +228,14 @@ export function AutoReplySettingsPanel({
         toast.error(t("unreplied_check_failed"));
       }
     },
-    [locationId, state.scope, saveAutoReplyPreferences, t],
+    [
+      locationId,
+      state.scope,
+      saveAutoReplyPreferences,
+      t,
+      hasAutoReplyFeature,
+      tPlan,
+    ],
   );
 
   // Handle dialog: reply to unreplied reviews
@@ -390,11 +408,38 @@ export function AutoReplySettingsPanel({
         <Switch
           checked={state.enabled}
           onCheckedChange={(checked) => void handleToggle(checked)}
-          disabled={isSaving}
+          disabled={isSaving || !hasAutoReplyFeature}
           aria-label={t("toggle_label")}
           className="ml-2"
         />
       </div>
+
+      {/* Upgrade Banner for Free Users */}
+      {!hasAutoReplyFeature && !isPlanLoading && (
+        <div className="mx-3 mb-2.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold text-amber-400">
+                {tPlan("upgrade_required_title")}
+              </p>
+              <p className="text-zinc-400 text-[11px] mt-0.5">
+                {tPlan("upgrade_required_desc")}{" "}
+                {t.has("free_plan_drafts_note")
+                  ? t("free_plan_drafts_note")
+                  : "Free accounts still receive AI reply drafts for approval."}
+              </p>
+            </div>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="text-xs h-7 border-amber-500/30 text-amber-400 hover:bg-amber-500/20 shrink-0 self-start sm:self-auto"
+            >
+              <Link href="/pricing">{tPlan("upgrade_cta")}</Link>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Expanded Settings */}
       {isExpanded && (

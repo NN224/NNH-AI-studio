@@ -1678,7 +1678,8 @@
     "step_communicate_description": "حدّث ملفك التجاري على Google ورد على المراجعات القديمة لشرح التحسينات التي تم تنفيذها.",
     "step_communicate_ai": "أنشئ منشورًا يعلن عن التحسينات ليظهر للعملاء أنك تستمع لهم.",
     "step_monitor_title": "مراقبة التقدم",
-    "step_monitor_description": "تابع المراجعات الجديدة للتأكد من حل المشكلة وتحسن رضا العملاء."
+    "step_monitor_description": "تابع المراجعات الجديدة للتأكد من حل المشكلة وتحسن رضا العملاء.",
+    "negative_reviews": "مراجعات سلبية"
   },
   "knowledgeBase": {
     "title": "قاعدة المعرفة",
@@ -4142,6 +4143,7 @@
     "actions": "الإجراءات",
     "maps": "الخرائط",
     "search": "البحث",
+    "highlights": "أبرز النقاط",
     "ai_insights": "رؤى الذكاء الاصطناعي",
     "auto_generated": "تم إنشاؤها تلقائياً",
     "insights_positive_start": "بداية قوية",
@@ -4322,6 +4324,7 @@
     "select_month": "اختر الشهر",
     "total_impressions": "إجمالي مرات الظهور",
     "unique_keywords": "كلمات فريدة",
+    "filter_all": "الكل",
     "keyword_relevant": "ذات صلة",
     "keyword_location": "موقع",
     "keyword_irrelevant": "غير مرتبطة",
@@ -4627,7 +4630,8 @@
     "preview_note": "* الردود الفعلية مخصصة بناءً على إعدادات هوية نشاطك التجاري",
     "positive_auto_posts": "يُنشر تلقائياً بدون موافقة",
     "sent_today": "أُرسلت اليوم",
-    "pending_approval": "بانتظار الموافقة"
+    "pending_approval": "بانتظار الموافقة",
+    "free_plan_drafts_note": "الحسابات المجانية تحصل على مسودات ردود بالذكاء الاصطناعي لتوافق عليها وتنشرها."
   },
   "auto_reply_card": {
     "title": "الرد التلقائي بالذكاء الاصطناعي",
@@ -5780,7 +5784,11 @@
     "use_section_editor": "الرجاء استخدام محرر القسم لهذا التحسين",
     "website": "الموقع الإلكتروني",
     "why_add_social_profiles": "💡 لماذا تضيف حسابات اجتماعية؟",
-    "no_profiles_empty": "لا توجد ملفات تعريف اجتماعية متصلة حتى الآن. أضف واحدًا للبدء."
+    "no_profiles_empty": "لا توجد ملفات تعريف اجتماعية متصلة حتى الآن. أضف واحدًا للبدء.",
+    "closed_today": "مغلق اليوم",
+    "closes_at": "يغلق الساعة {time}",
+    "until_next_day": "حتى {time} (اليوم التالي)",
+    "next_day": "(اليوم التالي)"
   },
   "profileAudit": {
     "score": "النتيجة",
@@ -6200,7 +6208,11 @@
     "failed_to_load_photos": "فشل تحميل الصور",
     "regenerate": "إعادة توليد",
     "post_regenerated": "تم إعادة توليد المنشور!",
-    "failed_to_regenerate_post": "فشل إعادة توليد المنشور"
+    "failed_to_regenerate_post": "فشل إعادة توليد المنشور",
+    "copy_text": "نسخ النص",
+    "mark_as_posted": "تم النشر",
+    "text_copied": "تم نسخ النص",
+    "copy_failed": "تعذّر نسخ النص"
   },
   "ai_learning": {
     "learning_progress": "تقدم التعلم",
@@ -6509,7 +6521,8 @@
     "needs_reply": "يحتاج رد",
     "recovery_progress": "تقدم التعافي",
     "actions_available": "{count} إجراء متاح",
-    "all_caught_up": "تم الرد على الكل!"
+    "all_caught_up": "تم الرد على الكل!",
+    "reviews_to_reach_target": "{count} {count, plural, one {تقييم} two {تقييمان} few {تقييمات} many {تقييماً} other {تقييم}} بخمس نجوم للوصول إلى {target}"
   },
   "selected_reviews": {
     "n_selected": "{count} محدد",

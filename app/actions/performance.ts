@@ -12,6 +12,11 @@ import {
 } from "@/lib/google/api-client";
 import { performanceCache } from "@/lib/cache";
 import { logger, logError } from "@/lib/logger";
+import {
+  lastCompleteDate,
+  comparableWindows,
+  percentChange,
+} from "@/lib/google/performance-window";
 
 // ============================================================================
 // Schema
@@ -31,7 +36,7 @@ export interface PerformanceMetrics {
     total: number;
     desktop: { maps: number; search: number };
     mobile: { maps: number; search: number };
-    trend: number; // percentage change from previous period
+    trend: number | null; // percentage change from previous period, null if previous is 0
   };
   actions: {
     total: number;
@@ -39,69 +44,35 @@ export interface PerformanceMetrics {
     website: number;
     directions: number;
     bookings: number;
-    trend: number;
+    trend: number | null;
   };
   // Previous period for comparison
   previousPeriod: {
     views: number;
     actions: number;
   };
+  lastCompleteDate?: string | null;
 }
 
 // ============================================================================
 // Helpers
 // ============================================================================
 
-function getDateRange(daysBack: number): {
-  current: {
-    startDate: { year: number; month: number; day: number };
-    endDate: { year: number; month: number; day: number };
-  };
-  previous: {
-    startDate: { year: number; month: number; day: number };
-    endDate: { year: number; month: number; day: number };
-  };
-} {
-  const endDate = new Date();
-  const startDate = new Date();
-  startDate.setDate(endDate.getDate() - daysBack);
-
-  // Previous period for comparison
-  const prevEndDate = new Date(startDate);
-  prevEndDate.setDate(prevEndDate.getDate() - 1);
-  const prevStartDate = new Date(prevEndDate);
-  prevStartDate.setDate(prevStartDate.getDate() - daysBack);
-
-  return {
-    current: {
-      startDate: {
-        year: startDate.getFullYear(),
-        month: startDate.getMonth() + 1,
-        day: startDate.getDate(),
-      },
-      endDate: {
-        year: endDate.getFullYear(),
-        month: endDate.getMonth() + 1,
-        day: endDate.getDate(),
-      },
-    },
-    previous: {
-      startDate: {
-        year: prevStartDate.getFullYear(),
-        month: prevStartDate.getMonth() + 1,
-        day: prevStartDate.getDate(),
-      },
-      endDate: {
-        year: prevEndDate.getFullYear(),
-        month: prevEndDate.getMonth() + 1,
-        day: prevEndDate.getDate(),
-      },
-    },
-  };
+function formatGDate(gDate: {
+  year: number;
+  month: number;
+  day: number;
+}): string {
+  const y = gDate.year;
+  const m = String(gDate.month).padStart(2, "0");
+  const d = String(gDate.day).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-function sumMetricValues(
+function sumMetricValuesInWindow(
   timeSeries: DailyMetricTimeSeries | undefined,
+  startStr: string,
+  endStr: string,
 ): number {
   if (
     timeSeries?.timeSeries?.datedValues === undefined ||
@@ -109,14 +80,39 @@ function sumMetricValues(
   )
     return 0;
   return timeSeries.timeSeries.datedValues.reduce((sum, dv) => {
-    const parsed = parseInt(dv.value, 10);
-    return sum + (Number.isNaN(parsed) ? 0 : parsed);
+    const dStr = formatGDate(dv.date);
+    if (dStr >= startStr && dStr <= endStr) {
+      const parsed = parseInt(dv.value, 10);
+      return sum + (Number.isNaN(parsed) ? 0 : parsed);
+    }
+    return sum;
   }, 0);
 }
 
-function calculateTrend(current: number, previous: number): number {
-  if (previous === 0) return current > 0 ? 100 : 0;
-  return Math.round(((current - previous) / previous) * 100);
+function getFetchDateRange(daysBack: number): {
+  startDate: { year: number; month: number; day: number };
+  endDate: { year: number; month: number; day: number };
+} {
+  const now = new Date();
+  const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Fetch enough historical days to cover Google data delay + 2 full windows
+  const bufferDays = 4;
+  const totalDays = daysBack * 2 + bufferDays;
+  const startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - totalDays);
+
+  return {
+    startDate: {
+      year: startDate.getFullYear(),
+      month: startDate.getMonth() + 1,
+      day: startDate.getDate(),
+    },
+    endDate: {
+      year: endDate.getFullYear(),
+      month: endDate.getMonth() + 1,
+      day: endDate.getDate(),
+    },
+  };
 }
 
 // ============================================================================
@@ -190,7 +186,7 @@ export const getPerformanceMetrics = createSafeAction(
 
     // Create performance client
     const performanceClient = createPerformanceClient(accessToken as string);
-    const dateRanges = getDateRange(input.daysBack);
+    const fetchRange = getFetchDateRange(input.daysBack);
 
     // Metrics to fetch
     const metricsToFetch: DailyMetric[] = [
@@ -205,70 +201,112 @@ export const getPerformanceMetrics = createSafeAction(
     ];
 
     try {
-      // Fetch current period
-      const currentResponse =
+      const response =
         await performanceClient.locations.fetchMultiDailyMetricsTimeSeries({
           location: loc.googleLocationId,
           dailyMetrics: metricsToFetch,
-          dailyRange: dateRanges.current,
+          dailyRange: fetchRange,
         });
 
-      // Fetch previous period for comparison
-      const previousResponse =
-        await performanceClient.locations.fetchMultiDailyMetricsTimeSeries({
-          location: loc.googleLocationId,
-          dailyMetrics: metricsToFetch,
-          dailyRange: dateRanges.previous,
-        });
-
-      // Parse current metrics - note: metrics are nested inside dailyMetricTimeSeries
-      const currentMetricsRaw =
-        currentResponse.data.multiDailyMetricTimeSeries || [];
-      const previousMetricsRaw =
-        previousResponse.data.multiDailyMetricTimeSeries || [];
-
-      // Flatten the nested structure
-      const currentMetrics: DailyMetricTimeSeries[] = currentMetricsRaw.flatMap(
+      const metricsRaw = response.data.multiDailyMetricTimeSeries || [];
+      const allMetrics: DailyMetricTimeSeries[] = metricsRaw.flatMap(
         (m) =>
           (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] })
             .dailyMetricTimeSeries || [],
       );
-      const previousMetrics: DailyMetricTimeSeries[] =
-        previousMetricsRaw.flatMap(
-          (m) =>
-            (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] })
-              .dailyMetricTimeSeries || [],
+
+      // Build daily map to find real last complete date
+      const dailyMap = new Map<string, { views: number; actions: number }>();
+      for (const series of allMetrics) {
+        const isView = series.dailyMetric.startsWith("BUSINESS_IMPRESSIONS");
+        const datedValues = series.timeSeries?.datedValues ?? [];
+        for (const dv of datedValues) {
+          const dStr = formatGDate(dv.date);
+          const val = parseInt(dv.value, 10) || 0;
+          const existing = dailyMap.get(dStr) || { views: 0, actions: 0 };
+          if (isView) {
+            existing.views += val;
+          } else {
+            existing.actions += val;
+          }
+          dailyMap.set(dStr, existing);
+        }
+      }
+
+      const sortedDaily = Array.from(dailyMap.entries())
+        .map(([date, totals]) => ({
+          date,
+          viewsTotal: totals.views,
+          actionsTotal: totals.actions,
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const effectiveLastComplete = lastCompleteDate(sortedDaily);
+
+      let currentWindow: { start: string; end: string };
+      let previousWindow: { start: string; end: string };
+
+      if (effectiveLastComplete) {
+        const windows = comparableWindows(
+          effectiveLastComplete,
+          input.daysBack,
         );
+        currentWindow = windows.current;
+        previousWindow = windows.previous;
+      } else {
+        const now = new Date();
+        const endStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        const windows = comparableWindows(endStr, input.daysBack);
+        currentWindow = windows.current;
+        previousWindow = windows.previous;
+      }
 
       const getMetric = (
-        metrics: DailyMetricTimeSeries[],
         name: DailyMetric,
       ): DailyMetricTimeSeries | undefined => {
-        return metrics.find((m) => m.dailyMetric === name);
+        return allMetrics.find((m) => m.dailyMetric === name);
       };
 
       // Current period values
-      const desktopMaps = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
+      const desktopMaps = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const desktopSearch = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
+      const desktopSearch = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const mobileMaps = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
+      const mobileMaps = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const mobileSearch = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
+      const mobileSearch = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const calls = sumMetricValues(getMetric(currentMetrics, "CALL_CLICKS"));
-      const website = sumMetricValues(
-        getMetric(currentMetrics, "WEBSITE_CLICKS"),
+      const calls = sumMetricValuesInWindow(
+        getMetric("CALL_CLICKS"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const directions = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_DIRECTION_REQUESTS"),
+      const website = sumMetricValuesInWindow(
+        getMetric("WEBSITE_CLICKS"),
+        currentWindow.start,
+        currentWindow.end,
       );
-      const bookings = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_BOOKINGS"),
+      const directions = sumMetricValuesInWindow(
+        getMetric("BUSINESS_DIRECTION_REQUESTS"),
+        currentWindow.start,
+        currentWindow.end,
+      );
+      const bookings = sumMetricValuesInWindow(
+        getMetric("BUSINESS_BOOKINGS"),
+        currentWindow.start,
+        currentWindow.end,
       );
 
       const totalViews =
@@ -276,29 +314,45 @@ export const getPerformanceMetrics = createSafeAction(
       const totalActions = calls + website + directions + bookings;
 
       // Previous period values
-      const prevDesktopMaps = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
+      const prevDesktopMaps = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevDesktopSearch = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
+      const prevDesktopSearch = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevMobileMaps = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
+      const prevMobileMaps = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevMobileSearch = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
+      const prevMobileSearch = sumMetricValuesInWindow(
+        getMetric("BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevCalls = sumMetricValues(
-        getMetric(previousMetrics, "CALL_CLICKS"),
+      const prevCalls = sumMetricValuesInWindow(
+        getMetric("CALL_CLICKS"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevWebsite = sumMetricValues(
-        getMetric(previousMetrics, "WEBSITE_CLICKS"),
+      const prevWebsite = sumMetricValuesInWindow(
+        getMetric("WEBSITE_CLICKS"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevDirections = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_DIRECTION_REQUESTS"),
+      const prevDirections = sumMetricValuesInWindow(
+        getMetric("BUSINESS_DIRECTION_REQUESTS"),
+        previousWindow.start,
+        previousWindow.end,
       );
-      const prevBookings = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_BOOKINGS"),
+      const prevBookings = sumMetricValuesInWindow(
+        getMetric("BUSINESS_BOOKINGS"),
+        previousWindow.start,
+        previousWindow.end,
       );
 
       const prevTotalViews =
@@ -311,7 +365,7 @@ export const getPerformanceMetrics = createSafeAction(
           total: totalViews,
           desktop: { maps: desktopMaps, search: desktopSearch },
           mobile: { maps: mobileMaps, search: mobileSearch },
-          trend: calculateTrend(totalViews, prevTotalViews),
+          trend: percentChange(totalViews, prevTotalViews),
         },
         actions: {
           total: totalActions,
@@ -319,12 +373,13 @@ export const getPerformanceMetrics = createSafeAction(
           website,
           directions,
           bookings,
-          trend: calculateTrend(totalActions, prevTotalActions),
+          trend: percentChange(totalActions, prevTotalActions),
         },
         previousPeriod: {
           views: prevTotalViews,
           actions: prevTotalActions,
         },
+        lastCompleteDate: effectiveLastComplete,
       };
 
       // Cache the result for 15 minutes

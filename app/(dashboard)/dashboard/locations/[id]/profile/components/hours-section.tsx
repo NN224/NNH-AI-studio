@@ -13,7 +13,14 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
+import {
+  toGooglePeriods,
+  fromGooglePeriods,
+  isOvernightPeriod,
+  isGooglePeriodOvernight,
+  getCurrentHoursStatus,
+  isTodayInTimeZone,
+} from "@/lib/profile/opening-hours";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,79 +148,21 @@ function formatDate(date: {
 }
 
 function isToday(day: string): boolean {
-  const days = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
-  return days[new Date().getDay()] === day;
+  return isTodayInTimeZone(day, "Asia/Dubai");
 }
 
 // Convert API format to internal schedule
 function periodsToSchedule(
   periods?: RegularHours["periods"],
 ): Record<string, DaySchedule> {
-  const schedule: Record<string, DaySchedule> = {};
-  DAYS.forEach((day) => {
-    schedule[day.value] = { isOpen: false, periods: [] };
-  });
-
-  if (periods === null || periods === undefined) return schedule;
-
-  periods.forEach((period) => {
-    if (
-      period === null ||
-      period === undefined ||
-      period.openDay === null ||
-      period.openDay === undefined
-    ) {
-      return;
-    }
-    const day = period.openDay;
-    const daySchedule = schedule[day];
-    if (daySchedule === undefined) return;
-
-    daySchedule.isOpen = true;
-    const openH = period.openTime?.hours ?? 0;
-    const openM = period.openTime?.minutes ?? 0;
-    const closeH = period.closeTime?.hours ?? 24;
-    const closeM = period.closeTime?.minutes ?? 0;
-    daySchedule.periods.push({
-      open: `${openH.toString().padStart(2, "0")}:${openM.toString().padStart(2, "0")}`,
-      close: `${closeH.toString().padStart(2, "0")}:${closeM.toString().padStart(2, "0")}`,
-    });
-  });
-
-  return schedule;
+  return fromGooglePeriods(periods);
 }
 
 // Convert internal schedule to API format
 function scheduleToPeriods(
   schedule: Record<string, DaySchedule>,
 ): RegularHours["periods"] {
-  const periods: NonNullable<RegularHours["periods"]> = [];
-
-  DAYS.forEach((day) => {
-    const daySchedule = schedule[day.value];
-    if (daySchedule.isOpen && daySchedule.periods.length > 0) {
-      daySchedule.periods.forEach((period) => {
-        const [openH, openM] = period.open.split(":").map(Number);
-        const [closeH, closeM] = period.close.split(":").map(Number);
-        periods.push({
-          openDay: day.value,
-          openTime: { hours: openH, minutes: openM },
-          closeDay: day.value,
-          closeTime: { hours: closeH, minutes: closeM },
-        });
-      });
-    }
-  });
-
-  return periods;
+  return toGooglePeriods(schedule);
 }
 
 // Convert special hours to internal format
@@ -559,6 +508,11 @@ export function HoursSection({
                               }
                               options={CLOSE_TIME_OPTIONS}
                             />
+                            {isOvernightPeriod(period.open, period.close) && (
+                              <span className="text-[10px] text-amber-400 font-medium px-1 whitespace-nowrap">
+                                {t("until_next_day", { time: period.close })}
+                              </span>
+                            )}
                             {daySchedule.periods.length > 1 && (
                               <button
                                 onClick={() => removePeriod(day.value, idx)}
@@ -764,11 +718,16 @@ export function HoursSection({
                     </p>
                   ) : (
                     <div className="space-y-0.5">
-                      {dayPeriods.slice(0, 1).map((period, i) => (
+                      {dayPeriods.map((period, i) => (
                         <p key={i} className="text-[10px] text-foreground">
                           {formatTime(period.openTime)}
                           <br />
                           {formatTime(period.closeTime)}
+                          {isGooglePeriodOvernight(period) && (
+                            <span className="block text-[9px] text-amber-400 font-medium">
+                              {t("next_day")}
+                            </span>
+                          )}
                         </p>
                       ))}
                     </div>

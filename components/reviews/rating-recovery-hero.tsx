@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { fiveStarReviewsNeeded } from "@/lib/reviews/rating-math";
 
 interface RatingDistribution {
   5: number;
@@ -56,9 +57,19 @@ export function RatingRecoveryHero({
 }: RatingRecoveryHeroProps): React.JSX.Element {
   const t = useTranslations("rating_recovery");
   const tInsights = useTranslations("review_insights");
-  const industryAverage = 4.0;
-  const ratingDiff = Math.abs(industryAverage - currentRating);
-  const isAboveAverage = currentRating >= industryAverage;
+
+  // Next 0.1 step target capped at 4.8; null if already >= 4.8
+  const targetRating =
+    currentRating < 4.8
+      ? Math.min(
+          4.8,
+          (Math.floor(Math.round(currentRating * 100) / 10) + 1) / 10,
+        )
+      : null;
+  const reviewsNeeded =
+    targetRating !== null
+      ? fiveStarReviewsNeeded(currentRating, totalReviews, targetRating)
+      : null;
 
   // Calculate progress percentage for circle
   const progressPercent = ((currentRating - 1) / 4) * 100;
@@ -107,7 +118,7 @@ export function RatingRecoveryHero({
                   cy="48"
                   r="45"
                   stroke={
-                    isAboveAverage
+                    currentRating >= 4.0
                       ? "#10b981"
                       : currentRating >= 3.0
                         ? "#f59e0b"
@@ -150,7 +161,7 @@ export function RatingRecoveryHero({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <h2 className="text-lg font-bold text-white">
-                {isAboveAverage
+                {currentRating >= 4.0
                   ? t("rating_great")
                   : t("rating_needs_recovery")}
               </h2>
@@ -167,11 +178,16 @@ export function RatingRecoveryHero({
               </span>
             </div>
 
-            <p className="text-zinc-400 text-sm mb-2">
-              {isAboveAverage
-                ? t("above_average_desc", { stars: ratingDiff.toFixed(1) })
-                : t("below_average_desc", { stars: ratingDiff.toFixed(1) })}
-            </p>
+            {targetRating !== null && reviewsNeeded !== null && (
+              <p className="text-zinc-400 text-sm mb-2">
+                {t.has("reviews_to_reach_target")
+                  ? t("reviews_to_reach_target", {
+                      count: reviewsNeeded,
+                      target: targetRating.toFixed(1),
+                    })
+                  : `${reviewsNeeded} five-star ${reviewsNeeded === 1 ? "review" : "reviews"} to reach ${targetRating.toFixed(1)}`}
+              </p>
+            )}
 
             {/* Stats Row */}
             <div className="flex items-center gap-4 text-sm flex-wrap">

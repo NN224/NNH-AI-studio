@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   CheckCircle2,
   ArrowRight,
-  TrendingUp,
   MessageSquare,
   Clock,
   Target,
@@ -44,7 +43,7 @@ interface ViewPlanDialogProps {
   issue: {
     topic: string;
     count: number;
-    impact: number;
+    impact?: number;
   };
   onFilterNegative?: () => void;
 }
@@ -200,14 +199,13 @@ export function ViewPlanDialog({
                 </p>
               </div>
               <div className="text-right">
-                <div className="flex items-center gap-1 text-emerald-400">
-                  <TrendingUp className="w-4 h-4" />
-                  <span className="font-semibold">
-                    +{issue.impact.toFixed(1)} ⭐
-                  </span>
-                </div>
+                <span className="text-red-400 font-semibold text-sm">
+                  {issue.count}
+                </span>
                 <p className="text-zinc-500 text-[10px]">
-                  {t("potential_impact")}
+                  {t.has("negative_reviews")
+                    ? t("negative_reviews")
+                    : "Negative reviews"}
                 </p>
               </div>
             </div>

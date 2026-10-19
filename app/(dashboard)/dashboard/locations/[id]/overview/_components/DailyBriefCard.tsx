@@ -13,7 +13,14 @@
 
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
-import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
+import {
+  Sparkles,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Check,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -236,6 +243,16 @@ export function DailyBriefCard({
     );
   };
 
+  // Handle copy post content
+  const handleCopyPost = async (content: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(content);
+      toast.success(t("text_copied") || "Text copied to clipboard!");
+    } catch {
+      toast.error(t("copy_failed") || "Failed to copy text");
+    }
+  };
+
   // If no pending items, show success state
   if (pendingDrafts.length === 0 && pendingPosts.length === 0) {
     return (
@@ -441,23 +458,37 @@ export function DailyBriefCard({
                           <Clock className="size-3" />
                           {scheduleLabel}
                         </span>
-                        <Button
-                          size="sm"
-                          onClick={() => handleApprovePost(post.id)}
-                          disabled={approvingPosts.has(post.id)}
-                          variant="outline"
-                          className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-                          aria-label={t("approve_and_publish")}
-                        >
-                          {approvingPosts.has(post.id) ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <>
-                              <Send className="mr-2 h-4 w-4" />
-                              {t("approve_and_publish")}
-                            </>
-                          )}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              void handleCopyPost(post.content);
+                            }}
+                            className="border-white/10 hover:bg-white/5 text-zinc-300"
+                            aria-label={t("copy_text") || "Copy text"}
+                          >
+                            <Copy className="mr-1.5 h-3.5 w-3.5" />
+                            {t("copy_text") || "Copy text"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleApprovePost(post.id)}
+                            disabled={approvingPosts.has(post.id)}
+                            variant="outline"
+                            className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                            aria-label={t("mark_as_posted") || "Mark as posted"}
+                          >
+                            {approvingPosts.has(post.id) ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Check className="mr-1.5 h-3.5 w-3.5" />
+                                {t("mark_as_posted") || "Mark as posted"}
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </div>
                     </motion.div>
                   );

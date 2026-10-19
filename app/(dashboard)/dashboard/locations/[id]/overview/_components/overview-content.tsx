@@ -26,6 +26,7 @@ interface OverviewContentProps {
   memoizedDrafts: BriefDraftDisplay[];
   memoizedPosts: BriefPostDisplay[];
   performanceData: OverviewPerformanceData;
+  canUseDailyBrief: boolean;
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
 }
@@ -37,6 +38,7 @@ export function OverviewContent({
   memoizedDrafts,
   memoizedPosts,
   performanceData,
+  canUseDailyBrief,
   handleRefresh,
   handleBatchApproveDrafts,
 }: OverviewContentProps): React.JSX.Element {
@@ -66,8 +68,9 @@ export function OverviewContent({
     <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
       {headerSlot}
 
-      {/* Daily Brief - Only show if there are pending drafts */}
-      {briefData !== null &&
+      {/* Daily Brief - Only show if canUseDailyBrief is true and there are pending drafts */}
+      {canUseDailyBrief &&
+        briefData !== null &&
         memoizedDrafts.filter((d) => isDraftAwaitingApproval(d.status)).length >
           0 && (
           <DailyBriefCard

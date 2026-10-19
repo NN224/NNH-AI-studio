@@ -3,7 +3,7 @@
 import type React from "react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, MessageSquare, Clock, Newspaper, X } from "lucide-react";
+import { Sparkles, MessageSquare, Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -11,15 +11,14 @@ import Link from "next/link";
 interface InsightAction {
   id: string;
   label: string;
-  icon: "reviews" | "hours" | "post";
-  color: "amber" | "blue" | "emerald";
+  icon: "reviews" | "hours";
+  color: "amber" | "blue";
   href: string;
 }
 
 interface AIInsightsBannerProps {
   locationId?: string;
   pendingReviews?: number;
-  lastPostDays?: number;
   hoursNeedUpdate?: boolean;
   className?: string;
 }
@@ -27,7 +26,6 @@ interface AIInsightsBannerProps {
 export function AIInsightsBanner({
   locationId,
   pendingReviews = 0,
-  lastPostDays = 0,
   hoursNeedUpdate = false,
   className,
 }: AIInsightsBannerProps): React.JSX.Element | null {
@@ -58,20 +56,7 @@ export function AIInsightsBanner({
       color: "blue",
       href:
         locationId !== null && locationId !== undefined && locationId !== ""
-          ? `/dashboard/locations/${locationId}/hours`
-          : "#",
-    });
-  }
-
-  if (lastPostDays > 5) {
-    actions.push({
-      id: "post",
-      label: t("post_weekend_offer"),
-      icon: "post",
-      color: "emerald",
-      href:
-        locationId !== null && locationId !== undefined && locationId !== ""
-          ? `/dashboard/locations/${locationId}/posts`
+          ? `/dashboard/locations/${locationId}/profile`
           : "#",
     });
   }
@@ -85,8 +70,6 @@ export function AIInsightsBanner({
         return <MessageSquare className="w-3.5 h-3.5" />;
       case "hours":
         return <Clock className="w-3.5 h-3.5" />;
-      case "post":
-        return <Newspaper className="w-3.5 h-3.5" />;
     }
   };
 
@@ -96,8 +79,6 @@ export function AIInsightsBanner({
         return "bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/30 text-amber-400";
       case "blue":
         return "bg-blue-500/20 hover:bg-blue-500/30 border-blue-500/30 text-blue-400";
-      case "emerald":
-        return "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/30 text-emerald-400";
     }
   };
 

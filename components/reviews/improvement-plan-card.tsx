@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   CheckCircle2,
   ArrowRight,
-  TrendingUp,
   MessageSquare,
   Target,
   Sparkles,
@@ -34,7 +33,7 @@ interface ImprovementPlanCardProps {
   issue: {
     topic: string;
     count: number;
-    impact: number;
+    impact?: number;
   } | null;
   onFilterNegative?: () => void;
   onViewFullPlan?: () => void;
@@ -228,13 +227,14 @@ export function ImprovementPlanCard({
             </p>
           </div>
           <div className="text-right">
-            <div className="flex items-center gap-1 text-emerald-400 text-xs">
-              <TrendingUp className="w-3 h-3" />
-              <span className="font-semibold">
-                +{issue.impact.toFixed(1)} ⭐
-              </span>
-            </div>
-            <p className="text-zinc-500 text-[10px]">{t("potential_impact")}</p>
+            <span className="text-red-400 font-semibold text-xs">
+              {issue.count}
+            </span>
+            <p className="text-zinc-500 text-[10px]">
+              {t.has("negative_reviews")
+                ? t("negative_reviews")
+                : "Negative reviews"}
+            </p>
           </div>
         </div>
       </div>

@@ -19,6 +19,8 @@ import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
 interface InsightsClientProps {
   locationId: string;
   initialData: LocationInsightsResult;
+  locationName?: string;
+  categories?: string[];
 }
 
 // ============================================================================
@@ -28,11 +30,15 @@ interface InsightsClientProps {
 export function InsightsClient({
   locationId,
   initialData,
+  locationName,
+  categories,
 }: InsightsClientProps): React.JSX.Element {
   const { location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
     useState<CachedPerformanceMetrics | null>(null);
   const tCommon = useTranslations("common");
+
+  const resolvedLocationName = locationName ?? location?.name ?? "Location";
 
   const {
     period,
@@ -40,6 +46,8 @@ export function InsightsClient({
     isStatsLoading,
     lastStatsUpdatedAt,
     isAnyRefreshing,
+    refreshedPerformanceData,
+    refreshKey,
     handlePeriodChange,
     refresh,
   } = useInsightsState({ locationId });
@@ -58,7 +66,7 @@ export function InsightsClient({
             void refresh();
           }}
           locationId={locationId}
-          locationName={location?.name ?? "Location"}
+          locationName={resolvedLocationName}
           performanceData={currentPerformanceData}
           isRefreshing={isAnyRefreshing}
         />
@@ -86,6 +94,10 @@ export function InsightsClient({
           <PerformanceSection
             locationId={locationId}
             period={period}
+            locationName={resolvedLocationName}
+            categories={categories}
+            refreshedData={refreshedPerformanceData}
+            refreshKey={refreshKey}
             onDataLoaded={setCurrentPerformanceData}
           />
         </InsightsErrorBoundary>

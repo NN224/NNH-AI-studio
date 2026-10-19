@@ -42,7 +42,7 @@ const MAX_PENDING_DRAFTS = 20;
 /**
  * Maximum pending suggested posts to fetch for the daily brief
  */
-const MAX_PENDING_POSTS = 10;
+const MAX_PENDING_POSTS = 3;
 
 /**
  * Number of hours to look back for quick stats
@@ -246,10 +246,11 @@ export async function getDailyBriefData(
     return null;
   }
 
-  // 3. Calculate lookback timestamp (immutable)
+  // 3. Calculate lookback timestamps (immutable)
   const lookbackDate = new Date(
     Date.now() - STATS_LOOKBACK_HOURS * 60 * 60 * 1000,
   );
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
   // 4. Fetch data in parallel for performance
   const [
@@ -324,6 +325,7 @@ export async function getDailyBriefData(
         and(
           eq(suggestedPosts.locationId, locationId),
           eq(suggestedPosts.status, "pending"),
+          gte(suggestedPosts.createdAt, fourteenDaysAgo),
         ),
       )
       .orderBy(desc(suggestedPosts.createdAt))

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { locations, reviews, agentActions } from "@/lib/db/schema";
 import { normalizeAutoReplyFlags } from "@/lib/reviews/auto-reply-settings";
 import { createSafeAction } from "@/lib/safe-action";
+import { assertFeature } from "@/lib/billing-gate";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // AUTO-REPLY PREFERENCES (Autonomous Agent Settings)
@@ -32,13 +33,18 @@ const updateAutoReplySchema = z.object({
 export const updateAutoReplyPreferences = createSafeAction(
   updateAutoReplySchema,
   async (input, ctx) => {
-    const { db, helpers } = ctx;
+    const { db, helpers, user } = ctx;
 
     // Verify ownership
     if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
       throw new Error(
         "Location not found or you don't have permission to modify it.",
       );
+    }
+
+    // Enforce subscription plan feature gate when enabling auto-reply
+    if (input.enabled) {
+      await assertFeature(user.id, "autoReply");
     }
 
     // Get current autonomous settings to preserve other fields

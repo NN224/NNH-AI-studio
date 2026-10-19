@@ -59,6 +59,8 @@ import { logError } from "@/lib/logger";
 
 interface SearchKeywordsCardProps {
   locationId: string;
+  locationName?: string;
+  categories?: string[];
   variant?: "card" | "embedded";
   className?: string;
 }
@@ -145,6 +147,137 @@ type TagFilter =
 // ============================================================================
 // Helper Functions
 // ============================================================================
+
+/**
+ * Normalizes a word for matching (lowercased, trimmed)
+ */
+function normalizeWord(word: string): string {
+  return word.toLowerCase().trim();
+}
+
+/** Stop words ignored during keyword-to-category/business matching */
+const KEYWORD_STOP_WORDS = new Set([
+  "and",
+  "the",
+  "for",
+  "with",
+  "from",
+  "into",
+  "during",
+  "including",
+  "until",
+  "against",
+  "among",
+  "throughout",
+  "despite",
+  "towards",
+  "upon",
+  "concerning",
+  "to",
+  "in",
+  "on",
+  "by",
+  "about",
+  "like",
+  "through",
+  "over",
+  "before",
+  "between",
+  "after",
+  "since",
+  "without",
+  "under",
+  "within",
+  "along",
+  "following",
+  "across",
+  "behind",
+  "beyond",
+  "plus",
+  "except",
+  "but",
+  "up",
+  "out",
+  "around",
+  "down",
+  "off",
+  "above",
+  "near",
+  "co",
+  "llc",
+  "ltd",
+  "inc",
+  "&",
+  "-",
+  "•",
+]);
+
+/**
+ * Checks if two words match case-insensitively, handling singular/plural forms:
+ * - exact match: "restaurant" === "restaurant"
+ * - standard plural (+s / -s): "restaurants" vs "restaurant"
+ * - es plural (+es / -es): "sandwiches" vs "sandwich"
+ * - ies plural: "bakeries" vs "bakery"
+ */
+function wordsMatchSingularPlural(w1: string, w2: string): boolean {
+  const a = normalizeWord(w1);
+  const b = normalizeWord(w2);
+
+  if (a === b) return true;
+  if (a.length < 3 || b.length < 3) return false;
+
+  // Check standard +s
+  if (a + "s" === b || b + "s" === a) return true;
+
+  // Check +es
+  if (a + "es" === b || b + "es" === a) return true;
+
+  // Check ies -> y (e.g. bakeries <-> bakery)
+  if (a.endsWith("ies") && a.slice(0, -3) + "y" === b) return true;
+  if (b.endsWith("ies") && b.slice(0, -3) + "y" === a) return true;
+
+  return false;
+}
+
+/**
+ * Extracts meaningful tokens (words >= 3 characters, non-stop-words)
+ */
+function extractMeaningfulWords(text: string): string[] {
+  return text
+    .split(/[\s,\-/&|•·]+/)
+    .map(normalizeWord)
+    .filter((w) => w.length >= 3 && !KEYWORD_STOP_WORDS.has(w));
+}
+
+/**
+ * Checks if a keyword matches any word in the business name or categories (case-insensitive, singular/plural)
+ */
+function keywordMatchesBusinessOrCategories(
+  keyword: string,
+  businessName?: string,
+  categories?: string[],
+): boolean {
+  const kwWords = extractMeaningfulWords(keyword);
+  if (kwWords.length === 0) return false;
+
+  const targetSources: string[] = [];
+  if (businessName) targetSources.push(businessName);
+  if (Array.isArray(categories)) {
+    targetSources.push(...categories);
+  }
+
+  const targetWords = targetSources.flatMap(extractMeaningfulWords);
+
+  for (const kwWord of kwWords) {
+    for (const targetWord of targetWords) {
+      if (wordsMatchSingularPlural(kwWord, targetWord)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
 
 /**
  * Format month string (e.g., "2024-01") to localized display
@@ -509,6 +642,8 @@ function EmptyState(): React.JSX.Element {
 
 export function SearchKeywordsCard({
   locationId,
+  locationName,
+  categories,
   variant = "card",
   className,
 }: SearchKeywordsCardProps): React.JSX.Element {
@@ -678,16 +813,34 @@ export function SearchKeywordsCard({
     };
   }, [locationId, selectedMonth, failedLoadMsg]);
 
-  // Get effective relevance (user override or original)
+  // Get effective relevance (user override or original with auto-tag correction)
   const getEffectiveRelevance = useCallback(
     (
       kw: SearchKeywordsActionResult["keywords"][0],
     ): RelevanceTag | undefined => {
       const override = preferences.tagOverrides.get(kw.id);
       if (override !== undefined) return override;
-      return kw.relevance as RelevanceTag | undefined;
+
+      const rawRelevance = kw.relevance as RelevanceTag | undefined;
+
+      // Rule: a keyword must NOT be tagged Irrelevant when it matches a word in
+      // the location's primary or additional category names or business name
+      // (case-insensitive, singular/plural).
+      const matches = keywordMatchesBusinessOrCategories(
+        kw.keyword,
+        locationName,
+        categories,
+      );
+
+      if (matches) {
+        if (rawRelevance === "irrelevant" || rawRelevance === undefined) {
+          return "relevant";
+        }
+      }
+
+      return rawRelevance;
     },
-    [preferences.tagOverrides],
+    [preferences.tagOverrides, locationName, categories],
   );
 
   // Filter keywords based on visibility and tag filter
@@ -915,7 +1068,7 @@ export function SearchKeywordsCard({
                 "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
                 tagFilter === "all" && !showHidden
                   ? "bg-indigo-500/20 border border-indigo-500/30"
-                  : "bg-zinc-800/40 border border-orange-500 hover:bg-zinc-700/40",
+                  : "bg-zinc-800/40 border border-zinc-700/40 hover:bg-zinc-700/40",
               )}
             >
               <Filter className="w-3 h-3 text-zinc-400" />

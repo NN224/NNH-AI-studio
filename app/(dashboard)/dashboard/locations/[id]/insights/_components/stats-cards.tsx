@@ -68,7 +68,7 @@ function TrendBadge({
   value,
   direction,
 }: {
-  value: number;
+  value: number | null;
   direction: TrendDirection;
 }): React.JSX.Element {
   const t = useTranslations("insights");
@@ -76,8 +76,18 @@ function TrendBadge({
   const isNegative = direction === "down";
   const isNeutral = direction === "stable";
 
-  // Handle edge cases: NaN, Infinity, -Infinity
-  const displayValue = Number.isFinite(value) ? value.toFixed(0) : "0";
+  // null = no comparable previous period; never show a made-up 0%.
+  if (value === null || !Number.isFinite(value)) {
+    return (
+      <Badge
+        variant="outline"
+        className="gap-1 bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+      >
+        <Minus className="h-3 w-3" aria-hidden="true" />
+      </Badge>
+    );
+  }
+  const displayValue = value.toFixed(0);
 
   // Build aria-label for accessibility using translations
   const trendLabel = isPositive

@@ -45,9 +45,9 @@ const ENGAGEMENT_THRESHOLDS = {
  */
 export type InsightsStats = {
   profileViews: number;
-  profileViewsChange: number;
+  profileViewsChange: number | null;
   totalActions: number;
-  totalActionsChange: number;
+  totalActionsChange: number | null;
 };
 
 /**
@@ -277,8 +277,8 @@ export const getLocationInsights = cache(
         analytics.actions.bookings;
 
       // Get period comparison for change percentages
-      let profileViewsChange = 0;
-      let totalActionsChange = 0;
+      let profileViewsChange: number | null = null;
+      let totalActionsChange: number | null = null;
 
       try {
         // Calculate previous period dates using normalized days

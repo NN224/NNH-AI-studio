@@ -5,15 +5,18 @@ import { useTranslations } from "next-intl";
 import { Reply, Clock, Users, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { fiveStarReviewsNeeded } from "@/lib/reviews/rating-math";
 
 export interface RecoveryAction {
   id: string;
   type: "urgent" | "high-impact" | "growth";
   title: string;
   description: string;
-  impact: number; // e.g., 0.1, 0.3, 0.2
+  impact?: number;
   count?: number; // number of items (e.g., reviews to reply)
   topic?: string; // e.g., "Service Speed"
+  reviewsNeeded?: number;
+  targetRating?: number;
 }
 
 interface RecoveryActionsProps {
@@ -133,12 +136,18 @@ export function RecoveryActions({
 
               {/* Footer */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-400 text-sm font-semibold">
-                    +{action.impact.toFixed(1)} ⭐
-                  </span>
-                </div>
+                {action.reviewsNeeded !== undefined &&
+                action.targetRating !== undefined ? (
+                  <div className="flex items-center gap-1">
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    <span className="text-emerald-400 text-xs font-semibold">
+                      {action.reviewsNeeded} ⭐ →{" "}
+                      {action.targetRating.toFixed(1)}
+                    </span>
+                  </div>
+                ) : (
+                  <div />
+                )}
                 <Button
                   size="sm"
                   className={cn("text-xs font-medium", config.buttonClass)}
@@ -178,6 +187,22 @@ export function generateRecoveryActions(
 ): RecoveryAction[] {
   const actions: RecoveryAction[] = [];
 
+  const targetRating =
+    stats.currentRating < 4.8
+      ? Math.min(
+          4.8,
+          (Math.floor(Math.round(stats.currentRating * 100) / 10) + 1) / 10,
+        )
+      : null;
+  const reviewsNeeded =
+    targetRating !== null
+      ? fiveStarReviewsNeeded(
+          stats.currentRating,
+          stats.totalReviews,
+          targetRating,
+        )
+      : null;
+
   // HIGH RATING (4.5+): Only growth suggestions, no urgency
   if (stats.currentRating >= 4.5) {
     if (stats.pendingCount > 0) {
@@ -186,19 +211,28 @@ export function generateRecoveryActions(
         type: "growth", // NOT urgent — just a suggestion
         title: t("reply_pending_counted_title", { count: stats.pendingCount }),
         description: t("keep_response_rate_high"),
-        impact: 0.05,
         count: stats.pendingCount,
       });
     }
 
-    actions.push({
-      id: "get-reviews",
-      type: "growth",
-      title: t("get_more_five_star_reviews"),
-      description: t("maintain_excellent_reputation"),
-      impact: 0.1,
-      count: 10,
-    });
+    if (reviewsNeeded !== null && targetRating !== null) {
+      actions.push({
+        id: "get-reviews",
+        type: "growth",
+        title: t("get_target_more_five_star_reviews", { count: reviewsNeeded }),
+        description: t("maintain_excellent_reputation"),
+        count: reviewsNeeded,
+        reviewsNeeded,
+        targetRating,
+      });
+    } else {
+      actions.push({
+        id: "get-reviews",
+        type: "growth",
+        title: t("get_more_five_star_reviews"),
+        description: t("maintain_excellent_reputation"),
+      });
+    }
 
     return actions;
   }
@@ -214,7 +248,6 @@ export function generateRecoveryActions(
         description: t("customers_waiting_for_response", {
           count: stats.pendingCount,
         }),
-        impact: 0.15,
         count: stats.pendingCount,
       });
     }
@@ -228,21 +261,30 @@ export function generateRecoveryActions(
         description: t("mentioned_in_reviews", {
           count: stats.topIssue.count,
         }),
-        impact: 0.25,
         topic: stats.topIssue.topic,
         count: stats.topIssue.count,
       });
     }
 
     // Growth: Get more reviews
-    actions.push({
-      id: "get-reviews",
-      type: "growth",
-      title: t("get_more_five_star_reviews"),
-      description: t("request_reviews_from_happy_customers"),
-      impact: 0.2,
-      count: 10,
-    });
+    if (reviewsNeeded !== null && targetRating !== null) {
+      actions.push({
+        id: "get-reviews",
+        type: "growth",
+        title: t("get_target_more_five_star_reviews", { count: reviewsNeeded }),
+        description: t("request_reviews_from_happy_customers"),
+        count: reviewsNeeded,
+        reviewsNeeded,
+        targetRating,
+      });
+    } else {
+      actions.push({
+        id: "get-reviews",
+        type: "growth",
+        title: t("get_more_five_star_reviews"),
+        description: t("request_reviews_from_happy_customers"),
+      });
+    }
 
     return actions;
   }
@@ -257,7 +299,6 @@ export function generateRecoveryActions(
       description: t("unhappy_customers_waiting_for_response", {
         count: stats.pendingCount,
       }),
-      impact: 0.1,
       count: stats.pendingCount,
     });
   }
@@ -271,22 +312,30 @@ export function generateRecoveryActions(
       description: t("mentioned_negatively_in_reviews", {
         count: stats.topIssue.count,
       }),
-      impact: 0.3,
       topic: stats.topIssue.topic,
       count: stats.topIssue.count,
     });
   }
 
   // Growth: Get more reviews
-  const targetReviews = 10;
-  actions.push({
-    id: "get-reviews",
-    type: "growth",
-    title: t("get_target_more_five_star_reviews", { count: targetReviews }),
-    description: t("request_reviews_from_happy_customers"),
-    impact: 0.2,
-    count: targetReviews,
-  });
+  if (reviewsNeeded !== null && targetRating !== null) {
+    actions.push({
+      id: "get-reviews",
+      type: "growth",
+      title: t("get_target_more_five_star_reviews", { count: reviewsNeeded }),
+      description: t("request_reviews_from_happy_customers"),
+      count: reviewsNeeded,
+      reviewsNeeded,
+      targetRating,
+    });
+  } else {
+    actions.push({
+      id: "get-reviews",
+      type: "growth",
+      title: t("get_more_five_star_reviews"),
+      description: t("request_reviews_from_happy_customers"),
+    });
+  }
 
   // If we have less than 2 actions, add alternative suggestions
   if (actions.length < 2) {
@@ -297,7 +346,6 @@ export function generateRecoveryActions(
         type: "high-impact",
         title: t("keep_up_fast_responses"),
         description: t("respond_to_new_reviews_within_24_hours"),
-        impact: 0.15,
       });
     }
   }

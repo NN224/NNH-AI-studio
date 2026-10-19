@@ -22,7 +22,7 @@ interface MetricPillProps {
   label: string;
   current: number;
   previous: number;
-  change: number;
+  change: number | null;
   locale: string;
   isRating?: boolean;
 }
@@ -37,8 +37,6 @@ function MetricPill({
   isRating = false,
 }: MetricPillProps): React.JSX.Element {
   const t = useTranslations("narrative");
-  const isPositive = change >= 0;
-  const isGood = change >= 0;
 
   const formatVal = (val: number): string => {
     if (isRating) return val > 0 ? val.toFixed(1) : "—";
@@ -56,16 +54,19 @@ function MetricPill({
         <span className="text-xl lg:text-2xl font-bold text-white font-mono tabular-nums">
           {formatVal(current)}
         </span>
-        {change !== 0 && (
-          <span
-            className={cn(
-              "text-xs font-medium",
-              isGood ? "text-emerald-400" : "text-red-400",
-            )}
-          >
-            {isPositive ? "↑" : "↓"} {Math.abs(Math.round(change))}%
-          </span>
-        )}
+        {!isRating &&
+          (change === null ? (
+            <span className="text-xs font-medium text-zinc-400">—</span>
+          ) : change !== 0 ? (
+            <span
+              className={cn(
+                "text-xs font-medium",
+                change >= 0 ? "text-emerald-400" : "text-red-400",
+              )}
+            >
+              {change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(change))}%
+            </span>
+          ) : null)}
       </div>
 
       {previous > 0 && !isRating && (
@@ -104,7 +105,7 @@ export function MetricsStrip({
   const searchChange =
     previousSearches > 0
       ? ((currentSearches - previousSearches) / previousSearches) * 100
-      : 0;
+      : null;
 
   return (
     <div>
@@ -145,8 +146,8 @@ export function MetricsStrip({
           icon={Star}
           label={t("metric_rating")}
           current={averageRating}
-          previous={averageRating}
-          change={0}
+          previous={0}
+          change={null}
           locale={locale}
           isRating
         />
