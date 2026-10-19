@@ -247,7 +247,6 @@ Identify specific patterns in the user's edits. Focus on:
       maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
       schema,
       prompt,
-      temperature: 0.3, // Lower for more consistent analysis
     });
 
     return result.object as LearningAnalysis;

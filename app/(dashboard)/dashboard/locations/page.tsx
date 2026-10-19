@@ -1,4 +1,8 @@
-import { getLocations, getLocationLimit } from "@/app/data/locations";
+import {
+  getLocations,
+  getLocationLimit,
+  getLocationsPerformanceSummary,
+} from "@/app/data/locations";
 import { LocationsContainer } from "@/components/locations";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -23,12 +27,16 @@ async function LocationsDataFetcher(): Promise<React.ReactElement> {
     redirect("/login");
   }
 
+  const locationIds = data.locations.map((loc) => loc.id);
+  const performanceMap = await getLocationsPerformanceSummary(locationIds);
+
   return (
     <LocationsContainer
       initialLocations={data.locations}
       hasGoogleAccount={data.hasGoogleAccount}
       isSyncing={false}
       locationLimit={locationLimit}
+      performanceMap={performanceMap}
     />
   );
 }

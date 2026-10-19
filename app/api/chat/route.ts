@@ -660,6 +660,7 @@ async function generateResponseWithFallback(
           toolCalls,
           toolResults,
           usage,
+          totalUsage,
           finishReason,
         }) => {
           try {
@@ -682,19 +683,32 @@ async function generateResponseWithFallback(
               .where(eq(chats.id, chatId));
 
             // Track AI usage
-            if (isDefined(usage) && isDefined(user)) {
+            const finalUsage = totalUsage ?? usage;
+            if (isDefined(finalUsage) && isDefined(user)) {
+              const cachedTokens =
+                finalUsage.inputTokenDetails?.cacheReadTokens ??
+                (typeof (finalUsage as { cachedTokens?: number })
+                  .cachedTokens === "number"
+                  ? (finalUsage as { cachedTokens?: number }).cachedTokens
+                  : undefined);
+
               await trackAIUsage({
                 userId: user.id,
                 locationId: trackingContext?.locationId,
                 actionType: "chat",
                 modelName: provider.modelId,
-                tokensInput: usage.totalTokens ?? 0,
-                tokensOutput: 0, // Not available in this format
+                tokensInput:
+                  finalUsage.inputTokens ?? finalUsage.totalTokens ?? 0,
+                tokensOutput: finalUsage.outputTokens ?? 0,
+                cachedInputTokens: cachedTokens,
                 metadata: {
                   chatId,
                   finishReason,
                   toolCallsCount: toolCalls?.length ?? 0,
                   provider: provider.name,
+                  ...(cachedTokens !== undefined
+                    ? { cachedInputTokens: cachedTokens }
+                    : {}),
                 },
               });
             }

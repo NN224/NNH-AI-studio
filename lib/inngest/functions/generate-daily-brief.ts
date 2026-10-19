@@ -319,7 +319,6 @@ Reply:`;
       providerOptions: AI_CONFIG.providerOptions,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
-      temperature: 0.8, // Higher creativity for more personalized replies
     });
 
     // Calculate confidence based on rating and comment length
@@ -454,7 +453,6 @@ IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo
       providerOptions: AI_CONFIG.providerOptions,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
-      temperature: 0.9, // Higher creativity for varied content
     });
 
     const text = result.text.trim();

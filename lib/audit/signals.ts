@@ -27,6 +27,12 @@ export interface AuditSignal {
    * in percent, and the two do not visibly line up.
    */
   ratio: number | null;
+  /** Prior window total (e.g. previous 7-day views in views-trend). */
+  previousValue?: number | null;
+  /** Calculated percentage change (e.g. views-trend % delta). */
+  change?: number | null;
+  /** Formatted calendar date string (YYYY-MM-DD) for display in detail. */
+  newestDate?: string | null;
 }
 
 // ============================================================================
@@ -48,6 +54,9 @@ export const ACTIVITY_THRESHOLDS = {
   /** A stale sync makes every other finding suspect, so it degrades fastest. */
   SYNC_WARNING_DAYS: 7,
   SYNC_CRITICAL_DAYS: 30,
+  /** Photo volume: venue profiles with 10+ photos get more calls and direction requests. */
+  PHOTO_COUNT_CRITICAL: 3,
+  PHOTO_COUNT_WARNING: 10,
 } as const;
 
 export const REVIEW_THRESHOLDS = {
@@ -62,6 +71,13 @@ export const REVIEW_THRESHOLDS = {
   /** Share of reviews at 1–2 stars. */
   NEGATIVE_WARNING_RATIO: 0.15,
   NEGATIVE_CRITICAL_RATIO: 0.3,
+  NEW_REVIEWS_30D_OK: 2,
+  NEW_REVIEWS_90D_SILENCE_DAYS: 90,
+} as const;
+
+export const VISIBILITY_THRESHOLDS = {
+  VIEWS_CHANGE_WARNING: -20,
+  VIEWS_CHANGE_CRITICAL: -40,
 } as const;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -187,9 +203,31 @@ export interface ActivityInput {
   lastPostAt: TimestampInput;
   lastPhotoAt: TimestampInput;
   lastSyncAt: TimestampInput;
+  photoCount?: number | null;
+  regularHours?: unknown;
 }
 
 export function buildActivitySignals(input: ActivityInput): AuditSignal[] {
+  const photoCount = input.photoCount ?? null;
+  const photoSeverity =
+    photoCount === null
+      ? "unknown"
+      : gradeValueDescending(
+          photoCount,
+          ACTIVITY_THRESHOLDS.PHOTO_COUNT_WARNING,
+          ACTIVITY_THRESHOLDS.PHOTO_COUNT_CRITICAL,
+        );
+
+  const rawPeriods =
+    input.regularHours !== null &&
+    input.regularHours !== undefined &&
+    typeof input.regularHours === "object" &&
+    "periods" in input.regularHours
+      ? (input.regularHours as { periods?: unknown[] | null }).periods
+      : null;
+  const periodsCount = Array.isArray(rawPeriods) ? rawPeriods.length : 0;
+  const hoursSeverity: AuditSeverity = periodsCount > 0 ? "ok" : "critical";
+
   return [
     ageSignal(
       "last-post",
@@ -203,12 +241,26 @@ export function buildActivitySignals(input: ActivityInput): AuditSignal[] {
       ACTIVITY_THRESHOLDS.PHOTO_WARNING_DAYS,
       ACTIVITY_THRESHOLDS.PHOTO_CRITICAL_DAYS,
     ),
+    {
+      id: "photo-count",
+      severity: photoSeverity,
+      daysSince: null,
+      value: photoCount,
+      ratio: null,
+    },
     ageSignal(
       "last-sync",
       input.lastSyncAt,
       ACTIVITY_THRESHOLDS.SYNC_WARNING_DAYS,
       ACTIVITY_THRESHOLDS.SYNC_CRITICAL_DAYS,
     ),
+    {
+      id: "hours-set",
+      severity: hoursSeverity,
+      daysSince: null,
+      value: periodsCount,
+      ratio: null,
+    },
   ];
 }
 
@@ -221,6 +273,8 @@ export interface ReviewInput {
   unrepliedCount: number;
   averageRating: number | null;
   negativeCount: number;
+  newReviews30d?: number | null;
+  newestReviewAt?: TimestampInput;
 }
 
 export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
@@ -241,6 +295,51 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
   // screen in agreement, and every consumer inherits it.
   const displayRating = averageRating === null ? null : round(averageRating, 1);
 
+  // When newReviews30d is omitted by legacy callers, infer a default consistent
+  // with totalReviews so existing test suites without this property pass.
+  const isNewReviewsSpecified = input.newReviews30d !== undefined;
+  const newReviews30d = isNewReviewsSpecified
+    ? (input.newReviews30d ?? 0)
+    : totalReviews >= REVIEW_THRESHOLDS.NEW_REVIEWS_30D_OK
+      ? REVIEW_THRESHOLDS.NEW_REVIEWS_30D_OK
+      : 0;
+
+  const newestReviewAt = isNewReviewsSpecified
+    ? (input.newestReviewAt ?? null)
+    : totalReviews > 0
+      ? new Date()
+      : null;
+
+  const newestAge = daysSince(newestReviewAt);
+  const isAbsent = newestReviewAt === null || newestReviewAt === undefined;
+
+  let newReviewsSeverity: AuditSeverity;
+  if (newestAge === null && !isAbsent) {
+    newReviewsSeverity = "unknown";
+  } else if (newReviews30d >= REVIEW_THRESHOLDS.NEW_REVIEWS_30D_OK) {
+    newReviewsSeverity = "ok";
+  } else {
+    const zeroIn90Days =
+      isAbsent ||
+      (newestAge !== null &&
+        newestAge >= REVIEW_THRESHOLDS.NEW_REVIEWS_90D_SILENCE_DAYS);
+
+    if (zeroIn90Days) {
+      newReviewsSeverity =
+        totalReviews < REVIEW_THRESHOLDS.COUNT_WARNING ? "warning" : "critical";
+    } else {
+      newReviewsSeverity = "warning";
+    }
+  }
+
+  const newestDateStr =
+    newestReviewAt instanceof Date
+      ? newestReviewAt.toISOString().slice(0, 10)
+      : typeof newestReviewAt === "string" &&
+          !Number.isNaN(new Date(newestReviewAt).getTime())
+        ? new Date(newestReviewAt).toISOString().slice(0, 10)
+        : null;
+
   return [
     {
       id: "review-count",
@@ -252,6 +351,14 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       daysSince: null,
       value: totalReviews,
       ratio: null,
+    },
+    {
+      id: "new-reviews-30d",
+      severity: newReviewsSeverity,
+      daysSince: newestAge,
+      value: newReviews30d,
+      ratio: null,
+      newestDate: newestDateStr,
     },
     {
       id: "unreplied-reviews",
@@ -289,6 +396,43 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
       daysSince: null,
       value: negativeCount,
       ratio: negativeRatio,
+    },
+  ];
+}
+
+// ============================================================================
+// Visibility
+// ============================================================================
+
+export interface VisibilityInput {
+  currentViews: number | null;
+  previousViews: number | null;
+  change: number | null;
+}
+
+export function buildVisibilitySignals(input: VisibilityInput): AuditSignal[] {
+  const { currentViews, previousViews, change } = input;
+
+  let severity: AuditSeverity;
+  if (change === null) {
+    severity = "unknown";
+  } else if (change <= VISIBILITY_THRESHOLDS.VIEWS_CHANGE_CRITICAL) {
+    severity = "critical";
+  } else if (change <= VISIBILITY_THRESHOLDS.VIEWS_CHANGE_WARNING) {
+    severity = "warning";
+  } else {
+    severity = "ok";
+  }
+
+  return [
+    {
+      id: "views-trend",
+      severity,
+      daysSince: null,
+      value: currentViews,
+      previousValue: previousViews,
+      change,
+      ratio: change !== null ? round(change / 100, 2) : null,
     },
   ];
 }

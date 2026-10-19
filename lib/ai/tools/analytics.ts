@@ -23,6 +23,63 @@ import { logError } from "@/lib/logger";
 const DEFAULT_INSIGHTS_DAYS_BACK = 30;
 
 export const analyticsTools = {
+  get_performance_summary: tool({
+    description: `Get performance metrics (profile views, search views, maps views, calls, directions, website clicks) comparing the last 7 or 30 days to the previous period.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid("Invalid location ID"),
+      days: z.union([z.literal(7), z.literal(30)]).default(7),
+    }),
+    execute: async (input) => {
+      const { locationId, days = 7 } = input;
+      try {
+        const { getPerformanceComparison, getDateRange } =
+          await import("@/lib/google/performance-service");
+        const { calculatePerformanceSummary } =
+          await import("@/lib/google/performance-summary");
+
+        const currentRange = getDateRange(days === 30 ? "30d" : "7d");
+        const previousEnd = new Date(currentRange.start.getTime() - 1);
+        const previousStart = new Date(
+          previousEnd.getTime() - days * 24 * 60 * 60 * 1000,
+        );
+
+        const comparisonResult = await getPerformanceComparison(
+          locationId,
+          currentRange.start,
+          currentRange.end,
+          previousStart,
+          previousEnd,
+        );
+
+        if (!comparisonResult.success || !comparisonResult.data) {
+          return {
+            success: false,
+            locationId,
+            message:
+              comparisonResult.error ||
+              "Failed to retrieve performance comparison data",
+          };
+        }
+
+        const summary = calculatePerformanceSummary(comparisonResult.data);
+
+        return {
+          success: true,
+          locationId,
+          days,
+          ...summary,
+        };
+      } catch (error) {
+        logError("[get_performance_summary] Error:", error);
+        return {
+          success: false,
+          locationId,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
   get_activity_summary: tool({
     description: `Get a comprehensive summary of recent business activity for greeting context.`,
     inputSchema: GetActivitySummarySchema,

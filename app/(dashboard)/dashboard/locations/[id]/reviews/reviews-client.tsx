@@ -13,6 +13,7 @@ import {
   QrCode,
   ArrowUpDown,
   FileText,
+  Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -28,6 +29,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
@@ -48,11 +59,11 @@ import {
   getUnaddressedComplaintsAction,
   getRatingDistributionAction,
   getRatingTrendAction,
-  normalizeExistingPatternsAction,
 } from "@/app/actions/review-patterns";
 import {
   triggerBatchReplyAction,
   getReviewsPageAction,
+  postReply,
 } from "@/app/actions/reviews";
 import { getReviewTemplatesAction } from "@/app/actions/review-templates";
 import { logError } from "@/lib/logger";
@@ -174,6 +185,11 @@ interface ReviewsClientProps {
   initialReviewsData?: LocationReviewsResult | null;
   initialFilter?: "all" | "pending" | "replied" | "negative";
   initialSortBy?: SortBy;
+  initialAutoReplyPreferences?: {
+    autonomousEnabled: boolean;
+    autoReplyPositive: boolean;
+    autoReplyNegative: boolean;
+  } | null;
 }
 
 // ============================================================================
@@ -482,6 +498,7 @@ export function ReviewsClient({
   initialReviewsData = null,
   initialFilter = "all",
   initialSortBy = "date_desc",
+  initialAutoReplyPreferences = null,
 }: ReviewsClientProps): React.ReactElement {
   const t = useTranslations("reviews_page");
   const tRecovery = useTranslations("recovery");
@@ -560,6 +577,14 @@ export function ReviewsClient({
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
 
+  // Batch publish state
+  const [isBatchPublishing, setIsBatchPublishing] = useState(false);
+  const [publishProgress, setPublishProgress] = useState({
+    current: 0,
+    total: 0,
+  });
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+
   // Local state for selected reviews
   const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
   const selectedReviewIds = useMemo(
@@ -624,13 +649,11 @@ export function ReviewsClient({
     };
   }, [loadTemplateStats]);
 
-  // Load review topics from pattern analysis (with normalization first)
+  // Load review topics from pattern analysis
   useEffect((): (() => void) => {
     async function loadTopics(): Promise<void> {
       setIsLoadingTopics(true);
       try {
-        await normalizeExistingPatternsAction({ locationId });
-
         const result = await getReviewTopicsAction({ locationId });
         if (
           result.success === true &&
@@ -795,6 +818,26 @@ export function ReviewsClient({
     if (selectionMode === false) setSelectionMode(true);
   }, [reviews, selectionMode]);
 
+  // Select all reviews that have a draft reply
+  const selectAllWithDrafts = useCallback(() => {
+    const withDrafts: SelectedReview[] = reviews
+      .filter((review) => hasDraftReply(review))
+      .map((r) => ({
+        id: r.id,
+        reviewerName: r.reviewerName,
+        starRating: r.starRating,
+        comment: r.comment ?? null,
+        isReplied: r.isReplied,
+        hasDraft: true,
+      }));
+    setSelectedReviews(withDrafts);
+    if (selectionMode === false) setSelectionMode(true);
+  }, [reviews, selectionMode]);
+
+  const selectedDraftReviews = useMemo(() => {
+    return selectedReviews.filter((r) => r.hasDraft && !r.isReplied);
+  }, [selectedReviews]);
+
   const openReplyDialog = (
     review: Review,
     mode: ReplyDialogMode,
@@ -914,6 +957,94 @@ export function ReviewsClient({
     } finally {
       setIsBatchGenerating(false);
     }
+  };
+
+  const handleBatchPublishDrafts = async (): Promise<void> => {
+    if (selectedDraftReviews.length === 0) {
+      toast.error(t("no_drafts_selected"));
+      setPublishConfirmOpen(false);
+      return;
+    }
+
+    const total = selectedDraftReviews.length;
+    setIsBatchPublishing(true);
+    setPublishProgress({ current: 0, total });
+
+    let publishedCount = 0;
+    let failedCount = 0;
+    const failureReasons: string[] = [];
+
+    const reviewMap = new Map(reviews.map((r) => [r.id, r]));
+
+    for (let i = 0; i < selectedDraftReviews.length; i++) {
+      const draftItem = selectedDraftReviews[i];
+      setPublishProgress({ current: i + 1, total });
+
+      const review = reviewMap.get(draftItem.id);
+      const replyText = review?.reply?.trim();
+
+      if (!replyText) {
+        failedCount++;
+        failureReasons.push(`${draftItem.reviewerName}: Missing draft text`);
+        continue;
+      }
+
+      try {
+        const result = await postReply({
+          reviewId: draftItem.id,
+          replyText,
+        });
+
+        if (result.success === true) {
+          publishedCount++;
+        } else {
+          failedCount++;
+          const reason = result.error || "Failed to publish";
+          failureReasons.push(`${draftItem.reviewerName}: ${reason}`);
+        }
+      } catch (err) {
+        failedCount++;
+        const reason = err instanceof Error ? err.message : "Failed to publish";
+        failureReasons.push(`${draftItem.reviewerName}: ${reason}`);
+      }
+    }
+
+    setIsBatchPublishing(false);
+    setPublishConfirmOpen(false);
+    clearSelectedReviews();
+    setSelectionMode(false);
+
+    const reasonsSummary =
+      failureReasons.slice(0, 3).join("; ") +
+      (failureReasons.length > 3
+        ? ` (+${failureReasons.length - 3} more)`
+        : "");
+
+    if (failedCount === 0) {
+      toast.success(
+        t("batch_publish_summary_success", {
+          published: publishedCount,
+          count: publishedCount,
+        }),
+      );
+    } else if (publishedCount > 0) {
+      toast.warning(
+        t("batch_publish_summary_partial", {
+          published: publishedCount,
+          failed: failedCount,
+          reasons: reasonsSummary,
+        }),
+      );
+    } else {
+      toast.error(
+        t("batch_publish_summary_failed", {
+          failed: failedCount,
+          reasons: reasonsSummary,
+        }),
+      );
+    }
+
+    refresh();
   };
 
   // Count unreplied negative reviews
@@ -1099,7 +1230,10 @@ export function ReviewsClient({
       </div>
 
       {/* AUTO-REPLY SETTINGS */}
-      <DynamicAutoReplySettingsPanel locationId={locationId} />
+      <DynamicAutoReplySettingsPanel
+        locationId={locationId}
+        initialPreferences={initialAutoReplyPreferences}
+      />
 
       <div className="rounded-2xl border border-orange-500 bg-gradient-to-r from-orange-500/10 via-background to-blue-500/10 p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -1419,7 +1553,7 @@ export function ReviewsClient({
                     {t("click_reviews_to_select")}
                   </p>
                 )}
-                <div className="flex gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 mt-2">
                   <Button
                     size="sm"
                     variant="outline"
@@ -1428,12 +1562,20 @@ export function ReviewsClient({
                   >
                     {t("select_all_unreplied")}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs border-orange-500/60 text-zinc-300 hover:border-orange-500 hover:bg-orange-500/10"
+                    onClick={selectAllWithDrafts}
+                  >
+                    {t("select_all_with_drafts")}
+                  </Button>
                   {selectedReviews.length > 0 && (
                     <Button
                       size="sm"
                       className="text-xs bg-primary hover:bg-primary/80"
                       onClick={() => void handleBatchGenerateReplies()}
-                      disabled={isBatchGenerating}
+                      disabled={isBatchGenerating || isBatchPublishing}
                     >
                       {isBatchGenerating ? (
                         <>
@@ -1442,6 +1584,31 @@ export function ReviewsClient({
                         </>
                       ) : (
                         t("generate_replies_all")
+                      )}
+                    </Button>
+                  )}
+                  {selectedDraftReviews.length > 0 && (
+                    <Button
+                      size="sm"
+                      className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium gap-1.5"
+                      onClick={() => setPublishConfirmOpen(true)}
+                      disabled={isBatchGenerating || isBatchPublishing}
+                    >
+                      {isBatchPublishing ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          {t("publishing_drafts_progress", {
+                            current: publishProgress.current,
+                            total: publishProgress.total,
+                          })}
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          {t("publish_n_drafts", {
+                            count: selectedDraftReviews.length,
+                          })}
+                        </>
                       )}
                     </Button>
                   )}
@@ -1631,6 +1798,96 @@ export function ReviewsClient({
             onFilterNegative={() => setFilter("negative")}
           />
         )}
+
+      {/* BATCH PUBLISH CONFIRM DIALOG */}
+      <Dialog
+        open={publishConfirmOpen}
+        onOpenChange={(open) => {
+          if (!isBatchPublishing) {
+            setPublishConfirmOpen(open);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[480px] bg-zinc-950 border-white/10 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-white">
+              {t("publish_drafts_dialog_title")}
+            </DialogTitle>
+            <DialogDescription className="text-zinc-400 text-sm mt-1">
+              {t("publish_drafts_dialog_desc", {
+                count: selectedDraftReviews.length,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-3 space-y-3">
+            <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-300">
+              <AlertCircle className="h-4 w-4 text-amber-400" />
+              <AlertDescription className="text-xs text-amber-200">
+                {t("publish_drafts_public_warning")}
+              </AlertDescription>
+            </Alert>
+
+            {isBatchPublishing && (
+              <div className="space-y-2 pt-2">
+                <div className="flex justify-between text-xs text-zinc-400">
+                  <span>
+                    {t("publishing_drafts_progress", {
+                      current: publishProgress.current,
+                      total: publishProgress.total,
+                    })}
+                  </span>
+                  <span>
+                    {publishProgress.total > 0
+                      ? Math.round(
+                          (publishProgress.current / publishProgress.total) *
+                            100,
+                        )
+                      : 0}
+                    %
+                  </span>
+                </div>
+                <Progress
+                  value={
+                    publishProgress.total > 0
+                      ? (publishProgress.current / publishProgress.total) * 100
+                      : 0
+                  }
+                  className="h-2"
+                />
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="ghost"
+              onClick={() => setPublishConfirmOpen(false)}
+              disabled={isBatchPublishing}
+              className="text-zinc-400 hover:text-white"
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              onClick={() => void handleBatchPublishDrafts()}
+              disabled={isBatchPublishing || selectedDraftReviews.length === 0}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white"
+            >
+              {isBatchPublishing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t("publishing_drafts_progress", {
+                    current: publishProgress.current,
+                    total: publishProgress.total,
+                  })}
+                </>
+              ) : (
+                t("publish_drafts_confirm_btn")
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

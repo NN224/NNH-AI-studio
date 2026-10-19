@@ -14,6 +14,7 @@ import { UrgentAlertsCard } from "./tool-ui/urgent-alerts-card";
 import { NotificationsCard } from "./tool-ui/notifications-card";
 import { NotificationPreferencesCard } from "./tool-ui/notification-preferences-card";
 import { ActionApprovalCard } from "./tool-ui/action-approval-card";
+import { normalizeToolPart } from "./tool-parts";
 import { Card } from "@/components/ui/card";
 import {
   CheckCircle2,
@@ -146,6 +147,7 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
   // Business tools
   get_business_stats: BarChart3,
   get_activity_summary: BarChart3,
+  get_performance_summary: BarChart3,
   get_location_health: BarChart3,
   get_daily_briefing: Bell,
   get_business_insights: Brain,
@@ -201,6 +203,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   find_similar_reviews: "tool_label_find_similar_reviews",
   get_business_stats: "tool_label_get_business_stats",
   get_activity_summary: "tool_label_get_business_stats",
+  get_performance_summary: "tool_label_get_performance_summary",
   get_location_health: "tool_label_get_location_health",
   get_daily_briefing: "tool_label_get_daily_briefing",
   get_business_insights: "tool_label_get_business_insights",
@@ -237,6 +240,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
 
 const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
   execute_location_update: "approval_action_execute_location_update",
+  execute_create_post: "approval_action_execute_create_post",
   execute_profile_field_update: "approval_action_execute_profile_field_update",
   execute_notification_preferences_update:
     "approval_action_execute_notification_preferences_update",
@@ -313,16 +317,19 @@ function getReplyApprovalPayload(data: Record<string, unknown>): {
       ? data.reply
       : typeof data.preview === "string"
         ? data.preview
-        : typeof nestedData?.replyText === "string"
-          ? nestedData.replyText
-          : Array.isArray(data.strategies) &&
-              data.strategies[0] !== undefined &&
-              typeof data.strategies[0] === "object" &&
-              data.strategies[0] !== null &&
-              "reply" in data.strategies[0] &&
-              typeof data.strategies[0].reply === "string"
-            ? data.strategies[0].reply
-            : "";
+        : typeof (data.preview as Record<string, unknown> | undefined)
+              ?.newReply === "string"
+          ? ((data.preview as Record<string, unknown>).newReply as string)
+          : typeof nestedData?.replyText === "string"
+            ? nestedData.replyText
+            : Array.isArray(data.strategies) &&
+                data.strategies[0] !== undefined &&
+                typeof data.strategies[0] === "object" &&
+                data.strategies[0] !== null &&
+                "reply" in data.strategies[0] &&
+                typeof data.strategies[0].reply === "string"
+              ? data.strategies[0].reply
+              : "";
 
   if (reviewId === "" || reply === "") {
     return null;
@@ -393,6 +400,23 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
             discount: (data.offeredDiscount as boolean) ?? false,
           }}
           onApprove={onApproveReply}
+          existingReply={
+            typeof data.existingReply === "string"
+              ? data.existingReply
+              : typeof (data.data as Record<string, unknown> | undefined)
+                    ?.existingReply === "string"
+                ? ((data.data as Record<string, unknown>)
+                    .existingReply as string)
+                : null
+          }
+          note={
+            typeof data.note === "string"
+              ? data.note
+              : typeof (data.data as Record<string, unknown> | undefined)
+                    ?.note === "string"
+                ? ((data.data as Record<string, unknown>).note as string)
+                : null
+          }
         />
       );
     }
@@ -681,8 +705,11 @@ function ToolMessageRendererComponent({
       for (const part of message.parts) {
         if (part.type === "text" && "text" in part) {
           text += (part as TextPart).text;
-        } else if (part.type === "tool-invocation") {
-          tools.push(part as ToolInvocation);
+        } else {
+          const tool = normalizeToolPart(part);
+          if (tool !== null) {
+            tools.push({ type: "tool-invocation", ...tool });
+          }
         }
       }
     }

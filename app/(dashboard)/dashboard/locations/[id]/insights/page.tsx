@@ -8,6 +8,7 @@ import { eq, and } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { Suspense } from "react";
 import InsightsLoading from "./loading";
+import type { InsightsPeriod } from "@/lib/types/insights";
 
 // ============================================================================
 // Constants
@@ -23,6 +24,9 @@ const INSIGHTS_DEFAULT_DAYS = 30 as const;
 interface InsightsPageProps {
   params: Promise<{
     id: string;
+  }>;
+  searchParams?: Promise<{
+    period?: string;
   }>;
 }
 
@@ -82,12 +86,16 @@ export async function generateMetadata({
 
 async function InsightsDataFetcher({
   locationId,
+  period = "30d",
 }: {
   locationId: string;
+  period?: InsightsPeriod;
 }): Promise<React.JSX.Element> {
+  const days =
+    period === "7d" ? 7 : period === "90d" ? 90 : INSIGHTS_DEFAULT_DAYS;
   const insightsData = await getLocationInsights({
     locationId,
-    days: INSIGHTS_DEFAULT_DAYS,
+    days,
   });
 
   // Handle different error cases when DAL returns null
@@ -165,6 +173,7 @@ async function InsightsDataFetcher({
       locationId={locationId}
       locationName={locationName}
       categories={categories}
+      initialPeriod={period}
     />
   );
 }
@@ -175,12 +184,17 @@ async function InsightsDataFetcher({
 
 export default async function InsightsPage({
   params,
+  searchParams,
 }: InsightsPageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
+  const resolvedSearchParams = await searchParams;
+  const periodParam = resolvedSearchParams?.period;
+  const validPeriod: InsightsPeriod =
+    periodParam === "7d" || periodParam === "90d" ? periodParam : "30d";
 
   return (
     <Suspense fallback={<InsightsLoading />}>
-      <InsightsDataFetcher locationId={locationId} />
+      <InsightsDataFetcher locationId={locationId} period={validPeriod} />
     </Suspense>
   );
 }

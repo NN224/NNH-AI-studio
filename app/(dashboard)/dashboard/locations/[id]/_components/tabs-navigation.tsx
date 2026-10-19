@@ -13,6 +13,8 @@ import {
   BarChart3,
   Bot,
   ClipboardCheck,
+  Megaphone,
+  Images,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -57,6 +59,18 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: MessageSquare,
     },
     {
+      id: "posts",
+      labelKey: "tab_posts",
+      href: `/dashboard/locations/${locationId}/posts`,
+      icon: Megaphone,
+    },
+    {
+      id: "media",
+      labelKey: "tab_media",
+      href: `/dashboard/locations/${locationId}/media`,
+      icon: Images,
+    },
+    {
       id: "attributes",
       labelKey: "tab_attributes",
       href: `/dashboard/locations/${locationId}/attributes`,
@@ -82,6 +96,8 @@ const VALID_TABS = [
   "assistant",
   "profile",
   "reviews",
+  "posts",
+  "media",
   "attributes",
   "performance",
   "settings",

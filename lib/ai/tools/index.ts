@@ -7,9 +7,11 @@ import { analyticsTools } from "./analytics";
 import { memoryTools } from "./memory";
 import { notificationTools } from "./notifications";
 import { operationsTools } from "./operations";
+import { postTools } from "./posts";
 
 // Re-export types
 export * from "./types";
+export * from "./posts";
 
 // Combine all tools into a single object
 export const agentTools = {
@@ -22,7 +24,8 @@ export const agentTools = {
   // Analytics tools (4 tools)
   ...analyticsTools,
 
-  // Post tools (3 tools)
+  // Post tools (1 tool)
+  ...postTools,
 
   // Memory tools (3 tools)
   ...memoryTools,

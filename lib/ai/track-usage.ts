@@ -41,6 +41,7 @@ export async function trackAIUsage({
   modelName,
   tokensInput,
   tokensOutput,
+  cachedInputTokens,
   metadata,
 }: {
   userId: string;
@@ -55,6 +56,7 @@ export async function trackAIUsage({
   modelName: string;
   tokensInput: number;
   tokensOutput: number;
+  cachedInputTokens?: number;
   metadata?: Record<string, unknown>;
 }): Promise<{ totalTokens: number; totalCost: number }> {
   const pricing =
@@ -66,6 +68,11 @@ export async function trackAIUsage({
   const totalCost = costInput + costOutput;
   const totalTokens = tokensInput + tokensOutput;
 
+  const mergedMetadata = {
+    ...(metadata ?? {}),
+    ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
+  };
+
   await db.insert(aiUsageLog).values({
     userId,
     locationId: locationId ?? null,
@@ -75,7 +82,7 @@ export async function trackAIUsage({
     tokensOutput,
     tokensTotal: totalTokens,
     costUsd: totalCost.toFixed(6),
-    metadata,
+    metadata: Object.keys(mergedMetadata).length > 0 ? mergedMetadata : null,
   });
 
   return { totalTokens, totalCost };

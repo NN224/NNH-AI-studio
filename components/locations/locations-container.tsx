@@ -32,7 +32,10 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import { LocationLimitNotice } from "./location-limit-notice";
-import type { LocationLimit } from "@/app/data/locations";
+import type {
+  LocationLimit,
+  LocationPerformanceSummary,
+} from "@/app/data/locations";
 import Link from "next/link";
 import { logError } from "@/lib/logger";
 
@@ -43,6 +46,7 @@ interface LocationsContainerProps {
   errorCode?: "NO_AUTH" | "NO_GOOGLE_ACCOUNT" | "TOKEN_EXPIRED" | "SYNC_ERROR";
   isSyncing?: boolean;
   locationLimit?: LocationLimit | null;
+  performanceMap?: Record<string, LocationPerformanceSummary | null>;
 }
 
 // Calculate summary stats
@@ -74,6 +78,7 @@ export function LocationsContainer({
   errorCode,
   isSyncing: initialIsSyncing = false,
   locationLimit,
+  performanceMap,
 }: LocationsContainerProps): React.JSX.Element {
   const t = useTranslations("locations");
   const router = useRouter();
@@ -532,7 +537,11 @@ export function LocationsContainer({
                 </div>
               ) : (
                 paginatedLocations.map((location) => (
-                  <CommandCenterCard key={location.id} location={location} />
+                  <CommandCenterCard
+                    key={location.id}
+                    location={location}
+                    performance={performanceMap?.[location.id] ?? null}
+                  />
                 ))
               )}
 

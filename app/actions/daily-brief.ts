@@ -87,7 +87,6 @@ Reply:`;
       providerOptions: AI_CONFIG.providerOptions,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
-      temperature: 0.7,
     });
 
     const reply = result.text.trim();
@@ -135,7 +134,6 @@ Post:`;
       providerOptions: AI_CONFIG.providerOptions,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.brief,
       prompt,
-      temperature: 0.8,
     });
 
     return result.text.trim();

@@ -1,12 +1,13 @@
 // app/data/audit.ts
 // Data Access Layer for the per-location audit report.
 
-import { and, avg, count, eq, max, sql } from "drizzle-orm";
+import { and, avg, count, desc, eq, max, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import {
   googleAccounts,
   locations,
+  locationPerformanceCache,
   media,
   posts,
   reviews,
@@ -21,10 +22,12 @@ import {
 import {
   buildActivitySignals,
   buildReviewSignals,
+  buildVisibilitySignals,
   summariseAudit,
   type AuditSignal,
   type AuditSummary,
 } from "@/lib/audit/signals";
+import { computeViewsTrend } from "@/lib/google/performance-window";
 
 /**
  * One audit read for a location.
@@ -46,6 +49,7 @@ export interface LocationAudit {
   profileScore: ProfileScoreResult;
   activitySignals: AuditSignal[];
   reviewSignals: AuditSignal[];
+  visibilitySignals: AuditSignal[];
   summary: AuditSummary;
 }
 
@@ -78,6 +82,7 @@ export const getLocationAudit = cache(
         serviceArea: locations.serviceArea,
         socialProfiles: locations.socialProfiles,
         metadata: locations.metadata,
+        regularHours: locations.regularHours,
         lastSyncAt: locations.lastSyncAt,
       })
       .from(locations)
@@ -92,7 +97,7 @@ export const getLocationAudit = cache(
       return null;
     }
 
-    const [postRows, photoRows, reviewRows] = await Promise.all([
+    const [postRows, photoRows, reviewRows, perfRows] = await Promise.all([
       // publishedAt is null for posts pulled from Google that carry no publish
       // date, so fall back to when the sync first recorded them.
       //
@@ -109,7 +114,12 @@ export const getLocationAudit = cache(
         .from(posts)
         .where(eq(posts.locationId, locationId)),
       db
-        .select({ lastAt: max(media.createdAt) })
+        .select({
+          lastAt: max(media.createdAt),
+          photoCount: count(
+            sql`CASE WHEN ${media.mediaFormat} = 'PHOTO' OR ${media.mediaFormat} IS NULL THEN 1 END`,
+          ),
+        })
         .from(media)
         .where(eq(media.locationId, locationId)),
       db
@@ -120,19 +130,73 @@ export const getLocationAudit = cache(
           ),
           negative: count(sql`CASE WHEN ${reviews.starRating} <= 2 THEN 1 END`),
           averageRating: avg(reviews.starRating),
+          newReviews30d: count(
+            sql`CASE WHEN ${reviews.reviewDate} >= NOW() - INTERVAL '30 days' THEN 1 END`,
+          ),
+          newestAt: max(reviews.reviewDate),
         })
         .from(reviews)
         .where(eq(reviews.locationId, locationId)),
+      db
+        .select({
+          metrics: locationPerformanceCache.metrics,
+          fetchedAt: locationPerformanceCache.fetchedAt,
+        })
+        .from(locationPerformanceCache)
+        .where(eq(locationPerformanceCache.locationId, locationId))
+        .orderBy(desc(locationPerformanceCache.fetchedAt)),
     ]);
 
     const reviewStats = reviewRows[0];
     const totalReviews = Number(reviewStats?.total ?? 0);
     const rawAverage = reviewStats?.averageRating;
 
+    // Aggregate performance breakdown across cache rows for this location
+    const dailyMap = new Map<string, { views: number; actions: number }>();
+    const sortedPerfRows = [...perfRows].sort((a, b) => {
+      const timeA = a.fetchedAt ? new Date(a.fetchedAt).getTime() : 0;
+      const timeB = b.fetchedAt ? new Date(b.fetchedAt).getTime() : 0;
+      return timeA - timeB;
+    });
+
+    for (const row of sortedPerfRows) {
+      const metrics = row.metrics as {
+        dailyBreakdown?: Array<{
+          date?: string;
+          views?: { total?: number };
+          actions?: { total?: number };
+        }>;
+      } | null;
+      const dailyBreakdown = metrics?.dailyBreakdown;
+      if (Array.isArray(dailyBreakdown)) {
+        for (const day of dailyBreakdown) {
+          if (day?.date) {
+            const views = day.views?.total ?? 0;
+            const actions = day.actions?.total ?? 0;
+            dailyMap.set(day.date, { views, actions });
+          }
+        }
+      }
+    }
+
+    const dailyPoints = Array.from(dailyMap.entries()).map(
+      ([date, totals]) => ({
+        date,
+        viewsTotal: totals.views,
+        actionsTotal: totals.actions,
+        views: { total: totals.views },
+        actions: { total: totals.actions },
+      }),
+    );
+
+    const viewsTrendResult = computeViewsTrend(dailyPoints);
+
     const activitySignals = buildActivitySignals({
       lastPostAt: postRows[0]?.lastAt ?? null,
       lastPhotoAt: photoRows[0]?.lastAt ?? null,
+      photoCount: Number(photoRows[0]?.photoCount ?? 0),
       lastSyncAt: location.lastSyncAt,
+      regularHours: location.regularHours,
     });
 
     const reviewSignals = buildReviewSignals({
@@ -143,7 +207,17 @@ export const getLocationAudit = cache(
         rawAverage === null || rawAverage === undefined
           ? null
           : Number(rawAverage),
+      newReviews30d: Number(reviewStats?.newReviews30d ?? 0),
+      newestReviewAt: reviewStats?.newestAt ?? null,
     });
+
+    const visibilitySignals = buildVisibilitySignals(
+      viewsTrendResult ?? {
+        currentViews: null,
+        previousViews: null,
+        change: null,
+      },
+    );
 
     // These four are jsonb, which Drizzle surfaces as `unknown`. The score
     // calculator already treats every field as optional and null-checks it, so
@@ -170,7 +244,12 @@ export const getLocationAudit = cache(
       profileScore,
       activitySignals,
       reviewSignals,
-      summary: summariseAudit([...activitySignals, ...reviewSignals]),
+      visibilitySignals,
+      summary: summariseAudit([
+        ...activitySignals,
+        ...reviewSignals,
+        ...visibilitySignals,
+      ]),
     };
   },
 );

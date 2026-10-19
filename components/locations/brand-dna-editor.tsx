@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -119,6 +119,8 @@ export function BrandDNAEditor({
 }: BrandDNAEditorProps): React.JSX.Element {
   const t = useTranslations("brandDna");
   const [activeTab, setActiveTab] = useState("voice");
+  const keyServicesInputRef = useRef<HTMLInputElement>(null);
+  const neverMentionInputRef = useRef<HTMLInputElement>(null);
   const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(
     initialDna ?? null,
   );
@@ -614,6 +616,7 @@ export function BrandDNAEditor({
                 <Label>{t("key_services")}</Label>
                 <div className="flex gap-2">
                   <Input
+                    ref={keyServicesInputRef}
                     placeholder={t("add_service_placeholder")}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
@@ -628,12 +631,12 @@ export function BrandDNAEditor({
                     size="icon"
                     variant="outline"
                     onClick={() => {
-                      const input = document.querySelector(
-                        'input[placeholder="Add a service and press Enter..."]',
-                      ) as HTMLInputElement;
-                      if (hasValue(input?.value)) {
-                        handleAddTag("keyServices", input.value);
-                        input.value = "";
+                      if (hasValue(keyServicesInputRef.current?.value)) {
+                        handleAddTag(
+                          "keyServices",
+                          keyServicesInputRef.current.value,
+                        );
+                        keyServicesInputRef.current.value = "";
                       }
                     }}
                   >
@@ -1014,6 +1017,7 @@ export function BrandDNAEditor({
                 </p>
                 <div className="flex gap-2">
                   <Input
+                    ref={neverMentionInputRef}
                     placeholder={t("never_mention_placeholder")}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
@@ -1028,12 +1032,12 @@ export function BrandDNAEditor({
                     size="icon"
                     variant="outline"
                     onClick={() => {
-                      const input = document.querySelector(
-                        'input[placeholder="e.g., Competitors, Politics, Religion..."]',
-                      ) as HTMLInputElement;
-                      if (hasValue(input?.value)) {
-                        handleAddTag("neverMention", input.value);
-                        input.value = "";
+                      if (hasValue(neverMentionInputRef.current?.value)) {
+                        handleAddTag(
+                          "neverMention",
+                          neverMentionInputRef.current.value,
+                        );
+                        neverMentionInputRef.current.value = "";
                       }
                     }}
                   >

@@ -7,6 +7,10 @@ import {
   type ReviewsFilter,
   type ReviewsSortBy,
 } from "@/app/data/reviews";
+import {
+  normalizeAutoReplyFlags,
+  type AutoReplyFlags,
+} from "@/lib/reviews/auto-reply-settings";
 import { notFound } from "next/navigation";
 import ReviewsLoading from "./reviews-loading";
 
@@ -67,6 +71,12 @@ async function ReviewsDataFetcher({
     logoUrl?: string | null;
   } | null;
 
+  const normalizedAutoReply = normalizeAutoReplyFlags({
+    enabled: location.autonomousEnabled ?? false,
+    settings:
+      (location.autonomousSettings as Partial<AutoReplyFlags> | null) ?? null,
+  });
+
   return (
     <ReviewsClient
       locationId={locationId}
@@ -75,6 +85,11 @@ async function ReviewsDataFetcher({
         placeId: metadata?.placeId ?? null,
         mapsUri: metadata?.mapsUri ?? null,
         logoUrl: metadata?.logoUrl ?? null,
+      }}
+      initialAutoReplyPreferences={{
+        autonomousEnabled: location.autonomousEnabled ?? false,
+        autoReplyPositive: normalizedAutoReply.autoReplyPositive,
+        autoReplyNegative: normalizedAutoReply.autoReplyNegative,
       }}
       canDraftReplies={entitlements.features.ai}
       repliesUsed={entitlements.usage.aiRepliesPerMonth}

@@ -36,6 +36,8 @@ interface PerformanceSectionProps {
   period: Period;
   locationName?: string;
   categories?: string[];
+  initialData?: InsightsPerformanceResult | null;
+  initialPeriod?: Period;
   refreshedData?: InsightsPerformanceResult | null;
   refreshKey?: number;
   onDataLoaded?: (data: CachedPerformanceMetrics) => void;
@@ -254,14 +256,22 @@ export function PerformanceSection({
   period,
   locationName,
   categories,
+  initialData,
+  initialPeriod,
   refreshedData,
   refreshKey,
   onDataLoaded,
 }: PerformanceSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
-  const [data, setData] = useState<InsightsPerformanceResult | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [data, setData] = useState<InsightsPerformanceResult | null>(
+    initialData ?? null,
+  );
+  const [isLoading, setIsLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(null);
+
+  const loadedPeriodRef = useRef<Period | null>(
+    initialData ? (initialPeriod ?? period) : null,
+  );
 
   const hasError = error !== null && error !== undefined && error !== "";
   const hasData = data !== null && data !== undefined;
@@ -275,6 +285,7 @@ export function PerformanceSection({
   useEffect(() => {
     if (refreshedData) {
       setData(refreshedData);
+      loadedPeriodRef.current = period;
       setError(null);
       setIsLoading(false);
       onDataLoadedRef.current?.({
@@ -283,11 +294,18 @@ export function PerformanceSection({
         dailyBreakdown: refreshedData.dailyBreakdown,
       });
     }
-  }, [refreshedData, refreshKey]);
+  }, [refreshedData, refreshKey, period]);
 
   useEffect((): (() => void) => {
     let mounted = true;
     let controller: AbortController | null = null;
+
+    // Skip fetch if this period's data was already loaded on the server
+    if (loadedPeriodRef.current === period) {
+      return () => {
+        mounted = false;
+      };
+    }
 
     async function fetchData(): Promise<void> {
       // Create AbortController for this fetch
@@ -311,6 +329,7 @@ export function PerformanceSection({
           result.data !== undefined
         ) {
           setData(result.data);
+          loadedPeriodRef.current = period;
           // Use ref to call callback (avoids stale closure and infinite loop issues)
           onDataLoadedRef.current?.({
             views: result.data.views,
