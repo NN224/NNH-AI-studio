@@ -1,5 +1,7 @@
 import { getLocation } from "@/app/data/locations";
 import { getDailyBriefData, getOverviewPerformance } from "@/app/data/overview";
+import { getLocationAudit } from "@/app/data/audit";
+import { rankPriorities } from "@/lib/audit/priorities";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { LocationOverviewClient } from "./overview-client";
@@ -49,17 +51,30 @@ async function OverviewDataFetcher({
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch all data in parallel to eliminate waterfall
-  const [location, briefData, performanceData, entitlements] =
+  const [location, briefData, performanceData, entitlements, audit] =
     await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
       getEntitlements(),
+      getLocationAudit(locationId),
     ]);
 
   if (!location) {
     notFound();
   }
+
+  const auditSignals = audit
+    ? [
+        ...audit.activitySignals,
+        ...audit.reviewSignals,
+        ...audit.visibilitySignals,
+      ]
+    : [];
+  const priorities = rankPriorities(auditSignals, locationId);
+  const reviewUrl =
+    (audit as typeof audit & { reviewUrl?: string | null })?.reviewUrl ?? null;
+  const auditIssueCount = priorities.length;
 
   const canUseDailyBrief = entitlements.features.dailyBrief;
   const isWeeklyBrief = Boolean(
@@ -88,6 +103,9 @@ async function OverviewDataFetcher({
       remainingReplies={remainingReplies}
       replyQuota={replyQuota}
       nextBriefAt={nextBriefAt}
+      priorities={priorities}
+      reviewUrl={reviewUrl}
+      auditIssueCount={auditIssueCount}
     />
   );
 }

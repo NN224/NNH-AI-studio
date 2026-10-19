@@ -502,6 +502,120 @@ describe("review signals", () => {
     expect(signal?.value).toBe(4);
     expect(signal?.newestDate).toBe("2026-10-14");
   });
+
+  test("grades negative-unreplied across all threshold boundaries", () => {
+    const daysAgo = (days: number): Date =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    // ok when 0
+    const okZero = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      negativeUnrepliedCount: 0,
+      oldestNegativeUnrepliedAt: null,
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(okZero?.severity).toBe("ok");
+    expect(okZero?.value).toBe(0);
+    expect(okZero?.daysSince).toBeNull();
+    expect(okZero?.ratio).toBeNull();
+
+    // ok when omitted (defaults to 0)
+    const okOmitted = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(okOmitted?.severity).toBe("ok");
+    expect(okOmitted?.value).toBe(0);
+    expect(okOmitted?.daysSince).toBeNull();
+
+    // warning when >= 1 and oldest is under 2 days old (0 days)
+    const warningToday = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 1,
+      averageRating: 4.5,
+      negativeCount: 1,
+      negativeUnrepliedCount: 1,
+      oldestNegativeUnrepliedAt: daysAgo(0),
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(warningToday?.severity).toBe("warning");
+    expect(warningToday?.value).toBe(1);
+    expect(warningToday?.daysSince).toBe(0);
+
+    // warning when >= 1 and oldest is 1 day old
+    const warningOneDay = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 2,
+      averageRating: 4.5,
+      negativeCount: 2,
+      negativeUnrepliedCount: 2,
+      oldestNegativeUnrepliedAt: daysAgo(1),
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(warningOneDay?.severity).toBe("warning");
+    expect(warningOneDay?.value).toBe(2);
+    expect(warningOneDay?.daysSince).toBe(1);
+
+    // critical when oldest is 2+ days old (boundary: exactly 2 days)
+    const criticalTwoDays = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 1,
+      averageRating: 4.5,
+      negativeCount: 1,
+      negativeUnrepliedCount: 1,
+      oldestNegativeUnrepliedAt: daysAgo(2),
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(criticalTwoDays?.severity).toBe("critical");
+    expect(criticalTwoDays?.value).toBe(1);
+    expect(criticalTwoDays?.daysSince).toBe(2);
+
+    // critical when oldest is well past 2 days (e.g. 45 days)
+    const criticalOlder = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 3,
+      averageRating: 4.5,
+      negativeCount: 3,
+      negativeUnrepliedCount: 3,
+      oldestNegativeUnrepliedAt: daysAgo(45),
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(criticalOlder?.severity).toBe("critical");
+    expect(criticalOlder?.value).toBe(3);
+    expect(criticalOlder?.daysSince).toBe(45);
+
+    // critical when count >= 1 but oldest date is absent
+    const criticalNoDate = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 1,
+      averageRating: 4.5,
+      negativeCount: 1,
+      negativeUnrepliedCount: 1,
+      oldestNegativeUnrepliedAt: null,
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(criticalNoDate?.severity).toBe("critical");
+    expect(criticalNoDate?.daysSince).toBeNull();
+
+    // unknown when count >= 1 but date is unparseable
+    const unknownDate = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 1,
+      averageRating: 4.5,
+      negativeCount: 1,
+      negativeUnrepliedCount: 1,
+      oldestNegativeUnrepliedAt: "not-a-valid-date",
+    }).find((s) => s.id === "negative-unreplied");
+
+    expect(unknownDate?.severity).toBe("unknown");
+    expect(unknownDate?.daysSince).toBeNull();
+  });
 });
 
 describe("visibility signals", () => {

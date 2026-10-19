@@ -60,9 +60,8 @@ describe("finding-links mapping", () => {
     const reviewKeys = [
       "reviews",
       "review",
-      "review-count",
-      "new-reviews-30d",
-      "new_reviews_30d",
+      "negative-unreplied",
+      "negative_unreplied",
       "unreplied-reviews",
       "unreplied_reviews",
       "unanswered-replies",
@@ -76,6 +75,21 @@ describe("finding-links mapping", () => {
     for (const key of reviewKeys) {
       expect(getFindingActionHref(key, locationId)).toBe(
         `/dashboard/locations/${locationId}/reviews`,
+      );
+    }
+  });
+
+  test("maps new-reviews-30d and review-count to #get-reviews on audit page", () => {
+    const getReviewsKeys = [
+      "review-count",
+      "review_count",
+      "new-reviews-30d",
+      "new_reviews_30d",
+    ];
+
+    for (const key of getReviewsKeys) {
+      expect(getFindingActionHref(key, locationId)).toBe(
+        `/dashboard/locations/${locationId}/audit#get-reviews`,
       );
     }
   });

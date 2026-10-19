@@ -23,6 +23,7 @@ import type {
   DraftStatus,
   OverviewPerformanceData,
 } from "@/app/data/overview";
+import type { Priority } from "@/lib/audit/priorities";
 import { isErrorCode } from "@/lib/errors";
 import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 
@@ -41,6 +42,9 @@ interface LocationOverviewClientProps {
   remainingReplies?: number;
   replyQuota?: number;
   nextBriefAt?: string;
+  priorities: Priority[];
+  reviewUrl: string | null;
+  auditIssueCount: number;
 }
 
 // ============================================================================
@@ -56,6 +60,9 @@ export function LocationOverviewClient({
   remainingReplies,
   replyQuota,
   nextBriefAt,
+  priorities,
+  reviewUrl,
+  auditIssueCount,
 }: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
@@ -388,6 +395,9 @@ export function LocationOverviewClient({
           remainingReplies={remainingReplies}
           replyQuota={replyQuota}
           nextBriefAt={nextBriefAt}
+          priorities={priorities}
+          reviewUrl={reviewUrl}
+          auditIssueCount={auditIssueCount}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
           handleApproveDraft={handleApproveDraft}

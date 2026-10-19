@@ -1,7 +1,7 @@
 // app/data/audit.ts
 // Data Access Layer for the per-location audit report.
 
-import { and, avg, count, desc, eq, max, sql } from "drizzle-orm";
+import { and, avg, count, desc, eq, lte, max, min, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import {
@@ -28,6 +28,7 @@ import {
   type AuditSummary,
 } from "@/lib/audit/signals";
 import { computeViewsTrend } from "@/lib/google/performance-window";
+import { buildReviewUrl } from "@/lib/locations/review-link";
 
 /**
  * One audit read for a location.
@@ -51,6 +52,7 @@ export interface LocationAudit {
   reviewSignals: AuditSignal[];
   visibilitySignals: AuditSignal[];
   summary: AuditSummary;
+  reviewUrl: string | null;
 }
 
 export const getLocationAudit = cache(
@@ -97,55 +99,72 @@ export const getLocationAudit = cache(
       return null;
     }
 
-    const [postRows, photoRows, reviewRows, perfRows] = await Promise.all([
-      // publishedAt is null for posts pulled from Google that carry no publish
-      // date, so fall back to when the sync first recorded them.
-      //
-      // mapWith borrows the column's decoder: a bare sql`...` aggregate has no
-      // column type, so the driver returns text and any Date method on it
-      // throws at runtime while the type annotation still claims a Date.
-      db
-        .select({
-          lastAt:
-            sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`.mapWith(
-              posts.createdAt,
+    const [postRows, photoRows, reviewRows, negativeUnrepliedRows, perfRows] =
+      await Promise.all([
+        // publishedAt is null for posts pulled from Google that carry no publish
+        // date, so fall back to when the sync first recorded them.
+        //
+        // mapWith borrows the column's decoder: a bare sql`...` aggregate has no
+        // column type, so the driver returns text and any Date method on it
+        // throws at runtime while the type annotation still claims a Date.
+        db
+          .select({
+            lastAt:
+              sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`.mapWith(
+                posts.createdAt,
+              ),
+          })
+          .from(posts)
+          .where(eq(posts.locationId, locationId)),
+        db
+          .select({
+            lastAt: max(media.createdAt),
+            photoCount: count(
+              sql`CASE WHEN ${media.mediaFormat} = 'PHOTO' OR ${media.mediaFormat} IS NULL THEN 1 END`,
             ),
-        })
-        .from(posts)
-        .where(eq(posts.locationId, locationId)),
-      db
-        .select({
-          lastAt: max(media.createdAt),
-          photoCount: count(
-            sql`CASE WHEN ${media.mediaFormat} = 'PHOTO' OR ${media.mediaFormat} IS NULL THEN 1 END`,
+          })
+          .from(media)
+          .where(eq(media.locationId, locationId)),
+        db
+          .select({
+            total: count(),
+            unreplied: count(
+              sql`CASE WHEN ${reviews.isReplied} = false THEN 1 END`,
+            ),
+            negative: count(
+              sql`CASE WHEN ${reviews.starRating} <= 2 THEN 1 END`,
+            ),
+            averageRating: avg(reviews.starRating),
+            newReviews30d: count(
+              sql`CASE WHEN ${reviews.reviewDate} >= NOW() - INTERVAL '30 days' THEN 1 END`,
+            ),
+            newestAt: max(reviews.reviewDate),
+          })
+          .from(reviews)
+          .where(eq(reviews.locationId, locationId)),
+        db
+          .select({
+            count: count(),
+            oldestAt: min(reviews.reviewDate),
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              lte(reviews.starRating, 2),
+              eq(reviews.isReplied, false),
+              sql`${reviews.reviewDate} >= NOW() - INTERVAL '90 days'`,
+            ),
           ),
-        })
-        .from(media)
-        .where(eq(media.locationId, locationId)),
-      db
-        .select({
-          total: count(),
-          unreplied: count(
-            sql`CASE WHEN ${reviews.isReplied} = false THEN 1 END`,
-          ),
-          negative: count(sql`CASE WHEN ${reviews.starRating} <= 2 THEN 1 END`),
-          averageRating: avg(reviews.starRating),
-          newReviews30d: count(
-            sql`CASE WHEN ${reviews.reviewDate} >= NOW() - INTERVAL '30 days' THEN 1 END`,
-          ),
-          newestAt: max(reviews.reviewDate),
-        })
-        .from(reviews)
-        .where(eq(reviews.locationId, locationId)),
-      db
-        .select({
-          metrics: locationPerformanceCache.metrics,
-          fetchedAt: locationPerformanceCache.fetchedAt,
-        })
-        .from(locationPerformanceCache)
-        .where(eq(locationPerformanceCache.locationId, locationId))
-        .orderBy(desc(locationPerformanceCache.fetchedAt)),
-    ]);
+        db
+          .select({
+            metrics: locationPerformanceCache.metrics,
+            fetchedAt: locationPerformanceCache.fetchedAt,
+          })
+          .from(locationPerformanceCache)
+          .where(eq(locationPerformanceCache.locationId, locationId))
+          .orderBy(desc(locationPerformanceCache.fetchedAt)),
+      ]);
 
     const reviewStats = reviewRows[0];
     const totalReviews = Number(reviewStats?.total ?? 0);
@@ -199,6 +218,7 @@ export const getLocationAudit = cache(
       regularHours: location.regularHours,
     });
 
+    const negativeUnrepliedStats = negativeUnrepliedRows[0];
     const reviewSignals = buildReviewSignals({
       totalReviews,
       unrepliedCount: Number(reviewStats?.unreplied ?? 0),
@@ -209,6 +229,8 @@ export const getLocationAudit = cache(
           : Number(rawAverage),
       newReviews30d: Number(reviewStats?.newReviews30d ?? 0),
       newestReviewAt: reviewStats?.newestAt ?? null,
+      negativeUnrepliedCount: Number(negativeUnrepliedStats?.count ?? 0),
+      oldestNegativeUnrepliedAt: negativeUnrepliedStats?.oldestAt ?? null,
     });
 
     const visibilitySignals = buildVisibilitySignals(
@@ -250,6 +272,7 @@ export const getLocationAudit = cache(
         ...reviewSignals,
         ...visibilitySignals,
       ]),
+      reviewUrl: buildReviewUrl(location.metadata),
     };
   },
 );

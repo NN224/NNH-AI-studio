@@ -7,13 +7,15 @@ export type FindingPathSuffix =
   | "/reviews"
   | "/media"
   | "/posts"
-  | "/insights?tab=performance";
+  | "/insights?tab=performance"
+  | "/audit#get-reviews";
 
 /**
  * Mapping from finding IDs or categories to destination paths.
  * Profile fields -> /dashboard/locations/{id}/profile
  * Attributes -> /dashboard/locations/{id}/attributes
  * Reviews / unanswered replies -> /dashboard/locations/{id}/reviews
+ * Review acquisition -> /dashboard/locations/{id}/audit#get-reviews
  * Photos -> /dashboard/locations/{id}/media
  * Posts -> /dashboard/locations/{id}/posts
  * Performance / keywords -> /dashboard/locations/{id}/insights?tab=performance
@@ -56,9 +58,12 @@ export const FINDING_PATH_MAP: Readonly<Record<string, FindingPathSuffix>> = {
   // Reviews & unanswered replies
   reviews: "/reviews",
   review: "/reviews",
-  "review-count": "/reviews",
-  "new-reviews-30d": "/reviews",
-  new_reviews_30d: "/reviews",
+  "review-count": "/audit#get-reviews",
+  review_count: "/audit#get-reviews",
+  "new-reviews-30d": "/audit#get-reviews",
+  new_reviews_30d: "/audit#get-reviews",
+  "negative-unreplied": "/reviews",
+  negative_unreplied: "/reviews",
   "unreplied-reviews": "/reviews",
   unreplied_reviews: "/reviews",
   "unanswered-replies": "/reviews",

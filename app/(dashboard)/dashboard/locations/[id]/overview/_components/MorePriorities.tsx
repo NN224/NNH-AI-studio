@@ -1,0 +1,136 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import {
+  AlertCircle,
+  ArrowRight,
+  ChevronRight,
+  Image as ImageIcon,
+  MessageSquare,
+  RefreshCw,
+  Send,
+  Star,
+  TrendingDown,
+  UserCheck,
+} from "lucide-react";
+import type { Priority } from "@/lib/audit/priorities";
+import { cn } from "@/lib/utils";
+
+interface MorePrioritiesProps {
+  priorities: Priority[];
+  locationId: string;
+  auditIssueCount: number;
+}
+
+function getActionIcon(action: Priority["action"]): React.ElementType {
+  switch (action) {
+    case "reply_negative":
+      return MessageSquare;
+    case "review_link":
+      return Star;
+    case "performance":
+      return TrendingDown;
+    case "reconnect":
+      return RefreshCw;
+    case "post":
+      return Send;
+    case "photos":
+      return ImageIcon;
+    case "reviews":
+      return MessageSquare;
+    case "profile":
+      return UserCheck;
+    default:
+      return AlertCircle;
+  }
+}
+
+function getShortHeadline(
+  priority: Priority,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string {
+  const { action, signal } = priority;
+  switch (action) {
+    case "reply_negative":
+      return t("reply_negative_short", { count: signal.value ?? 1 });
+    case "review_link":
+      return t("review_link_short");
+    case "performance":
+      return t("performance_short");
+    case "reconnect":
+      return t("reconnect_short");
+    case "post":
+      return t("post_short");
+    case "photos":
+      return t("photos_short");
+    case "reviews":
+      return t("reviews_short", { count: signal.value ?? 1 });
+    case "profile":
+      return t("profile_short");
+    default:
+      return t("profile_short");
+  }
+}
+
+export function MorePriorities({
+  priorities,
+  locationId,
+  auditIssueCount,
+}: MorePrioritiesProps): React.JSX.Element {
+  const t = useTranslations("overview_priority");
+  const moreItems = priorities.slice(1, 3);
+  const auditHref = `/dashboard/locations/${locationId}/audit`;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {moreItems.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {moreItems.map((p) => {
+            const Icon = getActionIcon(p.action);
+            const headline = getShortHeadline(p, t);
+            const isCritical = p.severity === "critical";
+
+            return (
+              <Link
+                key={p.signalId}
+                href={p.href}
+                className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-800/40 border border-white/5 hover:border-white/10 hover:bg-zinc-800/60 transition-colors group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      "p-2 rounded-lg shrink-0",
+                      isCritical
+                        ? "bg-rose-500/10 text-rose-400"
+                        : "bg-amber-500/10 text-amber-400",
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span className="text-sm font-medium text-zinc-200 truncate">
+                    {headline}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-zinc-400 group-hover:text-zinc-200 shrink-0">
+                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer link to Audit */}
+      <div className="pt-1">
+        <Link
+          href={auditHref}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors group"
+        >
+          <span>{t("see_all_checks", { count: auditIssueCount })}</span>
+          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+        </Link>
+      </div>
+    </div>
+  );
+}
