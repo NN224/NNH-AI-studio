@@ -15,6 +15,10 @@ import {
   getDateRange,
 } from "@/lib/google/performance-service";
 import { logError, logWarn } from "@/lib/logger";
+import type {
+  QuickStats,
+  InsightsPerformanceResult,
+} from "@/app/actions/insights";
 
 // ============================================================================
 // Constants
@@ -87,6 +91,8 @@ export type LocationInsightsResult = {
   stats: InsightsStats;
   analytics: AnalyticsData;
   alerts: InsightsAlert[];
+  performance?: InsightsPerformanceResult;
+  quickStats?: QuickStats;
 };
 
 /**
@@ -190,15 +196,30 @@ export const getLocationInsights = cache(
                   end,
                 };
       const { start, end: rangeEnd } = range;
-
-      // 3. Calculate cutoff date
-      const cutoffDate = new Date(start);
-
-      const performanceResult = await getLocationPerformance(
-        locationId,
-        start,
-        rangeEnd,
+      // Calculate previous period dates using normalized days
+      const periodDays = normalizedDays;
+      const previousEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000); // Day before current start
+      const previousStart = new Date(
+        previousEnd.getTime() - periodDays * 24 * 60 * 60 * 1000,
       );
+
+      // Fetch performance data and period comparison concurrently
+      const [performanceResult, comparisonResult] = await Promise.all([
+        getLocationPerformance(locationId, start, rangeEnd),
+        getPerformanceComparison(
+          locationId,
+          start,
+          rangeEnd,
+          previousStart,
+          previousEnd,
+        ).catch((err) => {
+          logWarn("[Insights] Period comparison failed", { error: err });
+          return {
+            success: false as const,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }),
+      ]);
 
       // 9. Get historical metrics (views, actions) from real API
       // Transform performance data to AnalyticsData format
@@ -280,29 +301,9 @@ export const getLocationInsights = cache(
       let profileViewsChange: number | null = null;
       let totalActionsChange: number | null = null;
 
-      try {
-        // Calculate previous period dates using normalized days
-        const periodDays = normalizedDays;
-        const previousEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000); // Day before current start
-        const previousStart = new Date(
-          previousEnd.getTime() - periodDays * 24 * 60 * 60 * 1000,
-        );
-
-        const comparison = await getPerformanceComparison(
-          locationId,
-          start,
-          rangeEnd,
-          previousStart,
-          previousEnd,
-        );
-
-        if (comparison.success && comparison.data) {
-          profileViewsChange = comparison.data.changes.views.total;
-          totalActionsChange = comparison.data.changes.actions.total;
-        }
-      } catch (error) {
-        logWarn("[Insights] Period comparison unavailable", { error });
-        // Keep defaults of 0
+      if (comparisonResult.success && comparisonResult.data) {
+        profileViewsChange = comparisonResult.data.changes.views.total;
+        totalActionsChange = comparisonResult.data.changes.actions.total;
       }
 
       const stats: InsightsStats = {
@@ -311,6 +312,58 @@ export const getLocationInsights = cache(
         totalActions,
         totalActionsChange,
       };
+
+      // Serializable performance result for initial client state
+      let performance: InsightsPerformanceResult | undefined;
+      if (performanceResult.success && performanceResult.data) {
+        performance = {
+          periodStart: performanceResult.data.periodStart.toISOString(),
+          periodEnd: performanceResult.data.periodEnd.toISOString(),
+          views: performanceResult.data.views,
+          actions: performanceResult.data.actions,
+          dailyBreakdown: performanceResult.data.dailyBreakdown,
+          cached: performanceResult.cached,
+          lastCompleteDate: performanceResult.data.lastCompleteDate,
+        };
+      }
+
+      // QuickStats for initial dashboard card state
+      let quickStats: QuickStats | undefined;
+      if (comparisonResult.success && comparisonResult.data) {
+        const { currentPeriod, changes } = comparisonResult.data;
+        const getTrendDirection = (
+          val: number | null,
+        ): "up" | "down" | "stable" => {
+          if (val === null) return "stable";
+          if (val > 5) return "up";
+          if (val < -5) return "down";
+          return "stable";
+        };
+
+        quickStats = {
+          views: {
+            total: currentPeriod.views.total,
+            trend: changes.views.total,
+            trendDirection: getTrendDirection(changes.views.total),
+          },
+          actions: {
+            total: currentPeriod.actions.total,
+            trend: changes.actions.total,
+            trendDirection: getTrendDirection(changes.actions.total),
+          },
+          calls: {
+            total: currentPeriod.actions.calls,
+            trend: changes.actions.calls,
+            trendDirection: getTrendDirection(changes.actions.calls),
+          },
+          directions: {
+            total: currentPeriod.actions.directions,
+            trend: changes.actions.directions,
+            trendDirection: getTrendDirection(changes.actions.directions),
+          },
+          lastCompleteDate: comparisonResult.data.lastCompleteDate,
+        };
+      }
 
       // 13. Return complete insights data
       return {
@@ -324,6 +377,8 @@ export const getLocationInsights = cache(
         stats,
         analytics,
         alerts,
+        performance,
+        quickStats,
       };
     } catch (error) {
       logError(

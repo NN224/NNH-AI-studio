@@ -8,6 +8,7 @@ import { InsightsHeader, StatsCards, PerformanceSection } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import type { InsightsPeriod } from "@/lib/types/insights";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
@@ -21,6 +22,7 @@ interface InsightsClientProps {
   initialData: LocationInsightsResult;
   locationName?: string;
   categories?: string[];
+  initialPeriod?: InsightsPeriod;
 }
 
 // ============================================================================
@@ -32,10 +34,19 @@ export function InsightsClient({
   initialData,
   locationName,
   categories,
+  initialPeriod,
 }: InsightsClientProps): React.JSX.Element {
   const { location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
-    useState<CachedPerformanceMetrics | null>(null);
+    useState<CachedPerformanceMetrics | null>(
+      initialData.performance
+        ? {
+            views: initialData.performance.views,
+            actions: initialData.performance.actions,
+            dailyBreakdown: initialData.performance.dailyBreakdown,
+          }
+        : null,
+    );
   const tCommon = useTranslations("common");
 
   const resolvedLocationName = locationName ?? location?.name ?? "Location";
@@ -50,7 +61,11 @@ export function InsightsClient({
     refreshKey,
     handlePeriodChange,
     refresh,
-  } = useInsightsState({ locationId });
+  } = useInsightsState({
+    locationId,
+    initialStats: initialData.quickStats ?? null,
+    initialPeriod,
+  });
 
   return (
     <div
@@ -96,6 +111,8 @@ export function InsightsClient({
             period={period}
             locationName={resolvedLocationName}
             categories={categories}
+            initialData={initialData.performance ?? null}
+            initialPeriod={initialPeriod}
             refreshedData={refreshedPerformanceData}
             refreshKey={refreshKey}
             onDataLoaded={setCurrentPerformanceData}

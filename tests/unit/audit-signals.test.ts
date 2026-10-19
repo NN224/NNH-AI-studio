@@ -1,8 +1,11 @@
 import { describe, expect, test } from "@jest/globals";
 import {
   ACTIVITY_THRESHOLDS,
+  REVIEW_THRESHOLDS,
+  VISIBILITY_THRESHOLDS,
   buildActivitySignals,
   buildReviewSignals,
+  buildVisibilitySignals,
   summariseAudit,
 } from "@/lib/audit/signals";
 
@@ -144,6 +147,116 @@ describe("activity signals", () => {
       "critical",
     );
   });
+
+  test("grades photo-count across all threshold boundaries", () => {
+    // ok at >= 10
+    const okSignal = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 10,
+    }).find((s) => s.id === "photo-count");
+    expect(okSignal?.severity).toBe("ok");
+    expect(okSignal?.value).toBe(10);
+
+    const highOkSignal = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 25,
+    }).find((s) => s.id === "photo-count");
+    expect(highOkSignal?.severity).toBe("ok");
+
+    // warning at 3-9
+    const warningUpper = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 9,
+    }).find((s) => s.id === "photo-count");
+    expect(warningUpper?.severity).toBe("warning");
+
+    const warningLower = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 3,
+    }).find((s) => s.id === "photo-count");
+    expect(warningLower?.severity).toBe("warning");
+
+    // critical at < 3
+    const criticalUpper = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 2,
+    }).find((s) => s.id === "photo-count");
+    expect(criticalUpper?.severity).toBe("critical");
+
+    const criticalZero = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: 0,
+    }).find((s) => s.id === "photo-count");
+    expect(criticalZero?.severity).toBe("critical");
+
+    // unknown when null
+    const unknownSignal = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      photoCount: null,
+    }).find((s) => s.id === "photo-count");
+    expect(unknownSignal?.severity).toBe("unknown");
+    expect(unknownSignal?.value).toBeNull();
+  });
+
+  test("grades hours-set as critical when periods are missing or empty", () => {
+    // null regular_hours
+    const nullHours = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      regularHours: null,
+    }).find((s) => s.id === "hours-set");
+    expect(nullHours?.severity).toBe("critical");
+    expect(nullHours?.value).toBe(0);
+
+    // empty periods array
+    const emptyPeriods = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      regularHours: { periods: [] },
+    }).find((s) => s.id === "hours-set");
+    expect(emptyPeriods?.severity).toBe("critical");
+    expect(emptyPeriods?.value).toBe(0);
+
+    // periods is null
+    const periodsNull = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      regularHours: { periods: null },
+    }).find((s) => s.id === "hours-set");
+    expect(periodsNull?.severity).toBe("critical");
+
+    // ok when periods are configured
+    const withPeriods = buildActivitySignals({
+      lastPostAt: new Date(),
+      lastPhotoAt: new Date(),
+      lastSyncAt: new Date(),
+      regularHours: {
+        periods: [
+          { openDay: "MONDAY", closeDay: "MONDAY" },
+          { openDay: "TUESDAY", closeDay: "TUESDAY" },
+        ],
+      },
+    }).find((s) => s.id === "hours-set");
+    expect(withPeriods?.severity).toBe("ok");
+    expect(withPeriods?.value).toBe(2);
+  });
 });
 
 describe("review signals", () => {
@@ -269,6 +382,203 @@ describe("review signals", () => {
     expect(signals.find((s) => s.id === "average-rating")?.severity).toBe(
       "unknown",
     );
+  });
+
+  test("grades new-reviews-30d across all threshold boundaries", () => {
+    const daysAgo = (days: number): Date =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    // ok when >= 2 in 30 days
+    const okBoundary = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 2,
+      newestReviewAt: daysAgo(5),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(okBoundary?.severity).toBe("ok");
+    expect(okBoundary?.value).toBe(2);
+    expect(okBoundary?.daysSince).toBe(5);
+
+    const okWellAbove = buildReviewSignals({
+      totalReviews: 100,
+      unrepliedCount: 0,
+      averageRating: 4.8,
+      negativeCount: 0,
+      newReviews30d: 8,
+      newestReviewAt: daysAgo(1),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(okWellAbove?.severity).toBe("ok");
+
+    // warning when 1 in 30 days
+    const warningSingle = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 1,
+      newestReviewAt: daysAgo(15),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(warningSingle?.severity).toBe("warning");
+
+    // warning when 0 in 30 days, but newest review is within 90 days
+    const warningWithin90 = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: daysAgo(45),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(warningWithin90?.severity).toBe("warning");
+
+    // boundary: 89 days ago is still within 90 days -> warning
+    const warningAt89Days = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: daysAgo(89),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(warningAt89Days?.severity).toBe("warning");
+
+    // critical when 0 in last 90 days (boundary: exactly 90 days, totalReviews >= 25)
+    const criticalAt90Days = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: daysAgo(90),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(criticalAt90Days?.severity).toBe("critical");
+
+    const criticalAt120Days = buildReviewSignals({
+      totalReviews: 50,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: daysAgo(120),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(criticalAt120Days?.severity).toBe("critical");
+
+    // if total reviews < 25, grade at most warning (even if 0 in 90 days)
+    const cappedWarning = buildReviewSignals({
+      totalReviews: 24,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: daysAgo(150),
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(cappedWarning?.severity).toBe("warning");
+
+    const cappedZeroReviews = buildReviewSignals({
+      totalReviews: 0,
+      unrepliedCount: 0,
+      averageRating: null,
+      negativeCount: 0,
+      newReviews30d: 0,
+      newestReviewAt: null,
+    }).find((s) => s.id === "new-reviews-30d");
+    expect(cappedZeroReviews?.severity).toBe("warning");
+    expect(cappedZeroReviews?.newestDate).toBeNull();
+  });
+
+  test("new-reviews-30d formats date for detail display", () => {
+    const fixedDate = new Date("2026-10-14T12:00:00.000Z");
+    const signal = buildReviewSignals({
+      totalReviews: 40,
+      unrepliedCount: 0,
+      averageRating: 4.5,
+      negativeCount: 0,
+      newReviews30d: 4,
+      newestReviewAt: fixedDate,
+    }).find((s) => s.id === "new-reviews-30d");
+
+    expect(signal?.value).toBe(4);
+    expect(signal?.newestDate).toBe("2026-10-14");
+  });
+});
+
+describe("visibility signals", () => {
+  test("grades views-trend across all threshold boundaries", () => {
+    // ok when change > -20%
+    const okPositive = buildVisibilitySignals({
+      currentViews: 150,
+      previousViews: 120,
+      change: 25,
+    })[0];
+    expect(okPositive?.severity).toBe("ok");
+    expect(okPositive?.value).toBe(150);
+    expect(okPositive?.previousValue).toBe(120);
+    expect(okPositive?.change).toBe(25);
+
+    const okZero = buildVisibilitySignals({
+      currentViews: 100,
+      previousViews: 100,
+      change: 0,
+    })[0];
+    expect(okZero?.severity).toBe("ok");
+
+    const okBoundary = buildVisibilitySignals({
+      currentViews: 81,
+      previousViews: 100,
+      change: -19,
+    })[0];
+    expect(okBoundary?.severity).toBe("ok");
+
+    // warning when <= -20% and > -40%
+    const warningBoundary = buildVisibilitySignals({
+      currentViews: 80,
+      previousViews: 100,
+      change: -20,
+    })[0];
+    expect(warningBoundary?.severity).toBe("warning");
+
+    const warningLowerBoundary = buildVisibilitySignals({
+      currentViews: 61,
+      previousViews: 100,
+      change: -39,
+    })[0];
+    expect(warningLowerBoundary?.severity).toBe("warning");
+
+    // critical when <= -40%
+    const criticalBoundary = buildVisibilitySignals({
+      currentViews: 60,
+      previousViews: 100,
+      change: -40,
+    })[0];
+    expect(criticalBoundary?.severity).toBe("critical");
+
+    const criticalSevere = buildVisibilitySignals({
+      currentViews: 30,
+      previousViews: 100,
+      change: -70,
+    })[0];
+    expect(criticalSevere?.severity).toBe("critical");
+
+    // unknown when change is null (no cache data or no previous week)
+    const unknownNoCache = buildVisibilitySignals({
+      currentViews: null,
+      previousViews: null,
+      change: null,
+    })[0];
+    expect(unknownNoCache?.severity).toBe("unknown");
+    expect(unknownNoCache?.value).toBeNull();
+    expect(unknownNoCache?.change).toBeNull();
+
+    const unknownNoPrevWeek = buildVisibilitySignals({
+      currentViews: 50,
+      previousViews: 0,
+      change: null,
+    })[0];
+    expect(unknownNoPrevWeek?.severity).toBe("unknown");
+    expect(unknownNoPrevWeek?.value).toBe(50);
+    expect(unknownNoPrevWeek?.change).toBeNull();
   });
 });
 

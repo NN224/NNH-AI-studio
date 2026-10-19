@@ -28,10 +28,12 @@ import { getPerformanceMetrics } from "@/app/actions/performance";
 import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
+import type { LocationPerformanceSummary } from "@/app/data/locations";
 import { logError } from "@/lib/logger";
 
 interface CommandCenterCardProps {
   readonly location: LocationData;
+  readonly performance?: LocationPerformanceSummary | null;
 }
 
 // Get Open/Closed status with translations
@@ -226,17 +228,41 @@ function StatCard({
 
 export function CommandCenterCard({
   location,
+  performance: cachedPerformance,
 }: CommandCenterCardProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
-  const [performanceData, setPerformanceData] = useState<{
-    totalViews: number;
-    totalActions: number;
-    viewsTrend: number | null;
-    actionsTrend: number | null;
-  } | null>(null);
-  const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
+  const [performance, setPerformance] = useState(cachedPerformance ?? null);
+
+  // Cached numbers render immediately; only a missing or day-old cache is
+  // refreshed from Google, in the background.
+  const needsRefresh =
+    cachedPerformance === null ||
+    cachedPerformance === undefined ||
+    cachedPerformance.isStale;
+  useEffect(() => {
+    if (!needsRefresh) return;
+    let cancelled = false;
+    getPerformanceMetrics({ locationId: location.id, daysBack: 7 })
+      .then((result) => {
+        if (cancelled || !result.success || !result.data) return;
+        const data = result.data;
+        setPerformance({
+          totalViews: data.views.total,
+          totalActions: data.actions.total,
+          viewsTrend: data.views.trend,
+          actionsTrend: data.actions.trend,
+          isStale: false,
+        });
+      })
+      .catch((err: unknown) => {
+        logError("Failed to refresh performance:", err);
+      });
+    return (): void => {
+      cancelled = true;
+    };
+  }, [needsRefresh, location.id]);
 
   const rating =
     location.averageRating !== null &&
@@ -266,38 +292,6 @@ export function CommandCenterCard({
     t,
   );
   const pendingReviews = location.pendingReviewsCount ?? 0;
-
-  // Fetch performance data
-  useEffect(() => {
-    async function fetchPerformance(): Promise<void> {
-      try {
-        const result = await getPerformanceMetrics({
-          locationId: location.id,
-          daysBack: 7,
-        });
-        if (result.success && result.data) {
-          const data = result.data;
-          // Use the data structure from the action
-          const totalViews = data.views.total;
-          const totalActions = data.actions.total;
-          const viewsTrend = data.views.trend;
-          const actionsTrend = data.actions.trend;
-
-          setPerformanceData({
-            totalViews,
-            totalActions,
-            viewsTrend,
-            actionsTrend,
-          });
-        }
-      } catch (err) {
-        logError("Failed to fetch performance:", err);
-      } finally {
-        setIsLoadingPerformance(false);
-      }
-    }
-    void fetchPerformance();
-  }, [location.id]);
 
   // Handle sync for this location
   const handleSync = async (): Promise<void> => {
@@ -482,13 +476,13 @@ export function CommandCenterCard({
         <StatCard
           label={t("views")}
           value={
-            isLoadingPerformance
-              ? "..."
-              : (performanceData?.totalViews ?? 0).toLocaleString()
+            performance !== null && performance !== undefined
+              ? performance.totalViews.toLocaleString()
+              : "—"
           }
           suffix="7d"
-          trend={getTrendDirection(performanceData?.viewsTrend)}
-          trendValue={formatTrendValue(performanceData?.viewsTrend)}
+          trend={getTrendDirection(performance?.viewsTrend)}
+          trendValue={formatTrendValue(performance?.viewsTrend)}
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <Eye className="w-3 h-3" />
@@ -500,13 +494,13 @@ export function CommandCenterCard({
         <StatCard
           label={t("actions")}
           value={
-            isLoadingPerformance
-              ? "..."
-              : (performanceData?.totalActions ?? 0).toLocaleString()
+            performance !== null && performance !== undefined
+              ? performance.totalActions.toLocaleString()
+              : "—"
           }
           suffix="7d"
-          trend={getTrendDirection(performanceData?.actionsTrend)}
-          trendValue={formatTrendValue(performanceData?.actionsTrend)}
+          trend={getTrendDirection(performance?.actionsTrend)}
+          trendValue={formatTrendValue(performance?.actionsTrend)}
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <MousePointerClick className="w-3 h-3" />

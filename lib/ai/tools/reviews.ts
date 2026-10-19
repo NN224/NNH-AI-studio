@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { reviews } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte, or, isNull } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
+import { generateReviewReply, type ReplyStrategy } from "../generate-reply";
 import {
   GetRecentReviewsSchema,
   SearchReviewsSemanticallySchema,
@@ -365,21 +366,57 @@ export const reviewTools = {
   }),
 
   reply_to_review: tool({
-    description: `Preview a reply before posting. DOES NOT post to Google.`,
+    description: `Preview a reply before posting. DOES NOT post to Google directly; requires user approval. Note: Google allows only one owner reply per review, so approving this will replace any existing reply.`,
     inputSchema: z.object({
       reviewId: z.string().uuid(),
       replyText: z.string(),
     }),
-    execute: async (input) => ({
-      success: true,
-      requiresApproval: true,
-      action: "reply_to_review",
-      reviewId: input.reviewId,
-      reply: input.replyText,
-      data: input,
-      preview: input.replyText,
-      message: "Reply preview ready. Review it, then approve or reject it.",
-    }),
+    execute: async (input) => {
+      // The existing reply only enriches the preview; a failed lookup must
+      // not block the approval card.
+      let review: { id: string; reply: string | null } | undefined;
+      try {
+        review = await db.query.reviews.findFirst({
+          where: eq(reviews.id, input.reviewId),
+          columns: { id: true, reply: true },
+        });
+      } catch {
+        review = undefined;
+      }
+
+      const existingReply =
+        review?.reply && review.reply.trim().length > 0 ? review.reply : null;
+      const note = existingReply
+        ? "Google allows only one owner reply per review. Approving this will replace the existing reply."
+        : undefined;
+
+      const previewPayload: Record<string, unknown> = {
+        newReply: input.replyText,
+      };
+      if (existingReply) {
+        previewPayload.existingReply = existingReply;
+        previewPayload.note = note;
+      }
+
+      return {
+        success: true,
+        requiresApproval: true,
+        action: "reply_to_review",
+        reviewId: input.reviewId,
+        reply: input.replyText,
+        existingReply,
+        note,
+        data: {
+          ...input,
+          existingReply,
+          note,
+        },
+        preview: previewPayload,
+        message: existingReply
+          ? "Reply preview ready. Note: Approving will replace the existing reply on Google. Review it, then approve or reject it."
+          : "Reply preview ready. Review it, then approve or reject it.",
+      };
+    },
   }),
 
   sync_reviews_from_google: tool({
@@ -558,13 +595,22 @@ export const reviewTools = {
   }),
 
   generate_multi_strategy_reply: tool({
-    description: `Generate multiple reply strategies for a review.`,
+    description: `Generate multiple reply strategies (professional, warm, recovery) for a review.`,
     inputSchema: z.object({ reviewId: z.string().uuid() }),
     execute: async (input) => {
       try {
         const review = await db.query.reviews.findFirst({
           where: eq(reviews.id, input.reviewId),
-          with: { location: { with: { businessDna: true } } },
+          with: {
+            location: {
+              with: {
+                businessDna: true,
+                account: {
+                  columns: { profileId: true },
+                },
+              },
+            },
+          },
         });
         if (review === null || review === undefined)
           return { success: false, message: "Review not found" };
@@ -573,12 +619,45 @@ export const reviewTools = {
         const dna = review.location?.businessDna;
         if (dna === null || dna === undefined)
           return { success: false, message: "Business DNA not configured" };
+
+        const businessName =
+          review.location?.locationName?.trim() || "Our Business";
+        const userId =
+          (input as { userId?: string }).userId ??
+          review.location?.account?.profileId;
+        const locationId = review.locationId ?? undefined;
+
+        const strategies: ReplyStrategy[] = [
+          "professional",
+          "warm",
+          "recovery",
+        ];
+
+        const strategyDrafts = await Promise.all(
+          strategies.map(async (strategy) => {
+            const result = await generateReviewReply(
+              {
+                reviewerName: review.reviewerName || "Valued Customer",
+                comment: review.comment,
+                rating: review.starRating ?? 5,
+              },
+              businessName,
+              dna,
+              locationId,
+              userId,
+              { strategy },
+            );
+            return {
+              strategy,
+              reply: result.reply ?? "",
+            };
+          }),
+        );
+
         return {
           success: true,
           reviewId: input.reviewId,
-          message:
-            "Use get_review_context to generate a reply with the DNA settings.",
-          requiresApproval: true,
+          strategies: strategyDrafts,
         };
       } catch (error) {
         return {

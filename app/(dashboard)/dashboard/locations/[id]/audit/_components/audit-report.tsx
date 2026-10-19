@@ -1,17 +1,24 @@
 import type React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   CircleHelp,
+  Eye,
   MessageSquare,
   Activity,
   User,
   XCircle,
 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import type { AuditSignal, AuditSeverity } from "@/lib/audit/signals";
 import type { LocationAudit } from "@/app/data/audit";
+import {
+  getFindingActionHref,
+  resolveFindingActionHref,
+} from "../_lib/finding-links";
 
 /**
  * The audit report.
@@ -69,6 +76,8 @@ interface SignalRowProps {
   hint: string;
   detail: string;
   severityLabel: string;
+  actionHref: string | null;
+  actionLabel: string;
 }
 
 function SignalRow({
@@ -77,6 +86,8 @@ function SignalRow({
   hint,
   detail,
   severityLabel,
+  actionHref,
+  actionLabel,
 }: SignalRowProps): React.JSX.Element {
   const style = SEVERITY_STYLES[signal.severity];
   const Icon = style.icon;
@@ -102,6 +113,17 @@ function SignalRow({
         {signal.severity !== "ok" && (
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">{hint}</p>
         )}
+        {actionHref !== null && (
+          <div className="mt-2.5 flex justify-end">
+            <Link
+              href={actionHref}
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+            >
+              <span>{actionLabel}</span>
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -115,6 +137,8 @@ export async function AuditReport({
   audit,
 }: AuditReportProps): Promise<React.JSX.Element> {
   const t = await getTranslations("audit");
+  const locale = await getLocale();
+  const formatNumber = (n: number): string => n.toLocaleString(locale);
 
   const { summary, profileScore } = audit;
   const verdictStyle =
@@ -128,6 +152,45 @@ export async function AuditReport({
 
   /** Activity signals read as elapsed time; review signals read as counts. */
   const describe = (signal: AuditSignal): string => {
+    if (signal.id === "new-reviews-30d") {
+      if (signal.value === null) {
+        return t("no_data");
+      }
+      if (signal.newestDate === null || signal.newestDate === undefined) {
+        return formatNumber(signal.value);
+      }
+      const newest = new Date(signal.newestDate).toLocaleDateString(locale, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+      return t("new_reviews_detail", {
+        count: formatNumber(signal.value),
+        date: newest,
+      });
+    }
+    if (signal.id === "views-trend") {
+      if (
+        signal.value === null ||
+        signal.previousValue === null ||
+        signal.previousValue === undefined ||
+        signal.change === null ||
+        signal.change === undefined
+      ) {
+        return t("no_data");
+      }
+      const sign = signal.change > 0 ? "+" : "";
+      return t("views_trend_detail", {
+        current: formatNumber(signal.value),
+        previous: formatNumber(signal.previousValue),
+        change: `${sign}${signal.change}%`,
+      });
+    }
+    if (signal.id === "hours-set") {
+      return signal.value !== null && signal.value > 0
+        ? t("hours_set_yes")
+        : t("hours_set_no");
+    }
     if (signal.daysSince !== null) {
       return t("days_ago", { days: signal.daysSince });
     }
@@ -140,9 +203,9 @@ export async function AuditReport({
     // Ratio-graded findings show both: the count is what you act on, the
     // share is what the verdict was measured against.
     if (signal.ratio !== null) {
-      return `${signal.value} (${Math.round(signal.ratio * 100)}%)`;
+      return `${formatNumber(signal.value)} (${Math.round(signal.ratio * 100)}%)`;
     }
-    return String(signal.value);
+    return formatNumber(signal.value);
   };
 
   const renderSection = (
@@ -170,6 +233,12 @@ export async function AuditReport({
               hint={t(`${translationKey(signal.id)}_hint`)}
               detail={describe(signal)}
               severityLabel={t(`severity_${signal.severity}`)}
+              actionHref={
+                signal.severity === "ok"
+                  ? null
+                  : getFindingActionHref(signal.id, audit.locationId)
+              }
+              actionLabel={t("action_fix")}
             />
           ))}
         </div>
@@ -210,6 +279,8 @@ export async function AuditReport({
         <p className="mt-1 text-xs text-zinc-500">{t("subtitle")}</p>
       </header>
 
+      {audit.visibilitySignals.length > 0 &&
+        renderSection(t("section_visibility"), Eye, audit.visibilitySignals)}
       {renderSection(t("section_activity"), Activity, audit.activitySignals)}
       {renderSection(t("section_reviews"), MessageSquare, audit.reviewSignals)}
 
@@ -237,15 +308,34 @@ export async function AuditReport({
           </div>
           {topImprovements.length > 0 && (
             <ul className="mt-4 space-y-2">
-              {topImprovements.map((improvement) => (
-                <li
-                  key={improvement.id}
-                  className="flex items-start gap-2 text-sm text-zinc-400"
-                >
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                  <span>{improvement.title}</span>
-                </li>
-              ))}
+              {topImprovements.map((improvement) => {
+                const actionHref = resolveFindingActionHref({
+                  id: improvement.id,
+                  field: improvement.field,
+                  locationId: audit.locationId,
+                });
+
+                return (
+                  <li
+                    key={improvement.id}
+                    className="flex items-center justify-between gap-3 text-sm text-zinc-400"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                      <span className="truncate">{improvement.title}</span>
+                    </div>
+                    {actionHref !== null && (
+                      <Link
+                        href={actionHref}
+                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand hover:underline"
+                      >
+                        <span>{t("action_fix")}</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

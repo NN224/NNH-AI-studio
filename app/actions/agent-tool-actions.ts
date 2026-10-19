@@ -38,6 +38,8 @@ import {
   UpdateProfileFieldSchema,
   formatCategoryDisplayName,
 } from "@/lib/ai/tools/types";
+import { CreatePostSchema } from "@/lib/ai/tools/posts";
+import { publishLocalPost } from "@/lib/posts/publish-post";
 import { setPreference } from "@/lib/ai/memory";
 import { markPatternAddressed } from "@/lib/ai/review-analysis/pattern-detector";
 import {
@@ -98,6 +100,10 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("execute_location_update"),
     payload: UpdateLocationInfoSchema,
+  }),
+  z.object({
+    action: z.literal("execute_create_post"),
+    payload: CreatePostSchema,
   }),
   z.object({
     action: z.literal("execute_profile_field_update"),
@@ -322,6 +328,35 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: `Updated ${updatedFields.join(", ")} successfully.`,
+        };
+      }
+
+      case "execute_create_post": {
+        if (
+          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
+          true
+        ) {
+          throw new Error("Location not found or unauthorized");
+        }
+
+        const { locationId, summary, callToAction, imageUrl } = input.payload;
+        const result = await publishLocalPost({
+          db,
+          locationId,
+          summary,
+          callToAction: callToAction
+            ? {
+                actionType: callToAction.actionType,
+                url: callToAction.url ?? undefined,
+              }
+            : undefined,
+          imageUrl: imageUrl ?? undefined,
+        });
+
+        return {
+          success: true,
+          message: "Post published to Google successfully.",
+          post: result.post,
         };
       }
 

@@ -1,0 +1,75 @@
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getLocation } from "@/app/data/locations";
+import {
+  getLocationPosts,
+  getPostImageChoices,
+  getPendingSuggestions,
+} from "@/app/data/posts";
+import { PostsClient } from "./posts-client";
+import PostsLoading from "./loading";
+
+export const metadata: Metadata = {
+  title: "Posts | NNH AI Studio",
+  description: "Create and publish Google Business Profile posts",
+};
+
+interface PostsPageProps {
+  params: Promise<{
+    id: string;
+  }>;
+  searchParams: Promise<{
+    suggestion?: string;
+  }>;
+}
+
+async function PostsDataFetcher({
+  locationId,
+  suggestionId,
+}: {
+  locationId: string;
+  suggestionId?: string;
+}): Promise<React.JSX.Element> {
+  // Fetch location and all posts data in parallel on the server
+  const [location, initialPosts, imageChoices, pendingSuggestions] =
+    await Promise.all([
+      getLocation(locationId),
+      getLocationPosts(locationId),
+      getPostImageChoices(locationId),
+      getPendingSuggestions(locationId),
+    ]);
+
+  if (!location) {
+    notFound();
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+      <PostsClient
+        locationId={locationId}
+        initialPosts={initialPosts}
+        imageChoices={imageChoices}
+        pendingSuggestions={pendingSuggestions}
+        initialSuggestionId={suggestionId ?? null}
+      />
+    </div>
+  );
+}
+
+export default async function PostsPage({
+  params,
+  searchParams,
+}: PostsPageProps): Promise<React.JSX.Element> {
+  const { id: locationId } = await params;
+  const resolvedSearchParams = await searchParams;
+
+  return (
+    <Suspense fallback={<PostsLoading />}>
+      <PostsDataFetcher
+        locationId={locationId}
+        suggestionId={resolvedSearchParams.suggestion}
+      />
+    </Suspense>
+  );
+}

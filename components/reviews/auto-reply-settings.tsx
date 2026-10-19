@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, type JSX } from "react";
+import { useState, useEffect, useCallback, useRef, type JSX } from "react";
 import {
   Zap,
   ZapOff,
@@ -52,6 +52,11 @@ interface AutoReplyState {
 
 interface AutoReplySettingsPanelProps {
   locationId: string;
+  initialPreferences?: {
+    autonomousEnabled: boolean;
+    autoReplyPositive: boolean;
+    autoReplyNegative: boolean;
+  } | null;
 }
 
 // ============================================================================
@@ -60,19 +65,34 @@ interface AutoReplySettingsPanelProps {
 
 export function AutoReplySettingsPanel({
   locationId,
+  initialPreferences,
 }: AutoReplySettingsPanelProps): JSX.Element {
   const t = useTranslations("auto_reply_settings");
   const tPlan = useTranslations("plan");
   const { features: planFeatures, isLoading: isPlanLoading } = useUserPlan();
   const hasAutoReplyFeature = planFeatures.autoReply;
 
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(
+    () => initialPreferences?.autonomousEnabled ?? false,
+  );
+  const [isLoading, setIsLoading] = useState(!initialPreferences);
   const [isSaving, setIsSaving] = useState(false);
-  const [state, setState] = useState<AutoReplyState>({
-    enabled: false,
-    scope: "positive_only",
+  const [state, setState] = useState<AutoReplyState>(() => {
+    if (initialPreferences) {
+      return {
+        enabled: initialPreferences.autonomousEnabled,
+        scope: deriveScope(
+          initialPreferences.autoReplyPositive,
+          initialPreferences.autoReplyNegative,
+        ),
+      };
+    }
+    return {
+      enabled: false,
+      scope: "positive_only",
+    };
   });
+  const skipInitialLoadRef = useRef(Boolean(initialPreferences));
 
   // Auto-reply stats
   const [autoReplyStats, setAutoReplyStats] = useState<{
@@ -100,8 +120,12 @@ export function AutoReplySettingsPanel({
     }
   }, [state.enabled]);
 
-  // Load current settings
+  // Load current settings (skip initial fetch if preloaded from server page)
   useEffect(() => {
+    if (skipInitialLoadRef.current) {
+      skipInitialLoadRef.current = false;
+      return;
+    }
     const load = async (): Promise<void> => {
       setIsLoading(true);
       try {

@@ -117,6 +117,12 @@ async function getSemanticContext(
   }
 }
 
+export type ReplyStrategy = "professional" | "warm" | "recovery";
+
+export interface GenerateReplyOptions {
+  strategy?: ReplyStrategy;
+}
+
 /**
  * Generate a professional reply to a customer review using AI
  * Uses Gemini 2.0 Flash with graceful fallback to templates
@@ -127,6 +133,7 @@ export async function generateReviewReply(
   dna?: BusinessDNA | null,
   locationId?: string,
   userId?: string,
+  options?: GenerateReplyOptions,
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (
@@ -145,9 +152,26 @@ export async function generateReviewReply(
   const semanticContext = await getSemanticContext(review, locationId);
 
   // Voice settings
-  const tone = dna?.voiceTone ?? "friendly";
-  const style = dna?.languageStyle ?? "modern";
+  let tone = dna?.voiceTone ?? "friendly";
+  let style = dna?.languageStyle ?? "modern";
   const useEmojis = dna?.useEmojis ?? true;
+
+  // Apply strategy overrides
+  let strategyGuidance = "";
+  if (options?.strategy === "professional") {
+    tone = "formal";
+    style = "direct";
+    strategyGuidance =
+      "\n- Strategy: PROFESSIONAL. Formal, polite, and concise. Maintain an objective, respectful, and composed tone without casual slang.";
+  } else if (options?.strategy === "warm") {
+    tone = "friendly";
+    strategyGuidance =
+      "\n- Strategy: WARM. Personal and friendly. Express sincere gratitude and appreciation with an approachable, conversational touch.";
+  } else if (options?.strategy === "recovery") {
+    tone = "empathetic";
+    strategyGuidance =
+      "\n- Strategy: RECOVERY. De-escalate complaints: apologise sincerely for the negative experience and direct them to contact support offline. Under NO circumstances promise or offer discounts, refunds, or free items.";
+  }
 
   // Knowledge settings
   let knowledgeContext = "";
@@ -194,10 +218,21 @@ export async function generateReviewReply(
     negativeConstraints = `\n9. NEVER MENTION: ${dna.neverMention.join(", ")}`;
   }
 
-  // Determine tone guidance based on rating
-  const toneGuidance = isNegativeReview
+  // Determine tone guidance based on rating and strategy
+  let toneGuidance = isNegativeReview
     ? `The tone should be ${tone} but apologetic and solution-oriented. Acknowledge concerns.`
     : `The tone should be ${tone}, grateful, and enthusiastic.`;
+
+  if (options?.strategy === "recovery") {
+    toneGuidance =
+      "The tone should be sincere, apologetic, and de-escalating. Acknowledge their frustration respectfully.";
+  } else if (options?.strategy === "professional") {
+    toneGuidance =
+      "The tone should be formal, polished, respectful, and concise.";
+  } else if (options?.strategy === "warm") {
+    toneGuidance =
+      "The tone should be personal, enthusiastic, and genuinely friendly.";
+  }
 
   // Add semantic context to knowledge
   let semanticContextStr = "";
@@ -233,7 +268,7 @@ export async function generateReviewReply(
 YOUR BRAND VOICE:
 - Tone: ${tone.toUpperCase()} (${toneGuidance})
 - Style: ${styleInstruction}
-- ${emojiInstruction}
+- ${emojiInstruction}${strategyGuidance}
 ${knowledgeContext}
 ${semanticContextStr}
 
@@ -243,11 +278,25 @@ STRICT RULES:
 3. Never generate harmful or offensive content.
 4. Always mention the business name naturally for SEO.
 5. Address the reviewer by name ("${review.reviewerName}").
-6. ${review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
-7. ${dna?.allowDiscountOffers === true && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}${signatureInstruction}
+6. ${options?.strategy === "recovery" || review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
+7. ${
+    options?.strategy === "recovery"
+      ? "NEVER promise or offer discounts, refunds, or free items under any circumstances. Direct them to contact support offline."
+      : dna?.allowDiscountOffers === true && isNegativeReview
+        ? "You may offer a discount if appropriate."
+        : "Do not offer discounts unless explicitly authorized."
+  }${negativeConstraints}${signatureInstruction}
 
 RESPONSE FORMAT:
-Write a warm, personal reply that addresses the review directly.`;
+${
+  options?.strategy === "professional"
+    ? "Write a formal, concise, and professional reply that addresses the review directly."
+    : options?.strategy === "warm"
+      ? "Write a warm, personal, and friendly reply that addresses the review directly."
+      : options?.strategy === "recovery"
+        ? "Write an apologetic, constructive recovery reply that offers to resolve issues offline without promising discounts."
+        : "Write a warm, personal reply that addresses the review directly."
+}`;
 
   // Build the user prompt
   const reviewContentText = review.comment?.trim();
@@ -255,7 +304,10 @@ Write a warm, personal reply that addresses the review directly.`;
     reviewContentText !== undefined && reviewContentText !== ""
       ? reviewContentText
       : "No specific comment provided";
-  const userPrompt = `Write a reply for this ${review.rating}-star review:
+  const strategyPromptText = options?.strategy
+    ? ` using the "${options.strategy}" strategy`
+    : "";
+  const userPrompt = `Write a reply for this ${review.rating}-star review${strategyPromptText}:
 
 Reviewer: ${review.reviewerName}
 Rating: ${review.rating}/5 stars
@@ -279,7 +331,6 @@ Provide:
       schema: replyEvaluationSchema,
       system: systemPrompt,
       prompt: userPrompt,
-      temperature: 0.7,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.reply,
       providerOptions: AI_CONFIG.providerOptions,
     });
@@ -303,6 +354,9 @@ Provide:
           reviewerName: review.reviewerName,
           rating: review.rating,
           confidence: object.confidence,
+          ...(options?.strategy !== undefined
+            ? { strategy: options.strategy }
+            : {}),
         },
       });
     }
@@ -318,10 +372,11 @@ Provide:
     logError("[generateReviewReply] AI generation failed:", error);
 
     // Return graceful fallback template so user isn't blocked
+    // Recovery drafts use the negative-review template whatever the rating.
     const fallbackReply = getGracefulReviewReply(
       review.reviewerName,
       businessName,
-      review.rating,
+      options?.strategy === "recovery" ? 1 : review.rating,
     );
     return {
       success: true,

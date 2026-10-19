@@ -155,3 +155,64 @@ export function fillMissingDays<T extends { date: string }>(
 
   return result;
 }
+
+export interface ViewsTrendComputation {
+  currentViews: number;
+  previousViews: number;
+  change: number | null;
+}
+
+/**
+ * Compute 7-day views trend comparing the last 7 complete days against the 7 days prior.
+ * Reuses trimTrailingUnpublished, lastCompleteDate, comparableWindows, and percentChange.
+ * Returns null when there is no complete date or daily list is empty.
+ * Returns change = null when there is no previous week data or previous views is 0.
+ */
+export function computeViewsTrend<T extends DailyPoint>(
+  daily: T[],
+): ViewsTrendComputation | null {
+  if (!daily || daily.length === 0) {
+    return null;
+  }
+
+  const sortedDaily = [...daily].sort((a, b) => a.date.localeCompare(b.date));
+  const trimmed = trimTrailingUnpublished(sortedDaily);
+  const effectiveLastComplete = lastCompleteDate(trimmed);
+
+  if (!effectiveLastComplete) {
+    return null;
+  }
+
+  const windows = comparableWindows(effectiveLastComplete, 7);
+  let currentViews = 0;
+  let prevViews = 0;
+  let hasPreviousWeekData = false;
+
+  for (const day of sortedDaily) {
+    const views = day.viewsTotal ?? day.views?.total ?? 0;
+    if (day.date >= windows.current.start && day.date <= windows.current.end) {
+      currentViews += views;
+    }
+    if (
+      day.date >= windows.previous.start &&
+      day.date <= windows.previous.end
+    ) {
+      prevViews += views;
+      hasPreviousWeekData = true;
+    }
+  }
+
+  if (!hasPreviousWeekData) {
+    return {
+      currentViews,
+      previousViews: 0,
+      change: null,
+    };
+  }
+
+  return {
+    currentViews,
+    previousViews: prevViews,
+    change: percentChange(currentViews, prevViews),
+  };
+}

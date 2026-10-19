@@ -10,12 +10,20 @@ import {
   media,
   posts,
   profiles,
+  locationPerformanceCache,
 } from "@/lib/db/schema";
-import { eq, inArray, sql, and, count, max } from "drizzle-orm";
+import { eq, inArray, sql, and, count, max, desc } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
 import { getMaxLocations } from "@/lib/config/subscription-plans";
 import { isValidUUID } from "@/lib/utils/validation";
+import {
+  lastCompleteDate,
+  comparableWindows,
+  percentChange,
+  trimTrailingUnpublished,
+} from "@/lib/google/performance-window";
+import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import type {
   LocationAddress,
   RegularHours,
@@ -179,6 +187,138 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
     hasGoogleAccount: hasConnected,
   };
 });
+
+export interface LocationPerformanceSummary {
+  totalViews: number;
+  totalActions: number;
+  viewsTrend: number | null;
+  actionsTrend: number | null;
+  /** Newest cache row is older than a day; the card refreshes it in the background. */
+  isStale: boolean;
+}
+
+const PERFORMANCE_STALE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Batch-load 7-day cached performance metrics from database for multiple locations.
+ * Reads already-cached metrics and never calls Google API.
+ */
+function isCacheStale(fetchedAt: Date | string | null): boolean {
+  if (fetchedAt === null) return true;
+  return Date.now() - new Date(fetchedAt).getTime() > PERFORMANCE_STALE_MS;
+}
+
+export async function getLocationsPerformanceSummary(
+  locationIds: string[],
+): Promise<Record<string, LocationPerformanceSummary | null>> {
+  if (locationIds.length === 0) {
+    return {};
+  }
+
+  const rows = await db
+    .select({
+      locationId: locationPerformanceCache.locationId,
+      metrics: locationPerformanceCache.metrics,
+      fetchedAt: locationPerformanceCache.fetchedAt,
+    })
+    .from(locationPerformanceCache)
+    .where(inArray(locationPerformanceCache.locationId, locationIds))
+    .orderBy(desc(locationPerformanceCache.fetchedAt));
+
+  const result: Record<string, LocationPerformanceSummary | null> = {};
+  for (const id of locationIds) {
+    result[id] = null;
+  }
+
+  const rowsByLocation = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = rowsByLocation.get(row.locationId);
+    if (list) {
+      list.push(row);
+    } else {
+      rowsByLocation.set(row.locationId, [row]);
+    }
+  }
+
+  for (const [locId, locRows] of rowsByLocation.entries()) {
+    const dailyMap = new Map<string, { views: number; actions: number }>();
+
+    // Sort ascending by fetchedAt so newer rows overwrite older entries
+    const sortedRows = [...locRows].sort((a, b) => {
+      const timeA = a.fetchedAt ? new Date(a.fetchedAt).getTime() : 0;
+      const timeB = b.fetchedAt ? new Date(b.fetchedAt).getTime() : 0;
+      return timeA - timeB;
+    });
+
+    for (const row of sortedRows) {
+      const metrics = row.metrics as CachedPerformanceMetrics | null;
+      const dailyBreakdown = metrics?.dailyBreakdown;
+      if (Array.isArray(dailyBreakdown)) {
+        for (const day of dailyBreakdown) {
+          if (day?.date) {
+            const views = day.views?.total ?? 0;
+            const actions = day.actions?.total ?? 0;
+            dailyMap.set(day.date, { views, actions });
+          }
+        }
+      }
+    }
+
+    if (dailyMap.size === 0) {
+      continue;
+    }
+
+    const sortedDaily = Array.from(dailyMap.entries())
+      .map(([date, totals]) => ({
+        date,
+        viewsTotal: totals.views,
+        actionsTotal: totals.actions,
+        views: { total: totals.views },
+        actions: { total: totals.actions },
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const trimmed = trimTrailingUnpublished(sortedDaily);
+    const effectiveLastComplete = lastCompleteDate(trimmed);
+
+    if (!effectiveLastComplete) {
+      continue;
+    }
+
+    const windows = comparableWindows(effectiveLastComplete, 7);
+    let currentViews = 0;
+    let currentActions = 0;
+    let prevViews = 0;
+    let prevActions = 0;
+
+    for (const day of sortedDaily) {
+      if (
+        day.date >= windows.current.start &&
+        day.date <= windows.current.end
+      ) {
+        currentViews += day.viewsTotal;
+        currentActions += day.actionsTotal;
+      }
+      if (
+        day.date >= windows.previous.start &&
+        day.date <= windows.previous.end
+      ) {
+        prevViews += day.viewsTotal;
+        prevActions += day.actionsTotal;
+      }
+    }
+
+    result[locId] = {
+      totalViews: currentViews,
+      totalActions: currentActions,
+      viewsTrend: percentChange(currentViews, prevViews),
+      actionsTrend: percentChange(currentActions, prevActions),
+      isStale: isCacheStale(locRows[0]?.fetchedAt ?? null),
+    };
+  }
+
+  return result;
+}
 
 /**
  * Location limit and connected locations count for the authenticated user

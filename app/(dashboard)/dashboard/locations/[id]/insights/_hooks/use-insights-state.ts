@@ -27,6 +27,8 @@ const DEFAULT_PERIOD: InsightsPeriod = "30d";
 
 interface UseInsightsStateParams {
   locationId: string;
+  initialStats?: QuickStats | null;
+  initialPeriod?: InsightsPeriod;
 }
 
 interface UseInsightsStateReturn {
@@ -45,6 +47,8 @@ interface UseInsightsStateReturn {
 
 export function useInsightsState({
   locationId,
+  initialStats,
+  initialPeriod,
 }: UseInsightsStateParams): UseInsightsStateReturn {
   const t = useTranslations("insights");
   const router = useRouter();
@@ -80,16 +84,22 @@ export function useInsightsState({
 
   // Local state
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [quickStats, setQuickStats] = useState<QuickStats | null>(null);
+  const [quickStats, setQuickStats] = useState<QuickStats | null>(
+    initialStats ?? null,
+  );
   const [isStatsLoading, setIsStatsLoading] = useState(false);
   const [lastStatsUpdatedAt, setLastStatsUpdatedAt] = useState<Date | null>(
-    null,
+    initialStats ? new Date() : null,
   );
   const [refreshedPerformanceData, setRefreshedPerformanceData] =
     useState<InsightsPerformanceResult | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isServerRefreshing, startServerTransition] = useTransition();
   const isAnyRefreshing = isRefreshing || isServerRefreshing;
+
+  const loadedPeriodRef = useRef<InsightsPeriod | null>(
+    initialStats ? (initialPeriod ?? period) : null,
+  );
 
   const quickStatsRef = useRef(quickStats);
   useEffect((): void => {
@@ -151,6 +161,7 @@ export function useInsightsState({
         perfResult.data !== undefined
       ) {
         setQuickStats(statsResult.data);
+        loadedPeriodRef.current = period;
         setRefreshedPerformanceData(perfResult.data);
         setRefreshKey((k) => k + 1);
         setLastStatsUpdatedAt(new Date());
@@ -188,6 +199,14 @@ export function useInsightsState({
     let cancelled = false;
     const controller = new AbortController();
 
+    // Skip fetch if this period's stats were already loaded on the server
+    if (loadedPeriodRef.current === period && quickStatsRef.current !== null) {
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
+    }
+
     const loadInitialStats = async (): Promise<void> => {
       setIsStatsLoading(true);
 
@@ -205,6 +224,7 @@ export function useInsightsState({
           result.data !== undefined
         ) {
           setQuickStats(result.data);
+          loadedPeriodRef.current = period;
           setLastStatsUpdatedAt(new Date());
         }
       } catch (error) {

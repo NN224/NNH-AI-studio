@@ -44,6 +44,7 @@ import {
   createPortalSession,
   updateSubscriptionQuantityAction,
 } from "@/app/actions/stripe";
+import { updateAccountProfile } from "@/app/actions/account-profile";
 import {
   calculateProPrice,
   getMaxLocations,
@@ -417,44 +418,22 @@ export function SettingsClient(): React.JSX.Element {
     }, 100);
   };
 
-  // Save profile to both auth metadata and profiles table
+  // Save profile via server action
   const handleSaveProfile = async (): Promise<void> => {
     setIsSaving(true);
     setSaveSuccess(false);
 
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) throw new Error("Not authenticated");
-
-      const fullName = `${profile.firstName} ${profile.lastName}`.trim();
-
-      // Update profiles table
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: fullName,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id);
-
-      if (profileError) throw profileError;
-
-      // Also update auth user metadata for phone/company
-      const { error: authError } = await supabase.auth.updateUser({
-        data: {
-          first_name: profile.firstName,
-          last_name: profile.lastName,
-          full_name: fullName,
-          phone: profile.phone,
-          company: profile.company,
-        },
+      const result = await updateAccountProfile({
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        phone: profile.phone,
+        company: profile.company,
       });
 
-      if (authError) throw authError;
+      if (!result.success) {
+        throw new Error(result.error ?? "Failed to save profile");
+      }
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -517,14 +496,10 @@ export function SettingsClient(): React.JSX.Element {
         data: { publicUrl },
       } = supabase.storage.from("avatars").getPublicUrl(fileName);
 
-      // Update profile with new avatar URL
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
-        .eq("id", user.id);
-
-      if (updateError) {
-        throw updateError;
+      // Update profile with new avatar URL via server action
+      const result = await updateAccountProfile({ avatarUrl: publicUrl });
+      if (!result.success) {
+        throw new Error(result.error ?? "Failed to update avatar");
       }
 
       setAvatarUrl(publicUrl);
@@ -542,17 +517,10 @@ export function SettingsClient(): React.JSX.Element {
   // Remove avatar
   const handleRemoveAvatar = async (): Promise<void> => {
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) return;
-
-      await supabase
-        .from("profiles")
-        .update({ avatar_url: null, updated_at: new Date().toISOString() })
-        .eq("id", user.id);
+      const result = await updateAccountProfile({ avatarUrl: null });
+      if (!result.success) {
+        throw new Error(result.error ?? "Failed to remove avatar");
+      }
 
       setAvatarUrl(null);
     } catch (error) {

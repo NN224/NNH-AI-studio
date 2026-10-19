@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
@@ -34,6 +36,9 @@ const PREVIEW_FIELD_LABEL_KEYS: Record<string, string> = {
   primaryCategory: "preview_field_primary_category",
   additionalCategories: "preview_field_additional_categories",
   regularHours: "preview_field_regular_hours",
+  summary: "preview_field_summary",
+  imageUrl: "preview_field_image_url",
+  callToAction: "preview_field_call_to_action",
   emailEnabled: "preview_field_email_enabled",
   pushEnabled: "preview_field_push_enabled",
   dailyDigest: "preview_field_daily_digest",
@@ -103,6 +108,15 @@ function humanizeKey(key: string): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function isAllowedImageHost(value: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && hostname.endsWith(".googleusercontent.com");
+  } catch {
+    return false;
+  }
+}
+
 export function ActionApprovalCard({
   title,
   description,
@@ -116,15 +130,20 @@ export function ActionApprovalCard({
   const [isApproved, setIsApproved] = useState(false);
   const [isRejected, setIsRejected] = useState(false);
 
-  const previewEntries = useMemo(() => {
+  const previewEntries = useMemo((): Array<{
+    rawKey: string;
+    key: string;
+    value: string;
+  }> => {
     if (preview === null || preview === undefined) return [];
     if (typeof preview === "string") {
-      return [{ key: t("preview_label"), value: preview }];
+      return [{ rawKey: "preview", key: t("preview_label"), value: preview }];
     }
     if (typeof preview === "object" && !Array.isArray(preview)) {
       return Object.entries(preview as Record<string, unknown>)
         .filter(([key]) => !key.toLowerCase().endsWith("id"))
         .map(([key, value]) => ({
+          rawKey: key,
           key:
             PREVIEW_FIELD_LABEL_KEYS[key] !== undefined
               ? t(PREVIEW_FIELD_LABEL_KEYS[key])
@@ -150,7 +169,9 @@ export function ActionApprovalCard({
                       : String(value),
         }));
     }
-    return [{ key: t("preview_label"), value: String(preview) }];
+    return [
+      { rawKey: "preview", key: t("preview_label"), value: String(preview) },
+    ];
   }, [preview, t]).filter((entry) => entry.value !== "");
 
   if (isRejected) {
@@ -202,19 +223,41 @@ export function ActionApprovalCard({
         <CardContent className="space-y-3 pt-4">
           {previewEntries.length > 0 && (
             <div className="space-y-2 rounded-lg border border-white/8 bg-white/5 p-3">
-              {previewEntries.map((entry) => (
-                <div
-                  key={entry.key}
-                  className="flex items-start justify-between gap-3 text-sm"
-                >
-                  <span className="shrink-0 text-muted-foreground">
-                    {entry.key}
-                  </span>
-                  <span className="max-w-[70%] break-words text-right text-zinc-200">
-                    {entry.value}
-                  </span>
-                </div>
-              ))}
+              {previewEntries.map((entry) => {
+                // next/image only accepts hosts allowed in next.config, so
+                // other URLs stay as text.
+                const isImage =
+                  entry.rawKey.toLowerCase().includes("image") &&
+                  isAllowedImageHost(entry.value);
+
+                return (
+                  <div
+                    key={entry.key}
+                    className="flex items-start justify-between gap-3 text-sm"
+                  >
+                    <span className="shrink-0 text-muted-foreground">
+                      {entry.key}
+                    </span>
+                    {isImage ? (
+                      <div className="flex flex-col items-end gap-1 max-w-[70%]">
+                        {/* Through the image optimizer: Chrome blocks some
+                            direct Google photo loads (ORB). */}
+                        <Image
+                          src={entry.value}
+                          alt="Post attachment"
+                          width={288}
+                          height={144}
+                          className="max-h-36 w-auto max-w-full rounded-md object-cover border border-white/10"
+                        />
+                      </div>
+                    ) : (
+                      <span className="max-w-[70%] break-words text-right text-zinc-200 whitespace-pre-wrap">
+                        {entry.value}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 

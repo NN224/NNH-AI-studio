@@ -28,6 +28,8 @@ interface ReplyApprovalCardProps {
     discount: boolean;
   };
   onApprove?: (reviewId: string, replyText: string) => Promise<void>;
+  existingReply?: string | null;
+  note?: string | null;
 }
 
 /**
@@ -39,6 +41,8 @@ export function ReplyApprovalCard({
   replyText,
   usedDNA,
   onApprove,
+  existingReply,
+  note,
 }: ReplyApprovalCardProps): React.ReactElement {
   const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
@@ -154,6 +158,21 @@ export function ReplyApprovalCard({
             </div>
           </div>
         </div>
+
+        {/* Existing Reply Notice if Replacing */}
+        {existingReply ? (
+          <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
+            <span className="font-medium text-amber-300 block mb-1">
+              {t("replacing_existing_reply")}
+            </span>
+            <p className="text-zinc-400 line-clamp-3 italic">
+              &ldquo;{existingReply}&rdquo;
+            </p>
+            {note ? (
+              <p className="text-[11px] text-amber-200/80 mt-1">{note}</p>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Reply Text */}
         <div className="mb-4">

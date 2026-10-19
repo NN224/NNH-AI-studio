@@ -100,7 +100,6 @@ async function runTextGeneration(
     model,
     system: systemPrompt,
     prompt: userPrompt,
-    temperature: 0.7,
     maxRetries: AI_CONFIG.maxRetries,
     maxOutputTokens: AI_CONFIG.maxOutputTokens.reply,
     ...(withAnthropicOptions

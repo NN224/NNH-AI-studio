@@ -60,7 +60,8 @@ export const AI_CONFIG = {
   providerOptions: {
     anthropic: {
       // Classification and short replies: no thinking tokens, lowest effort.
-      // Explicit "disabled" also keeps the SDK from stripping `temperature`.
+      // Haiku 5.5 rejects `temperature` ("deprecated for this model"), so no
+      // call may pass it; the request fails and falls back to templates.
       thinking: { type: "disabled" },
       effort: "low",
     } satisfies AnthropicLanguageModelOptions,
