@@ -81,6 +81,11 @@ export function LocationsContainer({
   performanceMap,
 }: LocationsContainerProps): React.JSX.Element {
   const t = useTranslations("locations");
+  // One button for the whole page; its target depends on the account state.
+  const addAction = locationLimit?.addAction ?? {
+    kind: "import" as const,
+    href: "/onboarding?add=true",
+  };
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
@@ -370,9 +375,9 @@ export function LocationsContainer({
             {isSyncing ? t("syncing") : t("sync_all")}
           </Button>
           <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
-            <Link href="/onboarding?add=true">
+            <Link href={addAction.href}>
               <Plus className="w-4 h-4 mr-2" />
-              {t("add_location")}
+              {t(`add_action_${addAction.kind}`)}
             </Link>
           </Button>
         </div>
@@ -544,20 +549,6 @@ export function LocationsContainer({
                   />
                 ))
               )}
-
-              {/* Add Location Card */}
-              <Link href="/onboarding?add=true" className="block">
-                <div className="bg-zinc-900/20 border border-dashed border-orange-500 rounded-xl p-6 flex items-center justify-center hover:border-orange-400 hover:bg-zinc-900/40 cursor-pointer group transition-all">
-                  <div className="text-center">
-                    <div className="w-10 h-10 bg-zinc-800/50 group-hover:bg-zinc-700 rounded-lg flex items-center justify-center mx-auto mb-2 transition-colors">
-                      <Plus className="w-5 h-5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
-                    </div>
-                    <p className="text-zinc-500 font-medium text-sm group-hover:text-zinc-300 transition-colors">
-                      {t("add_another_location")}
-                    </p>
-                  </div>
-                </div>
-              </Link>
             </div>
           ) : (
             <div className="h-[500px] rounded-2xl overflow-hidden border border-orange-500">

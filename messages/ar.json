@@ -5693,7 +5693,13 @@
     "sync_completed_with_errors": "اكتملت المزامنة مع وجود أخطاء",
     "locations_synced": "تمت مزامنتها",
     "locations_failed": "موقع فشل في المزامنة",
-    "preparing_sync": "جاري التحضير للمزامنة..."
+    "preparing_sync": "جاري التحضير للمزامنة...",
+    "add_action_connect": "اربط Google",
+    "add_action_reconnect": "أعد ربط Google",
+    "add_action_import": "إضافة موقع",
+    "add_action_upgrade": "رقِّ خطتك لإضافة مواقع",
+    "add_action_add_to_plan": "أضف موقعاً إلى خطتك",
+    "add_action_contact": "تواصل معنا لإضافة مواقع"
   },
   "profile": {
     "action_check_nap": "التحقق من تناسق NAP",

@@ -5693,7 +5693,13 @@
     "sync_completed_with_errors": "Sync completed with errors",
     "locations_synced": "locations synced",
     "locations_failed": "location(s) failed to sync",
-    "preparing_sync": "Preparing sync..."
+    "preparing_sync": "Preparing sync...",
+    "add_action_connect": "Connect Google",
+    "add_action_reconnect": "Reconnect Google",
+    "add_action_import": "Add Location",
+    "add_action_upgrade": "Upgrade to add locations",
+    "add_action_add_to_plan": "Add a location to your plan",
+    "add_action_contact": "Contact us to add locations"
   },
   "profile": {
     "action_check_nap": "Check NAP consistency",
