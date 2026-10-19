@@ -28,6 +28,7 @@ interface ReviewDraftCardProps {
   onApprove?: DraftActionHandler;
   onReject?: DraftActionHandler;
   onEdit?: DraftEditHandler;
+  canLearnFromEdits?: boolean;
 }
 
 export function ReviewDraftCard({
@@ -35,6 +36,7 @@ export function ReviewDraftCard({
   onApprove,
   onReject,
   onEdit,
+  canLearnFromEdits = true,
 }: ReviewDraftCardProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const tPlan = useTranslations("plan");
@@ -97,7 +99,7 @@ export function ReviewDraftCard({
     try {
       await Promise.resolve(onEdit(draft.id, editedReply));
       const hasUserEdits = editedReply.trim() !== originalAiText;
-      if (hasUserEdits) {
+      if (hasUserEdits && canLearnFromEdits) {
         const learnResult = await learnFromEdit({
           draftId: draft.id,
           originalText: originalAiText,

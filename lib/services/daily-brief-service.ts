@@ -102,6 +102,9 @@ export interface GenerateBriefOptions {
   locationId: string;
   userId?: string;
   lookbackHours?: number;
+  maxDrafts?: number;
+  maxPosts?: number;
+  countDraftsAsReplies?: boolean;
 }
 
 export interface GenerateBriefResult {
@@ -448,6 +451,9 @@ export async function generateDailyBrief(
   options: GenerateBriefOptions,
 ): Promise<GenerateBriefResult> {
   const { locationId } = options;
+  const maxDrafts = options.maxDrafts ?? MAX_DRAFTS_PER_LOCATION;
+  const maxPosts = options.maxPosts ?? 1;
+  const countDraftsAsReplies = options.countDraftsAsReplies ?? false;
 
   try {
     // 1. Get location with Business DNA and account owner
@@ -476,6 +482,8 @@ export async function generateDailyBrief(
       };
     }
 
+    const targetUserId = options.userId ?? locationData.profileId;
+
     const dna =
       locationData.dna !== null && locationData.dna !== undefined
         ? locationData.dna
@@ -494,25 +502,28 @@ export async function generateDailyBrief(
     const lookbackHours = options.lookbackHours ?? 48;
     const lookbackDate = new Date(Date.now() - lookbackHours * 60 * 60 * 1000);
 
-    const unrepliedReviews = await db
-      .select({
-        id: reviews.id,
-        reviewerName: reviews.reviewerName,
-        starRating: reviews.starRating,
-        comment: reviews.comment,
-        reply: reviews.reply,
-        reviewDate: reviews.reviewDate,
-      })
-      .from(reviews)
-      .where(
-        and(
-          eq(reviews.locationId, locationId),
-          eq(reviews.isReplied, false),
-          gte(reviews.reviewDate, lookbackDate),
-        ),
-      )
-      .orderBy(desc(reviews.starRating))
-      .limit(MAX_DRAFTS_PER_LOCATION);
+    const unrepliedReviews =
+      maxDrafts > 0
+        ? await db
+            .select({
+              id: reviews.id,
+              reviewerName: reviews.reviewerName,
+              starRating: reviews.starRating,
+              comment: reviews.comment,
+              reply: reviews.reply,
+              reviewDate: reviews.reviewDate,
+            })
+            .from(reviews)
+            .where(
+              and(
+                eq(reviews.locationId, locationId),
+                eq(reviews.isReplied, false),
+                gte(reviews.reviewDate, lookbackDate),
+              ),
+            )
+            .orderBy(desc(reviews.starRating))
+            .limit(maxDrafts)
+        : [];
 
     let draftsCreated = 0;
     let draftsSkipped = 0;
@@ -562,6 +573,10 @@ export async function generateDailyBrief(
       );
 
       for (const review of unrepliedReviews) {
+        if (draftsCreated >= maxDrafts) {
+          break;
+        }
+
         const hasSavedReply =
           typeof review.reply === "string" && review.reply.trim() !== "";
 
@@ -608,6 +623,28 @@ export async function generateDailyBrief(
             totalInputTokens += draft.usage.inputTokens;
             totalOutputTokens += draft.usage.outputTokens;
           }
+
+          if (countDraftsAsReplies && targetUserId) {
+            try {
+              await trackAIUsage({
+                userId: targetUserId,
+                locationId,
+                actionType: "reply",
+                modelName: CLAUDE_MODEL_ID,
+                tokensInput: draft.usage?.inputTokens ?? 0,
+                tokensOutput: draft.usage?.outputTokens ?? 0,
+                metadata: {
+                  reviewId: review.id,
+                  source: "weekly_brief",
+                },
+              });
+            } catch (err) {
+              logError(
+                "[Daily Brief Service] Error tracking reply usage:",
+                err,
+              );
+            }
+          }
         } else {
           draftsSkipped++;
         }
@@ -615,130 +652,140 @@ export async function generateDailyBrief(
     }
 
     // 3. Generate suggested post if no pending post in last 7 days
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const recentPendingPosts = await db
-      .select({ id: suggestedPosts.id })
-      .from(suggestedPosts)
-      .where(
-        and(
-          eq(suggestedPosts.locationId, locationId),
-          eq(suggestedPosts.status, "pending"),
-          gte(suggestedPosts.createdAt, sevenDaysAgo),
-        ),
-      )
-      .limit(1);
-
     let postsCreated = 0;
 
-    if (recentPendingPosts.length === 0) {
-      const [trackedKeywords, recentPosts] = await Promise.all([
-        db
-          .select({ term: keywords.term })
-          .from(keywords)
-          .where(
-            and(
-              eq(keywords.locationId, locationId),
-              eq(keywords.isActive, true),
-            ),
-          )
-          .limit(10),
-        db
-          .select({ content: suggestedPosts.content })
-          .from(suggestedPosts)
-          .where(
-            and(
-              eq(suggestedPosts.locationId, locationId),
-              gte(
-                suggestedPosts.createdAt,
-                new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
-              ),
-            ),
-          )
-          .orderBy(desc(suggestedPosts.createdAt))
-          .limit(5),
-      ]);
-
-      const seoKeywords = trackedKeywords.map((k) => k.term);
-      const recentPostTopics = recentPosts
-        .map((p) =>
-          p.content !== null && p.content !== undefined && p.content !== ""
-            ? p.content.slice(0, 60) + "..."
-            : "",
+    if (maxPosts > 0) {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const recentPendingPosts = await db
+        .select({ id: suggestedPosts.id })
+        .from(suggestedPosts)
+        .where(
+          and(
+            eq(suggestedPosts.locationId, locationId),
+            eq(suggestedPosts.status, "pending"),
+            gte(suggestedPosts.createdAt, sevenDaysAgo),
+          ),
         )
-        .filter((s) => s !== "");
+        .limit(1);
 
-      const addressObj = locationData.address as Record<string, string> | null;
-      const locality = addressObj?.locality ?? null;
-      const cityVal = addressObj?.city ?? null;
-      const adminArea = addressObj?.administrativeArea ?? null;
-      const city =
-        locality !== null && locality !== undefined && locality !== ""
-          ? locality
-          : cityVal !== null && cityVal !== undefined && cityVal !== ""
-            ? cityVal
-            : adminArea !== null && adminArea !== undefined && adminArea !== ""
-              ? adminArea
-              : null;
+      if (recentPendingPosts.length === 0) {
+        const [trackedKeywords, recentPosts] = await Promise.all([
+          db
+            .select({ term: keywords.term })
+            .from(keywords)
+            .where(
+              and(
+                eq(keywords.locationId, locationId),
+                eq(keywords.isActive, true),
+              ),
+            )
+            .limit(10),
+          db
+            .select({ content: suggestedPosts.content })
+            .from(suggestedPosts)
+            .where(
+              and(
+                eq(suggestedPosts.locationId, locationId),
+                gte(
+                  suggestedPosts.createdAt,
+                  new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+                ),
+              ),
+            )
+            .orderBy(desc(suggestedPosts.createdAt))
+            .limit(5),
+        ]);
 
-      const postSuggestion = await generatePostSuggestion({
-        locationName: locationData.locationName,
-        city,
-        primaryCategory: locationData.primaryCategory,
-        description: locationData.description,
-        averageRating: locationData.averageRating,
-        totalReviewCount: locationData.totalReviewCount,
-        seoKeywords,
-        recentPostTopics,
-        dna: {
-          voiceTone: dna.voiceTone,
-          languageStyle: dna.languageStyle,
-          useEmojis: dna.useEmojis,
-          keyServices: dna.keyServices,
-          businessType: dna.businessType,
-          knowledgeBase: dna.knowledgeBase,
-          neverMention: dna.neverMention,
-        },
-      });
+        const seoKeywords = trackedKeywords.map((k) => k.term);
+        const recentPostTopics = recentPosts
+          .map((p) =>
+            p.content !== null && p.content !== undefined && p.content !== ""
+              ? p.content.slice(0, 60) + "..."
+              : "",
+          )
+          .filter((s) => s !== "");
 
-      if (postSuggestion !== null && postSuggestion.content !== "") {
-        if (postSuggestion.usage) {
-          totalInputTokens += postSuggestion.usage.inputTokens;
-          totalOutputTokens += postSuggestion.usage.outputTokens;
-        }
+        const addressObj = locationData.address as Record<
+          string,
+          string
+        > | null;
+        const locality = addressObj?.locality ?? null;
+        const cityVal = addressObj?.city ?? null;
+        const adminArea = addressObj?.administrativeArea ?? null;
+        const city =
+          locality !== null && locality !== undefined && locality !== ""
+            ? locality
+            : cityVal !== null && cityVal !== undefined && cityVal !== ""
+              ? cityVal
+              : adminArea !== null &&
+                  adminArea !== undefined &&
+                  adminArea !== ""
+                ? adminArea
+                : null;
 
-        const recentlyUsedImages = await db
-          .select({ imageUrl: suggestedPosts.imageUrl })
-          .from(suggestedPosts)
-          .where(
-            and(
-              eq(suggestedPosts.locationId, locationId),
-              gte(suggestedPosts.createdAt, sevenDaysAgo),
-            ),
-          );
-
-        const usedUrls = recentlyUsedImages
-          .map((r) => r.imageUrl)
-          .filter((url) => url !== null);
-
-        const imageUrl = await pickPhotoUrl(locationId, usedUrls);
-
-        await db.insert(suggestedPosts).values({
-          locationId,
-          content: postSuggestion.content,
-          topicType: postSuggestion.topicType,
-          imagePrompt: postSuggestion.imagePrompt,
-          imageUrl,
-          status: "pending",
-          scheduledFor: null,
+        const postSuggestion = await generatePostSuggestion({
+          locationName: locationData.locationName,
+          city,
+          primaryCategory: locationData.primaryCategory,
+          description: locationData.description,
+          averageRating: locationData.averageRating,
+          totalReviewCount: locationData.totalReviewCount,
+          seoKeywords,
+          recentPostTopics,
+          dna: {
+            voiceTone: dna.voiceTone,
+            languageStyle: dna.languageStyle,
+            useEmojis: dna.useEmojis,
+            keyServices: dna.keyServices,
+            businessType: dna.businessType,
+            knowledgeBase: dna.knowledgeBase,
+            neverMention: dna.neverMention,
+          },
         });
 
-        postsCreated = 1;
+        if (postSuggestion !== null && postSuggestion.content !== "") {
+          if (postSuggestion.usage) {
+            totalInputTokens += postSuggestion.usage.inputTokens;
+            totalOutputTokens += postSuggestion.usage.outputTokens;
+          }
+
+          const recentlyUsedImages = await db
+            .select({ imageUrl: suggestedPosts.imageUrl })
+            .from(suggestedPosts)
+            .where(
+              and(
+                eq(suggestedPosts.locationId, locationId),
+                gte(suggestedPosts.createdAt, sevenDaysAgo),
+              ),
+            );
+
+          const usedUrls = recentlyUsedImages
+            .map((r) => r.imageUrl)
+            .filter((url) => url !== null);
+
+          const imageUrl = await pickPhotoUrl(locationId, usedUrls);
+
+          await db.insert(suggestedPosts).values({
+            locationId,
+            content: postSuggestion.content,
+            topicType: postSuggestion.topicType,
+            imagePrompt: postSuggestion.imagePrompt,
+            imageUrl,
+            status: "pending",
+            scheduledFor: null,
+          });
+
+          postsCreated = 1;
+        }
       }
     }
 
-    // 4. Record aggregated token usage per location
-    const targetUserId = options.userId ?? locationData.profileId;
-    if (targetUserId && (totalInputTokens > 0 || totalOutputTokens > 0)) {
+    // 4. Record aggregated token usage per location (for paid daily runs only)
+    if (
+      !countDraftsAsReplies &&
+      targetUserId &&
+      (totalInputTokens > 0 || totalOutputTokens > 0)
+    ) {
       try {
         await trackAIUsage({
           userId: targetUserId,

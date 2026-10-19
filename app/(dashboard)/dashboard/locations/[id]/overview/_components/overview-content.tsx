@@ -18,11 +18,17 @@ import type {
   PostRegenerateHandler,
 } from "./SuggestedPostCard";
 
+export type BriefMode = "daily" | "weekly" | "none";
+
 interface OverviewContentProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
   performanceData: OverviewPerformanceData;
   canUseDailyBrief: boolean;
+  briefMode?: BriefMode;
+  remainingReplies?: number;
+  replyQuota?: number;
+  nextBriefAt?: string;
   handleRefresh: () => void;
   handleBatchApproveDrafts: (ids: string[]) => Promise<void>;
   handleApproveDraft: DraftActionHandler;
@@ -38,6 +44,10 @@ export function OverviewContent({
   briefData,
   performanceData,
   canUseDailyBrief,
+  briefMode,
+  remainingReplies,
+  replyQuota,
+  nextBriefAt,
   handleRefresh,
   handleBatchApproveDrafts,
   handleApproveDraft,
@@ -83,6 +93,11 @@ export function OverviewContent({
         userName={displayName}
         locationId={locationId}
         canUseDailyBrief={canUseDailyBrief}
+        briefMode={briefMode}
+        pendingReviewsCount={location.pendingReviewsCount ?? 0}
+        remainingReplies={remainingReplies}
+        replyQuota={replyQuota}
+        nextBriefAt={nextBriefAt}
         drafts={briefData?.reviewDrafts ?? []}
         posts={briefData?.suggestedPosts ?? []}
         onRefresh={handleRefresh}

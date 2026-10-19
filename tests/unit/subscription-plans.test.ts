@@ -93,6 +93,7 @@ describe("plan matrix", () => {
     expect(free.ai).toBe(true);
     expect(free.autoReply).toBe(false);
     expect(free.dailyBrief).toBe(false);
+    expect(free.weeklyBrief).toBe(true);
     expect(free.semanticSearch).toBe(false);
   });
 
@@ -102,6 +103,7 @@ describe("plan matrix", () => {
     expect(quotas.chatMessagesPerMonth).toBe(20);
     expect(quotas.postsPerMonth).toBe(5);
     expect(quotas.syncIntervalHours).toBe(24);
+    expect(quotas.briefDraftsPerRun).toBe(3);
   });
 
   it("gives pro unlimited usage and hourly sync", () => {
@@ -109,7 +111,10 @@ describe("plan matrix", () => {
     expect(quotas.aiRepliesPerMonth).toBe(Infinity);
     expect(quotas.chatMessagesPerMonth).toBe(Infinity);
     expect(quotas.syncIntervalHours).toBe(1);
+    expect(quotas.briefDraftsPerRun).toBe(5);
     expect(getPlanFeatures("pro").autoReply).toBe(true);
+    expect(getPlanFeatures("pro").dailyBrief).toBe(true);
+    expect(getPlanFeatures("pro").weeklyBrief).toBe(false);
   });
 
   it("exposes exactly the three effective plans", () => {

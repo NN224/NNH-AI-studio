@@ -16,6 +16,7 @@ import {
   sanitizeRatingClaims,
 } from "@/lib/services/daily-brief-service";
 import { mockDb } from "../../setup";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 
 // Mock the AI module
 type GenerateTextResult = {
@@ -344,6 +345,205 @@ describe("Daily Brief Service", () => {
         postsCreated: 0,
         totalReviews: 0,
       });
+    });
+
+    it("should respect maxDrafts limit when specified", async () => {
+      const locationData = {
+        id: "loc-123",
+        locationName: "Test Location",
+        dna: {
+          voiceTone: "Professional",
+          languageStyle: "Formal",
+          useEmojis: false,
+          keyServices: null,
+        },
+      };
+
+      const mockReviews = [
+        {
+          id: "review-1",
+          reviewerName: "Customer 1",
+          starRating: 5,
+          comment: "Great!",
+          locationId: "loc-123",
+          isReplied: false,
+          reviewDate: new Date(),
+        },
+        {
+          id: "review-2",
+          reviewerName: "Customer 2",
+          starRating: 4,
+          comment: "Good!",
+          locationId: "loc-123",
+          isReplied: false,
+          reviewDate: new Date(),
+        },
+      ];
+
+      mockDb.limit.mockResolvedValueOnce([locationData]);
+      mockDb.limit.mockResolvedValueOnce(mockReviews.slice(0, 1));
+      mockDb.limit.mockResolvedValueOnce([]); // existing drafts
+      mockDb.limit.mockResolvedValueOnce([]); // existing actions
+
+      const result = await generateDailyBrief({
+        locationId: "loc-123",
+        maxDrafts: 1,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.totalReviews).toBe(1);
+    });
+
+    it("should skip review queries and drafting when maxDrafts is 0", async () => {
+      const locationData = {
+        id: "loc-123",
+        locationName: "Test Location",
+        profileId: "user-123",
+        dna: null,
+      };
+
+      mockDb.limit.mockResolvedValueOnce([locationData]);
+      // Suggested posts check - pending post exists so postsCreated is 0
+      mockDb.limit.mockResolvedValueOnce([{ id: "pending-1" }]);
+
+      const result = await generateDailyBrief({
+        locationId: "loc-123",
+        maxDrafts: 0,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual({
+        draftsCreated: 0,
+        draftsSkipped: 0,
+        postsCreated: 0,
+        totalReviews: 0,
+      });
+    });
+
+    it("should track AI usage with actionType reply per generated draft when countDraftsAsReplies is true", async () => {
+      const locationData = {
+        id: "loc-123",
+        locationName: "Test Location",
+        profileId: "user-free-1",
+        dna: {
+          voiceTone: "Professional",
+          languageStyle: "Formal",
+          useEmojis: false,
+          keyServices: null,
+        },
+      };
+
+      const mockReview = {
+        id: "review-1",
+        reviewerName: "Customer 1",
+        starRating: 5,
+        comment: "Excellent service!",
+        locationId: "loc-123",
+        isReplied: false,
+        reviewDate: new Date(),
+      };
+
+      mockDb.limit.mockResolvedValueOnce([locationData]);
+      mockDb.limit.mockResolvedValueOnce([mockReview]);
+      mockDb.limit.mockResolvedValueOnce([]); // no existing drafts
+      mockDb.limit.mockResolvedValueOnce([]); // no existing actions
+      mockDb.limit.mockResolvedValueOnce([{ id: "pending-post-1" }]);
+
+      mockGenerateText.mockResolvedValueOnce({
+        text: "Thank you for the excellent feedback!",
+        usage: { inputTokens: 40, outputTokens: 20 },
+      });
+
+      const result = await generateDailyBrief({
+        locationId: "loc-123",
+        userId: "user-free-1",
+        maxDrafts: 3,
+        countDraftsAsReplies: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.draftsCreated).toBe(1);
+
+      // Verify trackAIUsage was called with actionType: "reply"
+      expect(trackAIUsage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-free-1",
+          locationId: "loc-123",
+          actionType: "reply",
+          tokensInput: 40,
+          tokensOutput: 20,
+        }),
+      );
+
+      // Verify aggregated daily_brief usage was NOT tracked
+      expect(trackAIUsage).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionType: "daily_brief",
+        }),
+      );
+    });
+
+    it("should track aggregated daily_brief AI usage when countDraftsAsReplies is false", async () => {
+      const locationData = {
+        id: "loc-123",
+        locationName: "Test Location",
+        profileId: "user-pro-1",
+        dna: {
+          voiceTone: "Professional",
+          languageStyle: "Formal",
+          useEmojis: false,
+          keyServices: null,
+        },
+      };
+
+      const mockReview = {
+        id: "review-1",
+        reviewerName: "Customer 1",
+        starRating: 5,
+        comment: "Great experience!",
+        locationId: "loc-123",
+        isReplied: false,
+        reviewDate: new Date(),
+      };
+
+      mockDb.limit.mockResolvedValueOnce([locationData]);
+      mockDb.limit.mockResolvedValueOnce([mockReview]);
+      mockDb.limit.mockResolvedValueOnce([]); // no existing drafts
+      mockDb.limit.mockResolvedValueOnce([]); // no existing actions
+      mockDb.limit.mockResolvedValueOnce([{ id: "pending-post-1" }]);
+
+      mockGenerateText.mockResolvedValueOnce({
+        text: "Thank you so much!",
+        usage: { inputTokens: 50, outputTokens: 25 },
+      });
+
+      const result = await generateDailyBrief({
+        locationId: "loc-123",
+        userId: "user-pro-1",
+        maxDrafts: 5,
+        countDraftsAsReplies: false,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.draftsCreated).toBe(1);
+
+      // Verify trackAIUsage was called with actionType: "daily_brief"
+      expect(trackAIUsage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-pro-1",
+          locationId: "loc-123",
+          actionType: "daily_brief",
+          tokensInput: 50,
+          tokensOutput: 25,
+        }),
+      );
+
+      // Verify individual reply action was NOT tracked
+      expect(trackAIUsage).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionType: "reply",
+        }),
+      );
     });
   });
 

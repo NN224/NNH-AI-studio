@@ -16,10 +16,11 @@ import {
   profiles,
   googleAccounts,
 } from "@/lib/db/schema";
-import { eq, and, lt } from "drizzle-orm";
+import { eq, and, lt, isNull } from "drizzle-orm";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { generateDailyBrief as generateDailyBriefService } from "@/lib/services/daily-brief-service";
+import { isWeeklyBriefDay } from "@/lib/services/brief-schedule";
 
 // ============================================================================
 // Types
@@ -41,6 +42,11 @@ interface LocationWithDna {
     businessType: string;
     keyServices: string[];
   } | null;
+}
+
+export interface EligibleLocation extends LocationWithDna {
+  maxDrafts: number;
+  countDraftsAsReplies: boolean;
 }
 
 // ============================================================================
@@ -71,7 +77,15 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
     .leftJoin(businessDna, eq(locations.id, businessDna.locationId))
-    .where(and(eq(profiles.isDeleted, false), eq(profiles.isSuspended, false)));
+    // Paused accounts and dead Google links get no brief: nobody would see it.
+    .where(
+      and(
+        eq(profiles.isDeleted, false),
+        eq(profiles.isSuspended, false),
+        isNull(profiles.syncPausedAt),
+        eq(googleAccounts.status, "connected"),
+      ),
+    );
 
   return results.map((r) => ({
     id: r.id,
@@ -98,27 +112,72 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
 }
 
 /**
- * Keep only locations whose owner's plan includes the daily brief.
- * Entitlements are fetched once per profile.
+ * Filter locations whose owners are entitled to daily brief (daily) or
+ * weekly brief (every Monday in Asia/Dubai).
+ *
+ * Configures per-location:
+ * - maxDrafts: quotas.briefDraftsPerRun, capped by remaining aiRepliesPerMonth for weekly brief
+ *   (if remaining is 0, maxDrafts is 0 and logged, but 1 post suggestion is still allowed)
+ * - countDraftsAsReplies: true for weekly brief (free) so drafts consume monthly reply quota
  */
-async function filterDailyBriefLocations(
+export async function getEligibleLocations(
   candidates: LocationWithDna[],
-): Promise<LocationWithDna[]> {
-  const allowedByProfile = new Map<string, boolean>();
+  now: Date = new Date(),
+): Promise<EligibleLocation[]> {
+  const profilePlans = new Map<
+    string,
+    {
+      eligible: boolean;
+      maxDrafts: number;
+      countDraftsAsReplies: boolean;
+    } | null
+  >();
+  const isWeekly = isWeeklyBriefDay(now);
+  const eligibleLocations: EligibleLocation[] = [];
 
   for (const location of candidates) {
-    if (!allowedByProfile.has(location.profileId)) {
+    let plan = profilePlans.get(location.profileId);
+    if (plan === undefined) {
       const entitlements = await getEntitlementsForProfile(location.profileId);
-      allowedByProfile.set(
-        location.profileId,
-        entitlements.features.dailyBrief,
-      );
+
+      if (entitlements.features.dailyBrief) {
+        plan = {
+          eligible: true,
+          maxDrafts: entitlements.quotas.briefDraftsPerRun,
+          countDraftsAsReplies: false,
+        };
+      } else if (entitlements.features.weeklyBrief && isWeekly) {
+        const allowedDrafts = entitlements.quotas.briefDraftsPerRun;
+        const remaining = entitlements.remaining.aiRepliesPerMonth;
+
+        if (remaining <= 0) {
+          logInfo(
+            `[Daily Brief] Profile ${location.profileId} has 0 remaining AI replies. Skipping drafts for location ${location.id}, generating post suggestion only.`,
+          );
+        }
+
+        plan = {
+          eligible: true,
+          maxDrafts: Math.max(0, Math.min(allowedDrafts, remaining)),
+          countDraftsAsReplies: true,
+        };
+      } else {
+        plan = null;
+      }
+
+      profilePlans.set(location.profileId, plan);
+    }
+
+    if (plan !== null) {
+      eligibleLocations.push({
+        ...location,
+        maxDrafts: plan.maxDrafts,
+        countDraftsAsReplies: plan.countDraftsAsReplies,
+      });
     }
   }
 
-  return candidates.filter(
-    (location) => allowedByProfile.get(location.profileId) === true,
-  );
+  return eligibleLocations;
 }
 
 // ============================================================================
@@ -137,9 +196,9 @@ export const generateDailyBrief = inngest.createFunction(
   async ({ step }) => {
     logWarn("🌅 [Daily Brief] Starting generation...");
 
-    // Step 1: Get all active locations entitled to daily brief
+    // Step 1: Get all active locations entitled to daily or weekly brief
     const activeLocations = await step.run("get-active-locations", async () => {
-      return filterDailyBriefLocations(await getActiveLocations());
+      return getEligibleLocations(await getActiveLocations(), new Date());
     });
 
     // Step 2: Expire stale pending suggested posts older than 14 days
@@ -173,6 +232,8 @@ export const generateDailyBrief = inngest.createFunction(
           const result = await generateDailyBriefService({
             locationId: location.id,
             userId: location.profileId,
+            maxDrafts: location.maxDrafts,
+            countDraftsAsReplies: location.countDraftsAsReplies,
           });
 
           if (result.success && result.data) {

@@ -6226,7 +6226,18 @@
     "free_tier_cta": "Upgrade to Pro",
     "open_in_posts": "Open in Posts",
     "upload_photos": "Upload photos",
-    "save": "Save"
+    "save": "Save",
+    "weekly_brief_title": "Your free weekly brief",
+    "free_badge": "Free",
+    "weekly_brief_subtitle": "On Pro this arrives every morning.",
+    "more_reviews_waiting": "{count, plural, one {# more review is waiting for a reply. Pro drafts replies for all of them every day.} other {# more reviews are waiting for a reply. Pro drafts replies for all of them every day.}}",
+    "upgrade_inline": "Upgrade",
+    "next_free_brief": "Next free brief: {date}",
+    "replies_left_this_month": "AI replies left this month: {remaining} of {quota}",
+    "monthly_replies_used": "You have used this month's {quota} AI replies. Upgrade for unlimited replies.",
+    "upgrade_for_unlimited": "Upgrade for unlimited replies",
+    "upgrade_for_daily": "Upgrade to Pro",
+    "weekly_brief_what_you_get": "Every Monday we prepare 3 reply drafts for your new reviews and 1 post idea, ready to approve."
   },
   "ai_learning": {
     "learning_progress": "Learning Progress",

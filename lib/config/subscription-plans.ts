@@ -25,6 +25,7 @@ export interface PlanFeatures {
   /** Autopilot replies without approval */
   autoReply: boolean;
   dailyBrief: boolean;
+  weeklyBrief: boolean;
   /** AI-generated post suggestions / regeneration */
   aiPosts: boolean;
   /** Embeddings-backed search + clustering */
@@ -47,6 +48,7 @@ export interface PlanQuotas {
   postsPerMonth: number;
   syncIntervalHours: number;
   maxTeamMembers: number;
+  briefDraftsPerRun: number;
 }
 
 export interface PlanConfig {
@@ -120,6 +122,7 @@ const PAID_FEATURES: PlanFeatures = {
   ai: true,
   autoReply: true,
   dailyBrief: true,
+  weeklyBrief: false,
   aiPosts: true,
   semanticSearch: true,
   descriptionOptimizer: true,
@@ -146,11 +149,13 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       postsPerMonth: 5,
       syncIntervalHours: 24,
       maxTeamMembers: 1,
+      briefDraftsPerRun: 3,
     },
     features: {
       ai: true,
       autoReply: false,
       dailyBrief: false,
+      weeklyBrief: true,
       aiPosts: false,
       semanticSearch: false,
       descriptionOptimizer: false,
@@ -179,6 +184,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       postsPerMonth: Infinity,
       syncIntervalHours: 1,
       maxTeamMembers: 3,
+      briefDraftsPerRun: 5,
     },
     features: PAID_FEATURES,
     isPublic: true,
@@ -199,6 +205,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       postsPerMonth: Infinity,
       syncIntervalHours: 1,
       maxTeamMembers: Infinity,
+      briefDraftsPerRun: 5,
     },
     features: { ...PAID_FEATURES, apiAccess: true, whiteLabel: true },
     isPublic: true,
