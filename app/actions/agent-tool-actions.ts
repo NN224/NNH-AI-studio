@@ -6,64 +6,30 @@ import { createSafeAction } from "@/lib/safe-action";
 import {
   businessDna,
   googleAccounts,
-  internalTickets,
-  keywords,
+  knowledgeBase,
   locations,
-  notifications,
-  reviewPatterns,
-  reviews,
 } from "@/lib/db/schema";
-import { updateLocation } from "@/app/actions/locations";
-import { syncLocationToGoogle } from "@/app/actions/locations";
-import { fetchAndSyncReviews } from "@/app/actions/reviews";
+import { syncLocationToGoogle, updateLocation } from "@/app/actions/locations";
+import { fetchAndSyncReviews, postReply } from "@/app/actions/reviews";
 import { updateAutoReplyPreferences } from "@/app/actions/auto-reply";
 import { saveBrandDnaAction } from "@/app/actions/brand-dna";
 import {
   addKnowledgeEntry,
-  deleteKnowledgeEntry,
   updateKnowledgeEntry,
 } from "@/app/actions/knowledge-base";
 import { updateLocationAttributes } from "@/app/actions/attributes";
-import { saveReportSettings } from "@/app/actions/reports";
-import {
-  getNotificationSettings,
-  updateNotificationSettings,
-} from "@/lib/services/notification-service";
-import {
-  buildNotificationChannels,
-  mapNotificationSettingsToToolPreferences,
-} from "@/lib/ai/tools/notification-preferences";
-import {
-  UpdateLocationInfoSchema,
-  UpdateProfileFieldSchema,
-  formatCategoryDisplayName,
-} from "@/lib/ai/tools/types";
+import { assertFeature, assertQuota } from "@/lib/billing-gate";
+import { UpdateProfileFieldSchema } from "@/lib/ai/tools/types";
 import { CreatePostSchema } from "@/lib/ai/tools/posts";
 import { publishLocalPost } from "@/lib/posts/publish-post";
 import { setPreference } from "@/lib/ai/memory";
-import { markPatternAddressed } from "@/lib/ai/review-analysis/pattern-detector";
 import {
   AddKnowledgeEntryByLocationSchema,
-  DeleteKnowledgeEntryToolSchema,
   SyncLocationToGoogleToolSchema,
   UpdateBrandDnaPatchSchema,
   UpdateKnowledgeEntryToolSchema,
   UpdateLocationAttributesToolSchema,
-  UpdateReportSettingsToolSchema,
 } from "@/lib/ai/tools/operations";
-
-const ExecuteNotificationPreferencesSchema = z.object({
-  locationId: z.string().uuid(),
-  emailEnabled: z.boolean().optional(),
-  pushEnabled: z.boolean().optional(),
-  dailyDigest: z.boolean().optional(),
-  digestTime: z
-    .string()
-    .regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/)
-    .optional(),
-  negativeReviewAlerts: z.boolean().optional(),
-  weeklyReport: z.boolean().optional(),
-});
 
 const ExecuteAutoReplyToggleSchema = z.object({
   locationId: z.string().uuid(),
@@ -81,26 +47,17 @@ const ExecuteRememberPreferenceSchema = z.object({
   preferenceValue: z.string().min(1).max(2000),
 });
 
-const ExecuteCreateInternalTicketSchema = z.object({
-  reviewId: z.string().uuid(),
-  title: z.string().max(200),
-  description: z.string().max(2000),
-  priority: z
-    .enum(["low", "medium", "high", "urgent"])
-    .default("medium")
-    .optional(),
-});
-
-const ExecuteMarkPatternAddressedSchema = z.object({
-  patternId: z.string().uuid(),
-  resolution: z.string().max(500).optional(),
-});
+const ExecuteReplyToReviewSchema = z
+  .object({
+    reviewId: z.string().uuid(),
+    replyText: z.string().min(1).max(4096).optional(),
+    reply: z.string().min(1).max(4096).optional(),
+  })
+  .refine((data) => data.replyText !== undefined || data.reply !== undefined, {
+    message: "replyText or reply is required",
+  });
 
 const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("execute_location_update"),
-    payload: UpdateLocationInfoSchema,
-  }),
   z.object({
     action: z.literal("execute_create_post"),
     payload: CreatePostSchema,
@@ -108,10 +65,6 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("execute_profile_field_update"),
     payload: UpdateProfileFieldSchema,
-  }),
-  z.object({
-    action: z.literal("execute_notification_preferences_update"),
-    payload: ExecuteNotificationPreferencesSchema,
   }),
   z.object({
     action: z.literal("execute_auto_reply_toggle"),
@@ -122,24 +75,8 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
     payload: ExecuteReviewSyncSchema,
   }),
   z.object({
-    action: z.literal("execute_mark_notification_read"),
-    payload: z.object({ notificationId: z.string().uuid() }),
-  }),
-  z.object({
-    action: z.literal("execute_mark_all_notifications_read"),
-    payload: z.object({ locationId: z.string().uuid() }),
-  }),
-  z.object({
     action: z.literal("execute_remember_preference"),
     payload: ExecuteRememberPreferenceSchema,
-  }),
-  z.object({
-    action: z.literal("execute_create_internal_ticket"),
-    payload: ExecuteCreateInternalTicketSchema,
-  }),
-  z.object({
-    action: z.literal("execute_mark_pattern_addressed"),
-    payload: ExecuteMarkPatternAddressedSchema,
   }),
   z.object({
     action: z.literal("execute_save_brand_dna"),
@@ -154,20 +91,20 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
     payload: UpdateKnowledgeEntryToolSchema,
   }),
   z.object({
-    action: z.literal("execute_delete_knowledge_entry"),
-    payload: DeleteKnowledgeEntryToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_save_report_settings"),
-    payload: UpdateReportSettingsToolSchema,
-  }),
-  z.object({
     action: z.literal("execute_update_location_attributes"),
     payload: UpdateLocationAttributesToolSchema,
   }),
   z.object({
     action: z.literal("execute_sync_location_to_google"),
     payload: SyncLocationToGoogleToolSchema,
+  }),
+  z.object({
+    action: z.literal("execute_reply_to_review"),
+    payload: ExecuteReplyToReviewSchema,
+  }),
+  z.object({
+    action: z.literal("reply_to_review"),
+    payload: ExecuteReplyToReviewSchema,
   }),
 ]);
 
@@ -177,24 +114,6 @@ export type ApprovedAgentToolActionName = z.infer<
 export type ApprovedAgentToolActionInput = z.infer<
   typeof ExecuteAgentToolActionSchema
 >;
-
-async function getLocationOwnerUserId(
-  db: typeof import("@/lib/db").db,
-  locationId: string,
-): Promise<string> {
-  const [locationOwner] = await db
-    .select({ userId: googleAccounts.profileId })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(eq(locations.id, locationId))
-    .limit(1);
-
-  if (locationOwner === undefined) {
-    throw new Error("Location not found");
-  }
-
-  return locationOwner.userId;
-}
 
 async function getDnaIdByLocationId(
   db: typeof import("@/lib/db").db,
@@ -209,128 +128,31 @@ async function getDnaIdByLocationId(
   return dna?.id ?? null;
 }
 
-async function getLocationCoordinatesByLocationId(
+async function verifyKnowledgeEntryOwnership(
   db: typeof import("@/lib/db").db,
-  locationId: string,
-): Promise<{ latitude: number; longitude: number } | null> {
-  const [location] = await db
-    .select({
-      latitude: locations.latitude,
-      longitude: locations.longitude,
-    })
-    .from(locations)
-    .where(eq(locations.id, locationId))
-    .limit(1);
-
-  const latitude = Number(location?.latitude);
-  const longitude = Number(location?.longitude);
-
-  if (!Number.isFinite(latitude) || Number.isFinite(longitude) === false) {
-    return null;
-  }
-
-  return { latitude, longitude };
-}
-
-async function getKeywordIdByLocationAndTerm(
-  db: typeof import("@/lib/db").db,
-  locationId: string,
-  keyword: string,
-): Promise<string | null> {
-  const normalizedKeyword = keyword.toLowerCase().trim();
-
-  const [keywordRecord] = await db
-    .select({ id: keywords.id })
-    .from(keywords)
+  userId: string,
+  entryId: string,
+): Promise<boolean> {
+  const result = await db
+    .select({ locationId: businessDna.locationId })
+    .from(knowledgeBase)
+    .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+    .innerJoin(locations, eq(businessDna.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .where(
-      and(
-        eq(keywords.locationId, locationId),
-        eq(keywords.term, normalizedKeyword),
-      ),
+      and(eq(knowledgeBase.id, entryId), eq(googleAccounts.profileId, userId)),
     )
     .limit(1);
 
-  return keywordRecord?.id ?? null;
+  return result.length > 0;
 }
 
 export const executeApprovedAgentToolAction = createSafeAction(
   ExecuteAgentToolActionSchema,
   async (input, ctx) => {
-    const { db, helpers } = ctx;
+    const { db, helpers, user } = ctx;
 
     switch (input.action) {
-      case "execute_location_update": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const {
-          locationId,
-          description,
-          phone,
-          websiteUrl,
-          primaryCategory,
-          additionalCategories,
-          regularHours,
-        } = input.payload;
-
-        const updateData: Record<string, unknown> = {};
-        const updatedFields: string[] = [];
-
-        if (description !== undefined) {
-          updateData.description = description;
-          updatedFields.push("description");
-        }
-        if (phone !== undefined) {
-          updateData.phone = phone;
-          updatedFields.push("phone");
-        }
-        if (websiteUrl !== undefined) {
-          updateData.websiteUrl = websiteUrl;
-          updatedFields.push("websiteUrl");
-        }
-        if (regularHours !== undefined) {
-          updateData.regularHours = regularHours;
-          updatedFields.push("regularHours");
-        }
-        if (primaryCategory !== undefined) {
-          updateData.primaryCategory = {
-            displayName: formatCategoryDisplayName(primaryCategory),
-            categoryId: primaryCategory,
-          };
-          updatedFields.push("primaryCategory");
-        }
-        if (additionalCategories !== undefined) {
-          updateData.additionalCategories = additionalCategories.map(
-            (categoryId) => ({
-              displayName: formatCategoryDisplayName(categoryId),
-              categoryId,
-            }),
-          );
-          updatedFields.push("additionalCategories");
-        }
-
-        const result = await updateLocation({
-          locationId,
-          data: updateData,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to update location",
-          };
-        }
-
-        return {
-          success: true,
-          message: `Updated ${updatedFields.join(", ")} successfully.`,
-        };
-      }
-
       case "execute_create_post": {
         if (
           (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
@@ -338,6 +160,8 @@ export const executeApprovedAgentToolAction = createSafeAction(
         ) {
           throw new Error("Location not found or unauthorized");
         }
+
+        await assertQuota(user.id, "postsPerMonth");
 
         const { locationId, summary, callToAction, imageUrl } = input.payload;
         const result = await publishLocalPost({
@@ -386,84 +210,16 @@ export const executeApprovedAgentToolAction = createSafeAction(
         };
       }
 
-      case "execute_notification_preferences_update": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const userId = await getLocationOwnerUserId(
-          db,
-          input.payload.locationId,
-        );
-        const currentSettingsResult = await getNotificationSettings(userId);
-
-        if (
-          !currentSettingsResult.success ||
-          currentSettingsResult.data === undefined
-        ) {
-          return {
-            success: false,
-            message:
-              currentSettingsResult.error ??
-              "Failed to load current notification preferences",
-          };
-        }
-
-        const currentPreferences = mapNotificationSettingsToToolPreferences(
-          currentSettingsResult.data,
-        );
-        const emailEnabled =
-          input.payload.emailEnabled ?? currentPreferences.emailEnabled;
-        const pushEnabled =
-          input.payload.pushEnabled ?? currentPreferences.pushEnabled;
-        const negativeReviewAlerts =
-          input.payload.negativeReviewAlerts ??
-          currentPreferences.negativeReviewAlerts;
-
-        const updateResult = await updateNotificationSettings({
-          userId,
-          urgentReviews: negativeReviewAlerts
-            ? buildNotificationChannels({
-                emailEnabled,
-                pushEnabled,
-                includeInApp: true,
-              })
-            : [],
-          newReviews: buildNotificationChannels({
-            emailEnabled,
-            pushEnabled,
-            includeInApp: true,
-          }),
-          dailyDigest:
-            input.payload.dailyDigest ?? currentPreferences.dailyDigest,
-          digestTime: input.payload.digestTime ?? currentPreferences.digestTime,
-          weeklyReport:
-            input.payload.weeklyReport ?? currentPreferences.weeklyReport,
-        });
-
-        if (!updateResult.success) {
-          return {
-            success: false,
-            message:
-              updateResult.error ?? "Failed to update notification preferences",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Notification preferences updated successfully.",
-        };
-      }
-
       case "execute_auto_reply_toggle": {
         if (
           (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
           true
         ) {
           throw new Error("Location not found or unauthorized");
+        }
+
+        if (input.payload.enabled) {
+          await assertFeature(user.id, "autoReply");
         }
 
         const scope = input.payload.scope ?? "positive_only";
@@ -519,66 +275,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         };
       }
 
-      case "execute_mark_notification_read": {
-        const [notification] = await db
-          .select({
-            id: notifications.id,
-            locationId: notifications.locationId,
-          })
-          .from(notifications)
-          .where(eq(notifications.id, input.payload.notificationId))
-          .limit(1);
-
-        if (notification === undefined) {
-          return {
-            success: false,
-            message: "Notification not found",
-          };
-        }
-
-        if (
-          notification.locationId !== null &&
-          (await helpers.verifyLocationOwnership(notification.locationId)) !==
-            true
-        ) {
-          throw new Error("Notification not found or unauthorized");
-        }
-
-        await db
-          .update(notifications)
-          .set({ isRead: true, readAt: new Date() })
-          .where(eq(notifications.id, input.payload.notificationId));
-
-        return {
-          success: true,
-          message: "Notification marked as read.",
-        };
-      }
-
-      case "execute_mark_all_notifications_read": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        await db
-          .update(notifications)
-          .set({ isRead: true, readAt: new Date() })
-          .where(
-            and(
-              eq(notifications.locationId, input.payload.locationId),
-              eq(notifications.isRead, false),
-            ),
-          );
-
-        return {
-          success: true,
-          message: "All notifications marked as read.",
-        };
-      }
-
       case "execute_remember_preference": {
         if (
           (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
@@ -597,76 +293,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Preference saved successfully.",
-        };
-      }
-
-      case "execute_create_internal_ticket": {
-        if (
-          (await helpers.verifyReviewOwnership(input.payload.reviewId)) !== true
-        ) {
-          throw new Error("Review not found or unauthorized");
-        }
-
-        const [review] = await db
-          .select({ locationId: reviews.locationId })
-          .from(reviews)
-          .where(eq(reviews.id, input.payload.reviewId))
-          .limit(1);
-
-        if (review === undefined) {
-          return {
-            success: false,
-            message: "Review not found",
-          };
-        }
-
-        await db
-          .insert(internalTickets)
-          .values({
-            locationId: review.locationId,
-            reviewId: input.payload.reviewId,
-            title: input.payload.title,
-            description: input.payload.description,
-            priority: input.payload.priority ?? "medium",
-            category: "other",
-            status: "open",
-          })
-          .returning({ id: internalTickets.id });
-
-        return {
-          success: true,
-          message: "Internal ticket created successfully.",
-        };
-      }
-
-      case "execute_mark_pattern_addressed": {
-        const [pattern] = await db
-          .select({ locationId: reviewPatterns.locationId })
-          .from(reviewPatterns)
-          .where(eq(reviewPatterns.id, input.payload.patternId))
-          .limit(1);
-
-        if (pattern === undefined) {
-          return {
-            success: false,
-            message: "Pattern not found",
-          };
-        }
-
-        if (
-          (await helpers.verifyLocationOwnership(pattern.locationId)) !== true
-        ) {
-          throw new Error("Pattern not found or unauthorized");
-        }
-
-        await markPatternAddressed(
-          input.payload.patternId,
-          input.payload.resolution,
-        );
-
-        return {
-          success: true,
-          message: "Pattern marked as addressed.",
         };
       }
 
@@ -795,6 +421,15 @@ export const executeApprovedAgentToolAction = createSafeAction(
       }
 
       case "execute_update_knowledge_entry": {
+        const isOwner = await verifyKnowledgeEntryOwnership(
+          db,
+          user.id,
+          input.payload.entryId,
+        );
+        if (!isOwner) {
+          throw new Error("Knowledge entry not found or unauthorized");
+        }
+
         const result = await updateKnowledgeEntry({
           entryId: input.payload.entryId,
           question: input.payload.question,
@@ -812,52 +447,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Knowledge entry updated successfully.",
-        };
-      }
-
-      case "execute_delete_knowledge_entry": {
-        const result = await deleteKnowledgeEntry({
-          entryId: input.payload.entryId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to delete knowledge entry",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Knowledge entry deleted successfully.",
-        };
-      }
-
-      case "execute_save_report_settings": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await saveReportSettings({
-          locationId: input.payload.locationId,
-          isActive: input.payload.isActive,
-          recipients: input.payload.recipients,
-          frequency: input.payload.frequency,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to save report settings",
-          };
-        }
-
-        return {
-          success: true,
-          message: "Report settings updated successfully.",
         };
       }
 
@@ -911,6 +500,34 @@ export const executeApprovedAgentToolAction = createSafeAction(
           message:
             result.data?.message ??
             "Location sync to Google started successfully.",
+        };
+      }
+
+      case "execute_reply_to_review":
+      case "reply_to_review": {
+        if (
+          (await helpers.verifyReviewOwnership(input.payload.reviewId)) !== true
+        ) {
+          throw new Error("Review not found or unauthorized");
+        }
+
+        const replyText = input.payload.replyText ?? input.payload.reply ?? "";
+
+        const result = await postReply({
+          reviewId: input.payload.reviewId,
+          replyText,
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.error ?? "Failed to post reply",
+          };
+        }
+
+        return {
+          success: true,
+          message: "Reply posted successfully.",
         };
       }
     }

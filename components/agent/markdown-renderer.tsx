@@ -16,7 +16,11 @@ interface MarkdownRendererProps {
  * Fallback component when markdown parsing fails
  */
 function FallbackRenderer({ content }: { content: string }): React.JSX.Element {
-  return <p className="text-sm whitespace-pre-wrap">{content}</p>;
+  return (
+    <p dir="auto" className="text-sm whitespace-pre-wrap">
+      {content}
+    </p>
+  );
 }
 
 /**
@@ -67,7 +71,9 @@ export function MarkdownRenderer({
       <ReactMarkdown
         components={{
           p: ({ children }) => (
-            <p className="mb-2 leading-relaxed text-sm last:mb-0">{children}</p>
+            <p dir="auto" className="mb-2 leading-relaxed text-sm last:mb-0">
+              {children}
+            </p>
           ),
           strong: ({ children }) => (
             <strong className="font-semibold text-foreground">
@@ -75,13 +81,15 @@ export function MarkdownRenderer({
             </strong>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc pl-4 space-y-1 mb-2">{children}</ul>
+            <ul className="list-disc ps-4 space-y-1 mb-2">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal pl-4 space-y-1 mb-2">{children}</ol>
+            <ol className="list-decimal ps-4 space-y-1 mb-2">{children}</ol>
           ),
           li: ({ children }) => (
-            <li className="text-sm leading-relaxed">{children}</li>
+            <li dir="auto" className="text-sm leading-relaxed">
+              {children}
+            </li>
           ),
           code: ({ children, className }) => {
             const isInline = className === undefined || className === "";
@@ -134,22 +142,34 @@ export function MarkdownRenderer({
             );
           },
           h1: ({ children }) => (
-            <h1 className="text-lg font-semibold mb-2 text-foreground">
+            <h1
+              dir="auto"
+              className="text-lg font-semibold mb-2 text-foreground"
+            >
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-base font-semibold mb-2 text-foreground">
+            <h2
+              dir="auto"
+              className="text-base font-semibold mb-2 text-foreground"
+            >
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-sm font-semibold mb-1 text-foreground">
+            <h3
+              dir="auto"
+              className="text-sm font-semibold mb-1 text-foreground"
+            >
               {children}
             </h3>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-primary/50 pl-3 italic text-muted-foreground mb-2">
+            <blockquote
+              dir="auto"
+              className="border-s-2 border-primary/50 ps-3 italic text-muted-foreground mb-2"
+            >
               {children}
             </blockquote>
           ),

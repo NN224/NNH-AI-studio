@@ -1,10 +1,11 @@
 import { getLocation } from "@/app/data/locations";
+import { getEntitlements } from "@/app/data/subscription";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCachedAuth } from "@/lib/auth";
 import { AssistantClient } from "./assistant-client";
 import { db } from "@/lib/db";
-import { reviews } from "@/lib/db/schema";
+import { reviews, posts, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql, or, isNull } from "drizzle-orm";
 
 interface PageProps {
@@ -129,8 +130,44 @@ export default async function AssistantPage({
     notFound();
   }
 
-  // Compute real agent stats
-  const computedStats = await computeAgentStats(locationId);
+  const now = new Date();
+
+  // Load computed stats, subscription entitlements, account connection status, and post dates concurrently
+  const [computedStats, entitlements, accountRows, postRows] =
+    await Promise.all([
+      computeAgentStats(locationId),
+      getEntitlements(),
+      db
+        .select({ status: googleAccounts.status })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.id, location.accountId))
+        .limit(1),
+      db
+        .select({
+          latestDate: sql<Date | null>`COALESCE(MAX(${posts.publishedAt}), MAX(${posts.createdAt}))`,
+        })
+        .from(posts)
+        .where(eq(posts.locationId, locationId)),
+    ]);
+
+  const postDate = postRows[0]?.latestDate
+    ? new Date(postRows[0].latestDate)
+    : location.lastPostDate
+      ? new Date(location.lastPostDate)
+      : null;
+
+  const daysSinceLastPost =
+    postDate !== null && !isNaN(postDate.getTime())
+      ? Math.max(
+          0,
+          Math.floor(
+            (now.getTime() - postDate.getTime()) / (24 * 60 * 60 * 1000),
+          ),
+        )
+      : null;
+
+  const googleStatus = accountRows[0]?.status ?? "disconnected";
+  const isGoogleConnected = googleStatus === "connected";
 
   return (
     <AssistantClient
@@ -144,6 +181,12 @@ export default async function AssistantPage({
       negativeUnreplied={computedStats.negativeUnreplied}
       neutralUnreplied={computedStats.neutralUnreplied}
       newReviewsThisWeek={computedStats.newReviewsThisWeek}
+      daysSinceLastPost={daysSinceLastPost}
+      isGoogleConnected={isGoogleConnected}
+      googleStatus={googleStatus}
+      chatLimit={entitlements.quotas.chatMessagesPerMonth}
+      chatUsed={entitlements.usage.chatMessagesPerMonth}
+      chatRemaining={entitlements.remaining.chatMessagesPerMonth}
     />
   );
 }

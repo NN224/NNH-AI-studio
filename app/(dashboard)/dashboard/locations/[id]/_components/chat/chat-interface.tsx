@@ -1,13 +1,17 @@
 "use client";
 
+import { useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import {
   Loader2,
   Sparkles,
   Send,
   MessageSquare,
   BarChart3,
+  AlertCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +21,10 @@ import {
   EmptyChatState,
   type LocationStats,
 } from "@/components/agent/empty-chat-state";
+import {
+  buildQuickActions,
+  type QuickAction,
+} from "@/components/agent/quick-actions";
 import { cn } from "@/lib/utils";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
@@ -57,6 +65,8 @@ export interface ChatInterfaceProps {
   handleSuggestedPrompt: (prompt: string) => Promise<void>;
   handleSelectChat: (id: string) => Promise<void>;
   createNewChat: () => Promise<void>;
+  renameChat?: (chatId: string, newTitle: string) => Promise<void>;
+  deleteChat?: (chatId: string) => Promise<void>;
   loadChatHistory: (id?: string | null) => Promise<void>;
 
   /**
@@ -73,6 +83,8 @@ export interface ChatInterfaceProps {
   chatUsed: number;
   chatLimit: number;
   chatRemaining: number;
+  isGoogleConnected?: boolean;
+  googleStatus?: string;
   onApproveReply: (reviewId: string, replyText: string) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
@@ -85,6 +97,23 @@ export interface ChatInterfaceProps {
     comment: string;
   }) => void;
   className?: string;
+}
+
+function getChipIcon(iconName: QuickAction["iconName"]): React.JSX.Element {
+  switch (iconName) {
+    case "unhappy":
+      return <AlertTriangle className="size-3 me-1.5 text-red-400" />;
+    case "replies":
+      return <MessageSquare className="size-3 me-1.5" />;
+    case "post":
+      return <Sparkles className="size-3 me-1.5 text-amber-400" />;
+    case "performance":
+      return <BarChart3 className="size-3 me-1.5 text-blue-400" />;
+    case "complaints":
+      return <AlertCircle className="size-3 me-1.5 text-orange-400" />;
+    default:
+      return <Sparkles className="size-3 me-1.5" />;
+  }
 }
 
 // ============================================================================
@@ -116,37 +145,46 @@ export function ChatInterface({
   handleSuggestedPrompt,
   handleSelectChat,
   createNewChat,
+  renameChat,
+  deleteChat,
   loadChatHistory,
   scrollRef,
   textareaRef,
   agentStats,
-  chatUsed,
   chatLimit,
   chatRemaining,
+  isGoogleConnected = true,
   onApproveReply,
   onApproveToolAction,
   onActionClick,
   className,
 }: ChatInterfaceProps): React.JSX.Element {
-  const t = useTranslations("overview_page");
-  const tPlan = useTranslations("plan");
+  const tOverview = useTranslations("overview_page");
+  const tAgent = useTranslations("agent");
   const locale = useLocale();
-  const upgradeRequired = chatRemaining <= 0;
-  const showChatMeter = Number.isFinite(chatLimit);
+
+  const isFiniteQuota = Number.isFinite(chatLimit);
+  const quotaExhausted = isFiniteQuota && chatRemaining <= 0;
+  const isInputDisabled = isLoading || quotaExhausted;
   const isRtl = locale === "ar";
   const trimmedInput = input.trim();
 
-  const renderChatContent = (): React.JSX.Element => {
+  // Unified context-aware quick actions
+  const quickActions = useMemo(() => {
+    return buildQuickActions(agentStats, (key, params) => tAgent(key, params));
+  }, [agentStats, tAgent]);
+
+  const renderChatBody = (): React.JSX.Element => {
     if (isLoadingHistory) {
       return (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="flex-1 flex items-center justify-center"
+          className="flex-1 flex items-center justify-center p-6"
         >
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
             <Loader2 className="size-6 animate-spin text-brand" />
-            <span className="text-sm">{t("loading_chat_history")}</span>
+            <span className="text-sm">{tOverview("loading_chat_history")}</span>
           </div>
         </motion.div>
       );
@@ -154,7 +192,7 @@ export function ChatInterface({
 
     if (hasValue(historyError)) {
       return (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-6">
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
             <Sparkles className="size-6 text-brand" />
             <span className="text-sm">{historyError}</span>
@@ -165,7 +203,7 @@ export function ChatInterface({
                 void loadChatHistory();
               }}
             >
-              {t("retry")}
+              {tOverview("retry")}
             </Button>
           </div>
         </div>
@@ -175,115 +213,38 @@ export function ChatInterface({
     if (isChatEmpty) {
       return (
         <EmptyChatState
+          stats={agentStats}
+          locationName={locationName}
           activeTab="assistant"
           onSuggestedPrompt={(prompt) => {
             void handleSuggestedPrompt(prompt);
           }}
-          upgradeRequired={upgradeRequired}
-          stats={agentStats}
+          upgradeRequired={quotaExhausted}
+          showInput={false}
         />
       );
     }
 
     return (
-      <>
-        {/* Messages */}
-        <div
-          ref={scrollRef}
-          className={cn(
-            "flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin",
-            isRtl ? "font-arabic" : "font-sans",
-          )}
-        >
-          <ChatMessages
-            messages={messages}
-            locationId={locationId}
-            onApproveReply={onApproveReply}
-            onApproveToolAction={onApproveToolAction}
-            onActionClick={onActionClick}
-          />
-          {isLoading && <ChatLoading />}
-        </div>
-
-        {/* Input */}
-        <div className="p-4 border-t border-white/5 bg-zinc-900/20 space-y-4">
-          {/* Suggested Quick Actions - show when messages are present but input is empty */}
-          <AnimatePresence>
-            {messages.length > 0 && trimmedInput === "" && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="flex flex-wrap gap-2"
-              >
-                {[
-                  {
-                    label: t("action_reply_pending"),
-                    icon: MessageSquare,
-                    prompt: t("prompt_reply_pending"),
-                  },
-                  {
-                    label: t("action_create_post"),
-                    icon: Sparkles,
-                    prompt: t("prompt_create_post"),
-                  },
-                  {
-                    label: t("action_daily_briefing"),
-                    icon: BarChart3,
-                    prompt: t("prompt_daily_briefing"),
-                  },
-                ].map((action, i) => (
-                  <Button
-                    key={i}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      void handleSuggestedPrompt(action.prompt);
-                    }}
-                    className="h-8 text-[10px] uppercase font-bold tracking-wider border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 hover:border-brand/40 transition-all duration-300 rounded-full"
-                  >
-                    <action.icon className="size-3 mr-1.5" />
-                    {action.label}
-                  </Button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="flex gap-2 relative group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-brand/20 to-orange-600/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition duration-500 pointer-events-none" />
-            <Textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t("chat_placeholder")}
-              className="relative min-h-[60px] resize-none bg-zinc-900/50 border-white/10 focus:border-brand/50 transition-all duration-300"
-              disabled={isLoading}
-              aria-label={t("chat_placeholder")}
-            />
-            <Button
-              onClick={() => {
-                void handleSend();
-              }}
-              disabled={trimmedInput === "" || isLoading}
-              className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
-              aria-label={isLoading ? t("sending_message") : t("send_message")}
-            >
-              {isLoading ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Send className="size-5" />
-              )}
-            </Button>
-          </div>
-          {showChatMeter && (
-            <p className="text-xs text-muted-foreground">
-              {tPlan("usage_meter", { used: chatUsed, limit: chatLimit })}
-            </p>
-          )}
-        </div>
-      </>
+      <div
+        ref={scrollRef}
+        role="log"
+        aria-live="polite"
+        className={cn(
+          "flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin",
+          isRtl ? "font-arabic" : "font-sans",
+        )}
+      >
+        <ChatMessages
+          messages={messages}
+          locationId={locationId}
+          chatId={currentChatId}
+          onApproveReply={onApproveReply}
+          onApproveToolAction={onApproveToolAction}
+          onActionClick={onActionClick}
+        />
+        {isLoading && <ChatLoading />}
+      </div>
     );
   };
 
@@ -293,7 +254,7 @@ export function ChatInterface({
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
       className={cn(
-        "flex-1 flex flex-col min-h-[500px] border border-brand/20 bg-zinc-950/40 backdrop-blur-xl shadow-2xl rounded-2xl relative overflow-hidden",
+        "flex-1 flex flex-col min-h-0 sm:min-h-[500px] border border-brand/20 bg-zinc-950/40 backdrop-blur-xl shadow-2xl rounded-2xl relative overflow-hidden",
         "before:absolute before:inset-0 before:bg-gradient-to-br before:from-brand/5 before:to-orange-500/5 before:pointer-events-none",
         className,
       )}
@@ -313,10 +274,131 @@ export function ChatInterface({
         onNewChat={() => {
           void createNewChat();
         }}
+        onRenameChat={renameChat}
+        onDeleteChat={deleteChat}
       />
 
-      {/* Chat Content */}
-      {renderChatContent()}
+      {/* Chat Content Body */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        {renderChatBody()}
+      </div>
+
+      {/* Input Area: rendered in BOTH empty and active states */}
+      <div className="p-4 border-t border-white/5 bg-zinc-900/20 space-y-3">
+        {/* Banner when Google is expired/disconnected */}
+        {!isGoogleConnected && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs sm:text-sm"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+              <span dir="auto" className="truncate">
+                {tAgent("google_disconnected_banner")}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="shrink-0 h-7 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+            >
+              <Link href="/dashboard/settings?tab=connected">
+                {tAgent("reconnect_google")}
+              </Link>
+            </Button>
+          </div>
+        )}
+
+        {/* Suggested Quick Action Chips (when messages exist and input is empty) */}
+        <AnimatePresence>
+          {!isChatEmpty && messages.length > 0 && trimmedInput === "" && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="flex flex-wrap gap-2"
+            >
+              {quickActions.map((action) => (
+                <Button
+                  key={action.id}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={quotaExhausted}
+                  onClick={() => {
+                    void handleSuggestedPrompt(action.prompt);
+                  }}
+                  aria-label={action.label}
+                  className="h-8 text-[10px] uppercase font-bold tracking-wider border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 hover:border-brand/40 transition-all duration-300 rounded-full"
+                >
+                  {getChipIcon(action.iconName)}
+                  <span dir="auto">{action.label}</span>
+                </Button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Textarea Input + Send Button */}
+        <div className="flex gap-2 relative group">
+          <div className="absolute -inset-1 bg-gradient-to-r from-brand/20 to-orange-600/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition duration-500 pointer-events-none" />
+          <Textarea
+            ref={textareaRef}
+            dir="auto"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={tOverview("chat_placeholder")}
+            className="relative min-h-[60px] resize-none bg-zinc-900/50 border-white/10 focus:border-brand/50 transition-all duration-300 text-sm"
+            disabled={isInputDisabled}
+            aria-label={tOverview("chat_placeholder")}
+          />
+          <Button
+            type="button"
+            onClick={() => {
+              void handleSend();
+            }}
+            disabled={trimmedInput === "" || isInputDisabled}
+            className="shrink-0 self-end bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 h-10 w-10 p-0"
+            aria-label={
+              isLoading
+                ? tOverview("sending_message")
+                : tOverview("send_message")
+            }
+          >
+            {isLoading ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <Send className="size-5" />
+            )}
+          </Button>
+        </div>
+
+        {/* Quota Usage Meter / Exhausted Notice */}
+        {isFiniteQuota && (
+          <div className="pt-0.5">
+            {quotaExhausted ? (
+              <p dir="auto" className="text-xs text-muted-foreground">
+                {tAgent("quota_used_limit", { limit: chatLimit })}{" "}
+                <Link
+                  href="/pricing"
+                  className="text-primary underline hover:text-primary/80 font-medium"
+                >
+                  {tAgent("upgrade_for_unlimited")}
+                </Link>
+              </p>
+            ) : (
+              <p dir="auto" className="text-xs text-muted-foreground">
+                {tAgent("quota_remaining_messages", {
+                  remaining: chatRemaining,
+                  limit: chatLimit,
+                })}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 }

@@ -17,8 +17,10 @@ import {
   getChatsAction,
   getChatMessagesAction,
   createChatAction,
+  renameChatAction,
+  autoTitleChatAction,
+  markToolCallResolvedAction,
   getOrCreateTabChatAction,
-  saveChatMessagesAction,
   deleteChatAction,
   deleteAllChatsAction,
 } from "@/app/actions/chat";
@@ -108,12 +110,37 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
       expect(result.data).toEqual([]);
     });
 
-    it("saveChatMessagesAction returns error if chat does not belong to user", async () => {
+    it("renameChatAction returns error if chat does not belong to user", async () => {
       mockDb.limit.mockResolvedValueOnce([]);
 
-      const result = await saveChatMessagesAction({
+      const result = await renameChatAction({
         chatId: "00000000-0000-0000-0000-000000000000",
-        messages: [{ role: "user", content: "hi" }],
+        title: "Renamed Chat Title",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
+    });
+
+    it("autoTitleChatAction returns error if chat does not belong to user", async () => {
+      mockDb.limit.mockResolvedValueOnce([]);
+
+      const result = await autoTitleChatAction({
+        chatId: "00000000-0000-0000-0000-000000000000",
+        message: "Can you help analyze my positive customer reviews?",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
+    });
+
+    it("markToolCallResolvedAction returns error if chat does not belong to user", async () => {
+      mockDb.limit.mockResolvedValueOnce([]);
+
+      const result = await markToolCallResolvedAction({
+        chatId: "00000000-0000-0000-0000-000000000000",
+        toolCallId: "call_12345",
+        status: "approved",
       });
 
       expect(result.success).toBe(false);

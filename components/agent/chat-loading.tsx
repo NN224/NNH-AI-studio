@@ -14,19 +14,22 @@ export function ChatLoading(): React.JSX.Element {
   return (
     <div className="flex w-full justify-start">
       <div className="flex gap-3 items-start">
-        <Avatar className="h-8 w-8 shrink-0">
+        <Avatar className="size-8 shrink-0">
           <AvatarFallback className="bg-zinc-800">
-            <Bot className="h-4 w-4 text-white/70" />
+            <Bot className="size-4 text-white/70" />
           </AvatarFallback>
         </Avatar>
 
-        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl rounded-tl-none bg-card backdrop-blur-md border border-border shadow-lg">
+        <div
+          dir="auto"
+          className="flex items-center gap-3 px-4 py-3 rounded-2xl rounded-ss-none bg-card backdrop-blur-md border border-border shadow-lg"
+        >
           <div className="flex gap-1.5">
-            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:0ms] [animation-duration:1s]" />
-            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:200ms] [animation-duration:1s]" />
-            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:400ms] [animation-duration:1s]" />
+            <div className="size-1.5 rounded-full bg-brand animate-bounce [animation-delay:0ms] [animation-duration:1s]" />
+            <div className="size-1.5 rounded-full bg-brand animate-bounce [animation-delay:200ms] [animation-duration:1s]" />
+            <div className="size-1.5 rounded-full bg-brand animate-bounce [animation-delay:400ms] [animation-duration:1s]" />
           </div>
-          <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground ml-1">
+          <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground ms-1">
             {t("ai_thinking")}
           </span>
         </div>

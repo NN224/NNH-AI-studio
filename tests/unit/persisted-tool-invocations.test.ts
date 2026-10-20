@@ -3,6 +3,7 @@ import {
   buildPersistedToolInvocations,
   extractPersistedToolInvocations,
 } from "@/lib/chat/persisted-tool-invocations";
+import { normalizeToolPart } from "@/components/agent/tool-parts";
 
 describe("persisted tool invocations", () => {
   it("merges tool calls with tool results for persistence", () => {
@@ -79,5 +80,40 @@ describe("persisted tool invocations", () => {
         result: { content: "Promo post" },
       },
     ]);
+  });
+
+  it("preserves resolution status through persistence extraction and normalization", () => {
+    const persistedPayload = {
+      toolInvocations: [
+        {
+          type: "tool-invocation",
+          toolInvocationId: "tool-resolved-1",
+          toolName: "reply_to_review",
+          args: { reviewId: "review-42" },
+          state: "result",
+          result: { reviewId: "review-42", reply: "Thank you for the review!" },
+          resolution: {
+            status: "approved" as const,
+            detail: "posted",
+          },
+        },
+      ],
+    };
+
+    const extracted = extractPersistedToolInvocations(persistedPayload);
+    expect(extracted).toHaveLength(1);
+    expect(
+      (extracted[0] as unknown as { resolution: unknown }).resolution,
+    ).toEqual({
+      status: "approved",
+      detail: "posted",
+    });
+
+    const normalized = normalizeToolPart(extracted[0]);
+    expect(normalized).not.toBeNull();
+    expect(normalized?.resolution).toEqual({
+      status: "approved",
+      detail: "posted",
+    });
   });
 });

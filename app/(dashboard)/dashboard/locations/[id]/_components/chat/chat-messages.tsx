@@ -25,6 +25,9 @@ export interface ChatMessagesProps {
    */
   locationId: string;
 
+  /** Current chat, so approval cards can record approve/reject on reload. */
+  chatId?: string | null;
+
   /**
    * Callback for handling AI-generated reply approvals
    */
@@ -91,24 +94,18 @@ function getMessageText(message: UIMessage): string {
  *
  * Displays user and assistant messages with proper avatars and formatting.
  * Uses ToolMessageRenderer for assistant messages to handle generative UI.
- *
- * @example
- * <ChatMessages
- *   messages={messages}
- *   locationId={location.id}
- *   onApproveReply={handleApproveReply}
- * />
  */
 export function ChatMessages({
   messages,
   locationId,
+  chatId,
   onApproveReply,
   onApproveToolAction,
   onActionClick,
   className,
 }: ChatMessagesProps): React.JSX.Element {
   return (
-    <div className={cn("space-y-4", className)}>
+    <div role="log" aria-live="polite" className={cn("space-y-4", className)}>
       <AnimatePresence initial={false}>
         {messages.map((message, index) => (
           <motion.div
@@ -130,30 +127,27 @@ export function ChatMessages({
               </Avatar>
             )}
 
-            {/* Message Content */}
+            {/* Message Content Bubble (nested scroll removed, dir="auto", logical corners) */}
             <div
+              dir="auto"
               className={cn(
-                "max-w-[80%] rounded-2xl px-4 py-3 shadow-lg transition-all duration-300",
+                "max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3 shadow-lg transition-all duration-300",
                 message.role === "user"
-                  ? "bg-gradient-to-br from-brand to-orange-600 text-white rounded-tr-none"
-                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-tl-none pr-1 overflow-y-auto",
+                  ? "bg-gradient-to-br from-brand to-orange-600 text-white rounded-ee-none"
+                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-ss-none pe-1",
               )}
-              style={
-                message.role === "assistant"
-                  ? { maxHeight: "var(--chat-max-height, 50vh)" }
-                  : undefined
-              }
             >
               {message.role === "assistant" ? (
                 <ToolMessageRenderer
                   message={message}
                   locationId={locationId}
+                  chatId={chatId ?? undefined}
                   onApproveReply={onApproveReply}
                   onApproveToolAction={onApproveToolAction}
                   onActionClick={onActionClick}
                 />
               ) : (
-                <p className="text-sm whitespace-pre-wrap">
+                <p dir="auto" className="text-sm whitespace-pre-wrap">
                   {getMessageText(message)}
                 </p>
               )}

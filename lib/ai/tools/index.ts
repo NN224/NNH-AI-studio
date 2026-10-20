@@ -5,7 +5,6 @@ import { reviewTools } from "./reviews";
 import { profileTools } from "./profile";
 import { analyticsTools } from "./analytics";
 import { memoryTools } from "./memory";
-import { notificationTools } from "./notifications";
 import { operationsTools } from "./operations";
 import { postTools } from "./posts";
 
@@ -15,25 +14,22 @@ export * from "./posts";
 
 // Combine all tools into a single object
 export const agentTools = {
-  // Review tools (16 tools)
+  // Review tools (9 tools)
   ...reviewTools,
 
-  // Profile tools (7 tools)
+  // Profile tools (2 tools)
   ...profileTools,
 
-  // Analytics tools (4 tools)
+  // Analytics tools (3 tools)
   ...analyticsTools,
 
   // Post tools (1 tool)
   ...postTools,
 
-  // Memory tools (3 tools)
+  // Memory tools (1 tool)
   ...memoryTools,
 
-  // Notification tools (5 tools)
-  ...notificationTools,
-
-  // Operations tools (22 tools)
+  // Operations tools (8 tools)
   ...operationsTools,
 };
 

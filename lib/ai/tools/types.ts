@@ -299,8 +299,12 @@ export interface ActivitySummaryResult {
 }
 
 export interface UrgentAlert {
-  type: "negative_review" | "trending_issue" | "no_reply_24h";
-  severity: "high" | "medium";
+  type:
+    | "negative_review"
+    | "trending_issue"
+    | "no_reply_24h"
+    | "unreplied_review";
+  severity: "high" | "medium" | "low";
   message: string;
   reviewId?: string;
   reviewerName?: string;
