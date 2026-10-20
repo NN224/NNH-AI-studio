@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-media.ts
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, sql } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
@@ -13,6 +13,7 @@ import {
   buildResourceName,
   type MediaItem,
 } from "@/lib/google/api-client";
+import { findOrphanedMediaIds } from "@/lib/media/orphaned-media";
 import { getValidAccessToken } from "../utils/auth";
 import {
   uploadLogoToStorage,
@@ -232,82 +233,100 @@ export const syncLocationMedia = inngest.createFunction(
         );
       }
 
-      // Store all media items in the media table
+      // Select existing local media rows including createdAt for orphan grace period
+      const existingMedia = await db
+        .select({
+          googleMediaId: mediaTable.googleMediaId,
+          createdAt: mediaTable.createdAt,
+        })
+        .from(mediaTable)
+        .where(eq(mediaTable.locationId, locationId));
+
+      const existingIds = new Set(existingMedia.map((m) => m.googleMediaId));
+
+      // Prepare all valid Google items for upsert (deduplicate within batch to prevent ON CONFLICT errors)
+      const seenGoogleIds = new Set<string>();
+      const mediaItemsToUpsert = mediaData.mediaItems
+        .filter((item: MediaItem) => {
+          const name = item.name ?? "";
+          const hasUrl =
+            (item.googleUrl ?? "") !== "" || (item.thumbnailUrl ?? "") !== "";
+          if (name === "" || !hasUrl || seenGoogleIds.has(name)) {
+            return false;
+          }
+          seenGoogleIds.add(name);
+          return true;
+        })
+        .map((item: MediaItem) => ({
+          locationId,
+          googleMediaId: item.name!,
+          googleUrl:
+            (item.googleUrl ?? "") !== ""
+              ? (item.googleUrl ?? "")
+              : (item.thumbnailUrl ?? "") !== ""
+                ? (item.thumbnailUrl ?? "")
+                : "",
+          category: item.locationAssociation?.category ?? null,
+          mediaFormat:
+            (item.mediaFormat ?? "") !== ""
+              ? (item.mediaFormat ?? "")
+              : "PHOTO",
+          description: null,
+          sourceUrl: null,
+          updatedAt: new Date(),
+        }));
+
       const newMediaIds: string[] = [];
-      if (hasMediaItems === true) {
-        // Get existing media IDs to avoid duplicates
-        const existingMedia = await db
-          .select({ googleMediaId: mediaTable.googleMediaId })
-          .from(mediaTable)
-          .where(eq(mediaTable.locationId, locationId));
+      if (mediaItemsToUpsert.length > 0) {
+        await db
+          .insert(mediaTable)
+          .values(mediaItemsToUpsert)
+          .onConflictDoUpdate({
+            target: mediaTable.googleMediaId,
+            set: {
+              googleUrl: sql`EXCLUDED.google_url`,
+              category: sql`EXCLUDED.category`,
+              mediaFormat: sql`EXCLUDED.media_format`,
+              updatedAt: sql`EXCLUDED.updated_at`,
+            },
+          });
 
-        const existingIds = new Set(existingMedia.map((m) => m.googleMediaId));
-
-        // Prepare new media items for insertion (filter out items without URL)
-        const newMediaItems = mediaData.mediaItems
-          .filter((item: MediaItem) => {
-            const hasUrl =
-              (item.googleUrl ?? "") !== "" || (item.thumbnailUrl ?? "") !== "";
-            return (
-              (item.name ?? "") !== "" &&
-              !existingIds.has(item.name ?? "") &&
-              hasUrl === true
-            );
-          })
-          .map((item: MediaItem) => ({
-            locationId,
-            googleMediaId: item.name!,
-            googleUrl:
-              (item.googleUrl ?? "") !== ""
-                ? (item.googleUrl ?? "")
-                : (item.thumbnailUrl ?? "") !== ""
-                  ? (item.thumbnailUrl ?? "")
-                  : "",
-            category: item.locationAssociation?.category ?? null,
-            mediaFormat:
-              (item.mediaFormat ?? "") !== ""
-                ? (item.mediaFormat ?? "")
-                : "PHOTO",
-            description: null,
-            sourceUrl: null,
-          }));
-
-        if (newMediaItems.length > 0) {
-          await db
-            .insert(mediaTable)
-            .values(newMediaItems)
-            .onConflictDoNothing();
-          logger.info(
-            `Inserted ${newMediaItems.length} new media items for location ${locationId}`,
-          );
-          newMediaIds.push(...newMediaItems.map((m) => m.googleMediaId));
-        }
-
-        // Remove media items that no longer exist in Google
-        const currentGoogleIds = mediaData.mediaItems
-          .filter(
-            (item: MediaItem) =>
-              item.name !== null && item.name !== undefined && item.name !== "",
-          )
-          .map((item: MediaItem) => item.name as string);
-
-        const orphanedIds = [...existingIds].filter(
-          (id) => !currentGoogleIds.includes(id),
+        const newItems = mediaItemsToUpsert.filter(
+          (m) => !existingIds.has(m.googleMediaId),
         );
+        newMediaIds.push(...newItems.map((m) => m.googleMediaId));
+        logger.info(
+          `Upserted ${mediaItemsToUpsert.length} media items (${newItems.length} new) for location ${locationId}`,
+        );
+      }
 
-        if (orphanedIds.length > 0) {
-          await db
-            .delete(mediaTable)
-            .where(
-              and(
-                eq(mediaTable.locationId, locationId),
-                inArray(mediaTable.googleMediaId, orphanedIds),
-              ),
-            );
-          logger.info(
-            `Removed ${orphanedIds.length} orphaned media items from location ${locationId}`,
+      // Safe orphan cleanup: runs even when Google returns 0 items, subject to guards in findOrphanedMediaIds
+      const currentGoogleIds = mediaData.mediaItems
+        .filter(
+          (item: MediaItem) =>
+            item.name !== null && item.name !== undefined && item.name !== "",
+        )
+        .map((item: MediaItem) => item.name as string);
+
+      const orphanedIds = findOrphanedMediaIds({
+        local: existingMedia,
+        googleIds: currentGoogleIds,
+        complete: mediaData.complete,
+        now: new Date(),
+      });
+
+      if (orphanedIds.length > 0) {
+        await db
+          .delete(mediaTable)
+          .where(
+            and(
+              eq(mediaTable.locationId, locationId),
+              inArray(mediaTable.googleMediaId, orphanedIds),
+            ),
           );
-        }
+        logger.info(
+          `Removed ${orphanedIds.length} orphaned media items from location ${locationId}`,
+        );
       }
 
       return {

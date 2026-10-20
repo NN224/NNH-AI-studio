@@ -818,6 +818,8 @@ export interface MediaItem {
  */
 interface ListMediaResponse {
   mediaItems?: MediaItem[];
+  nextPageToken?: string;
+  totalMediaItemCount?: number;
 }
 
 /**
@@ -835,6 +837,7 @@ export async function fetchLocationMedia(
   logoUrl: string | null;
   coverUrl: string | null;
   mediaItems: MediaItem[];
+  complete: boolean;
 }> {
   // Ensure we have the full resource name
   if (!locationResourceName.startsWith("accounts/")) {
@@ -842,21 +845,86 @@ export async function fetchLocationMedia(
       `❌ [API Client] Invalid resource name format: ${locationResourceName}`,
     );
     logError(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
-    return { logoUrl: null, coverUrl: null, mediaItems: [] };
+    return { logoUrl: null, coverUrl: null, mediaItems: [], complete: false };
   }
 
-  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+  const allMediaItems: MediaItem[] = [];
+  let nextPageToken: string | undefined = undefined;
+  let complete = false;
+  let lastAttemptedUrl: string | undefined;
+  const MAX_PAGES = 20;
 
-  try {
-    const data = await safeGoogleFetch<ListMediaResponse>(mediaUrl, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-    });
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const mediaUrl = new URL(
+      `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`,
+    );
+    mediaUrl.searchParams.append("pageSize", "100");
+    if (hasValue(nextPageToken)) {
+      mediaUrl.searchParams.append("pageToken", nextPageToken);
+    }
+    lastAttemptedUrl = mediaUrl.toString();
 
-    const mediaItems: MediaItem[] = data.mediaItems ?? [];
+    try {
+      const data = await safeGoogleFetch<ListMediaResponse>(
+        mediaUrl.toString(),
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      if (data.mediaItems && data.mediaItems.length > 0) {
+        allMediaItems.push(...data.mediaItems);
+      }
+
+      if (hasValue(data.nextPageToken)) {
+        nextPageToken = data.nextPageToken;
+      } else {
+        complete = true;
+        break;
+      }
+    } catch (error) {
+      if (isGoogleApiError(error)) {
+        logger.warn({
+          action: "getMediaPhotosFromGoogleAPI",
+          error: `Media fetch failed (${error.status} ${error.code})`,
+          message: error.message,
+          isRetryable: error.isRetryable,
+          url: lastAttemptedUrl,
+        });
+
+        // Provide helpful context for common errors
+        if (error.code === "NOT_FOUND") {
+          logger.warn({
+            action: "getMediaPhotosFromGoogleAPI",
+            error: "Location not found or media API not available",
+          });
+        } else if (error.code === "FORBIDDEN") {
+          logger.warn({
+            action: "getMediaPhotosFromGoogleAPI",
+            error: "Permission denied. Check API scopes and account access",
+          });
+        } else if (error.code === "UNAUTHORIZED") {
+          logger.warn({
+            action: "getMediaPhotosFromGoogleAPI",
+            error: "Token may be expired",
+          });
+        }
+      } else {
+        logError(`❌ [API Client] Media fetch error:`, {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+
+      complete = false;
+      break;
+    }
+  }
+
+  const mediaItems: MediaItem[] = allMediaItems;
 
     // Extract logo and cover URLs
     let logoUrl: string | null = null;
@@ -908,43 +976,7 @@ export async function fetchLocationMedia(
       coverUrl = null;
     }
 
-    return { logoUrl, coverUrl, mediaItems };
-  } catch (error) {
-    // Log with context but return empty results
-    if (isGoogleApiError(error)) {
-      logger.warn({
-        action: "getMediaPhotosFromGoogleAPI",
-        error: `Media fetch failed (${error.status} ${error.code})`,
-        message: error.message,
-        isRetryable: error.isRetryable,
-        url: mediaUrl,
-      });
-
-      // Provide helpful context for common errors
-      if (error.code === "NOT_FOUND") {
-        logger.warn({
-          action: "getMediaPhotosFromGoogleAPI",
-          error: "Location not found or media API not available",
-        });
-      } else if (error.code === "FORBIDDEN") {
-        logger.warn({
-          action: "getMediaPhotosFromGoogleAPI",
-          error: "Permission denied. Check API scopes and account access",
-        });
-      } else if (error.code === "UNAUTHORIZED") {
-        logger.warn({
-          action: "getMediaPhotosFromGoogleAPI",
-          error: "Token may be expired",
-        });
-      }
-    } else {
-      logError(`❌ [API Client] Media fetch error:`, {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-
-    return { logoUrl: null, coverUrl: null, mediaItems: [] };
-  }
+    return { logoUrl, coverUrl, mediaItems, complete };
 }
 
 /**

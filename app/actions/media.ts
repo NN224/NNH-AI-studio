@@ -1,12 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { createSafeAction } from "@/lib/safe-action";
+import { createSafeAction, type ActionContext } from "@/lib/safe-action";
 import { locations, media } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import {
   getValidAccessToken,
-  uploadImageToGoogle,
   buildResourceName,
 } from "@/lib/google/api-client";
 import {
@@ -15,215 +14,204 @@ import {
   createGoogleMediaItem,
   deleteGoogleMedia,
   type GoogleMediaCategory,
+  type GoogleCreatedMediaItem,
 } from "@/lib/google/media-upload";
 import { revalidatePath } from "next/cache";
-import { getMediaUploadMimeConfig } from "@/lib/media/upload-mime";
-import { logError } from "@/lib/logger";
-import { STORAGE_CACHE_CONTROL_SECONDS } from "@/lib/constants";
 
 // ============================================================================
-// UPLOAD MEDIA TO GOOGLE (Base64)
+// DIRECT GOOGLE MEDIA UPLOAD HELPER (Zero Supabase Storage)
 // ============================================================================
 
-type _MediaCategory =
-  | "COVER"
-  | "PROFILE"
-  | "LOGO"
-  | "EXTERIOR"
-  | "INTERIOR"
-  | "PRODUCT"
-  | "ADDITIONAL";
+interface DirectGoogleUploadInput {
+  db: ActionContext["db"];
+  locationId: string;
+  base64Data: string;
+  mimeType: "image/jpeg" | "image/png";
+  category: GoogleMediaCategory;
+}
 
-const uploadMediaToGoogleSchema = z.object({
+interface DirectGoogleUploadResult {
+  createdItem: GoogleCreatedMediaItem;
+  googleUrl: string | null;
+  accountId: string;
+}
+
+/**
+ * Shared 3-step direct Google My Business v4 upload without Supabase storage.
+ */
+async function uploadDirectToGoogle({
+  db,
+  locationId,
+  base64Data,
+  mimeType,
+  category,
+}: DirectGoogleUploadInput): Promise<DirectGoogleUploadResult> {
+  // 1. Decode and validate image size (max 5 MB decoded)
+  const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
+  const buffer = Buffer.from(cleanBase64, "base64");
+  const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+  if (buffer.length > MAX_SIZE_BYTES) {
+    throw new Error("Image exceeds the maximum allowed size of 5 MB");
+  }
+  if (buffer.length === 0) {
+    throw new Error("Invalid image data");
+  }
+
+  // 2. Get location and account relation
+  const locationWithAccount = await db.query.locations.findFirst({
+    where: eq(locations.id, locationId),
+    with: { account: true },
+  });
+
+  if (!locationWithAccount?.account) {
+    throw new Error("Location account not found");
+  }
+
+  const loc = locationWithAccount;
+  const account = locationWithAccount.account;
+
+  // 3. Build location resource name
+  let locationResourceName: string;
+  if (loc.googleLocationId.startsWith("accounts/")) {
+    locationResourceName = loc.googleLocationId;
+  } else if (account.googleAccountId) {
+    locationResourceName = buildResourceName(
+      account.googleAccountId,
+      loc.googleLocationId,
+    );
+  } else {
+    throw new Error(
+      "Location data is incomplete. Please re-sync your locations from Google.",
+    );
+  }
+
+  // 4. Get valid access token
+  const accessToken = await getValidAccessToken(account);
+  if (!accessToken || accessToken.trim() === "") {
+    throw new Error(
+      "Could not reach Google right now. Please reconnect your Google account in Settings.",
+    );
+  }
+
+  // 5. Direct Google My Business v4 upload (3 steps)
+  // Step (a): Start upload session
+  const { resourceName } = await startGoogleMediaUpload(
+    locationResourceName,
+    accessToken,
+  );
+
+  // Step (b): Upload image bytes
+  await uploadGoogleMediaBytes(
+    resourceName,
+    buffer,
+    mimeType,
+    accessToken,
+  );
+
+  // Step (c): Register media item
+  const createdItem = await createGoogleMediaItem(
+    locationResourceName,
+    resourceName,
+    category,
+    accessToken,
+  );
+
+  // 6. Extract Google URL (matching sync-media mapping)
+  const googleUrl =
+    (createdItem.googleUrl ?? "").trim() !== ""
+      ? (createdItem.googleUrl ?? "")
+      : (createdItem.thumbnailUrl ?? "").trim() !== ""
+        ? (createdItem.thumbnailUrl ?? "")
+        : null;
+
+  return {
+    createdItem,
+    googleUrl,
+    accountId: account.id,
+  };
+}
+
+// ============================================================================
+// UPLOAD BRANDING PHOTO (LOGO / COVER) DIRECT TO GOOGLE
+// ============================================================================
+
+const uploadBrandingPhotoSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  category: z.enum([
-    "COVER",
-    "PROFILE",
-    "LOGO",
-    "EXTERIOR",
-    "INTERIOR",
-    "PRODUCT",
-    "ADDITIONAL",
-  ]),
+  kind: z.enum(["LOGO", "COVER"]),
   base64Data: z.string().min(1, "Image data is required"),
   mimeType: z.enum(["image/jpeg", "image/png"]),
 });
 
-/**
- * Upload media directly to Google Business Profile
- * Handles base64 image data and uploads to Google's API
- */
-export const uploadMediaToGoogleAction = createSafeAction(
-  uploadMediaToGoogleSchema,
+export const uploadBrandingPhotoAction = createSafeAction(
+  uploadBrandingPhotoSchema,
   async (input, ctx) => {
-    const { db, user: _user, helpers } = ctx;
-    const { locationId, category, base64Data, mimeType } = input;
+    const { db, helpers } = ctx;
+    const { locationId, kind, base64Data, mimeType } = input;
 
     // 1. Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
       throw new Error("Location not found or unauthorized");
     }
 
-    // 2. Get location with account relation
-    const locationWithAccount = await db.query.locations.findFirst({
-      where: eq(locations.id, locationId),
-      with: { account: true },
+    // 2. Direct upload to Google
+    const { createdItem, googleUrl, accountId } = await uploadDirectToGoogle({
+      db,
+      locationId,
+      base64Data,
+      mimeType,
+      category: kind,
     });
 
-    if (!locationWithAccount?.account) {
-      throw new Error("Location account not found");
-    }
+    if (googleUrl) {
+      // 3. Update location logoUrl or coverUrl
+      await db
+        .update(locations)
+        .set({
+          ...(kind === "LOGO" ? { logoUrl: googleUrl } : { coverUrl: googleUrl }),
+          updatedAt: new Date(),
+        })
+        .where(eq(locations.id, locationId));
 
-    const loc = locationWithAccount;
-    const account = locationWithAccount.account;
-
-    // 3. Validate Google resource name format
-    let googleResourceName = loc.googleLocationId;
-
-    if (!googleResourceName.startsWith("accounts/")) {
-      // Try to construct full resource name
-      const locationIdMatch = googleResourceName.match(/locations\/(\d+)/);
-      if (locationIdMatch && account.googleAccountId) {
-        googleResourceName = `accounts/${account.googleAccountId}/locations/${locationIdMatch[1]}`;
-      } else {
-        throw new Error(
-          "Location data is incomplete. Please re-sync your locations from Google.",
-        );
-      }
-    }
-
-    // 4. Get valid access token
-    const accessToken = await getValidAccessToken(account);
-    if ((accessToken ?? "").trim() === "") {
-      throw new Error(
-        "Could not reach Google right now. Please try again in a minute. If it keeps failing, reconnect Google in Settings.",
-      );
-    }
-
-    // 5. Upload to Supabase Storage first (to get a public URL for Google)
-    try {
-      const { contentType, extension } = getMediaUploadMimeConfig(mimeType);
-      const buffer = Buffer.from(base64Data, "base64");
-      const fileName = `${_user.id}/${locationId}/${crypto.randomUUID()}.${extension}`;
-
-      const { error: storageError } = await ctx.supabase.storage
-        .from("location-media")
-        .upload(fileName, buffer, {
-          contentType,
-          upsert: true,
-          cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
-        });
-
-      if (storageError) {
-        throw new Error(`Failed to upload to storage: ${storageError.message}`);
-      }
-
-      const {
-        data: { publicUrl },
-      } = ctx.supabase.storage.from("location-media").getPublicUrl(fileName);
-
-      const resolvedPublicUrl = publicUrl ?? "";
-      if (resolvedPublicUrl.trim() === "") {
-        throw new Error("Failed to get public URL for uploaded file");
-      }
-
-      // 6. Upload to Google via URL
-      const uploadResult = await uploadImageToGoogle(
-        googleResourceName,
-        accessToken as string,
-        resolvedPublicUrl,
-        category as "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL",
-      );
-
-      if ((uploadResult.success ?? false) !== true) {
-        throw new Error(
-          (uploadResult.error ?? "").trim() !== ""
-            ? (uploadResult.error as string)
-            : "Google upload failed",
-        );
-      }
-
-      if (
-        (uploadResult.googleMediaId ?? "").trim() !== "" &&
-        (uploadResult.googleUrl ?? "").trim() !== ""
-      ) {
-        await db
-          .insert(media)
-          .values({
-            locationId,
-            googleMediaId: uploadResult.googleMediaId as string,
-            googleUrl: uploadResult.googleUrl as string,
-            supabaseUrl: publicUrl,
-            category,
-            mediaFormat: "PHOTO",
-            sourceUrl: publicUrl,
-          })
-          .onConflictDoUpdate({
-            target: media.googleMediaId,
-            set: {
-              googleUrl: uploadResult.googleUrl as string,
-              supabaseUrl: publicUrl,
-              category,
-              mediaFormat: "PHOTO",
-              sourceUrl: publicUrl,
-              updatedAt: new Date(),
-            },
-          });
-      }
-
-      // 7. Update local metadata if logo/cover
-      if (
-        (uploadResult.googleUrl ?? "").trim() !== "" &&
-        (category === "LOGO" || category === "PROFILE" || category === "COVER")
-      ) {
-        const existingMetadata =
-          loc.metadata !== undefined && loc.metadata !== null
-            ? (loc.metadata as Record<string, unknown>)
-            : {};
-        const updatedMetadata = { ...existingMetadata };
-
-        if (category === "LOGO" || category === "PROFILE") {
-          updatedMetadata.logoUrl = uploadResult.googleUrl;
-          updatedMetadata.supabaseLogoUrl = publicUrl;
-        } else if (category === "COVER") {
-          updatedMetadata.coverUrl = uploadResult.googleUrl;
-          updatedMetadata.supabaseCoverUrl = publicUrl;
-        }
-
-        await db
-          .update(locations)
-          .set({
-            metadata: updatedMetadata,
-            supabaseLogoUrl:
-              category === "LOGO" || category === "PROFILE"
-                ? publicUrl
-                : loc.supabaseLogoUrl,
-            supabaseCoverUrl:
-              category === "COVER" ? publicUrl : loc.supabaseCoverUrl,
+      // 4. Upsert media row like uploadPhotoToGoogle
+      await db
+        .insert(media)
+        .values({
+          locationId,
+          googleMediaId: createdItem.name,
+          googleUrl,
+          supabaseUrl: null,
+          category: kind,
+          mediaFormat: createdItem.mediaFormat ?? "PHOTO",
+          description: null,
+          sourceUrl: null,
+        })
+        .onConflictDoUpdate({
+          target: media.googleMediaId,
+          set: {
+            googleUrl,
+            supabaseUrl: null,
+            category: kind,
+            mediaFormat: createdItem.mediaFormat ?? "PHOTO",
             updatedAt: new Date(),
-          })
-          .where(eq(locations.id, locationId));
-      }
-
-      revalidatePath(`/dashboard/locations/${locationId}/profile`);
-      revalidatePath(`/dashboard/locations/${locationId}/overview`);
-      revalidatePath(`/dashboard/locations/${locationId}/audit`);
-      revalidatePath(`/dashboard/locations/${locationId}/media`);
-
-      return {
-        success: true,
-        url: uploadResult.googleUrl,
-        category,
-        message:
-          "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
-      };
-    } catch (error: unknown) {
-      logError("❌ [Upload Media to Google Action] Failed", {
+          },
+        });
+    } else {
+      // Trigger media sync event if Google returned no URL yet
+      await helpers.triggerEvent("app/sync.location_media", {
         locationId,
-        error: error instanceof Error ? error.message : String(error),
+        accountId,
       });
-      throw error;
     }
+
+    // Revalidate location and subpages
+    revalidatePath(`/dashboard/locations/${locationId}`);
+    revalidatePath(`/dashboard/locations/${locationId}/profile`);
+    revalidatePath(`/dashboard/locations/${locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${locationId}/media`);
+
+    return { url: googleUrl };
   },
 );
 
@@ -231,26 +219,20 @@ export const uploadMediaToGoogleAction = createSafeAction(
 // DIRECT GOOGLE MEDIA UPLOAD & DELETE (Zero Supabase Storage)
 // ============================================================================
 
-const uploadPhotoToGoogleSchema = z
-  .object({
-    locationId: z.string().uuid("Invalid location ID"),
-    category: z.enum([
-      "ADDITIONAL",
-      "INTERIOR",
-      "EXTERIOR",
-      "FOOD_AND_DRINK",
-      "MENU",
-      "AT_WORK",
-      "TEAMS",
-    ]),
-    file: z.string().min(1, "Image data is required").optional(),
-    base64Data: z.string().min(1, "Image data is required").optional(),
-    mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-  })
-  .refine((data) => Boolean(data.file || data.base64Data), {
-    message: "Image data is required",
-    path: ["file"],
-  });
+const uploadPhotoToGoogleSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  category: z.enum([
+    "ADDITIONAL",
+    "INTERIOR",
+    "EXTERIOR",
+    "FOOD_AND_DRINK",
+    "MENU",
+    "AT_WORK",
+    "TEAMS",
+  ]),
+  base64Data: z.string().min(1, "Image data is required"),
+  mimeType: z.enum(["image/jpeg", "image/png"]),
+});
 
 /**
  * Upload a photo directly to Google My Business v4 (never into Supabase Storage)
@@ -259,100 +241,37 @@ export const uploadPhotoToGoogle = createSafeAction(
   uploadPhotoToGoogleSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, category, mimeType } = input;
+    const { locationId, category, base64Data, mimeType } = input;
 
     // 1. Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
       throw new Error("Location not found or unauthorized");
     }
 
-    // 2. Decode and validate image size (max 5 MB decoded)
-    const rawBase64 = input.file ?? input.base64Data ?? "";
-    const cleanBase64 = rawBase64.replace(/^data:[^;]+;base64,/, "");
-    const buffer = Buffer.from(cleanBase64, "base64");
-    const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-
-    if (buffer.length > MAX_SIZE_BYTES) {
-      throw new Error("Image exceeds the maximum allowed size of 5 MB");
-    }
-    if (buffer.length === 0) {
-      throw new Error("Invalid image data");
-    }
-
-    // 3. Get location and account relation
-    const locationWithAccount = await db.query.locations.findFirst({
-      where: eq(locations.id, locationId),
-      with: { account: true },
+    // 2. Direct upload to Google
+    const { createdItem, googleUrl, accountId } = await uploadDirectToGoogle({
+      db,
+      locationId,
+      base64Data,
+      mimeType,
+      category,
     });
 
-    if (!locationWithAccount?.account) {
-      throw new Error("Location account not found");
-    }
-
-    const loc = locationWithAccount;
-    const account = locationWithAccount.account;
-
-    // 4. Build location resource name
-    let locationResourceName: string;
-    if (loc.googleLocationId.startsWith("accounts/")) {
-      locationResourceName = loc.googleLocationId;
-    } else if (account.googleAccountId) {
-      locationResourceName = buildResourceName(
-        account.googleAccountId,
-        loc.googleLocationId,
-      );
-    } else {
-      throw new Error(
-        "Location data is incomplete. Please re-sync your locations from Google.",
-      );
-    }
-
-    // 5. Get valid access token
-    const accessToken = await getValidAccessToken(account);
-    if ((accessToken ?? "").trim() === "") {
-      throw new Error(
-        "Could not reach Google right now. Please reconnect your Google account in Settings.",
-      );
-    }
-
-    // 6. Direct Google My Business v4 upload (3 steps)
-    // Step (a): Start upload session
-    const { resourceName } = await startGoogleMediaUpload(
-      locationResourceName,
-      accessToken as string,
-    );
-
-    // Step (b): Upload image bytes
-    await uploadGoogleMediaBytes(
-      resourceName,
-      buffer,
-      mimeType,
-      accessToken as string,
-    );
-
-    // Step (c): Register media item
-    const createdItem = await createGoogleMediaItem(
-      locationResourceName,
-      resourceName,
-      category as GoogleMediaCategory,
-      accessToken as string,
-    );
-
-    // 7. Extract Google URL (matching sync-media mapping)
-    const googleUrl =
-      (createdItem.googleUrl ?? "").trim() !== ""
-        ? (createdItem.googleUrl ?? "")
-        : (createdItem.thumbnailUrl ?? "").trim() !== ""
-          ? (createdItem.thumbnailUrl ?? "")
-          : "";
-
     // Google can still be processing the photo; it is live on the profile
-    // and the next media sync stores it, so this is not a failure.
+    // and the next media sync stores it, so trigger sync and return.
     if (!googleUrl) {
+      await helpers.triggerEvent("app/sync.location_media", {
+        locationId,
+        accountId,
+      });
+      revalidatePath(`/dashboard/locations/${locationId}/media`);
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+      revalidatePath(`/dashboard/locations/${locationId}/audit`);
+      revalidatePath(`/dashboard/locations/${locationId}/profile`);
       return { success: true, media: null };
     }
 
-    // 8. Insert into media table with null supabaseUrl
+    // 3. Insert into media table with null supabaseUrl
     const [insertedMedia] = await db
       .insert(media)
       .values({
@@ -378,6 +297,9 @@ export const uploadPhotoToGoogle = createSafeAction(
       .returning();
 
     revalidatePath(`/dashboard/locations/${locationId}/media`);
+    revalidatePath(`/dashboard/locations/${locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${locationId}/profile`);
 
     return {
       success: true,
@@ -423,25 +345,58 @@ export const deletePhoto = createSafeAction(
     });
 
     if (!locationWithAccount?.account) {
-      throw new Error("Location account not found");
+      throw new Error(
+        "Your Google connection expired. Reconnect Google in Settings to delete this photo.",
+      );
     }
 
     const accessToken = await getValidAccessToken(locationWithAccount.account);
-    if ((accessToken ?? "").trim() === "") {
+    if (!accessToken || accessToken.trim() === "") {
       throw new Error(
-        "Could not reach Google right now. Please reconnect your Google account in Settings.",
+        "Your Google connection expired. Reconnect Google in Settings to delete this photo.",
       );
     }
 
     // 4. Delete on Google My Business
-    await deleteGoogleMedia(mediaItem.googleMediaId, accessToken as string);
+    await deleteGoogleMedia(mediaItem.googleMediaId, accessToken);
 
     // 5. Delete row from media table
     await db
       .delete(media)
       .where(and(eq(media.id, mediaId), eq(media.locationId, locationId)));
 
+    // 6. If deleted photo's URL equals logoUrl or coverUrl, set that column to null
+    const updates: { logoUrl?: null; coverUrl?: null; updatedAt: Date } = {
+      updatedAt: new Date(),
+    };
+    let shouldUpdateLocation = false;
+
+    if (
+      mediaItem.googleUrl &&
+      locationWithAccount.logoUrl === mediaItem.googleUrl
+    ) {
+      updates.logoUrl = null;
+      shouldUpdateLocation = true;
+    }
+    if (
+      mediaItem.googleUrl &&
+      locationWithAccount.coverUrl === mediaItem.googleUrl
+    ) {
+      updates.coverUrl = null;
+      shouldUpdateLocation = true;
+    }
+
+    if (shouldUpdateLocation) {
+      await db
+        .update(locations)
+        .set(updates)
+        .where(eq(locations.id, locationId));
+    }
+
     revalidatePath(`/dashboard/locations/${locationId}/media`);
+    revalidatePath(`/dashboard/locations/${locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${locationId}/profile`);
 
     return {
       success: true,

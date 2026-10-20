@@ -26,6 +26,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { LocationPostDisplayItem } from "@/app/data/posts";
+import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
 
 interface PostItemProps {
   post: LocationPostDisplayItem;
@@ -179,7 +180,7 @@ export function PostItem({
       {post.imageUrl && (
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
           <Image
-            unoptimized
+            unoptimized={!isProxiedImageHost(post.imageUrl)}
             src={post.imageUrl}
             alt={t("image_alt")}
             fill
