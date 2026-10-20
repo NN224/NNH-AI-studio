@@ -2201,3 +2201,20 @@ export type NewLocationPerformanceCache =
 // AI Usage Tracking types
 export type AiUsageLog = typeof aiUsageLog.$inferSelect;
 export type NewAiUsageLog = typeof aiUsageLog.$inferInsert;
+
+// Owner choices on the Performance tab's search keywords, keyed by the
+// lower-cased keyword text so they survive across months and devices.
+export const keywordPreferences = pgTable("keyword_preferences", {
+  locationId: uuid("location_id")
+    .primaryKey()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  hiddenKeywords: jsonb("hidden_keywords")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  tagOverrides: jsonb("tag_overrides")
+    .$type<Record<string, "relevant" | "location" | "irrelevant" | "competitor">>()
+    .default(sql`'{}'::jsonb`)
+    .notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

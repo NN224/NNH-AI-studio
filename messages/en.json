@@ -4094,7 +4094,8 @@
     "empty_performance_desc": "Google hasn't reported numbers for this period yet. New or recently verified profiles usually start showing data within a few days.",
     "print_save_pdf": "Print / Save as PDF",
     "expired_banner_title": "Your Google connection expired. Reconnect to view updated performance data.",
-    "reconnect": "Reconnect"
+    "reconnect": "Reconnect",
+    "keyword_preferences_save_failed": "Couldn't save your keyword choices. Please try again."
   },
   "pricing": {
     "1_location": "1 Location",
