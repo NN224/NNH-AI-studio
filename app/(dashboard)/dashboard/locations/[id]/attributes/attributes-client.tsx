@@ -9,6 +9,7 @@ import { useAttributesState } from "./_components/use-attributes-state";
 import { AttributesExpiredBanner } from "./_components/attributes-banner";
 import { AttributesHeaderStats } from "./_components/attributes-header-stats";
 import { AttributeGroupCard } from "./_components/attribute-group-card";
+import { GoogleSuggestionsCard } from "./_components/google-suggestions-card";
 import { AttributesStickySaveBar } from "./_components/attributes-sticky-save-bar";
 
 interface AttributesClientProps {
@@ -66,6 +67,15 @@ export function AttributesClient({
         onSearchChange={setSearchQuery}
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
+      />
+
+      {/* Google-suggested changes card */}
+      <GoogleSuggestionsCard
+        locationId={locationId}
+        isGoogleExpired={isGoogleExpired}
+        onApplied={() => {
+          void loadAttributes();
+        }}
       />
 
       {/* Content area */}

@@ -5,7 +5,12 @@ import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations, profiles } from "@/lib/db/schema";
+import {
+  googleAccounts,
+  locations,
+  profiles,
+  type LocationAttribute,
+} from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import {
@@ -522,6 +527,8 @@ export const syncLocations = inngest.createFunction(
 
               // Fetch social profiles from attributes API
               let socialProfiles: Record<string, string> | null = null;
+              let fetchedAttributes: LocationAttribute[] | null = null;
+              let attributesSyncedAt: Date | null = null;
               try {
                 const attributesUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}/attributes`;
                 const attrResponse = await fetch(attributesUrl, {
@@ -535,6 +542,9 @@ export const syncLocations = inngest.createFunction(
                   const attributes = Array.isArray(attrData.attributes)
                     ? attrData.attributes
                     : [];
+
+                  fetchedAttributes = attributes as LocationAttribute[];
+                  attributesSyncedAt = new Date();
 
                   const profiles: Record<string, string> = {};
                   for (const attr of attributes) {
@@ -615,6 +625,9 @@ export const syncLocations = inngest.createFunction(
                 description:
                   (loc as GoogleLocationFromAPI).profile?.description ?? null,
                 socialProfiles,
+                ...(fetchedAttributes !== null
+                  ? { attributes: fetchedAttributes, attributesSyncedAt }
+                  : {}),
                 lastSyncAt: new Date(),
               };
 

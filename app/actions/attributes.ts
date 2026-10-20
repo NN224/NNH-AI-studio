@@ -10,7 +10,9 @@ import { getAddressRegionCode } from "@/lib/google/location-patch";
 import { createSafeAction } from "@/lib/safe-action";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type * as schema from "@/lib/db/schema";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
+import { SOCIAL_ATTRIBUTE_IDS } from "@/lib/google/social-attributes";
+import { diffAttributes, isGoogleSuggestion } from "@/lib/google/attribute-diff";
 
 // ============================================
 // TYPES
@@ -47,6 +49,19 @@ export interface AttributeGroup {
     metadata: AttributeMetadata;
     value: LocationAttribute | null;
   }>;
+}
+
+export interface SuggestedAttribute {
+  attributeId: string;
+  displayName: string;
+  groupDisplayName: string;
+  valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
+  valueMetadata?: Array<{
+    value: string;
+    displayName: string;
+  }>;
+  current: LocationAttribute | null;
+  google: LocationAttribute | null;
 }
 
 type GoogleAccountAccessRecord = {
@@ -486,6 +501,7 @@ export const getGroupedAttributes = createSafeAction(
     const [locationRecord] = await ctx.db
       .select({
         address: locations.address,
+        attributes: locations.attributes,
       })
       .from(locations)
       .where(eq(locations.id, input.locationId))
@@ -504,7 +520,12 @@ export const getGroupedAttributes = createSafeAction(
         regionCode,
         languageCode: input.languageCode,
       }),
-      getLocationAttributesAction({ locationId: input.locationId }),
+      getLocationAttributesAction({ locationId: input.locationId }).catch(
+        (err) => ({
+          success: false as const,
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      ),
     ]);
 
     if (
@@ -518,16 +539,41 @@ export const getGroupedAttributes = createSafeAction(
       );
     }
 
-    if (locationResult.success !== true) {
-      throw new Error(
-        (locationResult.error ?? "").trim() !== ""
-          ? (locationResult.error as string)
-          : "Failed to fetch location attributes",
-      );
-    }
-
     const availableAttributes = availableResult.data.attributes;
-    const locationAttributes = locationResult.data?.attributes ?? [];
+    let isStale = false;
+    let locationAttributes: LocationAttribute[];
+
+    if (
+      locationResult.success === true &&
+      locationResult.data?.attributes !== undefined
+    ) {
+      locationAttributes = locationResult.data.attributes;
+      try {
+        await ctx.db
+          .update(locations)
+          .set({
+            attributes: locationAttributes,
+            attributesSyncedAt: new Date(),
+          })
+          .where(eq(locations.id, input.locationId));
+      } catch (dbError) {
+        logWarn(`Failed to cache attributes for location ${input.locationId}`, { error: String(dbError) });
+      }
+    } else {
+      if (
+        locationRecord?.attributes &&
+        Array.isArray(locationRecord.attributes)
+      ) {
+        locationAttributes = locationRecord.attributes;
+        isStale = true;
+      } else {
+        throw new Error(
+          (locationResult.error ?? "").trim() !== ""
+            ? (locationResult.error as string)
+            : "Failed to fetch location attributes",
+        );
+      }
+    }
 
     // Create a map of location attributes by ID
     const locationAttrMap = new Map<string, LocationAttribute>();
@@ -575,7 +621,12 @@ export const getGroupedAttributes = createSafeAction(
         a.groupName.localeCompare(b.groupName),
     );
 
-    return { groups };
+    const result: { groups: AttributeGroup[]; stale?: boolean } = {
+      groups,
+      ...(isStale ? { stale: true } : {}),
+    };
+
+    return result;
   },
 );
 
@@ -777,6 +828,33 @@ export const updateLocationAttributes = createSafeAction(
       throw new Error(`Failed to update attributes: ${response.status}`);
     }
 
+    // Re-read attributes from Google and store them (ignore failure of this refresh)
+    try {
+      const refreshResponse = await fetch(
+        `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+      if (refreshResponse.ok) {
+        const refreshedData =
+          (await refreshResponse.json()) as GoogleLocationAttributesResponse;
+        const refreshedAttributes: LocationAttribute[] =
+          refreshedData.attributes || [];
+        await ctx.db
+          .update(locations)
+          .set({
+            attributes: refreshedAttributes,
+            attributesSyncedAt: new Date(),
+          })
+          .where(eq(locations.id, input.locationId));
+      }
+    } catch {
+      // Ignore refresh failure per contract
+    }
+
     revalidatePath(`/dashboard/locations/${input.locationId}/attributes`);
     revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
     revalidatePath(`/dashboard/locations/${input.locationId}/audit`);
@@ -787,5 +865,197 @@ export const updateLocationAttributes = createSafeAction(
       message: "Attributes updated successfully!",
       updatedCount: input.attributes.length,
     };
+  },
+);
+
+/**
+ * Get Google Suggested Attributes Schema
+ */
+const getGoogleSuggestedAttributesSchema = z.object({
+  locationId: z.string().min(1, "Location ID is required"),
+  languageCode: z.enum(["en", "ar"]).optional(),
+});
+
+/**
+ * Get Google Suggested Attributes (Safe Action)
+ *
+ * Surfaces attribute values Google changed itself (from customer suggestions)
+ * via Business Information v1 attributes:getGoogleUpdated.
+ */
+export const getGoogleSuggestedAttributes = createSafeAction(
+  getGoogleSuggestedAttributesSchema,
+  async (input, ctx) => {
+    if (
+      (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+    ) {
+      throw new Error(
+        "Location not found or you don't have permission to access it.",
+      );
+    }
+
+    const [locationRecord] = await ctx.db
+      .select({
+        googleLocationId: locations.googleLocationId,
+        accountId: locations.accountId,
+        primaryCategoryId: locations.primaryCategoryId,
+        address: locations.address,
+        attributes: locations.attributes,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (
+      locationRecord === undefined ||
+      locationRecord.accountId === null ||
+      locationRecord.accountId === undefined
+    ) {
+      throw new Error("Location not found");
+    }
+
+    const account = await getGoogleAccountForLocation(ctx.db, input.locationId);
+    const accessToken = await getValidAccessToken(ctx.db, account);
+
+    if (accessToken === null || accessToken.trim() === "") {
+      throw new Error(
+        "Your Google connection expired. Reconnect Google in Settings.",
+      );
+    }
+
+    // Call Google API for Google-updated attributes
+    // GET https://mybusinessbusinessinformation.googleapis.com/v1/{googleLocationId}/attributes:getGoogleUpdated
+    const response = await fetch(
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${locationRecord.googleLocationId}/attributes:getGoogleUpdated`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+
+    if (response.status === 401) {
+      throw new Error(
+        "Your Google connection expired. Reconnect Google in Settings.",
+      );
+    }
+
+    if (response.status === 404) {
+      return { suggestions: [] };
+    }
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logError("❌ [Get Google Suggested Attributes] API error", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        status: response.status,
+        error: errorText,
+        requestId: ctx.requestId,
+      });
+      throw new Error(`Google API error: ${response.status}`);
+    }
+
+    const data = (await response.json().catch(() => ({}))) as {
+      attributes?: LocationAttribute[];
+    };
+    const googleAttributes = data.attributes ?? [];
+
+    if (googleAttributes.length === 0) {
+      return { suggestions: [] };
+    }
+
+    let currentAttributes: LocationAttribute[] =
+      locationRecord.attributes ?? [];
+
+    if (
+      locationRecord.attributes === null ||
+      locationRecord.attributes === undefined
+    ) {
+      try {
+        const currentResponse = await fetch(
+          `https://mybusinessbusinessinformation.googleapis.com/v1/${locationRecord.googleLocationId}/attributes`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
+        if (currentResponse.ok) {
+          const currentData = (await currentResponse.json()) as {
+            attributes?: LocationAttribute[];
+          };
+          currentAttributes = currentData.attributes ?? [];
+          await ctx.db
+            .update(locations)
+            .set({
+              attributes: currentAttributes,
+              attributesSyncedAt: new Date(),
+            })
+            .where(eq(locations.id, input.locationId));
+        }
+      } catch {
+        // Fall back to empty array if fetch fails
+      }
+    }
+
+    const rawDiffs = diffAttributes(currentAttributes, googleAttributes).filter(
+      isGoogleSuggestion,
+    );
+    if (rawDiffs.length === 0) {
+      return { suggestions: [] };
+    }
+
+    const socialIds = new Set<string>(Object.values(SOCIAL_ATTRIBUTE_IDS));
+    const diffs = rawDiffs.filter((diff) => !socialIds.has(diff.attributeId));
+    if (diffs.length === 0) {
+      return { suggestions: [] };
+    }
+
+    const regionCode = getAddressRegionCode(locationRecord.address) || "AE";
+    const metadataMap = new Map<string, AttributeMetadata>();
+
+    if (
+      locationRecord.primaryCategoryId &&
+      locationRecord.primaryCategoryId.trim() !== ""
+    ) {
+      try {
+        const metadataList = await getCachedCategoryAttributes(
+          locationRecord.primaryCategoryId,
+          regionCode,
+          input.languageCode ?? "en",
+          accessToken,
+        );
+        for (const meta of metadataList) {
+          metadataMap.set(meta.attributeId, meta);
+        }
+      } catch (metaErr) {
+        logWarn(`Failed to fetch cached category attributes for suggestions`, { error: String(metaErr) });
+      }
+    }
+
+    const suggestions: SuggestedAttribute[] = diffs.map((diff) => {
+      const meta = metadataMap.get(diff.attributeId);
+      return {
+        attributeId: diff.attributeId,
+        displayName:
+          (meta?.displayName ?? "").trim() !== ""
+            ? meta!.displayName
+            : diff.attributeId,
+        groupDisplayName:
+          (meta?.groupDisplayName ?? "").trim() !== ""
+            ? meta!.groupDisplayName
+            : "Other",
+        valueType:
+          meta?.valueType ??
+          diff.google?.valueType ??
+          diff.current?.valueType ??
+          "BOOL",
+        ...(meta?.valueMetadata !== undefined
+          ? { valueMetadata: meta.valueMetadata }
+          : {}),
+        current: diff.current,
+        google: diff.google,
+      };
+    });
+
+    return { suggestions };
   },
 );

@@ -227,6 +227,19 @@ export interface LocationSettings {
   dna?: BusinessDNA;
 }
 
+export interface LocationAttribute {
+  name: string;
+  valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
+  values?: Array<string | boolean>;
+  repeatedEnumValue?: {
+    setValues?: string[];
+    unsetValues?: string[];
+  };
+  uriValues?: Array<{
+    uri: string;
+  }>;
+}
+
 // 2. Profiles - المستخدمين
 export const profiles = pgTable(
   "profiles",
@@ -458,6 +471,8 @@ export const locations = pgTable(
     supabaseCoverUrl: text("supabase_cover_url"), // Cached cover in Supabase Storage
     socialProfiles: jsonb("social_profiles"),
     serviceArea: jsonb("service_area"),
+    attributes: jsonb("attributes").$type<LocationAttribute[] | null>(),
+    attributesSyncedAt: timestamp("attributes_synced_at"),
     settings: jsonb("settings").$type<LocationSettings>(),
     isSyncing: boolean("is_syncing").default(false),
     lastSyncAt: timestamp("last_sync_at"),
