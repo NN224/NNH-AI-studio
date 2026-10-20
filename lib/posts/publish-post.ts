@@ -19,6 +19,11 @@ import {
   buildLocalPostBody,
   validatePostInput,
 } from "@/lib/google/local-posts";
+import type {
+  PostEventInput,
+  PostOfferInput,
+  PostTopicType,
+} from "@/lib/google/local-post-types";
 
 export interface PublishLocalPostInput {
   db: PostgresJsDatabase<typeof schema>;
@@ -30,6 +35,9 @@ export interface PublishLocalPostInput {
   } | null;
   imageUrl?: string | null;
   suggestionId?: string | null;
+  topicType?: PostTopicType;
+  event?: PostEventInput | null;
+  offer?: PostOfferInput | null;
 }
 
 export interface PublishLocalPostResult {
@@ -56,7 +64,12 @@ export async function publishLocalPost({
   callToAction,
   imageUrl,
   suggestionId,
+  topicType = "STANDARD",
+  event,
+  offer,
 }: PublishLocalPostInput): Promise<PublishLocalPostResult> {
+  const postEvent = topicType === "STANDARD" ? null : (event ?? null);
+  const postOffer = topicType === "OFFER" ? (offer ?? null) : null;
   // 1. Validate input rules
   const validation = validatePostInput({
     summary,
@@ -67,6 +80,8 @@ export async function publishLocalPost({
         }
       : undefined,
     imageUrl: imageUrl ?? undefined,
+    topicType,
+    event: postEvent,
   });
 
   if (!validation.isValid) {
@@ -123,6 +138,9 @@ export async function publishLocalPost({
     imageUrl:
       imageUrl && imageUrl.trim().length > 0 ? imageUrl.trim() : undefined,
     languageCode: /[\u0600-\u06FF]/.test(summary) ? "ar" : "en",
+    topicType,
+    event: postEvent,
+    offer: postOffer,
   });
 
   // 5. Publish immediately to Google
@@ -216,7 +234,19 @@ export async function publishLocalPost({
       locationId,
       googlePostId: googlePost.name,
       summary: googlePost.summary || summary,
-      topicType: "STANDARD",
+      topicType,
+      event: postEvent
+        ? {
+            title: postEvent.title.trim(),
+            schedule: {
+              startDate: postEvent.startDate,
+              startTime: postEvent.startTime,
+              endDate: postEvent.endDate,
+              endTime: postEvent.endTime,
+            },
+          }
+        : null,
+      offer: postOffer,
       state: mappedState,
       searchUrl: googlePost.searchUrl ?? null,
       callToAction: googlePost.callToAction ?? postBody.callToAction ?? null,

@@ -6,6 +6,12 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { PostComposer } from "./_components/post-composer";
 import { PostList } from "./_components/post-list";
+import {
+  type TopicType,
+  type PostEventState,
+  type PostOfferState,
+  getTodayDateString,
+} from "./_components/post-type-fields";
 import { publishPost, deletePost } from "@/app/actions/posts";
 import type {
   LocationPostDisplayItem,
@@ -47,6 +53,19 @@ export function PostsClient({
   const [ctaType, setCtaType] = useState("NONE");
   const [ctaUrl, setCtaUrl] = useState("");
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
+  const [topicType, setTopicType] = useState<TopicType>("STANDARD");
+  const [eventData, setEventData] = useState<PostEventState>({
+    title: "",
+    startDate: getTodayDateString(),
+    startTime: "",
+    endDate: getTodayDateString(),
+    endTime: "",
+  });
+  const [offerData, setOfferData] = useState<PostOfferState>({
+    couponCode: "",
+    redeemOnlineUrl: "",
+    termsConditions: "",
+  });
   const [isPublishing, setIsPublishing] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
 
@@ -68,8 +87,28 @@ export function PostsClient({
 
     setIsPublishing(true);
     try {
+      const isEventOrOffer = topicType === "EVENT" || topicType === "OFFER";
+      const eventPayload = isEventOrOffer
+        ? {
+            title: eventData.title.trim(),
+            startDate: eventData.startDate,
+            startTime: eventData.startTime ? eventData.startTime : undefined,
+            endDate: eventData.endDate,
+            endTime: eventData.endTime ? eventData.endTime : undefined,
+          }
+        : null;
+
+      const offerPayload =
+        topicType === "OFFER"
+          ? {
+              couponCode: offerData.couponCode.trim() || undefined,
+              redeemOnlineUrl: offerData.redeemOnlineUrl.trim() || undefined,
+              termsConditions: offerData.termsConditions.trim() || undefined,
+            }
+          : null;
+
       const callToAction =
-        ctaType !== "NONE"
+        topicType !== "OFFER" && ctaType !== "NONE"
           ? {
               actionType: ctaType,
               url: ctaType !== "CALL" ? ctaUrl.trim() : undefined,
@@ -82,6 +121,9 @@ export function PostsClient({
         callToAction,
         imageUrl: selectedImageUrl ?? undefined,
         suggestionId: suggestionId ?? undefined,
+        topicType,
+        event: eventPayload,
+        offer: offerPayload,
       });
 
       if (!result.success || !result.data?.post) {
@@ -94,7 +136,7 @@ export function PostsClient({
         id: published.id,
         summary: published.summary,
         state: published.state as LocationPostDisplayItem["state"],
-        topicType: "STANDARD",
+        topicType,
         searchUrl: published.searchUrl ?? null,
         callToAction: callToAction
           ? {
@@ -103,8 +145,10 @@ export function PostsClient({
             }
           : null,
         imageUrl: selectedImageUrl,
-        publishedAt: published.publishedAt,
+        publishedAt: published.publishedAt ?? null,
         createdAt: published.createdAt,
+        event: eventPayload,
+        offer: offerPayload,
       };
 
       setPostsList((prev) => [newPostItem, ...prev]);
@@ -113,6 +157,19 @@ export function PostsClient({
       setCtaType("NONE");
       setCtaUrl("");
       setSuggestionId(null);
+      setTopicType("STANDARD");
+      setEventData({
+        title: "",
+        startDate: getTodayDateString(),
+        startTime: "",
+        endDate: getTodayDateString(),
+        endTime: "",
+      });
+      setOfferData({
+        couponCode: "",
+        redeemOnlineUrl: "",
+        termsConditions: "",
+      });
       toast.success(t("toast_published_success"));
     } catch (err) {
       const message =
@@ -172,6 +229,12 @@ export function PostsClient({
         setCtaUrl={setCtaUrl}
         suggestionId={suggestionId}
         setSuggestionId={setSuggestionId}
+        topicType={topicType}
+        setTopicType={setTopicType}
+        eventData={eventData}
+        setEventData={setEventData}
+        offerData={offerData}
+        setOfferData={setOfferData}
         isPublishing={isPublishing}
         onPublish={handlePublish}
       />

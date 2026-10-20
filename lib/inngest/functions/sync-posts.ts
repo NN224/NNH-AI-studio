@@ -6,7 +6,7 @@
 import { inngest } from "../client";
 import { db } from "@/lib/db";
 import { posts, locations } from "@/lib/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import {
   getValidAccessToken,
@@ -18,6 +18,7 @@ import {
   buildParentResourceName,
   type LocalPost as GoogleLocalPost,
 } from "@/lib/google/posts";
+import { findStalePostIds } from "@/lib/posts/stale-posts";
 
 // ============================================================================
 // Dead Letter Handler for Posts Sync
@@ -186,37 +187,55 @@ export const syncPosts = inngest.createFunction(
     });
 
     // Step 3: Fetch all posts from Google (with pagination)
-    const googlePosts = await step.run("fetch-google-posts", async () => {
-      const parentResourceName = buildParentResourceName(
-        locationData.googleLocationId!,
-        (locationData.account.googleAccountId ?? "") !== ""
-          ? (locationData.account.googleAccountId ?? undefined)
-          : undefined,
-      );
-
-      const allPosts: GoogleLocalPost[] = [];
-      let pageToken: string | undefined;
-
-      try {
-        do {
-          const result = await listPosts(parentResourceName, accessToken, {
-            pageSize: 100,
-            pageToken,
-          });
-
-          if (result.localPosts !== null && result.localPosts !== undefined) {
-            allPosts.push(...result.localPosts);
-          }
-
-          pageToken = result.nextPageToken;
-        } while (
-          pageToken !== null &&
-          pageToken !== undefined &&
-          pageToken !== ""
+    const { posts: googlePosts, fetchComplete } = await step.run(
+      "fetch-google-posts",
+      async () => {
+        const parentResourceName = buildParentResourceName(
+          locationData.googleLocationId!,
+          (locationData.account.googleAccountId ?? "") !== ""
+            ? (locationData.account.googleAccountId ?? undefined)
+            : undefined,
         );
 
-        return allPosts;
-      } catch (error) {
+        const MAX_PAGES = 50;
+        const allPosts: GoogleLocalPost[] = [];
+        let pageToken: string | undefined;
+        let pageCount = 0;
+        let fetchComplete = false;
+
+        try {
+          do {
+            pageCount++;
+            if (pageCount > MAX_PAGES) {
+              break;
+            }
+
+            const result = await listPosts(parentResourceName, accessToken, {
+              pageSize: 100,
+              pageToken,
+            });
+
+            if (result.localPosts !== null && result.localPosts !== undefined) {
+              allPosts.push(...result.localPosts);
+            }
+
+            pageToken = result.nextPageToken;
+            if (
+              pageToken === null ||
+              pageToken === undefined ||
+              pageToken === ""
+            ) {
+              fetchComplete = true;
+              break;
+            }
+          } while (
+            pageToken !== null &&
+            pageToken !== undefined &&
+            pageToken !== ""
+          );
+
+          return { posts: allPosts, fetchComplete };
+        } catch (error) {
         // Handle GoogleApiError with intelligent retry logic
         if (isGoogleApiError(error)) {
           const apiError = error as GoogleApiError;
@@ -455,6 +474,10 @@ export const syncPosts = inngest.createFunction(
                 ? new Date(googlePost.createTime)
                 : new Date(),
             })
+            .onConflictDoUpdate({
+              target: posts.googlePostId,
+              set: postData,
+            })
             .returning({ id: posts.id });
           // A repeated name later in this page must update, not re-insert
           if (inserted !== undefined) {
@@ -467,7 +490,35 @@ export const syncPosts = inngest.createFunction(
       return { created, updated, skipped, total: googlePosts.length };
     });
 
-    // Step 5: Update location sync status to success
+    // Step 5: Delete stale posts no longer on Google
+    const deletedCount = await step.run("delete-stale-posts", async () => {
+      const localPosts = await db
+        .select({ id: posts.id, googlePostId: posts.googlePostId })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.locationId, locationId),
+            // Skip posts published while this sync was running; they are
+            // missing from the Google list fetched earlier.
+            lt(posts.updatedAt, new Date(Date.now() - 10 * 60 * 1000)),
+          ),
+        );
+
+      const googlePostNames = googlePosts.map((p) => p.name);
+      const staleIds = findStalePostIds({
+        localPosts,
+        googlePostNames,
+        fetchComplete,
+      });
+
+      if (staleIds.length > 0) {
+        await db.delete(posts).where(inArray(posts.id, staleIds));
+      }
+
+      return staleIds.length;
+    });
+
+    // Step 6: Update location sync status to success
     await step.run("update-sync-status", async () => {
       await db
         .update(locations)
@@ -483,6 +534,7 @@ export const syncPosts = inngest.createFunction(
       success: true,
       locationId,
       ...syncResult,
+      deleted: deletedCount,
     };
   },
 );

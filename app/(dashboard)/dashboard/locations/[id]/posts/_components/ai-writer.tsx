@@ -26,6 +26,7 @@ interface AiWriterProps {
   onApplyText: (text: string) => void;
   aiWritesRemaining: number;
   aiWritesLimit: number;
+  onTopicApplied?: (topic: PostAiTopic) => void;
 }
 
 const TOPICS: Array<{ id: PostAiTopic; labelKey: string }> = [
@@ -41,6 +42,7 @@ export function AiWriter({
   onApplyText,
   aiWritesRemaining,
   aiWritesLimit,
+  onTopicApplied,
 }: AiWriterProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const locale = useLocale();
@@ -61,6 +63,7 @@ export function AiWriter({
   const isBusy = isWriting || isImproving;
 
   const executeGenerate = async (): Promise<void> => {
+    onTopicApplied?.(topic);
     setIsWriting(true);
     try {
       const result = await generatePostDraft({
@@ -93,6 +96,7 @@ export function AiWriter({
   };
 
   const handleWriteClick = (): void => {
+    onTopicApplied?.(topic);
     if (hasText) {
       setShowReplaceDialog(true);
     } else {

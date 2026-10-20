@@ -101,13 +101,41 @@ const publishPostSchema = z.object({
     .nullable(),
   imageUrl: z.string().trim().optional().nullable(),
   suggestionId: z.string().uuid("Invalid suggestion ID").optional().nullable(),
+  topicType: z.enum(["STANDARD", "EVENT", "OFFER"]).default("STANDARD"),
+  event: z
+    .object({
+      title: z.string().trim().min(1).max(58),
+      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      endTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+    })
+    .optional()
+    .nullable(),
+  offer: z
+    .object({
+      couponCode: z.string().trim().max(58).optional(),
+      redeemOnlineUrl: z.string().url().optional(),
+      termsConditions: z.string().trim().max(5000).optional(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export const publishPost = createSafeAction(
   publishPostSchema,
   async (input, ctx) => {
     const { db, helpers, user } = ctx;
-    const { locationId, summary, callToAction, imageUrl, suggestionId } = input;
+    const {
+      locationId,
+      summary,
+      callToAction,
+      imageUrl,
+      suggestionId,
+      topicType,
+      event,
+      offer,
+    } = input;
 
     // 1. Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(locationId);
@@ -124,6 +152,9 @@ export const publishPost = createSafeAction(
       callToAction,
       imageUrl,
       suggestionId,
+      topicType,
+      event,
+      offer,
     });
     await recordPostPublish(user.id, locationId);
 

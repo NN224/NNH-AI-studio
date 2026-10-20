@@ -43,7 +43,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { PostImageChoice, PendingSuggestionItem } from "@/app/data/posts";
+import type { PostAiTopic } from "@/lib/posts/post-ai-helpers";
 import { AiWriter } from "./ai-writer";
+import {
+  PostTypeFields,
+  type TopicType,
+  type PostEventState,
+  type PostOfferState,
+  isEndBeforeStart,
+} from "./post-type-fields";
 
 interface PostComposerProps {
   locationId: string;
@@ -64,6 +72,12 @@ interface PostComposerProps {
   setCtaUrl: (val: string) => void;
   suggestionId: string | null;
   setSuggestionId: (val: string | null) => void;
+  topicType: TopicType;
+  setTopicType: (val: TopicType) => void;
+  eventData: PostEventState;
+  setEventData: React.Dispatch<React.SetStateAction<PostEventState>>;
+  offerData: PostOfferState;
+  setOfferData: React.Dispatch<React.SetStateAction<PostOfferState>>;
   isPublishing: boolean;
   onPublish: () => Promise<void>;
 }
@@ -85,6 +99,12 @@ export function PostComposer({
   ctaUrl,
   setCtaUrl,
   setSuggestionId,
+  topicType,
+  setTopicType,
+  eventData,
+  setEventData,
+  offerData,
+  setOfferData,
   isPublishing,
   onPublish,
 }: PostComposerProps): React.JSX.Element {
@@ -93,10 +113,39 @@ export function PostComposer({
   const [customImageUrl, setCustomImageUrl] = useState("");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
+  const handleAiTopicApplied = (appliedTopic: PostAiTopic): void => {
+    if (appliedTopic === "event") {
+      setTopicType("EVENT");
+    } else if (appliedTopic === "offer") {
+      setTopicType("OFFER");
+    } else if (appliedTopic === "menu" || appliedTopic === "update") {
+      setTopicType("STANDARD");
+    }
+  };
+
+  const isEventOrOffer = topicType === "EVENT" || topicType === "OFFER";
+  const isTitleMissing = isEventOrOffer && eventData.title.trim().length === 0;
+  const isDateInvalid =
+    isEventOrOffer &&
+    isEndBeforeStart(
+      eventData.startDate,
+      eventData.startTime,
+      eventData.endDate,
+      eventData.endTime,
+    );
+
+  let validationError: string | null = null;
+  if (isTitleMissing) {
+    validationError = t("error_title_required");
+  } else if (isDateInvalid) {
+    validationError = t("error_end_before_start");
+  }
+
   const charCount = summary.length;
   const isOverLimit = charCount > 1500;
   const isSummaryEmpty = summary.trim().length === 0;
-  const needsUrl = ctaType !== "NONE" && ctaType !== "CALL";
+  const needsUrl =
+    topicType !== "OFFER" && ctaType !== "NONE" && ctaType !== "CALL";
   const isCtaInvalid = needsUrl && ctaUrl.trim().length === 0;
   const hasPostLimit = Number.isFinite(postsLimit);
   const postsLimitReached = hasPostLimit && postsRemaining <= 0;
@@ -105,7 +154,8 @@ export function PostComposer({
     !isOverLimit &&
     !isCtaInvalid &&
     !isPublishing &&
-    !postsLimitReached;
+    !postsLimitReached &&
+    !validationError;
 
   const handleApplySuggestion = (suggestion: PendingSuggestionItem): void => {
     setSummary(suggestion.content);
@@ -165,6 +215,18 @@ export function PostComposer({
           onApplyText={setSummary}
           aiWritesRemaining={aiWritesRemaining}
           aiWritesLimit={aiWritesLimit}
+          onTopicApplied={handleAiTopicApplied}
+        />
+
+        {/* Post Type Selector & Event / Offer Fields */}
+        <PostTypeFields
+          topicType={topicType}
+          onTopicTypeChange={setTopicType}
+          eventData={eventData}
+          onEventDataChange={setEventData}
+          offerData={offerData}
+          onOfferDataChange={setOfferData}
+          validationError={validationError}
         />
 
         {/* Post Textarea */}
@@ -194,55 +256,57 @@ export function PostComposer({
           />
         </div>
 
-        {/* Call To Action Settings */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="cta-type" className="text-sm font-medium">
-              {t("button_type_label")}
-            </Label>
-            <Select value={ctaType} onValueChange={setCtaType}>
-              <SelectTrigger id="cta-type" className="w-full">
-                <SelectValue placeholder={t("button_type_none")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="NONE">{t("button_type_none")}</SelectItem>
-                <SelectItem value="BOOK">{t("button_type_book")}</SelectItem>
-                <SelectItem value="ORDER">{t("button_type_order")}</SelectItem>
-                <SelectItem value="SHOP">{t("button_type_shop")}</SelectItem>
-                <SelectItem value="LEARN_MORE">
-                  {t("button_type_learn_more")}
-                </SelectItem>
-                <SelectItem value="SIGN_UP">
-                  {t("button_type_sign_up")}
-                </SelectItem>
-                <SelectItem value="CALL">{t("button_type_call")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {needsUrl && (
+        {/* Call To Action Settings - Hidden for OFFER posts */}
+        {topicType !== "OFFER" && (
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="cta-url" className="text-sm font-medium">
-                {t("button_url_label")}
+              <Label htmlFor="cta-type" className="text-sm font-medium">
+                {t("button_type_label")}
               </Label>
-              <Input
-                id="cta-url"
-                type="url"
-                value={ctaUrl}
-                onChange={(e) => setCtaUrl(e.target.value)}
-                placeholder={t("button_url_placeholder")}
-                className="w-full"
-              />
+              <Select value={ctaType} onValueChange={setCtaType}>
+                <SelectTrigger id="cta-type" className="w-full">
+                  <SelectValue placeholder={t("button_type_none")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">{t("button_type_none")}</SelectItem>
+                  <SelectItem value="BOOK">{t("button_type_book")}</SelectItem>
+                  <SelectItem value="ORDER">{t("button_type_order")}</SelectItem>
+                  <SelectItem value="SHOP">{t("button_type_shop")}</SelectItem>
+                  <SelectItem value="LEARN_MORE">
+                    {t("button_type_learn_more")}
+                  </SelectItem>
+                  <SelectItem value="SIGN_UP">
+                    {t("button_type_sign_up")}
+                  </SelectItem>
+                  <SelectItem value="CALL">{t("button_type_call")}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          )}
 
-          {ctaType === "CALL" && (
-            <div className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-3 py-2 text-xs text-muted-foreground sm:col-span-1">
-              <Phone className="h-4 w-4 shrink-0 text-primary" />
-              <span>{t("button_url_call_note")}</span>
-            </div>
-          )}
-        </div>
+            {needsUrl && (
+              <div className="space-y-1.5">
+                <Label htmlFor="cta-url" className="text-sm font-medium">
+                  {t("button_url_label")}
+                </Label>
+                <Input
+                  id="cta-url"
+                  type="url"
+                  value={ctaUrl}
+                  onChange={(e) => setCtaUrl(e.target.value)}
+                  placeholder={t("button_url_placeholder")}
+                  className="w-full"
+                />
+              </div>
+            )}
+
+            {ctaType === "CALL" && (
+              <div className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-3 py-2 text-xs text-muted-foreground sm:col-span-1">
+                <Phone className="h-4 w-4 shrink-0 text-primary" />
+                <span>{t("button_url_call_note")}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Image Selection Section */}
         <div className="space-y-3 rounded-lg border border-border/50 bg-muted/20 p-3.5">
@@ -353,7 +417,7 @@ export function PostComposer({
 
         {/* Publish Action with Confirm Dialog */}
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-          {hasPostLimit && (
+          {hasPostLimit ? (
             <p
               className={cn(
                 "me-auto text-xs",
@@ -364,7 +428,7 @@ export function PostComposer({
                 ? t("posts_limit_reached", { limit: postsLimit })
                 : t("posts_left", { remaining: postsRemaining, limit: postsLimit })}
             </p>
-          )}
+          ) : null}
           <AlertDialog
             open={showConfirmDialog}
             onOpenChange={setShowConfirmDialog}

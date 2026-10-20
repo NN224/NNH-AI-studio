@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Newspaper } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PostItem } from "./post-item";
 import type { LocationPostDisplayItem } from "@/app/data/posts";
 
@@ -17,6 +19,10 @@ export function PostList({
   deletingPostId,
 }: PostListProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
+  const [visibleCount, setVisibleCount] = useState(10);
+
+  const visiblePosts = posts.slice(0, visibleCount);
+  const hasMore = posts.length > visibleCount;
 
   return (
     <div className="space-y-4">
@@ -43,7 +49,7 @@ export function PostList({
         </div>
       ) : (
         <div className="space-y-3">
-          {posts.map((post) => (
+          {visiblePosts.map((post) => (
             <PostItem
               key={post.id}
               post={post}
@@ -51,6 +57,20 @@ export function PostList({
               isDeleting={deletingPostId === post.id}
             />
           ))}
+
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleCount((prev) => prev + 10)}
+                className="text-xs"
+              >
+                {t("show_more_posts")}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
