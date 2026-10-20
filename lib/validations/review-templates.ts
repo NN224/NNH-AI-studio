@@ -211,24 +211,6 @@ export const useReviewTemplateSchema = z.object({
 export type UseReviewTemplateInput = z.infer<typeof useReviewTemplateSchema>;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// GET SMART TEMPLATE SCHEMA (Auto-select based on review)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-export const getSmartTemplateSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID").optional(),
-  rating: z.number().int().min(1).max(5),
-  sentiment: z.enum(targetSentiments).optional(),
-  language: z.enum(supportedLanguages).default("en"),
-
-  // Review context for smarter selection
-  reviewerName: z.string().optional(),
-  businessName: z.string().optional(),
-  reviewText: z.string().optional(),
-});
-
-export type GetSmartTemplateInput = z.infer<typeof getSmartTemplateSchema>;
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // HELPER: Determine sentiment from rating
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

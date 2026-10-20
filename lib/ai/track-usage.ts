@@ -52,7 +52,10 @@ export async function trackAIUsage({
     | "post"
     | "embedding"
     | "daily_brief"
-    | "analyze";
+    | "analyze"
+    // Not an AI call: marks a post published through the app so the monthly
+    // post quota ignores posts synced from Google.
+    | "post_publish";
   modelName: string;
   tokensInput: number;
   tokensOutput: number;

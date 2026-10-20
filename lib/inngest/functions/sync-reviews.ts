@@ -16,6 +16,7 @@ import {
   isFullSyncDue,
   readLastFullSync,
 } from "../utils/review-sync-mode";
+import { mergeSyncedReply } from "@/lib/reviews/merge-synced-reply";
 
 const MAX_PAGES = 50;
 const SLEEP_DURATION_MS = 2000;
@@ -372,26 +373,13 @@ export const syncReviews = inngest.createFunction(
                   const existingReview = existingReviewsMap.get(googleReviewId);
                   const googleReply = review.reviewReply?.comment ?? null;
 
-                  // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
-                  let finalReply = googleReply;
-                  let finalIsReplied = Boolean(googleReply);
-
-                  if (existingReview !== null && existingReview !== undefined) {
-                    const localReply = existingReview.reply;
-                    const localIsReplied = existingReview.isReplied;
-                    // Use Google's reply if exists, otherwise keep local (handles propagation delay)
-                    finalReply =
-                      (googleReply ?? "") !== ""
-                        ? googleReply
-                        : (localReply ?? "") !== ""
-                          ? localReply
-                          : null;
-                    // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
-                    finalIsReplied =
-                      Boolean(googleReply) ||
-                      Boolean(localReply) ||
-                      Boolean(localIsReplied);
-                  }
+                  const { reply: finalReply, isReplied: finalIsReplied } =
+                    mergeSyncedReply({
+                      googleReply,
+                      localReply: existingReview?.reply,
+                      localIsReplied: existingReview?.isReplied,
+                      localUpdatedAt: null, // reviews table has no updatedAt column
+                    });
 
                   return {
                     locationId: location.id,

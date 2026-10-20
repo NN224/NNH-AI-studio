@@ -11,15 +11,9 @@ import {
   deleteReviewTemplateSchema,
   getReviewTemplatesSchema,
   useReviewTemplateSchema,
-  getSmartTemplateSchema,
-  getSentimentFromRating,
   type TemplateContent,
-  type TargetSentiment,
 } from "@/lib/validations/review-templates";
-import {
-  getConflictingTemplateSentiments,
-  sortTemplatesForReview,
-} from "@/lib/reviews/template-selection";
+import { getConflictingTemplateSentiments } from "@/lib/reviews/template-selection";
 import { resolveTemplate } from "@/lib/utils/template-resolver";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -38,7 +32,16 @@ import { resolveTemplate } from "@/lib/utils/template-resolver";
 export const getReviewTemplatesAction = createSafeAction(
   getReviewTemplatesSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, helpers } = ctx;
+
+    // Verify location ownership if locationId provided
+    if (input.locationId !== undefined && input.locationId.length > 0) {
+      if ((await helpers.verifyLocationOwnership(input.locationId)) !== true) {
+        throw new Error(
+          "Location not found or you don't have permission to access it.",
+        );
+      }
+    }
 
     // Build where conditions
     const conditions = [eq(reviewTemplates.profileId, user.id)];
@@ -88,40 +91,6 @@ export const getReviewTemplatesAction = createSafeAction(
       );
 
     return { templates };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// GET SINGLE TEMPLATE
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-import { z } from "zod";
-
-const getTemplateSchema = z.object({
-  templateId: z.string().uuid("Invalid template ID"),
-});
-
-export const getReviewTemplateAction = createSafeAction(
-  getTemplateSchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    const [template] = await db
-      .select()
-      .from(reviewTemplates)
-      .where(
-        and(
-          eq(reviewTemplates.id, input.templateId),
-          eq(reviewTemplates.profileId, user.id),
-        ),
-      )
-      .limit(1);
-
-    if (template === undefined) {
-      throw new Error("Template not found");
-    }
-
-    return { template };
   },
 );
 
@@ -406,220 +375,5 @@ export const useReviewTemplateAction = createSafeAction(
       spintaxResolved: resolved.spintaxResolved,
       variablesReplaced: resolved.variablesReplaced,
     };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// GET SMART TEMPLATE (Auto-select based on review context)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * Get Smart Template
- *
- * Automatically selects the best template based on:
- * - Rating (matches minRating/maxRating)
- * - Sentiment (auto-detected from rating if not provided)
- * - Language preference
- *
- * Full resolution: Spintax + Variables
- */
-export const getSmartTemplateAction = createSafeAction(
-  getSmartTemplateSchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    // Determine sentiment from rating if not provided
-    const sentiment: TargetSentiment =
-      input.sentiment ?? getSentimentFromRating(input.rating);
-
-    // Build conditions
-    const conditions = [
-      eq(reviewTemplates.profileId, user.id),
-      eq(reviewTemplates.isActive, true),
-      // Rating must be within range
-      lte(reviewTemplates.minRating, input.rating),
-      gte(reviewTemplates.maxRating, input.rating),
-      // Sentiment match (exact or "all")
-      or(
-        eq(reviewTemplates.targetSentiment, sentiment),
-        eq(reviewTemplates.targetSentiment, "all"),
-      ),
-    ];
-
-    // Location filter (location-specific or global)
-    if (input.locationId !== undefined && input.locationId.length > 0) {
-      conditions.push(
-        or(
-          eq(reviewTemplates.locationId, input.locationId),
-          sql`${reviewTemplates.locationId} IS NULL`,
-        )!,
-      );
-    } else {
-      conditions.push(sql`${reviewTemplates.locationId} IS NULL`);
-    }
-
-    // Get templates ordered by: default first, then most used
-    const templates = await db
-      .select()
-      .from(reviewTemplates)
-      .where(and(...conditions))
-      .orderBy(desc(reviewTemplates.createdAt))
-      .limit(25);
-
-    const rankedTemplates = sortTemplatesForReview(templates, {
-      locationId: input.locationId,
-      rating: input.rating,
-      sentiment,
-    });
-
-    if (rankedTemplates.length === 0) {
-      return {
-        template: null,
-        content: null,
-        message: "No matching template found",
-      };
-    }
-
-    // Select the first template (default or most used)
-    const selectedTemplate = rankedTemplates[0];
-    const content = selectedTemplate.content as TemplateContent;
-
-    // Extract review snippet
-    let reviewSnippet: string | undefined;
-    if (input.reviewText !== undefined && input.reviewText.length > 0) {
-      reviewSnippet =
-        input.reviewText.length > 100
-          ? `${input.reviewText.substring(0, 100)}...`
-          : input.reviewText;
-    }
-
-    // Full template resolution with Spintax + Variables
-    const resolved = resolveTemplate(content, {
-      language: input.language,
-      variables: {
-        reviewerName: input.reviewerName,
-        businessName: input.businessName,
-        rating: input.rating,
-        reviewSnippet,
-      },
-      fallbackLanguage: "en",
-    });
-
-    if (!resolved.success) {
-      return {
-        template: selectedTemplate,
-        content: null,
-        message: "Failed to resolve template content",
-      };
-    }
-
-    // Increment usage count
-    await db
-      .update(reviewTemplates)
-      .set({
-        usageCount: sql`${reviewTemplates.usageCount} + 1`,
-        lastUsedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(reviewTemplates.id, selectedTemplate.id));
-
-    return {
-      template: selectedTemplate,
-      content: resolved.content,
-      sentiment,
-      language: resolved.languageUsed,
-      spintaxResolved: resolved.spintaxResolved,
-      variablesReplaced: resolved.variablesReplaced,
-      alternativeCount: rankedTemplates.length - 1,
-    };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// GET DEFAULT TEMPLATE FOR RATING
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const getDefaultTemplateSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID").optional(),
-  rating: z.number().min(1).max(5),
-  sentiment: z.enum(["positive", "negative", "neutral", "all"]).optional(),
-});
-
-/**
- * Get Default Template for Rating
- *
- * Returns the default template for a specific rating and sentiment.
- * Checks location-specific first, then global.
- */
-export const getDefaultTemplateAction = createSafeAction(
-  getDefaultTemplateSchema,
-  async (input, ctx) => {
-    const { db, user } = ctx;
-
-    const sentiment = input.sentiment ?? getSentimentFromRating(input.rating);
-
-    // Try location-specific default first
-    if (input.locationId !== undefined && input.locationId.length > 0) {
-      const locationTemplates = await db
-        .select()
-        .from(reviewTemplates)
-        .where(
-          and(
-            eq(reviewTemplates.profileId, user.id),
-            eq(reviewTemplates.locationId, input.locationId),
-            eq(reviewTemplates.isDefault, true),
-            eq(reviewTemplates.isActive, true),
-            lte(reviewTemplates.minRating, input.rating),
-            gte(reviewTemplates.maxRating, input.rating),
-            or(
-              eq(reviewTemplates.targetSentiment, sentiment),
-              eq(reviewTemplates.targetSentiment, "all"),
-            ),
-          ),
-        );
-
-      if (locationTemplates.length > 0) {
-        const [bestLocationTemplate] = sortTemplatesForReview(
-          locationTemplates,
-          {
-            locationId: input.locationId,
-            rating: input.rating,
-            sentiment,
-          },
-        );
-        return { template: bestLocationTemplate ?? null };
-      }
-    }
-
-    // Fall back to global default
-    const globalTemplates = await db
-      .select()
-      .from(reviewTemplates)
-      .where(
-        and(
-          eq(reviewTemplates.profileId, user.id),
-          sql`${reviewTemplates.locationId} IS NULL`,
-          eq(reviewTemplates.isDefault, true),
-          eq(reviewTemplates.isActive, true),
-          lte(reviewTemplates.minRating, input.rating),
-          gte(reviewTemplates.maxRating, input.rating),
-          or(
-            eq(reviewTemplates.targetSentiment, sentiment),
-            eq(reviewTemplates.targetSentiment, "all"),
-          ),
-        ),
-      );
-
-    if (globalTemplates.length === 0) {
-      return { template: null };
-    }
-
-    const [bestGlobalTemplate] = sortTemplatesForReview(globalTemplates, {
-      locationId: null,
-      rating: input.rating,
-      sentiment,
-    });
-
-    return { template: bestGlobalTemplate ?? null };
   },
 );

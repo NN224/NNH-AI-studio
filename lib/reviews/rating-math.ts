@@ -34,19 +34,3 @@ export function fiveStarReviewsNeeded(
 
   return needed <= 0 ? null : needed;
 }
-
-/**
- * Calculates the resulting average rating after receiving `addedFiveStar` 5-star reviews,
- * given the current average rating and total reviews count.
- */
-export function ratingAfter(
-  currentAvg: number,
-  totalReviews: number,
-  addedFiveStar: number,
-): number {
-  const newTotal = totalReviews + addedFiveStar;
-  if (newTotal <= 0) {
-    return currentAvg;
-  }
-  return (currentAvg * totalReviews + 5 * addedFiveStar) / newTotal;
-}

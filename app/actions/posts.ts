@@ -40,6 +40,52 @@ import { publishLocalPost } from "@/lib/posts/publish-post";
 // PUBLISH POST
 // ============================================================================
 
+function revalidatePostPaths(locationId: string): void {
+  for (const tab of ["posts", "overview", "audit"]) {
+    revalidatePath(`/dashboard/locations/${locationId}/${tab}`);
+  }
+}
+
+async function getLocationAccessToken(
+  db: Parameters<Parameters<typeof createSafeAction>[1]>[1]["db"],
+  locationId: string,
+): Promise<string> {
+  const location = await db.query.locations.findFirst({
+    where: eq(locations.id, locationId),
+    with: { account: true },
+  });
+  const account = location?.account;
+  const accessToken =
+    account?.refreshToken !== undefined && account.refreshToken !== null
+      ? await getValidAccessToken({
+          id: account.id,
+          accessToken: account.accessToken ?? "",
+          refreshToken: account.refreshToken,
+          tokenExpiresAt: account.tokenExpiresAt,
+        })
+      : null;
+  if (accessToken === null || accessToken === "") {
+    throw new Error(
+      "Your Google connection expired. Reconnect Google in Settings to delete this post.",
+    );
+  }
+  return accessToken;
+}
+
+async function recordPostPublish(
+  userId: string,
+  locationId: string,
+): Promise<void> {
+  await trackAIUsage({
+    userId,
+    locationId,
+    actionType: "post_publish",
+    modelName: "none",
+    tokensInput: 0,
+    tokensOutput: 0,
+  });
+}
+
 const publishPostSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   summary: z
@@ -60,7 +106,7 @@ const publishPostSchema = z.object({
 export const publishPost = createSafeAction(
   publishPostSchema,
   async (input, ctx) => {
-    const { db, helpers } = ctx;
+    const { db, helpers, user } = ctx;
     const { locationId, summary, callToAction, imageUrl, suggestionId } = input;
 
     // 1. Verify location ownership
@@ -68,6 +114,8 @@ export const publishPost = createSafeAction(
     if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
+
+    await assertQuota(user.id, "postsPerMonth");
 
     const result = await publishLocalPost({
       db,
@@ -77,8 +125,9 @@ export const publishPost = createSafeAction(
       imageUrl,
       suggestionId,
     });
+    await recordPostPublish(user.id, locationId);
 
-    revalidatePath(`/dashboard/locations/${locationId}/posts`);
+    revalidatePostPaths(locationId);
 
     return result;
   },
@@ -114,39 +163,20 @@ export const deletePost = createSafeAction(
       throw new Error("Post not found");
     }
 
-    // 3. Delete from Google if published
+    // 3. Delete from Google first; never drop a post locally that still
+    // exists on Google, or the next sync brings it back.
     if (post.googlePostId) {
-      const location = await db.query.locations.findFirst({
-        where: eq(locations.id, locationId),
-        with: {
-          account: true,
-        },
-      });
-
-      if (location?.account?.refreshToken) {
-        const accessToken = await getValidAccessToken({
-          id: location.account.id,
-          accessToken: location.account.accessToken ?? "",
-          refreshToken: location.account.refreshToken,
-          tokenExpiresAt: location.account.tokenExpiresAt,
-        });
-
-        if (accessToken) {
-          try {
-            await deleteGooglePost(post.googlePostId, accessToken);
-          } catch (error) {
-            if (isGoogleApiError(error)) {
-              const apiError = error as GoogleApiError;
-              if (apiError.code !== "NOT_FOUND") {
-                throw new Error(
-                  `Google API error deleting post: ${apiError.toUserMessage()}`,
-                  { cause: error },
-                );
-              }
-            } else {
-              throw error;
-            }
-          }
+      const accessToken = await getLocationAccessToken(db, locationId);
+      try {
+        await deleteGooglePost(post.googlePostId, accessToken);
+      } catch (error) {
+        if (!isGoogleApiError(error)) throw error;
+        const apiError = error as GoogleApiError;
+        if (apiError.code !== "NOT_FOUND") {
+          throw new Error(
+            `Google API error deleting post: ${apiError.toUserMessage()}`,
+            { cause: error },
+          );
         }
       }
     }
@@ -156,7 +186,7 @@ export const deletePost = createSafeAction(
       .delete(posts)
       .where(and(eq(posts.id, postId), eq(posts.locationId, locationId)));
 
-    revalidatePath(`/dashboard/locations/${locationId}/posts`);
+    revalidatePostPaths(locationId);
 
     return {
       success: true,

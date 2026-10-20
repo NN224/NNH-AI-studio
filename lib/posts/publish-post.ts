@@ -122,6 +122,7 @@ export async function publishLocalPost({
       : undefined,
     imageUrl:
       imageUrl && imageUrl.trim().length > 0 ? imageUrl.trim() : undefined,
+    languageCode: /[\u0600-\u06FF]/.test(summary) ? "ar" : "en",
   });
 
   // 5. Publish immediately to Google
@@ -224,6 +225,11 @@ export async function publishLocalPost({
         ? new Date(googlePost.createTime)
         : new Date(),
       updatedAt: new Date(),
+    })
+    // A concurrent sync may have inserted the same Google post already.
+    .onConflictDoUpdate({
+      target: posts.googlePostId,
+      set: { state: mappedState, updatedAt: new Date() },
     })
     .returning();
 

@@ -21,6 +21,8 @@ interface PostsClientProps {
   initialSuggestionId?: string | null;
   aiWritesRemaining: number;
   aiWritesLimit: number;
+  postsRemaining: number;
+  postsLimit: number;
 }
 
 export function PostsClient({
@@ -31,6 +33,8 @@ export function PostsClient({
   initialSuggestionId,
   aiWritesRemaining,
   aiWritesLimit,
+  postsRemaining,
+  postsLimit,
 }: PostsClientProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const searchParams = useSearchParams();
@@ -154,6 +158,8 @@ export function PostsClient({
         locationId={locationId}
         aiWritesRemaining={aiWritesRemaining}
         aiWritesLimit={aiWritesLimit}
+        postsRemaining={postsRemaining}
+        postsLimit={postsLimit}
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}
         summary={summary}

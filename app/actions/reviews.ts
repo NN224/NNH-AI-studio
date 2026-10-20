@@ -2,17 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  eq,
-  and,
-  desc,
-  asc,
-  count,
-  lte,
-  or,
-  ilike,
-  inArray,
-} from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
   agentActions,
@@ -20,13 +10,15 @@ import {
   locations,
   reviews,
 } from "@/lib/db/schema";
-import { createSafeAction } from "@/lib/safe-action";
+import { createSafeAction, type ActionContext } from "@/lib/safe-action";
 import {
-  createMyBusinessClient, // <--- استيراد الدالة المصححة
+  createMyBusinessClient,
   isRateLimitError,
+  isGoogleApiError,
   getValidAccessToken,
   buildResourceName,
 } from "@/lib/google/api-client";
+import { getLocationReviews } from "@/app/data/reviews";
 import { ERROR_CODES } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import { getPendingReplyActionIdsForReview } from "@/lib/reviews/review-agent-actions";
@@ -62,6 +54,130 @@ const syncReviewsSchema = z.object({
  * Post a reply to a Google Business Profile review
  * Includes full ownership verification chain: User → GoogleAccount → Location → Review
  */
+interface ExecutePostReplyParams {
+  db: ActionContext["db"];
+  review: {
+    id: string;
+    googleReviewId: string | null;
+    googleReviewName: string | null;
+    locationId: string;
+  };
+  replyText: string;
+  googleAccountId: string | null;
+  googleLocationId: string | null;
+  accessToken: string;
+  userId: string;
+}
+
+function isAuthFailure(error: unknown): boolean {
+  if (isGoogleApiError(error)) {
+    return (
+      error.code === "UNAUTHORIZED" ||
+      error.code === "FORBIDDEN" ||
+      error.status === 401 ||
+      error.status === 403
+    );
+  }
+  if (error instanceof Error) {
+    const msg = error.message.toLowerCase();
+    return (
+      msg.includes("reconnect") ||
+      msg.includes("unauthorized") ||
+      msg.includes("permission denied") ||
+      msg.includes("token refresh failed") ||
+      msg.includes("authorization has expired")
+    );
+  }
+  return false;
+}
+
+/**
+ * Shared internal helper for posting reply to Google API and updating DB
+ */
+async function executePostReply({
+  db,
+  review,
+  replyText,
+  googleAccountId,
+  googleLocationId,
+  accessToken,
+  userId,
+}: ExecutePostReplyParams): Promise<void> {
+  // Use the full review name from Google if available, otherwise build it
+  let reviewName: string = review.googleReviewName ?? "";
+
+  if (reviewName.trim() === "") {
+    const accountId = (googleAccountId ?? "").trim();
+    const locId = (googleLocationId ?? "").trim();
+    if (accountId === "" || locId === "") {
+      throw new Error("Location has no Google account or location ID");
+    }
+    const parentName = buildResourceName(accountId, locId);
+    reviewName = `${parentName}/reviews/${review.googleReviewId}`;
+  }
+
+  const mybusiness = createMyBusinessClient(accessToken);
+  await mybusiness.accounts.locations.reviews.updateReply({
+    name: reviewName,
+    requestBody: {
+      comment: replyText,
+    },
+  });
+
+  // Update database
+  await db
+    .update(reviews)
+    .set({
+      reply: replyText,
+      isReplied: true,
+    })
+    .where(eq(reviews.id, review.id));
+
+  // Update any pending agent approval actions
+  const pendingReplyActions = await db
+    .select({
+      id: agentActions.id,
+      actionData: agentActions.actionData,
+    })
+    .from(agentActions)
+    .where(
+      and(
+        eq(agentActions.locationId, review.locationId),
+        eq(agentActions.actionType, "reply_to_review"),
+        eq(agentActions.status, "pending_approval"),
+      ),
+    );
+
+  const pendingActionIds = getPendingReplyActionIdsForReview(
+    pendingReplyActions,
+    review.id,
+  );
+
+  if (pendingActionIds.length > 0) {
+    await db
+      .update(agentActions)
+      .set({
+        status: "executed",
+        userDecision: "approve",
+        decidedAt: new Date(),
+        decidedBy: userId,
+        executedAt: new Date(),
+        executionResult: {
+          source: "manual_post_reply",
+          replyText,
+        },
+        outcomeSuccess: true,
+        updatedAt: new Date(),
+      })
+      .where(inArray(agentActions.id, pendingActionIds));
+  }
+}
+
+/**
+ * Reply to a review (alias: replyToReviewAction)
+ * Post a reply to a Google Business Profile review
+ * Includes full ownership verification chain: User → GoogleAccount → Location → Review
+ */
 export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   const { user, db, requestId } = ctx;
   const startTime = Date.now();
@@ -80,43 +196,56 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     }
 
     // Step 2: Get review data needed for the API call
-    const review = await db
+    const reviewRows = await db
       .select({
         id: reviews.id,
         googleReviewId: reviews.googleReviewId,
         googleReviewName: reviews.googleReviewName,
         locationId: reviews.locationId,
+        reply: reviews.reply,
+        isReplied: reviews.isReplied,
       })
       .from(reviews)
       .where(eq(reviews.id, input.reviewId))
       .limit(1);
 
-    if (review.length === 0) {
+    if (reviewRows.length === 0) {
       logError("❌ [Post Reply] Review not found", {
         reviewId: input.reviewId,
       });
       throw new Error("Review not found");
     }
 
+    const currentReview = reviewRows[0];
+
+    // Guard against double posting: if already replied with the same text, return success without calling Google
+    if (currentReview.isReplied && currentReview.reply === input.replyText) {
+      logInfo("ℹ️ [Post Reply] Already replied with the same text, skipping", {
+        reviewId: input.reviewId,
+      });
+      return { success: true };
+    }
+
     // Step 3: Get location data
-    const location = await db
+    const locationRows = await db
       .select({
         googleLocationId: locations.googleLocationId,
         accountId: locations.accountId,
       })
       .from(locations)
-      .where(eq(locations.id, review[0].locationId))
+      .where(eq(locations.id, currentReview.locationId))
       .limit(1);
 
-    if (location.length === 0) {
+    if (locationRows.length === 0) {
       logError("❌ [Post Reply] Location not found", {
-        locationId: review[0].locationId,
+        locationId: currentReview.locationId,
       });
       throw new Error("Location not found");
     }
+    const location = locationRows[0];
 
     // Step 4: Get Google account data (ownership already verified)
-    const googleAccount = await db
+    const accountRows = await db
       .select({
         id: googleAccounts.id,
         googleAccountId: googleAccounts.googleAccountId,
@@ -126,17 +255,17 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         status: googleAccounts.status,
       })
       .from(googleAccounts)
-      .where(eq(googleAccounts.id, location[0].accountId))
+      .where(eq(googleAccounts.id, location.accountId))
       .limit(1);
 
-    if (googleAccount.length === 0) {
+    if (accountRows.length === 0) {
       logError("❌ [Post Reply] Google account not found", {
-        accountId: location[0].accountId,
+        accountId: location.accountId,
       });
       throw new Error("Google account not found");
     }
 
-    const account = googleAccount[0];
+    const account = accountRows[0];
 
     // Step 5: Check account status
     if (account.status === "disconnected" || account.status === "expired") {
@@ -152,7 +281,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 6: Get valid access token (refresh if needed)
     const accessToken = await getValidAccessToken(account);
 
-    if ((accessToken ?? "").trim() === "") {
+    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
       logError("❌ [Post Reply] Token refresh failed", {
         accountId: account.id,
       });
@@ -161,29 +290,16 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       );
     }
 
-    // Step 7: Post reply to Google API (accessToken validated above)
-    const mybusiness = createMyBusinessClient(accessToken as string);
-
+    // Step 7: Post reply using shared helper
     try {
-      // Use the full review name from Google if available, otherwise build it
-      let reviewName: string = review[0].googleReviewName ?? "";
-
-      if (reviewName.trim() === "") {
-        // Fallback: Build review name manually
-        const accountId = (account.googleAccountId ?? "").trim();
-        const locationId = (location[0].googleLocationId ?? "").trim();
-        if (accountId === "" || locationId === "") {
-          throw new Error("Location has no Google account or location ID");
-        }
-        const parentName = buildResourceName(accountId, locationId);
-        reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
-      }
-
-      await mybusiness.accounts.locations.reviews.updateReply({
-        name: reviewName,
-        requestBody: {
-          comment: input.replyText,
-        },
+      await executePostReply({
+        db,
+        review: currentReview,
+        replyText: input.replyText,
+        googleAccountId: account.googleAccountId,
+        googleLocationId: location.googleLocationId,
+        accessToken: accessToken as string,
+        userId: user.id,
       });
     } catch (apiError) {
       if (isRateLimitError(apiError)) {
@@ -208,54 +324,10 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       });
     }
 
-    // Step 8: Update database
-    await db
-      .update(reviews)
-      .set({
-        reply: input.replyText,
-        isReplied: true,
-      })
-      .where(eq(reviews.id, input.reviewId));
-
-    const pendingReplyActions = await db
-      .select({
-        id: agentActions.id,
-        actionData: agentActions.actionData,
-      })
-      .from(agentActions)
-      .where(
-        and(
-          eq(agentActions.locationId, review[0].locationId),
-          eq(agentActions.actionType, "reply_to_review"),
-          eq(agentActions.status, "pending_approval"),
-        ),
-      );
-
-    const pendingActionIds = getPendingReplyActionIdsForReview(
-      pendingReplyActions,
-      input.reviewId,
-    );
-
-    if (pendingActionIds.length > 0) {
-      await db
-        .update(agentActions)
-        .set({
-          status: "executed",
-          userDecision: "approve",
-          decidedAt: new Date(),
-          decidedBy: user.id,
-          executedAt: new Date(),
-          executionResult: {
-            source: "manual_post_reply",
-            replyText: input.replyText,
-          },
-          outcomeSuccess: true,
-          updatedAt: new Date(),
-        })
-        .where(inArray(agentActions.id, pendingActionIds));
-    }
-
-    revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
+    // Step 8: Revalidate paths
+    revalidatePath(`/dashboard/locations/${currentReview.locationId}/reviews`);
+    revalidatePath(`/dashboard/locations/${currentReview.locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${currentReview.locationId}/audit`);
 
     logInfo("✅ [Post Reply] Success", {
       userId: user.id,
@@ -277,6 +349,398 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     throw error;
   }
 });
+
+// ==================== BULK PUBLISH DRAFTS ACTION ====================
+
+const publishReplyDraftsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  reviewIds: z
+    .array(z.string().uuid("Invalid review ID"))
+    .min(1, "At least one review ID is required")
+    .max(50, "Maximum 50 review IDs allowed"),
+});
+
+/**
+ * Bulk publish reply drafts to Google Business Profile reviews.
+ * Verifies location ownership once, loads reviews by id AND locationId,
+ * posts each reply reusing the shared Google API & DB logic,
+ * sets reconnect: true on auth failure, and revalidates once at the end.
+ */
+export const publishReplyDraftsAction = createSafeAction(
+  publishReplyDraftsSchema,
+  async (
+    input,
+    ctx,
+  ): Promise<{
+    published: number;
+    failed: Array<{ reviewId: string; reason: string }>;
+    reconnect: boolean;
+  }> => {
+    const { user, db, requestId } = ctx;
+    const startTime = Date.now();
+
+    logWarn("🚀 [Publish Reply Drafts] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+      reviewCount: input.reviewIds.length,
+    });
+
+    // Step 1: Verify location ownership once
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if ((isOwner ?? false) !== true) {
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
+    }
+
+    // Step 2: Load reviews by id AND locationId (ignore ids not in that location)
+    const uniqueReviewIds = Array.from(new Set(input.reviewIds));
+    const matchingReviews = await db
+      .select({
+        id: reviews.id,
+        googleReviewId: reviews.googleReviewId,
+        googleReviewName: reviews.googleReviewName,
+        locationId: reviews.locationId,
+        reply: reviews.reply,
+        isReplied: reviews.isReplied,
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, input.locationId),
+          inArray(reviews.id, uniqueReviewIds),
+        ),
+      );
+
+    // Filter to reviews that have a non-empty reply and isReplied = false
+    const eligibleReviews = matchingReviews.filter(
+      (r) => (r.reply ?? "").trim() !== "" && r.isReplied === false,
+    );
+
+    if (eligibleReviews.length === 0) {
+      return {
+        published: 0,
+        failed: [],
+        reconnect: false,
+      };
+    }
+
+    // Step 3: Get location data
+    const locationRows = await db
+      .select({
+        googleLocationId: locations.googleLocationId,
+        accountId: locations.accountId,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (locationRows.length === 0) {
+      throw new Error("Location not found");
+    }
+    const location = locationRows[0];
+
+    // Step 4: Get Google account data
+    const accountRows = await db
+      .select({
+        id: googleAccounts.id,
+        googleAccountId: googleAccounts.googleAccountId,
+        accessToken: googleAccounts.accessToken,
+        refreshToken: googleAccounts.refreshToken,
+        tokenExpiresAt: googleAccounts.tokenExpiresAt,
+        status: googleAccounts.status,
+      })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, location.accountId))
+      .limit(1);
+
+    if (accountRows.length === 0) {
+      throw new Error("Google account not found");
+    }
+    const account = accountRows[0];
+
+    // Check account status
+    if (account.status === "disconnected" || account.status === "expired") {
+      logError("❌ [Publish Reply Drafts] Account disconnected/expired", {
+        accountId: account.id,
+        status: account.status,
+      });
+      return {
+        published: 0,
+        failed: [],
+        reconnect: true,
+      };
+    }
+
+    // Step 5: Get valid access token (fetch once)
+    const accessToken = await getValidAccessToken(account);
+    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
+      logError("❌ [Publish Reply Drafts] Token refresh failed", {
+        accountId: account.id,
+      });
+      return {
+        published: 0,
+        failed: [],
+        reconnect: true,
+      };
+    }
+
+    // Step 6: Post replies to Google
+    let published = 0;
+    const failed: Array<{ reviewId: string; reason: string }> = [];
+    let reconnect = false;
+
+    for (const review of eligibleReviews) {
+      try {
+        await executePostReply({
+          db,
+          review,
+          replyText: review.reply as string,
+          googleAccountId: account.googleAccountId,
+          googleLocationId: location.googleLocationId,
+          accessToken,
+          userId: user.id,
+        });
+        published++;
+      } catch (err) {
+        if (isAuthFailure(err)) {
+          reconnect = true;
+          failed.push({
+            reviewId: review.id,
+            reason:
+              err instanceof Error
+                ? err.message
+                : "Google authorization expired. Reconnect required.",
+          });
+          break;
+        }
+
+        if (isRateLimitError(err)) {
+          failed.push({
+            reviewId: review.id,
+            reason: "Rate limit exceeded. Please try again in a few minutes",
+          });
+        } else {
+          const reason =
+            err instanceof Error ? err.message : "Failed to post reply";
+          failed.push({
+            reviewId: review.id,
+            reason,
+          });
+        }
+      }
+    }
+
+    // Step 7: Revalidate once at the end
+    revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
+    if (published > 0) {
+      revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/audit`);
+    }
+
+    logInfo("✅ [Publish Reply Drafts] Complete", {
+      userId: user.id,
+      locationId: input.locationId,
+      published,
+      failedCount: failed.length,
+      reconnect,
+      duration: `${Date.now() - startTime}ms`,
+      requestId,
+    });
+
+    return {
+      published,
+      failed,
+      reconnect,
+    };
+  },
+);
+
+// ==================== DELETE REVIEW REPLY ACTION ====================
+
+const deleteReviewReplySchema = z.object({
+  reviewId: z.string().uuid("Invalid review ID"),
+});
+
+/**
+ * Delete a review reply from Google Business Profile and clear local reply fields.
+ */
+export const deleteReviewReplyAction = createSafeAction(
+  deleteReviewReplySchema,
+  async (input, ctx): Promise<{ deleted: true }> => {
+    const { user, db, requestId } = ctx;
+    const startTime = Date.now();
+
+    logWarn("🗑️ [Delete Review Reply] Starting", {
+      requestId,
+      userId: user.id,
+      reviewId: input.reviewId,
+    });
+
+    // Step 1: Load the review
+    const reviewRows = await db
+      .select({
+        id: reviews.id,
+        googleReviewId: reviews.googleReviewId,
+        googleReviewName: reviews.googleReviewName,
+        locationId: reviews.locationId,
+        reply: reviews.reply,
+        isReplied: reviews.isReplied,
+      })
+      .from(reviews)
+      .where(eq(reviews.id, input.reviewId))
+      .limit(1);
+
+    if (reviewRows.length === 0) {
+      logError("❌ [Delete Review Reply] Review not found", {
+        reviewId: input.reviewId,
+      });
+      throw new Error("Review not found");
+    }
+    const review = reviewRows[0];
+
+    // Step 2: Verify ownership of its location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(review.locationId);
+    if ((isOwner ?? false) !== true) {
+      logError("❌ [Delete Review Reply] Unauthorized", {
+        userId: user.id,
+        locationId: review.locationId,
+      });
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
+    }
+
+    // Step 3: Get location data
+    const locationRows = await db
+      .select({
+        googleLocationId: locations.googleLocationId,
+        accountId: locations.accountId,
+      })
+      .from(locations)
+      .where(eq(locations.id, review.locationId))
+      .limit(1);
+
+    if (locationRows.length === 0) {
+      logError("❌ [Delete Review Reply] Location not found", {
+        locationId: review.locationId,
+      });
+      throw new Error("Location not found");
+    }
+    const location = locationRows[0];
+
+    // Step 4: Get Google account data
+    const accountRows = await db
+      .select({
+        id: googleAccounts.id,
+        googleAccountId: googleAccounts.googleAccountId,
+        accessToken: googleAccounts.accessToken,
+        refreshToken: googleAccounts.refreshToken,
+        tokenExpiresAt: googleAccounts.tokenExpiresAt,
+        status: googleAccounts.status,
+      })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, location.accountId))
+      .limit(1);
+
+    if (accountRows.length === 0) {
+      logError("❌ [Delete Review Reply] Google account not found", {
+        accountId: location.accountId,
+      });
+      throw new Error("Google account not found");
+    }
+    const account = accountRows[0];
+
+    if (account.status === "disconnected" || account.status === "expired") {
+      logError("❌ [Delete Review Reply] Account disconnected/expired", {
+        accountId: account.id,
+        status: account.status,
+      });
+      throw new Error(
+        "Connection expired. Please reconnect your Google account in Settings",
+      );
+    }
+
+    // Step 5: Get valid access token
+    const accessToken = await getValidAccessToken(account);
+    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
+      logError("❌ [Delete Review Reply] Token refresh failed", {
+        accountId: account.id,
+      });
+      throw new Error(
+        "Could not reach Google right now. Please try again in a minute. If it keeps failing, reconnect Google in Settings.",
+      );
+    }
+
+    // Step 6: Build review resource name (following how postReply builds it)
+    let reviewName: string = review.googleReviewName ?? "";
+    if (reviewName.trim() === "") {
+      const accountId = (account.googleAccountId ?? "").trim();
+      const locationId = (location.googleLocationId ?? "").trim();
+      if (accountId === "" || locationId === "") {
+        throw new Error("Location has no Google account or location ID");
+      }
+      const parentName = buildResourceName(accountId, locationId);
+      reviewName = `${parentName}/reviews/${review.googleReviewId}`;
+    }
+
+    // Step 7: Call Google delete reply endpoint
+    const mybusiness = createMyBusinessClient(accessToken);
+    try {
+      await mybusiness.accounts.locations.reviews.deleteReply({
+        name: reviewName,
+      });
+    } catch (apiError) {
+      // If Google reports NOT_FOUND, the reply may already be deleted on Google
+      const isNotFound =
+        isGoogleApiError(apiError) &&
+        (apiError.code === "NOT_FOUND" || apiError.status === 404);
+
+      if (!isNotFound) {
+        if (isRateLimitError(apiError)) {
+          logError("❌ [Delete Review Reply] Rate limit exceeded", {
+            userId: user.id,
+          });
+          throw new Error(
+            "Rate limit exceeded. Please try again in a few minutes",
+            { cause: apiError },
+          );
+        }
+        const errorMessage =
+          apiError instanceof Error
+            ? apiError.message
+            : "Unknown Google API error";
+        logError("❌ [Delete Review Reply] Google API error", {
+          error: errorMessage,
+          stack: apiError instanceof Error ? apiError.stack : undefined,
+        });
+        throw new Error(`Failed to delete reply from Google: ${errorMessage}`, {
+          cause: apiError,
+        });
+      }
+    }
+
+    // Step 8: Update database
+    await db
+      .update(reviews)
+      .set({
+        reply: null,
+        isReplied: false,
+      })
+      .where(eq(reviews.id, input.reviewId));
+
+    // Step 9: Revalidate paths
+    revalidatePath(`/dashboard/locations/${review.locationId}/reviews`);
+    revalidatePath(`/dashboard/locations/${review.locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${review.locationId}/audit`);
+
+    logInfo("✅ [Delete Review Reply] Success", {
+      userId: user.id,
+      reviewId: input.reviewId,
+      duration: `${Date.now() - startTime}ms`,
+      requestId,
+    });
+
+    return { deleted: true as const };
+  },
+);
 
 /**
  * Fetch and sync reviews from Google Business Profile
@@ -456,7 +920,7 @@ const getReviewsPageSchema = z.object({
 export const getReviewsPageAction = createSafeAction(
   getReviewsPageSchema,
   async (input, ctx) => {
-    const { db, helpers } = ctx;
+    const { helpers } = ctx;
     const {
       locationId,
       page = 1,
@@ -471,120 +935,20 @@ export const getReviewsPageAction = createSafeAction(
       throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
-    // Build filtering conditions
-    const conditions = [eq(reviews.locationId, locationId)];
-
-    if (filter === "pending") {
-      conditions.push(eq(reviews.isReplied, false));
-    } else if (filter === "replied") {
-      conditions.push(eq(reviews.isReplied, true));
-    } else if (filter === "negative") {
-      conditions.push(lte(reviews.starRating, 3));
-    }
-
-    const searchTrimmed = (search ?? "").trim();
-    if (searchTrimmed !== "") {
-      const searchPattern = `%${searchTrimmed}%`;
-      conditions.push(
-        or(
-          ilike(reviews.reviewerName, searchPattern),
-          ilike(reviews.comment, searchPattern),
-        )!,
-      );
-    }
-
-    const whereClause =
-      conditions.length === 1 ? conditions[0] : and(...conditions);
-
-    // Get counts
-    const [{ totalCount }] = await db
-      .select({ totalCount: count() })
-      .from(reviews)
-      .where(eq(reviews.locationId, locationId));
-
-    const [{ repliedCount }] = await db
-      .select({ repliedCount: count() })
-      .from(reviews)
-      .where(
-        and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)),
-      );
-
-    const [{ filteredCount }] = await db
-      .select({ filteredCount: count() })
-      .from(reviews)
-      .where(whereClause);
-
-    const pendingCount = Number(totalCount) - Number(repliedCount);
-
-    // Calculate pagination
-    const offset = (page - 1) * pageSize;
-
-    // Build sort order based on sortBy parameter
-    const getOrderBy = (): ReturnType<typeof desc>[] => {
-      switch (sortBy) {
-        case "date_asc":
-          return [asc(reviews.reviewDate)];
-        case "rating_desc":
-          return [desc(reviews.starRating), desc(reviews.reviewDate)];
-        case "rating_asc":
-          return [asc(reviews.starRating), desc(reviews.reviewDate)];
-        case "pending_first":
-          return [asc(reviews.isReplied), desc(reviews.reviewDate)];
-        case "date_desc":
-        default:
-          return [desc(reviews.reviewDate)];
-      }
-    };
-
-    // Fetch paginated reviews
-    const reviewsData = await db
-      .select({
-        id: reviews.id,
-        locationId: reviews.locationId,
-        googleReviewId: reviews.googleReviewId,
-        reviewerName: reviews.reviewerName,
-        reviewerPhotoUrl: reviews.reviewerPhotoUrl,
-        starRating: reviews.starRating,
-        comment: reviews.comment,
-        reply: reviews.reply,
-        isReplied: reviews.isReplied,
-        reviewDate: reviews.reviewDate,
-        createdAt: reviews.createdAt,
-      })
-      .from(reviews)
-      .where(whereClause)
-      .orderBy(...getOrderBy())
-      .limit(pageSize)
-      .offset(offset);
-
-    // Get location for average rating
-    const [locationData] = await db
-      .select({
-        averageRating: locations.averageRating,
-      })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
-
-    const averageRating =
-      (locationData?.averageRating ?? "").trim() !== ""
-        ? parseFloat(locationData.averageRating as string)
-        : 0;
-
-    // Determine if there are more pages
-    const hasMore = offset + reviewsData.length < Number(filteredCount);
-
-    return {
-      reviews: reviewsData,
-      totalCount: Number(totalCount),
-      filteredCount: Number(filteredCount),
-      pendingCount: Number(pendingCount),
-      repliedCount: Number(repliedCount),
-      averageRating,
-      hasMore,
+    const data = await getLocationReviews({
+      locationId,
       page,
       pageSize,
-    };
+      filter,
+      search,
+      sortBy,
+    });
+
+    if (!data) {
+      throw new Error("Failed to load reviews");
+    }
+
+    return data;
   },
 );
 
