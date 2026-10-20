@@ -187,6 +187,16 @@ export function AssistantClient({
           errorMessage !== "" ? errorMessage : tAgent("tool_execution_failed"),
         );
       }
+      // The action reports its own failures inside data (e.g. Google
+      // rejected the change), which the safe-action wrapper marks as success.
+      const outcome = result.data as { success?: boolean; message?: string };
+      if (outcome?.success === false) {
+        throw new Error(
+          typeof outcome.message === "string" && outcome.message !== ""
+            ? outcome.message
+            : tAgent("tool_execution_failed"),
+        );
+      }
 
       startTransition(() => {
         router.refresh();

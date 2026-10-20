@@ -2,7 +2,9 @@
 
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { createSafeAction } from "@/lib/safe-action";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 import {
   businessDna,
   googleAccounts,
@@ -176,6 +178,17 @@ export const executeApprovedAgentToolAction = createSafeAction(
             : undefined,
           imageUrl: imageUrl ?? undefined,
         });
+        await trackAIUsage({
+          userId: user.id,
+          locationId,
+          actionType: "post_publish",
+          modelName: "none",
+          tokensInput: 0,
+          tokensOutput: 0,
+        });
+        for (const tab of ["posts", "overview", "audit"]) {
+          revalidatePath(`/dashboard/locations/${locationId}/${tab}`);
+        }
 
         return {
           success: true,

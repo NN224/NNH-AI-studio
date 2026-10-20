@@ -88,6 +88,7 @@ export const batchGenerateReplies = inngest.createFunction(
       const [account] = await db
         .select({
           id: googleAccounts.id,
+          profileId: googleAccounts.profileId,
           googleAccountId: googleAccounts.googleAccountId,
           accessToken: googleAccounts.accessToken,
           refreshToken: googleAccounts.refreshToken,
@@ -100,6 +101,11 @@ export const batchGenerateReplies = inngest.createFunction(
 
       return { location: loc, dna, account: account ?? null };
     });
+
+    const effectiveUserId =
+      (userId ?? "").trim() !== ""
+        ? userId
+        : locationData.account?.profileId;
 
     // Step 2: Fetch the reviews to reply to
     const reviewsToProcess = await step.run("fetch-reviews", async () => {
@@ -161,7 +167,9 @@ export const batchGenerateReplies = inngest.createFunction(
     // Free accounts get a monthly allowance of AI reply drafts. A batch may
     // not spend more than what is left; the rest is reported, not generated.
     const replyAllowance = await step.run("check-reply-quota", async () => {
-      const entitlements = await getEntitlementsForProfile(userId);
+      const entitlements = await getEntitlementsForProfile(
+        effectiveUserId ?? "",
+      );
       const remaining = entitlements.remaining.aiRepliesPerMonth;
       return {
         allowed: Number.isFinite(remaining)
@@ -240,6 +248,7 @@ export const batchGenerateReplies = inngest.createFunction(
               locationData.location.locationName,
               locationData.dna as unknown as BusinessDNA | null,
               locationId,
+              effectiveUserId,
             );
 
             const reply = aiResult.reply;

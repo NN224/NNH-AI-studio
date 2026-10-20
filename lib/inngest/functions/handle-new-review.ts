@@ -339,6 +339,7 @@ export const handleNewReview = inngest.createFunction(
           locationData.location.locationName,
           locationData.dna as unknown as BusinessDNA | null,
           locationId,
+          locationData.location.profileId,
         );
 
         if (

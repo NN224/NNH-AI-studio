@@ -382,7 +382,7 @@ export function AutoReplySettingsPanel({
       <div className="px-3 py-2.5 flex items-center justify-between">
         <button
           type="button"
-          className="flex items-center gap-2 flex-1 min-w-0 text-left"
+          className="flex items-center gap-2 flex-1 min-w-0 text-start"
           onClick={() => setIsExpanded((prev) => !prev)}
         >
           <div
@@ -434,7 +434,7 @@ export function AutoReplySettingsPanel({
           onCheckedChange={(checked) => void handleToggle(checked)}
           disabled={isSaving || !hasAutoReplyFeature}
           aria-label={t("toggle_label")}
-          className="ml-2"
+          className="ms-2"
         />
       </div>
 
@@ -606,21 +606,21 @@ export function AutoReplySettingsPanel({
                 <Eye className="w-3 h-3" />
                 {t("preview_label")}
               </Label>
-              <div className="bg-zinc-900/50 border border-orange-500 rounded-lg p-2.5">
+              <div className="bg-zinc-900/50 border border-border rounded-lg p-2.5">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                  <span className="text-zinc-500 text-[10px] ml-1">
+                  <span className="text-zinc-500 text-[10px] ms-1">
                     {t("sample_review")}
                   </span>
                 </div>
                 <p className="text-zinc-500 text-[10px] italic mb-2">
                   &quot;{t("sample_review_text")}&quot;
                 </p>
-                <div className="border-l-2 border-emerald-500/50 pl-2">
+                <div className="border-s-2 border-emerald-500/50 ps-2">
                   <p className="text-zinc-400 text-[10px] leading-relaxed">
                     {t("sample_reply_text")}
                   </p>
@@ -673,7 +673,7 @@ export function AutoReplySettingsPanel({
 
       {/* Unreplied Reviews Dialog */}
       <Dialog open={showUnrepliedDialog} onOpenChange={setShowUnrepliedDialog}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-border">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-white">
               <MessageSquarePlus className="w-5 h-5 text-emerald-400" />

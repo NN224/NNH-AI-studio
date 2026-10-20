@@ -26,7 +26,7 @@ export function SelectedReviewsBar({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 p-2 bg-zinc-900/50 border border-orange-500 rounded-xl",
+        "flex items-center gap-2 p-2 bg-zinc-900/50 border border-border rounded-xl",
         className,
       )}
     >

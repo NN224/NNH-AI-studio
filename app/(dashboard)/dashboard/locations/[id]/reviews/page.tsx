@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { getEntitlements } from "@/app/data/subscription";
 import { getLocation } from "@/app/data/locations";
 import {
@@ -11,7 +13,8 @@ import {
   normalizeAutoReplyFlags,
   type AutoReplyFlags,
 } from "@/lib/reviews/auto-reply-settings";
-import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { googleAccounts, locations } from "@/lib/db/schema";
 import ReviewsLoading from "./reviews-loading";
 
 export const metadata: Metadata = {
@@ -31,10 +34,6 @@ interface ReviewsPageProps {
 /**
  * Server Component that pre-fetches critical data in parallel,
  * then streams the client component with initial props.
- *
- * This eliminates 2 client-side round-trips:
- * - getLocationAction (location name, placeId, mapsUri)
- * - getEntitlements (AI reply availability + monthly reply quota)
  */
 async function ReviewsDataFetcher({
   locationId,
@@ -48,22 +47,32 @@ async function ReviewsDataFetcher({
   // Dynamically import client component (keeps bundle clean)
   const { ReviewsClient } = await import("./reviews-client");
 
-  // Fetch location + subscription IN PARALLEL on server
-  const [location, initialReviewsData, entitlements] = await Promise.all([
-    getLocation(locationId),
-    getLocationReviews({
-      locationId,
-      page: 1,
-      pageSize: 20,
-      filter: initialFilter,
-      sortBy: initialSortBy,
-    }),
-    getEntitlements(),
-  ]);
+  // Fetch location + subscription + reviews + Google account connection status IN PARALLEL on server
+  const [location, initialReviewsData, entitlements, accountRows] =
+    await Promise.all([
+      getLocation(locationId),
+      getLocationReviews({
+        locationId,
+        page: 1,
+        pageSize: 20,
+        filter: initialFilter,
+        sortBy: initialSortBy,
+      }),
+      getEntitlements(),
+      db
+        .select({ status: googleAccounts.status })
+        .from(googleAccounts)
+        .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
+        .where(eq(locations.id, locationId))
+        .limit(1),
+    ]);
 
   if (!location) {
     notFound();
   }
+
+  const googleStatus = accountRows[0]?.status ?? "disconnected";
+  const isGoogleExpired = googleStatus !== "connected";
 
   const metadata = location.metadata as {
     placeId?: string | null;
@@ -98,6 +107,7 @@ async function ReviewsDataFetcher({
       initialReviewsData={initialReviewsData}
       initialFilter={initialFilter}
       initialSortBy={initialSortBy}
+      isGoogleExpired={isGoogleExpired}
     />
   );
 }

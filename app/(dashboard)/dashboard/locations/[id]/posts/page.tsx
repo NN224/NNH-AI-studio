@@ -43,7 +43,7 @@ async function PostsDataFetcher({
     getLocation(locationId),
     getLocationPosts(locationId),
     getPostImageChoices(locationId),
-    getPendingSuggestions(locationId),
+    getPendingSuggestions(locationId, suggestionId),
     getEntitlements(),
   ]);
 
@@ -61,6 +61,8 @@ async function PostsDataFetcher({
         initialSuggestionId={suggestionId ?? null}
         aiWritesRemaining={entitlements.remaining.aiPostWritesPerMonth}
         aiWritesLimit={entitlements.quotas.aiPostWritesPerMonth}
+        postsRemaining={entitlements.remaining.postsPerMonth}
+        postsLimit={entitlements.quotas.postsPerMonth}
       />
     </div>
   );

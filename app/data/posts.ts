@@ -165,7 +165,10 @@ export const getPostImageChoices = cache(
  * Get pending suggested_posts from the last 14 days (max 5), text only
  */
 export const getPendingSuggestions = cache(
-  async (locationId: string): Promise<PendingSuggestionItem[]> => {
+  async (
+    locationId: string,
+    includeId?: string,
+  ): Promise<PendingSuggestionItem[]> => {
     const isAuthorized = await verifyUserLocation(locationId);
     if (!isAuthorized) {
       return [];
@@ -190,7 +193,29 @@ export const getPendingSuggestions = cache(
       .orderBy(desc(suggestedPosts.createdAt))
       .limit(5);
 
-    return rows.map((row) => ({
+    // "Open in Posts" from Overview may point at a suggestion outside the
+    // latest five; load it so the composer can still prefill.
+    const needsExtra =
+      includeId !== undefined && !rows.some((row) => row.id === includeId);
+    const extra = needsExtra
+      ? await db
+          .select({
+            id: suggestedPosts.id,
+            content: suggestedPosts.content,
+            createdAt: suggestedPosts.createdAt,
+          })
+          .from(suggestedPosts)
+          .where(
+            and(
+              eq(suggestedPosts.id, includeId),
+              eq(suggestedPosts.locationId, locationId),
+              eq(suggestedPosts.status, "pending"),
+            ),
+          )
+          .limit(1)
+      : [];
+
+    return [...extra, ...rows].map((row) => ({
       id: row.id,
       content: row.content,
       createdAt: row.createdAt.toISOString(),

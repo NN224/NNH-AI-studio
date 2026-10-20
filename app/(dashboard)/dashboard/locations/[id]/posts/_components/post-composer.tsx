@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import {
   Sparkles,
   Image as ImageIcon,
@@ -48,6 +49,9 @@ interface PostComposerProps {
   locationId: string;
   aiWritesRemaining: number;
   aiWritesLimit: number;
+  /** Infinity when the plan has no monthly post limit */
+  postsRemaining: number;
+  postsLimit: number;
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
   summary: string;
@@ -68,6 +72,8 @@ export function PostComposer({
   locationId,
   aiWritesRemaining,
   aiWritesLimit,
+  postsRemaining,
+  postsLimit,
   imageChoices,
   pendingSuggestions,
   summary,
@@ -92,8 +98,14 @@ export function PostComposer({
   const isSummaryEmpty = summary.trim().length === 0;
   const needsUrl = ctaType !== "NONE" && ctaType !== "CALL";
   const isCtaInvalid = needsUrl && ctaUrl.trim().length === 0;
+  const hasPostLimit = Number.isFinite(postsLimit);
+  const postsLimitReached = hasPostLimit && postsRemaining <= 0;
   const canPublish =
-    !isSummaryEmpty && !isOverLimit && !isCtaInvalid && !isPublishing;
+    !isSummaryEmpty &&
+    !isOverLimit &&
+    !isCtaInvalid &&
+    !isPublishing &&
+    !postsLimitReached;
 
   const handleApplySuggestion = (suggestion: PendingSuggestionItem): void => {
     setSummary(suggestion.content);
@@ -247,7 +259,7 @@ export function PostComposer({
                 onClick={() => setSelectedImageUrl(null)}
                 className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10"
               >
-                <X className="mr-1 h-3.5 w-3.5" />
+                <X className="me-1 h-3.5 w-3.5" />
                 {t("remove_image")}
               </Button>
             )}
@@ -256,6 +268,7 @@ export function PostComposer({
           {selectedImageUrl ? (
             <div className="relative aspect-video max-w-xs overflow-hidden rounded-md border border-border/60 bg-background/50">
               <Image
+                unoptimized
                 src={selectedImageUrl}
                 alt={t("image_preview")}
                 fill
@@ -273,7 +286,7 @@ export function PostComposer({
                   onClick={() => setImageTab("library")}
                   className="h-7 text-xs"
                 >
-                  <ImageIcon className="mr-1.5 h-3.5 w-3.5" />
+                  <ImageIcon className="me-1.5 h-3.5 w-3.5" />
                   {t("image_from_library")}
                 </Button>
                 <Button
@@ -283,7 +296,7 @@ export function PostComposer({
                   onClick={() => setImageTab("url")}
                   className="h-7 text-xs"
                 >
-                  <LinkIcon className="mr-1.5 h-3.5 w-3.5" />
+                  <LinkIcon className="me-1.5 h-3.5 w-3.5" />
                   {t("image_from_url")}
                 </Button>
               </div>
@@ -300,7 +313,7 @@ export function PostComposer({
                       >
                         <Image
                           src={choice.googleUrl}
-                          alt={choice.description ?? "Location photo"}
+                          alt={choice.description ?? t("image_alt")}
                           fill
                           sizes="64px"
                           className="object-cover transition group-hover:scale-105"
@@ -330,7 +343,7 @@ export function PostComposer({
                     disabled={customImageUrl.trim().length === 0}
                     className="h-8 text-xs shrink-0"
                   >
-                    OK
+                    {t("apply_url")}
                   </Button>
                 </div>
               )}
@@ -339,7 +352,19 @@ export function PostComposer({
         </div>
 
         {/* Publish Action with Confirm Dialog */}
-        <div className="flex justify-end pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          {hasPostLimit && (
+            <p
+              className={cn(
+                "me-auto text-xs",
+                postsLimitReached ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {postsLimitReached
+                ? t("posts_limit_reached", { limit: postsLimit })
+                : t("posts_left", { remaining: postsRemaining, limit: postsLimit })}
+            </p>
+          )}
           <AlertDialog
             open={showConfirmDialog}
             onOpenChange={setShowConfirmDialog}
@@ -348,12 +373,12 @@ export function PostComposer({
               <Button disabled={!canPublish} className="min-w-[140px]">
                 {isPublishing ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
                     {t("publishing")}
                   </>
                 ) : (
                   <>
-                    <Send className="mr-2 h-4 w-4" />
+                    <Send className="me-2 h-4 w-4" />
                     {t("publish_button")}
                   </>
                 )}

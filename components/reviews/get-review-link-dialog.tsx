@@ -235,7 +235,7 @@ export function GetReviewLinkDialog({
   if (safeReviewLink === null) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-orange-500">
+        <DialogContent className="sm:max-w-md bg-zinc-900 border-border">
           <DialogHeader>
             <DialogTitle className="text-white">
               {t("link_unavailable")}
@@ -256,7 +256,7 @@ export function GetReviewLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl bg-zinc-900 border-orange-500 max-h-[95vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl bg-zinc-900 border-border max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-orange-400" />
@@ -562,7 +562,7 @@ export function GetReviewLinkDialog({
                         className={cn(
                           "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
                           selectedStyle === key
-                            ? "bg-orange-500/20 border border-orange-500/50 text-white"
+                            ? "bg-orange-500/20 border border-border text-white"
                             : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20",
                         )}
                       >
@@ -593,7 +593,7 @@ export function GetReviewLinkDialog({
                 </div>
 
                 {/* Tips */}
-                <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
+                <div className="bg-orange-500/10 border border-border rounded-xl p-4">
                   <p className="text-orange-400 text-sm font-semibold mb-2">
                     {t("pro_tips")}
                   </p>
@@ -641,7 +641,7 @@ export function GetReviewLinkDialog({
                 className={cn(
                   "shrink-0 transition-all",
                   copied &&
-                    "bg-orange-500/20 border-orange-500/50 text-orange-400",
+                    "bg-orange-500/20 border-border text-orange-400",
                 )}
               >
                 {copied ? (

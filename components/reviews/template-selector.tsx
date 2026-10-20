@@ -427,7 +427,7 @@ export function TemplateSelector({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-orange-500 bg-gradient-to-br from-orange-500/10 via-background to-blue-500/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
+        "rounded-2xl border border-border bg-gradient-to-br from-orange-500/10 via-background to-blue-500/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
         className,
       )}
     >
@@ -467,7 +467,7 @@ export function TemplateSelector({
                     variant="outline"
                     size="sm"
                     disabled={disabled || isApplying}
-                    className="gap-2 border-orange-500/60 hover:border-orange-500 hover:bg-orange-500/10"
+                    className="gap-2 border-border hover:border-border hover:bg-orange-500/10"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     {t("browse_templates")}
@@ -548,7 +548,7 @@ export function TemplateSelector({
               variant="outline"
               size="sm"
               onClick={onManageTemplates}
-              className="gap-2 border-orange-500/60 hover:border-orange-500 hover:bg-orange-500/10"
+              className="gap-2 border-border hover:border-border hover:bg-orange-500/10"
             >
               <Settings2 className="h-3.5 w-3.5" />
               {t("manage_templates")}
@@ -557,11 +557,11 @@ export function TemplateSelector({
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center rounded-xl border border-dashed border-orange-500/60 py-8">
+          <div className="flex items-center justify-center rounded-xl border border-dashed border-border py-8">
             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
           </div>
         ) : loadError ? (
-          <div className="rounded-xl border border-dashed border-orange-500/60 bg-zinc-900/50 p-5 text-sm">
+          <div className="rounded-xl border border-dashed border-border bg-zinc-900/50 p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 font-medium">
@@ -584,7 +584,7 @@ export function TemplateSelector({
             </div>
           </div>
         ) : suggestedTemplates.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-orange-500/60 bg-zinc-900/50 p-5 text-sm">
+          <div className="rounded-xl border border-dashed border-border bg-zinc-900/50 p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <p className="font-medium">{t("no_templates")}</p>
@@ -610,9 +610,9 @@ export function TemplateSelector({
             {recommendedTemplate !== undefined && (
               <div
                 className={cn(
-                  "rounded-2xl border border-orange-500/60 bg-zinc-900/80 p-4 shadow-sm",
+                  "rounded-2xl border border-border bg-zinc-900/80 p-4 shadow-sm",
                   selectedTemplateId === recommendedTemplate.template.id &&
-                    "border-orange-500 ring-1 ring-orange-500/40",
+                    "border-border ring-1 ring-orange-500/40",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -721,7 +721,7 @@ export function TemplateSelector({
                       <Badge
                         key={`${recommendedTemplate.template.id}-${reason}`}
                         variant="outline"
-                        className="border-orange-500/40 bg-orange-500/5 text-[11px]"
+                        className="border-border bg-orange-500/5 text-[11px]"
                       >
                         {reason}
                       </Badge>
@@ -736,7 +736,7 @@ export function TemplateSelector({
                     </p>
                   )}
 
-                <div className="mt-4 rounded-xl border border-orange-500/30 bg-muted/50 p-3 text-sm text-muted-foreground">
+                <div className="mt-4 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
                   {getContentPreview(
                     recommendedTemplate.template.content as TemplateContent,
                     language,
@@ -756,9 +756,9 @@ export function TemplateSelector({
                   <div
                     key={recommendation.template.id}
                     className={cn(
-                      "rounded-2xl border border-orange-500/50 bg-zinc-900/70 p-4",
+                      "rounded-2xl border border-border bg-zinc-900/70 p-4",
                       selectedTemplateId === recommendation.template.id &&
-                        "border-orange-500 ring-1 ring-orange-500/30",
+                        "border-border ring-1 ring-orange-500/30",
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">

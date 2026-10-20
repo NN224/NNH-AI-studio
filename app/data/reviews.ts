@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { and, asc, count, desc, eq, ilike, lte, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, lte, or, sql } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
 
@@ -12,7 +12,7 @@ export type ReviewsSortBy =
   | "rating_asc"
   | "pending_first";
 
-export interface ReviewListItem {
+interface ReviewListItem {
   id: string;
   reviewerName: string;
   reviewerPhotoUrl: string | null;
@@ -123,20 +123,16 @@ export async function getLocationReviews({
     conditions.length === 1 ? conditions[0] : and(...conditions);
   const offset = (page - 1) * pageSize;
 
-  const [{ totalCount }, { repliedCount }, { filteredCount }, reviewsRows] =
+  const [countsResult, { filteredCount }, reviewsRows] =
     await Promise.all([
       db
-        .select({ totalCount: count() })
+        .select({
+          totalCount: count(),
+          repliedCount: sql<number>`count(*) filter (where is_replied)`,
+        })
         .from(reviews)
         .where(eq(reviews.locationId, locationId))
-        .then((rows) => rows[0] ?? { totalCount: 0 }),
-      db
-        .select({ repliedCount: count() })
-        .from(reviews)
-        .where(
-          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)),
-        )
-        .then((rows) => rows[0] ?? { repliedCount: 0 }),
+        .then((rows) => rows[0] ?? { totalCount: 0, repliedCount: 0 }),
       db
         .select({ filteredCount: count() })
         .from(reviews)
@@ -161,6 +157,9 @@ export async function getLocationReviews({
         .offset(offset),
     ]);
 
+  const totalCount = Number(countsResult.totalCount);
+  const repliedCount = Number(countsResult.repliedCount);
+
   const averageRating =
     (locationRows[0]?.averageRating ?? "").trim() !== ""
       ? parseFloat(locationRows[0].averageRating as string)
@@ -180,11 +179,11 @@ export async function getLocationReviews({
 
   return {
     reviews: transformedReviews,
-    totalCount: Number(totalCount),
+    totalCount,
     filteredCount: Number(filteredCount),
     averageRating,
-    pendingCount: Number(totalCount) - Number(repliedCount),
-    repliedCount: Number(repliedCount),
+    pendingCount: totalCount - repliedCount,
+    repliedCount,
     page,
     pageSize,
     hasMore: offset + transformedReviews.length < Number(filteredCount),

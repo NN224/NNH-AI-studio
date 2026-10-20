@@ -1,7 +1,7 @@
 // app/actions/auto-reply.ts
 "use server";
 
-import { eq, and, or, gte, count, isNull } from "drizzle-orm";
+import { eq, and, or, gte, count, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { locations, reviews, agentActions } from "@/lib/db/schema";
@@ -187,28 +187,41 @@ export const getUnrepliedReviewsForAutoReply = createSafeAction(
 
     // Get unreplied reviews matching scope and skip reviews that already have
     // a saved draft reply pending approval.
-    const unrepliedReviews = await db
-      .select({
-        id: reviews.id,
-        starRating: reviews.starRating,
-      })
-      .from(reviews)
-      .where(
-        and(
-          eq(reviews.locationId, input.locationId),
-          eq(reviews.isReplied, false),
-          or(isNull(reviews.reply), eq(reviews.reply, "")),
-          ratingFilter,
-        ),
-      );
+    const conditions = [
+      eq(reviews.locationId, input.locationId),
+      eq(reviews.isReplied, false),
+      or(isNull(reviews.reply), eq(reviews.reply, "")),
+    ];
+
+    if (ratingFilter !== undefined) {
+      conditions.push(ratingFilter);
+    }
+
+    const whereClause = and(...conditions);
+
+    const [[countsResult], unrepliedReviews] = await Promise.all([
+      db
+        .select({
+          totalCount: count(),
+          positiveCount: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
+          negativeCount: sql<number>`count(*) filter (where ${reviews.starRating} <= 3)`,
+        })
+        .from(reviews)
+        .where(whereClause),
+      db
+        .select({
+          id: reviews.id,
+        })
+        .from(reviews)
+        .where(whereClause)
+        .limit(100),
+    ]);
 
     return {
-      count: unrepliedReviews.length,
+      count: Number(countsResult?.totalCount ?? 0),
       reviewIds: unrepliedReviews.map((r) => r.id),
-      positiveCount: unrepliedReviews.filter((r) => (r.starRating ?? 0) >= 4)
-        .length,
-      negativeCount: unrepliedReviews.filter((r) => (r.starRating ?? 0) <= 3)
-        .length,
+      positiveCount: Number(countsResult?.positiveCount ?? 0),
+      negativeCount: Number(countsResult?.negativeCount ?? 0),
     };
   },
 );

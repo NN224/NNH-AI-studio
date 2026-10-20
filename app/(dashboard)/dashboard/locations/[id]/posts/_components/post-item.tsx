@@ -103,12 +103,13 @@ export function PostItem({
     <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 transition hover:border-border sm:flex-row sm:items-start sm:gap-4">
       {/* Post Thumbnail */}
       {post.imageUrl && (
-        <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
           <Image
+            unoptimized
             src={post.imageUrl}
-            alt="Post image"
+            alt={t("image_alt")}
             fill
-            sizes="(max-width: 640px) 100vw, 96px"
+            sizes="96px"
             className="object-cover"
           />
         </div>
@@ -141,7 +142,7 @@ export function PostItem({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                    <ExternalLink className="me-1 h-3.5 w-3.5" />
                     {t("view_on_google")}
                   </a>
                 </Button>
@@ -162,7 +163,7 @@ export function PostItem({
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <>
-                        <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        <Trash2 className="me-1 h-3.5 w-3.5" />
                         {t("delete_post")}
                       </>
                     )}
@@ -213,7 +214,7 @@ export function PostItem({
                   href={post.callToAction.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline flex items-center gap-0.5 ml-1"
+                  className="text-primary hover:underline flex items-center gap-0.5 ms-1"
                 >
                   <ExternalLink className="h-3 w-3" />
                 </a>

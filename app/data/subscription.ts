@@ -117,11 +117,10 @@ export async function getEntitlementsForProfile(
           and u.created_at >= ${monthStart}
       )`,
       posts: sql<number>`(
-        select count(*)::int from posts p
-        inner join locations l on l.id = p.location_id
-        inner join google_accounts g on g.id = l.account_id
-        where g.profile_id = profiles.id
-          and p.created_at >= ${monthStart}
+        select count(*)::int from ai_usage_log u
+        where u.user_id = profiles.id
+          and u.action_type = 'post_publish'
+          and u.created_at >= ${monthStart}
       )`,
     })
     .from(profiles)
