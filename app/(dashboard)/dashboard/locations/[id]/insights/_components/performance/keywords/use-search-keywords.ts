@@ -19,8 +19,16 @@ import type {
 } from "./types";
 import { resolveEffectiveRelevance } from "./keyword-relevance";
 import {
+  getKeywordPreferencesAction,
+  saveKeywordPreferencesAction,
+} from "@/app/actions/keyword-preferences";
+import {
   loadKeywordPreferences,
   saveKeywordPreferences,
+  keywordKey,
+  isEmptyPreferences,
+  toStoredPreferences,
+  fromStoredPreferences,
 } from "./keyword-storage";
 
 const ITEMS_PER_PAGE = 10;
@@ -71,9 +79,46 @@ export function useSearchKeywords({
     [allKeywords],
   );
 
+  // Local copy paints first; the database copy wins. Choices made before
+  // preferences were stored in the database are uploaded once.
   useEffect(() => {
-    setPreferences(loadKeywordPreferences(locationId));
+    let active = true;
+    const local = loadKeywordPreferences(locationId);
+    setPreferences(local);
+    void getKeywordPreferencesAction({ locationId }).then((result) => {
+      if (!active || !result.success) return;
+      if (result.data) {
+        const remote = fromStoredPreferences(result.data);
+        setPreferences(remote);
+        saveKeywordPreferences(locationId, remote);
+      } else if (!isEmptyPreferences(local)) {
+        void saveKeywordPreferencesAction({
+          locationId,
+          ...toStoredPreferences(local),
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [locationId]);
+
+  const persistPreferences = useCallback(
+    (next: KeywordPreferences) => {
+      setPreferences(next);
+      saveKeywordPreferences(locationId, next);
+      void saveKeywordPreferencesAction({
+        locationId,
+        ...toStoredPreferences(next),
+      }).then((result) => {
+        if (!result.success) {
+          logError("[SearchKeywords] Failed to save preferences:", result.error);
+          toast.error(t("keyword_preferences_save_failed"));
+        }
+      });
+    },
+    [locationId, t],
+  );
 
   const handleHideKeyword = useCallback(
     (keywordId: string) => {
@@ -89,44 +134,47 @@ export function useSearchKeywords({
   const confirmHideKeyword = useCallback(() => {
     if (keywordToHide === null) return;
     const newPrefs: KeywordPreferences = {
-      hiddenKeywords: new Set(preferences.hiddenKeywords).add(keywordToHide.id),
+      hiddenKeywords: new Set(preferences.hiddenKeywords).add(
+        keywordKey(keywordToHide.keyword),
+      ),
       tagOverrides: preferences.tagOverrides,
     };
-    setPreferences(newPrefs);
-    saveKeywordPreferences(locationId, newPrefs);
+    persistPreferences(newPrefs);
     toast.success(t("keyword_hidden"));
     setHideDialogOpen(false);
     setKeywordToHide(null);
-  }, [keywordToHide, preferences, locationId, t]);
+  }, [keywordToHide, preferences, persistPreferences, t]);
 
   const handleUnhideKeyword = useCallback(
     (keywordId: string) => {
+      const kw = allKeywords.find((k) => k.id === keywordId);
+      if (kw === undefined) return;
       const newHidden = new Set(preferences.hiddenKeywords);
-      newHidden.delete(keywordId);
+      newHidden.delete(keywordKey(kw.keyword));
       const newPrefs: KeywordPreferences = {
         hiddenKeywords: newHidden,
         tagOverrides: preferences.tagOverrides,
       };
-      setPreferences(newPrefs);
-      saveKeywordPreferences(locationId, newPrefs);
+      persistPreferences(newPrefs);
       toast.success(t("keyword_unhidden"));
     },
-    [preferences, locationId, t],
+    [preferences, allKeywords, persistPreferences, t],
   );
 
   const handleTagChange = useCallback(
     (keywordId: string, tag: RelevanceTag) => {
+      const kw = allKeywords.find((k) => k.id === keywordId);
+      if (kw === undefined) return;
       const newOverrides = new Map(preferences.tagOverrides);
-      newOverrides.set(keywordId, tag);
+      newOverrides.set(keywordKey(kw.keyword), tag);
       const newPrefs: KeywordPreferences = {
         hiddenKeywords: preferences.hiddenKeywords,
         tagOverrides: newOverrides,
       };
-      setPreferences(newPrefs);
-      saveKeywordPreferences(locationId, newPrefs);
+      persistPreferences(newPrefs);
       toast.success(t("keyword_tag_updated"));
     },
-    [preferences, locationId, t],
+    [preferences, allKeywords, persistPreferences, t],
   );
 
   const handleClearHidden = useCallback(() => {
@@ -134,11 +182,10 @@ export function useSearchKeywords({
       hiddenKeywords: new Set(),
       tagOverrides: preferences.tagOverrides,
     };
-    setPreferences(newPrefs);
-    saveKeywordPreferences(locationId, newPrefs);
+    persistPreferences(newPrefs);
     toast.success(t("hidden_keywords_cleared"));
     setShowHidden(false);
-  }, [preferences, locationId, t]);
+  }, [preferences, persistPreferences, t]);
 
   useEffect((): (() => void) => {
     let mounted = true;
@@ -186,7 +233,7 @@ export function useSearchKeywords({
   const getEffectiveTag = useCallback(
     (kw: KeywordItem): RelevanceTag | undefined =>
       resolveEffectiveRelevance(
-        kw.id,
+        keywordKey(kw.keyword),
         kw.keyword,
         kw.relevance,
         preferences.tagOverrides,
@@ -199,7 +246,7 @@ export function useSearchKeywords({
   const filteredKeywords = useMemo(() => {
     if (!hasData) return [];
     return allKeywords.filter((kw) => {
-      const isHidden = preferences.hiddenKeywords.has(kw.id);
+      const isHidden = preferences.hiddenKeywords.has(keywordKey(kw.keyword));
       if (showHidden) return isHidden;
       if (isHidden) return false;
       if (tagFilter !== "all" && tagFilter !== "hidden") {
@@ -245,7 +292,7 @@ export function useSearchKeywords({
     if (!hasData) return counts;
 
     for (const kw of allKeywords) {
-      if (preferences.hiddenKeywords.has(kw.id)) {
+      if (preferences.hiddenKeywords.has(keywordKey(kw.keyword))) {
         counts.hidden++;
         continue;
       }
