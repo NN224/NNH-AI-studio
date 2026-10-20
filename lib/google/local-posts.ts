@@ -1,3 +1,14 @@
+import {
+  buildGoogleEvent,
+  buildGoogleOffer,
+  validateEventOffer,
+  type GoogleLocalPostEvent,
+  type GoogleLocalPostOffer,
+  type PostEventInput,
+  type PostOfferInput,
+  type PostTopicType,
+} from "./local-post-types";
+
 /**
  * Google Local Posts Helper
  *
@@ -23,6 +34,9 @@ export interface BuildLocalPostBodyInput {
   callToAction?: PostCallToActionInput | null;
   imageUrl?: string | null;
   languageCode?: string | null;
+  topicType?: PostTopicType;
+  event?: PostEventInput | null;
+  offer?: PostOfferInput | null;
 }
 
 export interface GoogleLocalPostMediaItem {
@@ -37,16 +51,20 @@ export interface GoogleLocalPostCallToAction {
 
 export interface GoogleLocalPostBody {
   summary: string;
-  topicType: "STANDARD";
+  topicType: PostTopicType;
   languageCode: string;
   callToAction?: GoogleLocalPostCallToAction;
   media?: GoogleLocalPostMediaItem[];
+  event?: GoogleLocalPostEvent;
+  offer?: GoogleLocalPostOffer;
 }
 
 export interface ValidatePostInputOptions {
   summary: string;
   callToAction?: PostCallToActionInput | null;
   imageUrl?: string | null;
+  topicType?: PostTopicType;
+  event?: PostEventInput | null;
 }
 
 export interface PostValidationResult {
@@ -86,7 +104,10 @@ export function validatePostInput(
     }
   }
 
-  const cta = input.callToAction;
+  errors.push(...validateEventOffer(input.topicType ?? "STANDARD", input.event));
+
+  // Google rejects a callToAction on OFFER posts, so it is not validated there.
+  const cta = input.topicType === "OFFER" ? null : input.callToAction;
   if (cta !== undefined && cta !== null) {
     const rawActionType = cta.actionType?.trim();
     if (
@@ -141,10 +162,15 @@ export function buildLocalPostBody(
       ? input.languageCode.trim()
       : "en";
 
+  const topicType = input.topicType ?? "STANDARD";
+  const hasEvent =
+    topicType !== "STANDARD" && input.event !== null && input.event !== undefined;
   const body: GoogleLocalPostBody = {
     summary,
-    topicType: "STANDARD",
+    topicType,
     languageCode,
+    ...(hasEvent && input.event ? { event: buildGoogleEvent(input.event) } : {}),
+    ...(topicType === "OFFER" ? { offer: buildGoogleOffer(input.offer) } : {}),
   };
 
   const imageUrl = input.imageUrl?.trim();
@@ -157,7 +183,7 @@ export function buildLocalPostBody(
     ];
   }
 
-  const cta = input.callToAction;
+  const cta = topicType === "OFFER" ? null : input.callToAction;
   if (cta !== undefined && cta !== null) {
     const actionType = cta.actionType?.trim();
     if (

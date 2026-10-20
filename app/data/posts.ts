@@ -7,7 +7,7 @@ import {
   media,
   suggestedPosts,
 } from "@/lib/db/schema";
-import { eq, and, desc, isNotNull, or, isNull, gte } from "drizzle-orm";
+import { eq, and, desc, isNotNull, or, isNull, gte, sql } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
 
@@ -19,11 +19,23 @@ export interface LocationPostDisplayItem {
   id: string;
   summary: string;
   state: "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING";
-  topicType: string;
+  topicType: "STANDARD" | "EVENT" | "OFFER";
   searchUrl: string | null;
   callToAction: {
     actionType: string;
     url?: string;
+  } | null;
+  event: {
+    title: string;
+    startDate: string;
+    startTime?: string;
+    endDate?: string;
+    endTime?: string;
+  } | null;
+  offer: {
+    couponCode?: string;
+    redeemOnlineUrl?: string;
+    termsConditions?: string;
   } | null;
   imageUrl: string | null;
   publishedAt: string | null;
@@ -77,7 +89,7 @@ async function verifyUserLocation(locationId: string): Promise<boolean> {
 // ============================================================================
 
 /**
- * Get up to 50 newest posts for a location (display columns only)
+ * Get up to 100 newest posts for a location (display columns only)
  */
 export const getLocationPosts = cache(
   async (locationId: string): Promise<LocationPostDisplayItem[]> => {
@@ -94,14 +106,16 @@ export const getLocationPosts = cache(
         topicType: posts.topicType,
         searchUrl: posts.searchUrl,
         callToAction: posts.callToAction,
+        event: posts.event,
+        offer: posts.offer,
         mediaItems: posts.mediaItems,
         publishedAt: posts.publishedAt,
         createdAt: posts.createdAt,
       })
       .from(posts)
       .where(eq(posts.locationId, locationId))
-      .orderBy(desc(posts.createdAt))
-      .limit(50);
+      .orderBy(desc(sql`COALESCE(${posts.publishedAt}, ${posts.createdAt})`))
+      .limit(100);
 
     return rows.map((row) => {
       const firstMedia =
@@ -109,13 +123,53 @@ export const getLocationPosts = cache(
           ? row.mediaItems[0]
           : null;
 
+      const topicType: "STANDARD" | "EVENT" | "OFFER" =
+        row.topicType === "EVENT"
+          ? "EVENT"
+          : row.topicType === "OFFER"
+            ? "OFFER"
+            : "STANDARD";
+
+      const event =
+        row.event && row.event.schedule
+          ? {
+              title: row.event.title,
+              startDate: row.event.schedule.startDate,
+              ...(row.event.schedule.startTime
+                ? { startTime: row.event.schedule.startTime }
+                : {}),
+              ...(row.event.schedule.endDate
+                ? { endDate: row.event.schedule.endDate }
+                : {}),
+              ...(row.event.schedule.endTime
+                ? { endTime: row.event.schedule.endTime }
+                : {}),
+            }
+          : null;
+
+      const offer = row.offer
+        ? {
+            ...(row.offer.couponCode
+              ? { couponCode: row.offer.couponCode }
+              : {}),
+            ...(row.offer.redeemOnlineUrl
+              ? { redeemOnlineUrl: row.offer.redeemOnlineUrl }
+              : {}),
+            ...(row.offer.termsConditions
+              ? { termsConditions: row.offer.termsConditions }
+              : {}),
+          }
+        : null;
+
       return {
         id: row.id,
         summary: row.summary,
         state: row.state,
-        topicType: row.topicType,
+        topicType,
         searchUrl: row.searchUrl ?? null,
         callToAction: row.callToAction ?? null,
+        event,
+        offer,
         imageUrl: firstMedia?.googleUrl ?? null,
         publishedAt: row.publishedAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),

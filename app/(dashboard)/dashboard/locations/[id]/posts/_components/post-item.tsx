@@ -2,8 +2,16 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { ExternalLink, Trash2, Loader2, Calendar } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  ExternalLink,
+  Trash2,
+  Loader2,
+  Calendar,
+  Copy,
+  Check,
+  Tag,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,13 +33,79 @@ interface PostItemProps {
   isDeleting: boolean;
 }
 
+function formatEventDateRange(
+  event: {
+    startDate: string;
+    startTime?: string;
+    endDate?: string;
+    endTime?: string;
+  },
+  locale: string,
+): string {
+  try {
+    const parseDateTime = (dateStr: string, timeStr?: string): Date => {
+      const [year, month, day] = dateStr.split("-").map(Number);
+      if (timeStr && timeStr.includes(":")) {
+        const [hour, minute] = timeStr.split(":").map(Number);
+        return new Date(year, month - 1, day, hour, minute);
+      }
+      return new Date(year, month - 1, day);
+    };
+
+    const hasTime = Boolean(event.startTime || event.endTime);
+    const startDate = parseDateTime(event.startDate, event.startTime);
+    const endDate = event.endDate
+      ? parseDateTime(event.endDate, event.endTime)
+      : null;
+
+    const options: Intl.DateTimeFormatOptions = hasTime
+      ? {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "numeric",
+        }
+      : {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        };
+
+    const formatter = new Intl.DateTimeFormat(locale, options);
+
+    if (endDate && endDate.getTime() > startDate.getTime()) {
+      if (typeof formatter.formatRange === "function") {
+        return formatter.formatRange(startDate, endDate);
+      }
+      return `${formatter.format(startDate)} – ${formatter.format(endDate)}`;
+    }
+
+    return formatter.format(startDate);
+  } catch {
+    return event.startDate;
+  }
+}
+
 export function PostItem({
   post,
   onDelete,
   isDeleting,
 }: PostItemProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
+  const locale = useLocale();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyCoupon = async (code: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback
+    }
+  };
 
   const getStatusBadge = (
     state: LocationPostDisplayItem["state"],
@@ -122,6 +196,22 @@ export function PostItem({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {getStatusBadge(post.state)}
+              {post.topicType === "EVENT" && (
+                <Badge
+                  variant="outline"
+                  className="border-blue-500/30 bg-blue-500/10 text-blue-500 text-[11px]"
+                >
+                  {t("badge_event")}
+                </Badge>
+              )}
+              {post.topicType === "OFFER" && (
+                <Badge
+                  variant="outline"
+                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-[11px]"
+                >
+                  {t("badge_offer")}
+                </Badge>
+              )}
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5" />
                 {formattedDate}
@@ -194,6 +284,49 @@ export function PostItem({
               </AlertDialog>
             </div>
           </div>
+
+          {/* Event / Offer Header with Title and Date Range */}
+          {post.event && (
+            <div className="space-y-1 rounded-md border border-border/50 bg-muted/20 p-2.5">
+              <h4 className="text-sm font-semibold text-foreground">
+                {post.event.title}
+              </h4>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Calendar className="h-3.5 w-3.5 shrink-0" />
+                <span>{formatEventDateRange(post.event, locale)}</span>
+              </p>
+            </div>
+          )}
+
+          {/* Offer Coupon Code Chip with Copy Button */}
+          {post.topicType === "OFFER" && post.offer?.couponCode && (
+            <div className="flex items-center gap-2 pt-0.5">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
+                <Tag className="h-3.5 w-3.5 text-primary" />
+                <span>{post.offer.couponCode}</span>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => handleCopyCoupon(post.offer?.couponCode ?? "")}
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                aria-label={t("copy_coupon")}
+              >
+                {copied ? (
+                  <>
+                    <Check className="me-1 h-3.5 w-3.5 text-emerald-500" />
+                    <span className="text-emerald-500">{t("coupon_copied")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="me-1 h-3.5 w-3.5" />
+                    <span>{t("copy_coupon")}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
 
           {/* Post summary body */}
           <p className="whitespace-pre-wrap text-sm text-foreground/90">
