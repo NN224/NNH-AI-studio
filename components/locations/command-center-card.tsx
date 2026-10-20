@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { getScoreColors } from "@/components/shared/profile-score";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
-import { getPerformanceMetrics } from "@/app/actions/performance";
+import { getLocationCardPerformance } from "@/app/actions/insights";
 import { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
@@ -244,17 +244,10 @@ export function CommandCenterCard({
   useEffect(() => {
     if (!needsRefresh) return;
     let cancelled = false;
-    getPerformanceMetrics({ locationId: location.id, daysBack: 7 })
+    getLocationCardPerformance({ locationId: location.id })
       .then((result) => {
         if (cancelled || !result.success || !result.data) return;
-        const data = result.data;
-        setPerformance({
-          totalViews: data.views.total,
-          totalActions: data.actions.total,
-          viewsTrend: data.views.trend,
-          actionsTrend: data.actions.trend,
-          isStale: false,
-        });
+        setPerformance({ ...result.data, isStale: false });
       })
       .catch((err: unknown) => {
         logError("Failed to refresh performance:", err);

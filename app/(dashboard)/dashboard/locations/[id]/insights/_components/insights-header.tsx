@@ -1,20 +1,17 @@
 "use client";
 
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/insights-header.tsx
-// Header component for Insights page with title, badge, and action buttons
+// Header component for Performance page with title and date range / export controls
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  BarChart3,
   RefreshCw,
-  Plus,
   Calendar as CalendarIcon,
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Popover,
   PopoverContent,
@@ -31,12 +28,11 @@ export interface InsightsHeaderProps {
   period: InsightsPeriod;
   onPeriodChange: (period: InsightsPeriod) => void;
   onRefresh: () => void;
-  onAddKeyword?: () => void;
   isRefreshing?: boolean;
   locationId: string;
   locationName?: string;
   performanceData?: CachedPerformanceMetrics | null;
-  /** Optional content between title and actions (e.g. section tabs) to consolidate into one toolbar row */
+  /** Optional content between title and actions */
   middleContent?: React.ReactNode;
 }
 
@@ -61,7 +57,6 @@ export function InsightsHeader({
   period,
   onPeriodChange,
   onRefresh,
-  onAddKeyword,
   isRefreshing = false,
   locationId: _locationId,
   locationName = "Location",
@@ -81,33 +76,29 @@ export function InsightsHeader({
       <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
         <div className="flex items-center gap-3 shrink-0">
           <h1 className="text-lg sm:text-2xl font-bold truncate">
-            {t("insights_and_rankings")}
+            {t("performance")}
           </h1>
-          <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
-            <BarChart3 className="h-3 w-3" />
-            {t("beta")}
-          </Badge>
         </div>
         {middleContent !== null && middleContent !== undefined && (
-          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-0 sm:flex sm:justify-center">
+          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-0 sm:flex sm:justify-center print:hidden">
             {middleContent}
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end shrink-0">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end shrink-0 print:hidden">
         {/* Preset Period Selector (7d, 30d, 90d supported by backend) */}
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               size="sm"
-              className="w-auto justify-start text-left font-normal"
+              className="w-auto justify-start text-start font-normal"
               aria-label={t("select_date_range")}
             >
-              <CalendarIcon className="h-4 w-4 shrink-0 mr-2" />
+              <CalendarIcon className="h-4 w-4 shrink-0 me-2" />
               <span className="truncate">{displayText}</span>
-              <ChevronDown className="h-3 w-3 opacity-50 ml-2" />
+              <ChevronDown className="h-3 w-3 opacity-50 ms-2" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-40 p-1" align="start">
@@ -117,7 +108,7 @@ export function InsightsHeader({
                   key={preset.value}
                   variant={period === preset.value ? "secondary" : "ghost"}
                   size="sm"
-                  className="w-full justify-start font-normal"
+                  className="w-full justify-start font-normal text-start"
                   onClick={() => {
                     onPeriodChange(preset.value);
                     setPickerOpen(false);
@@ -148,7 +139,7 @@ export function InsightsHeader({
           className={cn(isRefreshing && "cursor-wait")}
         >
           <RefreshCw
-            className={cn("h-4 w-4 sm:mr-2", isRefreshing && "animate-spin")}
+            className={cn("h-4 w-4 sm:me-2", isRefreshing && "animate-spin")}
             aria-hidden="true"
           />
           <span className="hidden sm:inline">
@@ -158,14 +149,6 @@ export function InsightsHeader({
             {isRefreshing ? t("refreshing") : t("refresh_data")}
           </span>
         </Button>
-
-        {/* Add Keyword Button */}
-        {onAddKeyword && (
-          <Button size="sm" onClick={onAddKeyword}>
-            <Plus className="h-4 w-4 mr-2" />
-            {t("add_keyword")}
-          </Button>
-        )}
       </div>
     </div>
   );

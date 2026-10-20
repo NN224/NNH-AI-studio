@@ -10,11 +10,11 @@ import { eq, and } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { INSIGHTS_PERIODS } from "@/lib/types/insights";
 import {
-  getLocationPerformance,
   getPerformanceComparison,
   getDateRange,
   getSearchKeywords,
 } from "@/lib/google/performance-service";
+import { getPeriodDays } from "@/lib/google/performance-summary";
 import type {
   ViewMetrics,
   ActionMetrics,
@@ -97,24 +97,7 @@ export interface InsightsPerformanceResult {
   }>;
   cached: boolean;
   lastCompleteDate?: string | null;
-}
-
-export interface InsightsComparisonResult {
-  current: {
-    periodStart: string;
-    periodEnd: string;
-    views: ViewMetrics;
-    actions: ActionMetrics;
-  };
-  previous: {
-    periodStart: string;
-    periodEnd: string;
-    views: ViewMetrics;
-    actions: ActionMetrics;
-  };
-  changes: PeriodComparison["changes"];
-  trend: "up" | "down" | "stable";
-  lastCompleteDate?: string | null;
+  hasData?: boolean;
 }
 
 export interface QuickStats {
@@ -164,31 +147,51 @@ export const getInsightsPerformance = createSafeAction(
 
     // Get date range for the period
     const range = getDateRange(period);
-    const start = range.start;
-    const end = range.end;
+    const currentStart = range.start;
+    const currentEnd = range.end;
 
-    // Fetch performance data
-    const result = await getLocationPerformance(locationId, start, end, {
-      forceRefresh: forceRefresh ?? false,
-    });
+    const daysDiff = getPeriodDays(period);
+
+    // Use date arithmetic instead of milliseconds (DST-safe)
+    const previousEnd = new Date(currentStart);
+    previousEnd.setDate(previousEnd.getDate() - 1);
+
+    const previousStart = new Date(previousEnd);
+    previousStart.setDate(previousStart.getDate() - daysDiff + 1);
+
+    // Fetch comparison anchored on the same last complete date published by Google
+    const comparison = await getPerformanceComparison(
+      locationId,
+      currentStart,
+      currentEnd,
+      previousStart,
+      previousEnd,
+      { forceRefresh: forceRefresh ?? false },
+    );
 
     if (
-      result.success !== true ||
-      result.data === null ||
-      result.data === undefined
+      comparison.success !== true ||
+      comparison.data === null ||
+      comparison.data === undefined
     ) {
-      throw new Error(result.error ?? "Failed to fetch performance data");
+      throw new Error(comparison.error ?? "Failed to fetch performance data");
     }
 
-    // Return serializable data
+    const { currentPeriod, lastCompleteDate } = comparison.data;
+    const hasData =
+      currentPeriod.hasData ??
+      (currentPeriod.views.total > 0 || currentPeriod.actions.total > 0);
+
+    // Return serializable data covering the exact same complete days as comparison
     const response: InsightsPerformanceResult = {
-      periodStart: result.data.periodStart.toISOString(),
-      periodEnd: result.data.periodEnd.toISOString(),
-      views: result.data.views,
-      actions: result.data.actions,
-      dailyBreakdown: result.data.dailyBreakdown,
-      cached: result.cached,
-      lastCompleteDate: result.data.lastCompleteDate,
+      periodStart: currentPeriod.periodStart.toISOString(),
+      periodEnd: currentPeriod.periodEnd.toISOString(),
+      views: currentPeriod.views,
+      actions: currentPeriod.actions,
+      dailyBreakdown: currentPeriod.dailyBreakdown,
+      cached: false,
+      lastCompleteDate,
+      hasData,
     };
 
     return response;
@@ -217,14 +220,7 @@ export const getQuickStats = createSafeAction(
     const currentStart = range.start;
     const currentEnd = range.end;
 
-    // Calculate previous period (same duration, immediately before)
-    // For single-day periods, duration is 0, so we need at least 1 day
-    const daysDiff = Math.max(
-      1,
-      Math.round(
-        (currentEnd.getTime() - currentStart.getTime()) / (24 * 60 * 60 * 1000),
-      ) + 1,
-    );
+    const daysDiff = getPeriodDays(period);
 
     // Use date arithmetic instead of milliseconds (DST-safe)
     const previousEnd = new Date(currentStart);
@@ -355,5 +351,54 @@ export const getSearchKeywordsAction = createSafeAction(
     };
 
     return response;
+  },
+);
+
+// ============================================================================
+// LOCATION CARD SUMMARY
+// ============================================================================
+
+const locationCardSummarySchema = z.object({
+  locationId: z.string().uuid(),
+});
+
+/**
+ * Last 7 complete days vs the 7 before, computed exactly like Overview, for
+ * the location cards on the Locations page.
+ */
+export const getLocationCardPerformance = createSafeAction(
+  locationCardSummarySchema,
+  async (
+    input,
+    ctx,
+  ): Promise<{
+    totalViews: number;
+    totalActions: number;
+    viewsTrend: number | null;
+    actionsTrend: number | null;
+  } | null> => {
+    if ((await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true) {
+      throw new Error("Location not found or unauthorized");
+    }
+    const currentRange = getDateRange("7d");
+    const previousEnd = new Date(currentRange.start.getTime() - 1);
+    const previousStart = new Date(
+      previousEnd.getTime() - 7 * 24 * 60 * 60 * 1000,
+    );
+    const result = await getPerformanceComparison(
+      input.locationId,
+      currentRange.start,
+      currentRange.end,
+      previousStart,
+      previousEnd,
+    );
+    if (!result.success || !result.data) return null;
+    const { currentPeriod, changes } = result.data;
+    return {
+      totalViews: currentPeriod.views.total,
+      totalActions: currentPeriod.actions.total,
+      viewsTrend: changes.views.total,
+      actionsTrend: changes.actions.total,
+    };
   },
 );

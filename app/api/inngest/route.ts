@@ -37,6 +37,7 @@ import {
   accountLifecycle,
   notifyNewReviews,
 } from "@/lib/inngest/functions";
+import { weeklyPerformanceEmail } from "@/lib/inngest/functions/weekly-performance-email";
 
 /**
  * Inngest API Route Handler
@@ -113,6 +114,7 @@ export const { GET, POST, PUT } = serve({
     generateReviewEmbeddings, // Reviews: Backfill embeddings after a sync
     accountLifecycle, // Lifecycle: Inactive free accounts (4 AM cron)
     notifyNewReviews, // Notifications: New review alerts to location owner
+    weeklyPerformanceEmail, // Performance: Weekly performance summary email (Monday 9 AM Dubai cron)
   ],
   servePath: "/api/inngest",
   // Add logging for debugging body parsing issues

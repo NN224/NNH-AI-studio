@@ -1,19 +1,15 @@
 // lib/inngest/functions/sync-location-dna.ts
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import {
   locations,
   businessDna,
-  keywords,
   googleAccounts,
   profiles,
 } from "@/lib/db/schema";
-import {
-  createSmartDefaultDNA,
-  extractKeywords,
-} from "@/lib/business-dna/extractors";
+import { createSmartDefaultDNA } from "@/lib/business-dna/extractors";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
 /**
@@ -242,54 +238,7 @@ export const syncLocationDna = inngest.createFunction(
       }
     });
 
-    // Step 5: Create keywords for Rank Tracker (only for new DNA)
-    let keywordsCreated = 0;
-    if (dnaResult.action === "created") {
-      keywordsCreated = await step.run("create-keywords", async () => {
-        // Check if keywords already exist for this location
-        const existingKeywords = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(keywords)
-          .where(eq(keywords.locationId, locationId));
-
-        if ((existingKeywords[0]?.count || 0) > 0) {
-          logger.info(
-            `Keywords already exist for location ${locationId}, skipping`,
-          );
-          return 0;
-        }
-
-        // Extract keywords from location data
-        const keywordTerms = extractKeywords(
-          locationData.locationName,
-          locationData.locationName,
-          locationData.primaryCategory,
-          locationData.address as {
-            locality?: string | null;
-            administrativeArea?: string | null;
-          } | null,
-        );
-
-        if (keywordTerms.length === 0) {
-          return 0;
-        }
-
-        await db.insert(keywords).values(
-          keywordTerms.map((term) => ({
-            locationId,
-            term,
-            isActive: true,
-          })),
-        );
-
-        logger.info(
-          `Created ${keywordTerms.length} keywords for location ${locationId}`,
-        );
-        return keywordTerms.length;
-      });
-    }
-
-    // Step 6: Dispatch KB sync
+    // Step 5: Dispatch KB sync
     await step.sendEvent("dispatch-kb-sync", {
       name: "app/sync.location_kb",
       data: {
@@ -308,7 +257,6 @@ export const syncLocationDna = inngest.createFunction(
       action: dnaResult.action,
       message: `DNA ${dnaResult.action} successfully`,
       dnaId: dnaResult.id,
-      keywordsCreated,
     };
   },
 );

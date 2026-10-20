@@ -55,9 +55,11 @@ export function performanceToCSV(
 
 /**
  * Trigger a CSV download in the browser.
+ * Prepends UTF-8 BOM (\uFEFF) so Excel opens Arabic and other non-ASCII text correctly.
  */
 export function downloadCSV(content: string, filename: string): void {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const contentWithBom = content.startsWith("\uFEFF") ? content : `\uFEFF${content}`;
+  const blob = new Blob([contentWithBom], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.setAttribute("href", url);

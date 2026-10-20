@@ -45,7 +45,7 @@ export async function generateMetadata({
 
   if (!isAuthenticated || userId === null) {
     return {
-      title: "Insights & Rankings | NNH AI Studio",
+      title: "Performance | NNH AI Studio",
       description: "Track business performance and rankings on Google",
     };
   }
@@ -65,8 +65,8 @@ export async function generateMetadata({
 
   if (location === null) {
     return {
-      title: "Insights Not Found | NNH AI Studio",
-      description: "Location insights not available",
+      title: "Performance Not Found | NNH AI Studio",
+      description: "Location performance data not available",
     };
   }
 
@@ -75,8 +75,8 @@ export async function generateMetadata({
   const hasCity = city !== null && city !== undefined && city !== "";
 
   return {
-    title: `${location.locationName} - Insights & Rankings | NNH AI Studio`,
-    description: `Track rankings and performance analytics for ${location.locationName}${hasCity ? ` in ${city}` : ""}`,
+    title: `${location.locationName} - Performance | NNH AI Studio`,
+    description: `Track performance analytics for ${location.locationName}${hasCity ? ` in ${city}` : ""}`,
   };
 }
 
@@ -93,10 +93,33 @@ async function InsightsDataFetcher({
 }): Promise<React.JSX.Element> {
   const days =
     period === "7d" ? 7 : period === "90d" ? 90 : INSIGHTS_DEFAULT_DAYS;
-  const insightsData = await getLocationInsights({
-    locationId,
-    days,
-  });
+
+  // Load insights data, Google account connection status, and location details concurrently
+  const [insightsData, accountRows, locationDetails] = await Promise.all([
+    getLocationInsights({
+      locationId,
+      days,
+    }),
+    db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
+      .where(eq(locations.id, locationId))
+      .limit(1),
+    db
+      .select({
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        additionalCategories: locations.additionalCategories,
+      })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1)
+      .then((rows) => rows[0] ?? null),
+  ]);
+
+  const googleStatus = accountRows[0]?.status ?? "disconnected";
+  const isGoogleExpired = googleStatus !== "connected";
 
   // Handle different error cases when DAL returns null
   if (insightsData === null || insightsData === undefined) {
@@ -127,17 +150,6 @@ async function InsightsDataFetcher({
   if (insightsData === null || insightsData === undefined) {
     notFound();
   }
-
-  const locationDetails = await db
-    .select({
-      locationName: locations.locationName,
-      primaryCategory: locations.primaryCategory,
-      additionalCategories: locations.additionalCategories,
-    })
-    .from(locations)
-    .where(eq(locations.id, locationId))
-    .limit(1)
-    .then((rows) => rows[0] ?? null);
 
   const categories: string[] = [];
   if (locationDetails?.primaryCategory) {
@@ -174,6 +186,7 @@ async function InsightsDataFetcher({
       locationName={locationName}
       categories={categories}
       initialPeriod={period}
+      isGoogleExpired={isGoogleExpired}
     />
   );
 }

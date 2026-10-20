@@ -115,16 +115,16 @@ export const PerformanceChart = memo(function PerformanceChart({
         maxViews: viewsRange.max.toLocaleString(),
       })}
     >
-      <div className="h-[300px] w-full min-h-[300px] min-w-0">
+      <div className="h-[250px] sm:h-[300px] w-full min-h-[250px] sm:min-h-[300px] min-w-0">
         <ResponsiveContainer
           width="100%"
           height="100%"
-          minHeight={300}
+          minHeight={250}
           minWidth={0}
         >
           <LineChart
             data={chartData}
-            margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
+            margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
             accessibilityLayer
           >
             <CartesianGrid
@@ -138,12 +138,14 @@ export const PerformanceChart = memo(function PerformanceChart({
               fontSize={11}
               tickLine={false}
               axisLine={false}
+              minTickGap={16}
             />
             <YAxis
               stroke="#71717a"
               fontSize={11}
               tickLine={false}
               axisLine={false}
+              width={44}
               tickFormatter={(value) => formatNumber(value)}
             />
             <Tooltip

@@ -149,6 +149,7 @@ export interface AggregatedMetrics {
   actions: ActionMetrics;
   dailyBreakdown: ProcessedDailyMetric[];
   lastCompleteDate?: string | null;
+  hasData?: boolean;
 }
 
 // ============================================================================
@@ -233,6 +234,7 @@ export interface PerformanceServiceResult {
   error?: string;
   cacheExpiry?: Date;
   isRetryable?: boolean;
+  hasData?: boolean;
 }
 
 /**
@@ -356,6 +358,8 @@ export interface ProcessedSearchKeyword {
   rank: number;
   /** Relevance to business category: 'relevant' | 'location' | 'irrelevant' */
   relevance?: "relevant" | "location" | "irrelevant";
+  /** Whether the keyword impression count is below Google's privacy threshold (under 15) */
+  isBelowThreshold?: boolean;
 }
 
 /**
