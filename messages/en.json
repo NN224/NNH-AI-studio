@@ -7674,7 +7674,6 @@
     "category_at_work": "At Work",
     "category_teams": "Team",
     "select_category": "Select Category",
-    "choose_category": "Category for uploads",
     "empty_title": "No photos found",
     "empty_category_desc": "No photos found in this category. Try selecting another category or upload new photos.",
     "empty_all_desc": "Upload photos to showcase your business on Google. Photos help customers discover and choose your business.",
@@ -7718,7 +7717,11 @@
     "next_photo": "Next photo",
     "image_load_failed": "Failed to load image",
     "status_error": "Failed",
-    "photos_count": "{count} photos"
+    "photos_count": "{count} photos",
+    "default_category": "Category for new photos",
+    "photo_category": "Photo category",
+    "photo_description": "Photo description",
+    "photo_description_placeholder": "Optional: what is in the photo, e.g. DJ booth on a Friday night"
   },
   "review_link": {
     "panel_title": "Share review link",

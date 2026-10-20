@@ -133,7 +133,11 @@ export async function createGoogleMediaItem(
   dataRefResourceName: string,
   category: GoogleMediaCategory,
   accessToken: string,
+  description?: string,
 ): Promise<GoogleCreatedMediaItem> {
+  // Google only accepts a description at creation time and never for covers.
+  const trimmedDescription = description?.trim() ?? "";
+  const includeDescription = trimmedDescription !== "" && category !== "COVER";
   const cleanLocation = locationResourceName.replace(/^\/+/, "");
   const url = `https://mybusiness.googleapis.com/v4/${cleanLocation}/media`;
 
@@ -148,6 +152,7 @@ export async function createGoogleMediaItem(
       locationAssociation: {
         category,
       },
+      ...(includeDescription ? { description: trimmedDescription } : {}),
       dataRef: {
         resourceName: dataRefResourceName,
       },
