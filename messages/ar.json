@@ -5908,7 +5908,14 @@
     "confirm_discard": "إلغاء التغييرات",
     "save": "حفظ",
     "failed_to_load_attributes": "فشل تحميل السمات",
-    "save_failed": "فشل حفظ السمات"
+    "save_failed": "فشل حفظ السمات",
+    "google_suggestions_title": "قامت Google بتعديل {count, plural, zero {0 تفصيل} one {تفصيل واحد} two {تفصيلين} few {# تفاصيل} many {# تفصيلاً} other {# تفصيل}} في ملفك التجاري",
+    "google_suggestions_desc": "تُحدّث Google بعض التفاصيل استناداً إلى اقتراحات العملاء. اختر القيمة التي تريد الاحتفاظ بها.",
+    "your_value": "قيمتك الحالية",
+    "google_shows": "ما تعرضه Google",
+    "use_google": "استخدام اقتراح Google",
+    "keep_mine": "الاحتفاظ بقيمتي",
+    "suggestions_load_failed": "تعذّر التحقق من التغييرات التي أجرتها Google"
   },
   "location_overview": {
     "closed_today": "مغلق اليوم",

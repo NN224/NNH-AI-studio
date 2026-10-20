@@ -5908,7 +5908,14 @@
     "confirm_discard": "Discard",
     "save": "Save",
     "failed_to_load_attributes": "Failed to load attributes",
-    "save_failed": "Failed to save attributes"
+    "save_failed": "Failed to save attributes",
+    "google_suggestions_title": "Google changed {count, plural, one {# detail} other {# details}} on your profile",
+    "google_suggestions_desc": "Google updates some details from customer suggestions. Choose which value to keep.",
+    "your_value": "Your value",
+    "google_shows": "Google shows",
+    "use_google": "Use Google's",
+    "keep_mine": "Keep mine",
+    "suggestions_load_failed": "Couldn't check for changes Google made"
   },
   "location_overview": {
     "closed_today": "Closed today",
