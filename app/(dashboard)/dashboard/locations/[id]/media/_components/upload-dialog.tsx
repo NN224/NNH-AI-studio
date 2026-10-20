@@ -67,7 +67,11 @@ interface QueueItem {
   previewUrl: string;
   status: "pending" | "resizing" | "uploading" | "success" | "processing" | "error";
   error?: string;
+  category: UploadCategory;
+  description: string;
 }
+
+const DESCRIPTION_MAX = 300;
 
 export function UploadDialog({
   locationId,
@@ -105,6 +109,8 @@ export function UploadDialog({
       file,
       previewUrl: URL.createObjectURL(file),
       status: "pending",
+      category,
+      description: "",
     }));
 
     setQueue((prev) => [...prev, ...newItems]);
@@ -139,6 +145,31 @@ export function UploadDialog({
     if (!isProcessing && e.dataTransfer.files) {
       handleFilesSelected(e.dataTransfer.files);
     }
+  };
+
+  const isEditable = (item: QueueItem): boolean =>
+    !isProcessing && (item.status === "pending" || item.status === "error");
+
+  const updateItem = (
+    id: string,
+    patch: Partial<Pick<QueueItem, "category" | "description">>,
+  ): void => {
+    setQueue((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
+  };
+
+  // The top selector is the default for new photos and re-labels the ones
+  // not uploaded yet, so one choice still covers a whole batch.
+  const handleDefaultCategoryChange = (value: UploadCategory): void => {
+    setCategory(value);
+    setQueue((prev) =>
+      prev.map((item) =>
+        item.status === "pending" || item.status === "error"
+          ? { ...item, category: value }
+          : item,
+      ),
+    );
   };
 
   const removeItem = (id: string): void => {
@@ -191,11 +222,13 @@ export function UploadDialog({
       );
 
       try {
+        const description = current.description.trim();
         const res = await uploadPhotoToGoogle({
           locationId,
-          category,
+          category: current.category,
           base64Data: resized.base64Data,
           mimeType: resized.mimeType,
+          ...(description !== "" ? { description } : {}),
         });
 
         if (res.success && res.data?.media === null) {
@@ -273,11 +306,13 @@ export function UploadDialog({
         {/* Category Selector */}
         <div className="space-y-1.5 py-2">
           <label className="text-xs font-medium text-zinc-300">
-            {t("choose_category")}
+            {t("default_category")}
           </label>
           <Select
             value={category}
-            onValueChange={(val) => setCategory(val as UploadCategory)}
+            onValueChange={(val) =>
+              handleDefaultCategoryChange(val as UploadCategory)
+            }
             disabled={isProcessing}
           >
             <SelectTrigger className="w-full bg-zinc-900 border-zinc-800 text-zinc-200">
@@ -327,11 +362,11 @@ export function UploadDialog({
 
         {/* Queue List */}
         {queue.length > 0 && (
-          <div className="flex-1 overflow-y-auto max-h-52 space-y-2 pe-1 my-2 scrollbar-thin">
+          <div className="flex-1 overflow-y-auto max-h-80 space-y-2 pe-1 my-2 scrollbar-thin">
             {queue.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 p-2.5 rounded-lg bg-zinc-900/70 border border-zinc-800/80 text-xs"
+                className="flex items-start gap-3 p-2.5 rounded-lg bg-zinc-900/70 border border-zinc-800/80 text-xs"
               >
                 {/* Thumbnail */}
                 <div className="relative w-10 h-10 rounded bg-zinc-800 shrink-0 overflow-hidden">
@@ -357,6 +392,41 @@ export function UploadDialog({
                       {item.error}
                     </p>
                   )}
+                  <div className="mt-2 space-y-1.5">
+                    <Select
+                      value={item.category}
+                      onValueChange={(val) =>
+                        updateItem(item.id, { category: val as UploadCategory })
+                      }
+                      disabled={!isEditable(item)}
+                    >
+                      <SelectTrigger
+                        aria-label={t("photo_category")}
+                        className="h-8 w-full bg-zinc-900 border-zinc-800 text-sm sm:text-xs text-zinc-200"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
+                        {UPLOAD_CATEGORIES.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {t(cat.labelKey)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <input
+                      type="text"
+                      value={item.description}
+                      maxLength={DESCRIPTION_MAX}
+                      onChange={(e) =>
+                        updateItem(item.id, { description: e.target.value })
+                      }
+                      disabled={!isEditable(item)}
+                      placeholder={t("photo_description_placeholder")}
+                      aria-label={t("photo_description")}
+                      className="h-8 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 text-sm sm:text-xs text-zinc-200 placeholder:text-zinc-500 disabled:opacity-60"
+                    />
+                  </div>
                 </div>
 
                 {/* Status indicator */}

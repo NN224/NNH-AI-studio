@@ -28,6 +28,7 @@ interface DirectGoogleUploadInput {
   base64Data: string;
   mimeType: "image/jpeg" | "image/png";
   category: GoogleMediaCategory;
+  description?: string;
 }
 
 interface DirectGoogleUploadResult {
@@ -45,6 +46,7 @@ async function uploadDirectToGoogle({
   base64Data,
   mimeType,
   category,
+  description,
 }: DirectGoogleUploadInput): Promise<DirectGoogleUploadResult> {
   // 1. Decode and validate image size (max 5 MB decoded)
   const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
@@ -115,6 +117,7 @@ async function uploadDirectToGoogle({
     resourceName,
     category,
     accessToken,
+    description,
   );
 
   // 6. Extract Google URL (matching sync-media mapping)
@@ -232,6 +235,7 @@ const uploadPhotoToGoogleSchema = z.object({
   ]),
   base64Data: z.string().min(1, "Image data is required"),
   mimeType: z.enum(["image/jpeg", "image/png"]),
+  description: z.string().trim().max(300).optional(),
 });
 
 /**
@@ -241,7 +245,8 @@ export const uploadPhotoToGoogle = createSafeAction(
   uploadPhotoToGoogleSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, category, base64Data, mimeType } = input;
+    const { locationId, category, base64Data, mimeType, description } =
+      input;
 
     // 1. Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -255,6 +260,7 @@ export const uploadPhotoToGoogle = createSafeAction(
       base64Data,
       mimeType,
       category,
+      description,
     });
 
     // Google can still be processing the photo; it is live on the profile
@@ -281,7 +287,8 @@ export const uploadPhotoToGoogle = createSafeAction(
         supabaseUrl: null,
         category,
         mediaFormat: createdItem.mediaFormat ?? "PHOTO",
-        description: null,
+        description:
+          description !== undefined && description !== "" ? description : null,
         sourceUrl: null,
       })
       .onConflictDoUpdate({

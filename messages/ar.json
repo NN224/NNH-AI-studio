@@ -7675,7 +7675,6 @@
     "category_at_work": "أثناء العمل",
     "category_teams": "فريق العمل",
     "select_category": "اختر الفئة",
-    "choose_category": "فئة الصور المرفوعة",
     "empty_title": "لا توجد صور",
     "empty_category_desc": "لا توجد صور في هذه الفئة. جرّب اختيار فئة أخرى أو ارفع صوراً جديدة.",
     "empty_all_desc": "ارفع صوراً لعرض نشاطك التجاري على جوجل. تساعد الصور العملاء على استكشاف نشاطك واختياره.",
@@ -7719,7 +7718,11 @@
     "next_photo": "الصورة التالية",
     "image_load_failed": "فشل تحميل الصورة",
     "status_error": "فشل الرفع",
-    "photos_count": "{count} صورة"
+    "photos_count": "{count} صورة",
+    "default_category": "التصنيف الافتراضي للصور الجديدة",
+    "photo_category": "تصنيف الصورة",
+    "photo_description": "وصف الصورة",
+    "photo_description_placeholder": "اختياري: ماذا تُظهر الصورة، مثل: منصة الدي جي ليلة الجمعة"
   },
   "review_link": {
     "panel_title": "مشاركة رابط المراجعات",
