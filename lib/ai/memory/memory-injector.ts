@@ -78,33 +78,41 @@ export async function loadMemoryContext(
 
   if (includePreferences) {
     promises.push(
-      getMemoriesByType(locationId, "preference").then((memories) => {
-        context.preferences = memories.slice(0, maxPerSection);
-      }),
+      getMemoriesByType(locationId, "preference", maxPerSection).then(
+        (memories) => {
+          context.preferences = memories.slice(0, maxPerSection);
+        },
+      ),
     );
   }
 
   if (includePatterns) {
     promises.push(
-      getMemoriesByType(locationId, "pattern").then((memories) => {
-        context.patterns = memories.slice(0, maxPerSection);
-      }),
+      getMemoriesByType(locationId, "pattern", maxPerSection).then(
+        (memories) => {
+          context.patterns = memories.slice(0, maxPerSection);
+        },
+      ),
     );
   }
 
   if (includeDecisions) {
     promises.push(
-      getMemoriesByType(locationId, "decision").then((memories) => {
-        context.decisions = memories.slice(0, maxPerSection);
-      }),
+      getMemoriesByType(locationId, "decision", maxPerSection).then(
+        (memories) => {
+          context.decisions = memories.slice(0, maxPerSection);
+        },
+      ),
     );
   }
 
   if (includeInsights) {
     promises.push(
-      getMemoriesByType(locationId, "insight").then((memories) => {
-        context.insights = memories.slice(0, maxPerSection);
-      }),
+      getMemoriesByType(locationId, "insight", maxPerSection).then(
+        (memories) => {
+          context.insights = memories.slice(0, maxPerSection);
+        },
+      ),
     );
   }
 

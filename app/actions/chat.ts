@@ -7,8 +7,9 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { ERROR_CODES } from "@/lib/errors";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, asc, inArray, sql, isNotNull } from "drizzle-orm";
 import { logError } from "@/lib/logger";
+import { shouldAutotitleChat } from "@/lib/chat/chat-titles";
 
 // ============================================================================
 // Helper Functions
@@ -53,17 +54,24 @@ const getChatMessagesSchema = z.object({
 const createChatSchema = z.object({
   locationId: z.string().uuid(),
   title: z.string().min(1).max(200),
-  metadata: z.record(z.string(), z.unknown()).optional(), // { tabName?: string, ... }
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
-const saveChatMessagesSchema = z.object({
+const renameChatSchema = z.object({
   chatId: z.string().uuid(),
-  messages: z.array(
-    z.object({
-      role: z.enum(["user", "assistant", "system", "data"]),
-      content: z.string(),
-    }),
-  ),
+  title: z.string().trim().min(1).max(80),
+});
+
+const autoTitleChatSchema = z.object({
+  chatId: z.string().uuid(),
+  message: z.string().min(1),
+});
+
+const markToolCallResolvedSchema = z.object({
+  chatId: z.string().uuid(),
+  toolCallId: z.string().min(1),
+  status: z.enum(["approved", "rejected"]),
+  detail: z.string().optional(),
 });
 
 const deleteChatSchema = z.object({
@@ -88,7 +96,6 @@ export const getChatsAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         database,
         user.id,
@@ -99,7 +106,6 @@ export const getChatsAction = createSafeAction(
         return [];
       }
 
-      // Get chats (no need for message count - not used in UI)
       const chatList = await database
         .select({
           id: chats.id,
@@ -139,7 +145,6 @@ export const getChatMessagesAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify chat ownership
       const [chat] = await database
         .select({ id: chats.id })
         .from(chats)
@@ -150,7 +155,6 @@ export const getChatMessagesAction = createSafeAction(
         return [];
       }
 
-      // Get messages
       const messageList = await database
         .select({
           id: messages.id,
@@ -184,7 +188,6 @@ export const createChatAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         database,
         user.id,
@@ -195,7 +198,6 @@ export const createChatAction = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      // Create chat
       const [newChat] = await database
         .insert(chats)
         .values({
@@ -223,15 +225,14 @@ export const createChatAction = createSafeAction(
 );
 
 /**
- * Save messages to a chat (incremental - only adds new messages)
+ * Rename a chat (max 80 chars) with ownership verification
  */
-export const saveChatMessagesAction = createSafeAction(
-  saveChatMessagesSchema,
+export const renameChatAction = createSafeAction(
+  renameChatSchema,
   async (input, ctx) => {
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify chat ownership
       const [chat] = await database
         .select({ id: chats.id })
         .from(chats)
@@ -242,39 +243,189 @@ export const saveChatMessagesAction = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      // Get existing message count
-      const existingMessages = await database
-        .select({ id: messages.id })
-        .from(messages)
-        .where(eq(messages.chatId, input.chatId));
+      const [updated] = await database
+        .update(chats)
+        .set({ title: input.title, updatedAt: new Date() })
+        .where(eq(chats.id, input.chatId))
+        .returning({ id: chats.id, title: chats.title });
 
-      const existingCount = existingMessages.length;
-      const newCount = input.messages.length;
-
-      // Only insert new messages (incremental save)
-      if (newCount > existingCount) {
-        const newMessages = input.messages.slice(existingCount);
-
-        await database.insert(messages).values(
-          newMessages.map((msg) => ({
-            chatId: input.chatId,
-            role: msg.role,
-            content: msg.content,
-          })),
-        );
-
-        // Update chat's updatedAt only when new messages added
-        await database
-          .update(chats)
-          .set({ updatedAt: new Date() })
-          .where(eq(chats.id, input.chatId));
-      }
-
-      return { success: true };
+      return updated;
     } catch (error) {
-      logError("[saveChatMessagesAction] Failed", {
+      logError("[renameChatAction] Failed", {
         requestId,
         chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Auto-title chat with the first ~48 characters of the first user message if title is default
+ */
+export const autoTitleChatAction = createSafeAction(
+  autoTitleChatSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      const [chat] = await database
+        .select({ id: chats.id, title: chats.title, metadata: chats.metadata })
+        .from(chats)
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .limit(1);
+
+      if (chat === undefined) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      const metadata = chat.metadata as { tabName?: string } | null;
+      if (shouldAutotitleChat(chat.title, metadata?.tabName)) {
+        const cleaned = input.message.replace(/\s+/g, " ").trim();
+        const newTitle =
+          cleaned.length > 48
+            ? cleaned.slice(0, 48).trim()
+            : cleaned || "New Chat";
+
+        await database
+          .update(chats)
+          .set({ title: newTitle, updatedAt: new Date() })
+          .where(eq(chats.id, input.chatId));
+
+        return { updated: true, title: newTitle };
+      }
+
+      return { updated: false, title: chat.title };
+    } catch (error) {
+      logError("[autoTitleChatAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Mark a tool call resolved (approved | rejected) inside messages.tool_calls
+ */
+export const markToolCallResolvedAction = createSafeAction(
+  markToolCallResolvedSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      const [chat] = await database
+        .select({ id: chats.id })
+        .from(chats)
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .limit(1);
+
+      if (chat === undefined) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      const chatMessages = await database
+        .select({
+          id: messages.id,
+          toolCalls: messages.toolCalls,
+        })
+        .from(messages)
+        .where(
+          and(eq(messages.chatId, input.chatId), isNotNull(messages.toolCalls)),
+        );
+
+      let updated = false;
+
+      for (const msg of chatMessages) {
+        if (!msg.toolCalls) continue;
+        const resolution = {
+          status: input.status,
+          ...(input.detail !== undefined ? { detail: input.detail } : {}),
+        };
+
+        let raw = msg.toolCalls;
+        let modified = false;
+
+        if (Array.isArray(raw)) {
+          raw = raw.map((item) => {
+            if (
+              item &&
+              typeof item === "object" &&
+              ((item as Record<string, unknown>).toolInvocationId ===
+                input.toolCallId ||
+                (item as Record<string, unknown>).toolCallId ===
+                  input.toolCallId)
+            ) {
+              modified = true;
+              return {
+                ...(item as Record<string, unknown>),
+                resolution,
+              };
+            }
+            return item;
+          });
+        } else if (typeof raw === "object" && raw !== null) {
+          const payload = { ...(raw as Record<string, unknown>) };
+          if (Array.isArray(payload.toolInvocations)) {
+            payload.toolInvocations = payload.toolInvocations.map((item) => {
+              if (
+                item &&
+                typeof item === "object" &&
+                ((item as Record<string, unknown>).toolInvocationId ===
+                  input.toolCallId ||
+                  (item as Record<string, unknown>).toolCallId ===
+                    input.toolCallId)
+              ) {
+                modified = true;
+                return {
+                  ...(item as Record<string, unknown>),
+                  resolution,
+                };
+              }
+              return item;
+            });
+          }
+          if (Array.isArray(payload.toolCalls)) {
+            payload.toolCalls = payload.toolCalls.map((item) => {
+              if (
+                item &&
+                typeof item === "object" &&
+                ((item as Record<string, unknown>).toolCallId ===
+                  input.toolCallId ||
+                  (item as Record<string, unknown>).toolInvocationId ===
+                    input.toolCallId)
+              ) {
+                modified = true;
+                return {
+                  ...(item as Record<string, unknown>),
+                  resolution,
+                };
+              }
+              return item;
+            });
+          }
+          raw = payload;
+        }
+
+        if (modified) {
+          await database
+            .update(messages)
+            .set({ toolCalls: raw as Record<string, unknown> })
+            .where(eq(messages.id, msg.id));
+          updated = true;
+          break;
+        }
+      }
+
+      return { success: true, updated };
+    } catch (error) {
+      logError("[markToolCallResolvedAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        toolCallId: input.toolCallId,
         error,
       });
       throw error;
@@ -291,7 +442,6 @@ export const deleteChatAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify chat ownership and delete
       const result = await database
         .delete(chats)
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
@@ -311,7 +461,7 @@ export const deleteChatAction = createSafeAction(
 
 /**
  * Get or create a chat for a specific tab
- * This ensures each tab has its own persistent chat history
+ * Kept for backwards compatibility
  */
 export const getOrCreateTabChatAction = createSafeAction(
   z.object({
@@ -322,7 +472,6 @@ export const getOrCreateTabChatAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Step 1: Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         database,
         user.id,
@@ -333,7 +482,6 @@ export const getOrCreateTabChatAction = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      // Step 2: Look for existing chat for this tab (using database JSON query)
       const existingChats = await database
         .select({
           id: chats.id,
@@ -346,7 +494,6 @@ export const getOrCreateTabChatAction = createSafeAction(
           and(
             eq(chats.locationId, input.locationId),
             eq(chats.userId, user.id),
-            // Use SQL to query JSON field - PostgreSQL syntax
             sql`${chats.metadata}->>'tabName' = ${input.tabName}`,
           ),
         )
@@ -361,7 +508,6 @@ export const getOrCreateTabChatAction = createSafeAction(
         };
       }
 
-      // Step 3: Create new chat for this tab
       const [newChat] = await database
         .insert(chats)
         .values({
@@ -398,7 +544,6 @@ export const deleteAllChatsAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      // Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         database,
         user.id,

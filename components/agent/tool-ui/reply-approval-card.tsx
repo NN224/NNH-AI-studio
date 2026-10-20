@@ -14,12 +14,16 @@ import {
   X,
   XCircle,
   Copy,
+  AlertCircle,
+  RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
+import { markToolCallResolvedAction } from "@/app/actions/chat";
+import type { ToolCallResolution } from "../tool-parts";
 
-interface ReplyApprovalCardProps {
+export interface ReplyApprovalCardProps {
   reviewId: string;
   replyText: string;
   usedDNA: {
@@ -30,6 +34,9 @@ interface ReplyApprovalCardProps {
   onApprove?: (reviewId: string, replyText: string) => Promise<void>;
   existingReply?: string | null;
   note?: string | null;
+  toolCallId?: string;
+  chatId?: string;
+  resolution?: ToolCallResolution;
 }
 
 /**
@@ -43,15 +50,22 @@ export function ReplyApprovalCard({
   onApprove,
   existingReply,
   note,
+  toolCallId,
+  chatId,
+  resolution,
 }: ReplyApprovalCardProps): React.ReactElement {
   const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
-  const [isApproved, setIsApproved] = useState(false);
-  const [isRejected, setIsRejected] = useState(false);
+  const [isApproved, setIsApproved] = useState(
+    resolution?.status === "approved",
+  );
+  const [isRejected, setIsRejected] = useState(
+    resolution?.status === "rejected",
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(replyText);
-  // Posting a draft that already exists is free on every plan: the monthly
-  // allowance is spent when a draft is generated, not when it is approved.
+
   const handleApprove = async (): Promise<void> => {
     if (!onApprove) {
       toast.error(t("error_approval_not_configured"));
@@ -66,21 +80,31 @@ export function ReplyApprovalCard({
     }
 
     setIsApproving(true);
+    setErrorMessage(null);
     try {
       await onApprove(reviewId, finalReply);
       setIsApproved(true);
       setIsEditing(false);
+
+      if (chatId && toolCallId) {
+        void markToolCallResolvedAction({
+          chatId,
+          toolCallId,
+          status: "approved",
+        });
+      }
+
       toast.success(t("reply_posted_success"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("error_post_reply"),
-      );
+      const message =
+        error instanceof Error ? error.message : t("error_post_reply");
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setIsApproving(false);
     }
   };
 
-  // 📋 Allow copying text (even for free users)
   const handleCopy = async (): Promise<void> => {
     const copiedSuccessfully = await copyTextToClipboard(editedReply);
 
@@ -105,179 +129,231 @@ export function ReplyApprovalCard({
 
   const handleReject = (): void => {
     setIsRejected(true);
+    if (chatId && toolCallId) {
+      void markToolCallResolvedAction({
+        chatId,
+        toolCallId,
+        status: "rejected",
+      });
+    }
     toast(t("action_rejected"));
   };
 
-  if (isRejected) {
-    return <></>;
-  }
+  const isResolved = isApproved || isRejected;
 
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={cn(
-          "p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500",
-          isApproved && "border-green-500/30 bg-green-950/20",
-        )}
-      >
-        {/* Header */}
-        <div className="flex items-center gap-2 mb-3">
-          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
-            <MessageSquare className="size-4 text-brand" />
-          </div>
-          <div className="flex-1">
-            <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-              {t("generated_reply")}
-              {isApproved && <CheckCircle2 className="size-4 text-green-400" />}
-            </h4>
-            <div className="flex items-center gap-1.5 mt-0.5">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={cn(
+        "p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500",
+        isApproved && "border-green-500/30 bg-green-950/20",
+        isRejected && "border-zinc-700/40 bg-zinc-900/30",
+      )}
+    >
+      {/* Header */}
+      <div className="flex items-center gap-2 mb-3">
+        <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
+          <MessageSquare className="size-4 text-brand" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+            <span>{t("generated_reply")}</span>
+            {isApproved && (
+              <CheckCircle2 className="size-4 text-green-400 shrink-0" />
+            )}
+            {isRejected && (
+              <XCircle className="size-4 text-zinc-400 shrink-0" />
+            )}
+          </h4>
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <Badge
+              variant="outline"
+              className="text-[10px] px-1.5 py-0 border-brand/40 text-brand"
+            >
+              {usedDNA.tone}
+            </Badge>
+            {usedDNA.emojis && (
               <Badge
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 border-brand/40 text-brand"
+                className="text-[10px] px-1.5 py-0 border-blue-400/40 text-blue-400"
               >
-                {usedDNA.tone}
+                {t("emojis")}
               </Badge>
-              {usedDNA.emojis && (
-                <Badge
-                  variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-blue-400/40 text-blue-400"
-                >
-                  {t("emojis")}
-                </Badge>
-              )}
-              {usedDNA.discount && (
-                <Badge
-                  variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-green-400/40 text-green-400"
-                >
-                  {t("discount")}
-                </Badge>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Existing Reply Notice if Replacing */}
-        {existingReply ? (
-          <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
-            <span className="font-medium text-amber-300 block mb-1">
-              {t("replacing_existing_reply")}
-            </span>
-            <p className="text-zinc-400 line-clamp-3 italic">
-              &ldquo;{existingReply}&rdquo;
-            </p>
-            {note ? (
-              <p className="text-[11px] text-amber-200/80 mt-1">{note}</p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Reply Text */}
-        <div className="mb-4">
-          {isEditing ? (
-            <Textarea
-              value={editedReply}
-              onChange={(e) => setEditedReply(e.target.value)}
-              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-brand/50 focus:ring-brand/20"
-              placeholder={t("edit_reply_placeholder")}
-              aria-label={t("edit_reply_label")}
-            />
-          ) : (
-            <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
-              <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
-                {editedReply}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        {!isApproved && (
-          <div className="flex items-center gap-2">
-            {/* 📋 Copy Button (Always Available) */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleCopy()}
-              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-              aria-label={t("copy_message")}
-            >
-              <Copy className="size-4" />
-              {t("copy_message")}
-            </Button>
-
-            {/* ✏️ Edit/Cancel Button */}
-            {isEditing ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void handleCancelEdit()}
-                className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-                aria-label={t("cancel_editing_label")}
-              >
-                <X className="size-4" />
-                {t("cancel")}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void handleEdit()}
-                className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-                aria-label={t("edit_reply_aria")}
-              >
-                <Pencil className="size-4" />
-                {t("edit")}
-              </Button>
             )}
+            {usedDNA.discount && (
+              <Badge
+                variant="outline"
+                className="text-[10px] px-1.5 py-0 border-green-400/40 text-green-400"
+              >
+                {t("discount")}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
 
+      {/* Existing Reply Notice if Replacing */}
+      {existingReply ? (
+        <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
+          <span className="font-medium text-amber-300 block mb-1">
+            {t("replacing_existing_reply")}
+          </span>
+          <p dir="auto" className="text-zinc-400 line-clamp-3 italic">
+            &ldquo;{existingReply}&rdquo;
+          </p>
+          {note ? (
+            <p className="text-[11px] text-amber-200/80 mt-1">{note}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Reply Text */}
+      <div className="mb-4">
+        {isEditing && !isResolved ? (
+          <Textarea
+            dir="auto"
+            value={editedReply}
+            onChange={(e) => setEditedReply(e.target.value)}
+            className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-brand/50 focus:ring-brand/20"
+            placeholder={t("edit_reply_placeholder")}
+            aria-label={t("edit_reply_label")}
+          />
+        ) : (
+          <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
+            <p
+              dir="auto"
+              className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap text-start"
+            >
+              {editedReply}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Error with Retry */}
+      {errorMessage && !isResolved && (
+        <div className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-lg bg-red-950/20 border border-red-500/30 text-xs text-red-300">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <AlertCircle className="size-4 shrink-0 text-red-400" />
+            <span className="truncate">{errorMessage}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleApprove()}
+            disabled={isApproving}
+            className="h-7 px-2.5 text-xs border-red-500/40 text-red-200 hover:bg-red-500/20 shrink-0 gap-1"
+          >
+            <RotateCcw className="size-3" />
+            {t("retry")}
+          </Button>
+        </div>
+      )}
+
+      {/* Actions */}
+      {!isResolved && (
+        <div className="flex items-center gap-2">
+          {/* Copy Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleCopy()}
+            className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+            aria-label={t("copy_message")}
+          >
+            <Copy className="size-4" />
+            {t("copy_message")}
+          </Button>
+
+          {/* Edit/Cancel Button */}
+          {isEditing ? (
             <Button
               variant="outline"
               size="sm"
-              onClick={handleReject}
-              disabled={isApproving}
+              onClick={handleCancelEdit}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+              aria-label={t("cancel_editing_label")}
             >
-              <XCircle className="size-4" />
-              {t("reject")}
+              <X className="size-4" />
+              {t("cancel")}
             </Button>
-
-            {/* 🚀 Post Button */}
+          ) : (
             <Button
-              onClick={() => void handleApprove()}
-              disabled={isApproving || (isEditing && !editedReply.trim())}
-              className="flex-1 bg-brand hover:bg-brand-hover text-white gap-2"
+              variant="outline"
               size="sm"
-              aria-label={
-                isEditing
-                  ? t("save_and_post_label")
-                  : t("approve_and_post_label")
-              }
+              onClick={handleEdit}
+              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+              aria-label={t("edit_reply_aria")}
             >
-              {isApproving ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  {t("posting")}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="size-4" />
-                  {isEditing ? t("save_and_post") : t("approve_and_post")}
-                </>
-              )}
+              <Pencil className="size-4" />
+              {t("edit")}
             </Button>
-          </div>
-        )}
+          )}
 
-        {isApproved && (
-          <div className="flex items-center gap-2 text-green-400 text-sm">
-            <CheckCircle2 className="size-4" />
-            <span>{t("reply_posted_to_gbp")}</span>
-          </div>
-        )}
-      </motion.div>
-    </>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleReject}
+            disabled={isApproving}
+            className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+          >
+            <XCircle className="size-4" />
+            {t("reject")}
+          </Button>
+
+          {/* Approve / Post Button */}
+          <Button
+            onClick={() => void handleApprove()}
+            disabled={isApproving || (isEditing && !editedReply.trim())}
+            className="flex-1 bg-brand hover:bg-brand-hover text-white gap-2"
+            size="sm"
+            aria-label={
+              isEditing ? t("save_and_post_label") : t("approve_and_post_label")
+            }
+          >
+            {isApproving ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                {t("posting")}
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="size-4" />
+                {isEditing ? t("save_and_post") : t("approve_and_post")}
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Read-only Resolved States */}
+      {isApproved && (
+        <div className="flex items-center gap-2 text-green-400 text-sm">
+          <CheckCircle2 className="size-4 shrink-0" />
+          <Badge
+            variant="outline"
+            className="border-green-500/40 text-green-400 bg-green-500/10"
+          >
+            {t("approved")}
+          </Badge>
+          <span className="text-xs text-zinc-400">
+            {t("reply_posted_to_gbp")}
+          </span>
+        </div>
+      )}
+
+      {isRejected && (
+        <div className="flex items-center gap-2 text-zinc-400 text-sm">
+          <XCircle className="size-4 shrink-0" />
+          <Badge
+            variant="outline"
+            className="border-zinc-600 text-zinc-400 bg-zinc-800/40"
+          >
+            {t("rejected")}
+          </Badge>
+        </div>
+      )}
+    </motion.div>
   );
 }

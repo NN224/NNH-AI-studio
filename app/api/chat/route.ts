@@ -1,5 +1,12 @@
 // app/api/chat/route.ts
-import { streamText, tool, type LanguageModel, stepCountIs } from "ai";
+import {
+  streamText,
+  tool,
+  type LanguageModel,
+  stepCountIs,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+} from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
 import {
@@ -56,7 +63,7 @@ import {
 } from "@/lib/ai/semantic-router";
 import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import {
   assertQuota,
@@ -68,6 +75,9 @@ import { logError } from "@/lib/logger";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
+
+/** Older turns cost tokens on every request and rarely change the answer. */
+const CHAT_HISTORY_LIMIT = 20;
 
 // ==================== PROVIDER CONFIGURATION ====================
 
@@ -86,6 +96,25 @@ const isDefined = <T>(value: T | null | undefined): value is T =>
 
 const toNullableString = (value: string | null | undefined): string | null =>
   hasValue(value) ? value : null;
+
+/**
+ * `useChat` parses the UI message stream protocol; a plain-text body makes the
+ * client throw instead of showing the apology, so fallbacks are streamed too.
+ */
+function fallbackStreamResponse(
+  text: string,
+  headers: Record<string, string> = {},
+): Response {
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      const id = "fallback";
+      writer.write({ type: "text-start", id });
+      writer.write({ type: "text-delta", id, delta: text });
+      writer.write({ type: "text-end", id });
+    },
+  });
+  return createUIMessageStreamResponse({ stream, headers });
+}
 
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
@@ -655,14 +684,11 @@ async function generateResponseWithFallback(
           : {}),
         tools: scopedTools,
         stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
-        onFinish: async ({
-          text,
-          toolCalls,
-          toolResults,
-          usage,
-          totalUsage,
-          finishReason,
-        }) => {
+        onFinish: async ({ text, steps, usage, totalUsage, finishReason }) => {
+          // Tool calls happen in earlier steps; onFinish's own toolCalls only
+          // cover the final (text) step, which left approval cards unsaved.
+          const toolCalls = steps.flatMap((step) => step.toolCalls);
+          const toolResults = steps.flatMap((step) => step.toolResults);
           try {
             const persistedToolInvocations = buildPersistedToolInvocations(
               toolCalls,
@@ -975,7 +1001,7 @@ export async function POST(req: Request): Promise<Response> {
       initializeIntentEmbeddings(),
       // Load chat history once (reuse for routing + full context)
       hasValue(resolvedChatId)
-        ? loadChatHistory(chat.id, 50)
+        ? loadChatHistory(chat.id, CHAT_HISTORY_LIMIT)
         : Promise.resolve([]),
     ]);
     const locationContext = authorizedLocationContext;
@@ -1096,7 +1122,7 @@ ${selectedReviews
   .map(
     (r, i) =>
       `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
-   "${(r.comment ?? "No comment").slice(0, 150)}${(r.comment?.length ?? 0) > 150 ? "..." : ""}"`,
+   <untrusted_customer_content>${(r.comment ?? "No comment").slice(0, 150)}${(r.comment?.length ?? 0) > 150 ? "..." : ""}</untrusted_customer_content>`,
   )
   .join("\n")}
 
@@ -1110,7 +1136,7 @@ ${selectedReviews
               .slice(0, 10)
               .map(
                 (r, i) =>
-                  `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment ?? "No comment").slice(0, 100)}${(r.comment?.length ?? 0) > 100 ? "..." : ""}"`,
+                  `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   <untrusted_customer_content>${(r.comment ?? "No comment").slice(0, 100)}${(r.comment?.length ?? 0) > 100 ? "..." : ""}</untrusted_customer_content>`,
               )
               .join("\n");
           }
@@ -1132,7 +1158,7 @@ ${hasValue(reviewListText) ? reviewListText : "No reviews currently visible."}
 When the user asks to "reply to this review", "write a reply", or similar WITHOUT specifying which review:
 ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedReviews.length > 0 ? "first selected review" : isDefined(firstUnreplied) ? "first unreplied review" : "most recent review"} by ${targetReview.reviewerName}, ${targetReview.starRating}⭐)` : "- Ask which review they want to reply to"}
 
-**IMPORTANT:** You have the review IDs above. Use the \`get_review_context\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
+**IMPORTANT:** You have the review IDs above. Use the \`get_review_by_id\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
 
 **Focus Areas:**
 - Help reply to reviews (prioritize selected reviews, then negative/unreplied ones)
@@ -1311,8 +1337,8 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     const providers = getAvailableProviders();
     if (providers.length === 0) {
       await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
-      return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
-        headers: { "Content-Type": "text/plain", "X-Chat-Id": chat.id },
+      return fallbackStreamResponse(GRACEFUL_FALLBACK_RESPONSES.chat, {
+        "X-Chat-Id": chat.id,
       });
     }
 
@@ -1345,169 +1371,12 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     if (isDefined(result)) return result.response;
 
     await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
-    return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
-      headers: {
-        "Content-Type": "text/plain",
-        "X-Chat-Id": chat.id,
-        "X-Fallback": "true",
-      },
+    return fallbackStreamResponse(GRACEFUL_FALLBACK_RESPONSES.chat, {
+      "X-Chat-Id": chat.id,
+      "X-Fallback": "true",
     });
   } catch (error) {
     logError("[Chat API] Unhandled error", error);
-    return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
-      headers: { "Content-Type": "text/plain" },
-    });
-  }
-}
-
-// ==================== PATCH & DELETE & GET HANDLERS ====================
-
-export async function PATCH(req: NextRequest): Promise<Response> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!isDefined(user))
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-
-    const { searchParams } = new URL(req.url);
-    const chatId = searchParams.get("chatId");
-    if (!hasValue(chatId))
-      return NextResponse.json(
-        { error: "Chat ID is required" },
-        { status: 400 },
-      );
-
-    const body = await req.json();
-    const { title } = body;
-    if (typeof title !== "string" || title.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Valid title is required" },
-        { status: 400 },
-      );
-    }
-
-    const chat = await db
-      .select()
-      .from(chats)
-      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
-      .limit(1);
-    if (chat.length === 0)
-      return NextResponse.json(
-        { error: "Chat not found or unauthorized" },
-        { status: 404 },
-      );
-
-    await db
-      .update(chats)
-      .set({ title: title.trim(), updatedAt: new Date() })
-      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
-    return NextResponse.json({ success: true, title: title.trim() });
-  } catch {
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
-}
-
-export async function DELETE(req: NextRequest): Promise<Response> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!isDefined(user))
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-
-    const { searchParams } = new URL(req.url);
-    const chatId = searchParams.get("chatId");
-    if (!hasValue(chatId))
-      return NextResponse.json(
-        { error: "Chat ID is required" },
-        { status: 400 },
-      );
-
-    const chat = await db
-      .select()
-      .from(chats)
-      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
-      .limit(1);
-    if (chat.length === 0)
-      return NextResponse.json(
-        { error: "Chat not found or unauthorized" },
-        { status: 404 },
-      );
-
-    await db
-      .delete(chats)
-      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
-}
-
-export async function GET(req: NextRequest): Promise<Response> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!isDefined(user))
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-
-    const { searchParams } = new URL(req.url);
-    const chatId = searchParams.get("chatId");
-
-    if (!hasValue(chatId)) {
-      const userChats = await db
-        .select({
-          id: chats.id,
-          title: chats.title,
-          createdAt: chats.createdAt,
-          updatedAt: chats.updatedAt,
-        })
-        .from(chats)
-        .where(eq(chats.userId, user.id))
-        .orderBy(desc(chats.updatedAt))
-        .limit(50);
-      return NextResponse.json({ chats: userChats });
-    }
-
-    const chat = await db
-      .select({ title: chats.title })
-      .from(chats)
-      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
-      .limit(1);
-    if (chat.length === 0)
-      return NextResponse.json({ error: "Chat not found" }, { status: 404 });
-
-    // Same fields getChatMessagesAction feeds to the dashboard's toUIMessage.
-    const chatMessages = await db
-      .select({
-        id: messages.id,
-        role: messages.role,
-        content: messages.content,
-        toolCalls: messages.toolCalls,
-        createdAt: messages.createdAt,
-      })
-      .from(messages)
-      .where(eq(messages.chatId, chatId))
-      .orderBy(messages.createdAt)
-      .limit(50);
-    return NextResponse.json({
-      messages: chatMessages,
-      chatTitle: chat[0].title,
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return fallbackStreamResponse(GRACEFUL_FALLBACK_RESPONSES.chat);
   }
 }

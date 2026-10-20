@@ -27,6 +27,12 @@ interface AssistantClientProps {
   negativeUnreplied: number;
   neutralUnreplied: number;
   newReviewsThisWeek: number;
+  daysSinceLastPost?: number | null;
+  isGoogleConnected?: boolean;
+  googleStatus?: string;
+  chatLimit?: number;
+  chatUsed?: number;
+  chatRemaining?: number;
 }
 
 export function AssistantClient({
@@ -40,12 +46,24 @@ export function AssistantClient({
   negativeUnreplied,
   neutralUnreplied,
   newReviewsThisWeek,
+  daysSinceLastPost = null,
+  isGoogleConnected = true,
+  googleStatus = "connected",
+  chatLimit: chatLimitProp,
+  chatUsed: chatUsedProp,
+  chatRemaining: chatRemainingProp,
 }: AssistantClientProps): React.JSX.Element {
-  const t = useTranslations("overview_page");
+  const tOverview = useTranslations("overview_page");
+  const tAgent = useTranslations("agent");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const { usage, quotas, remaining } = useUserPlan();
   const [, startTransition] = useTransition();
+
+  const effectiveChatUsed = chatUsedProp ?? usage.chatMessagesPerMonth;
+  const effectiveChatLimit = chatLimitProp ?? quotas.chatMessagesPerMonth;
+  const effectiveChatRemaining =
+    chatRemainingProp ?? remaining.chatMessagesPerMonth;
 
   const {
     currentChatId,
@@ -61,6 +79,8 @@ export function AssistantClient({
     isChatEmpty,
     selectChat,
     createNewChat,
+    renameChat,
+    deleteChat,
     handleSend,
     handleKeyDown,
     loadChatHistory,
@@ -85,6 +105,7 @@ export function AssistantClient({
       negativeUnreplied,
       neutralUnreplied,
       newReviewsThisWeek,
+      daysSinceLastPost,
     }),
     [
       averageRating,
@@ -95,6 +116,7 @@ export function AssistantClient({
       negativeUnreplied,
       neutralUnreplied,
       newReviewsThisWeek,
+      daysSinceLastPost,
     ],
   );
 
@@ -113,7 +135,7 @@ export function AssistantClient({
       if (!result.success) {
         const errorMessage = getErrorMessage(result.error);
         throw new Error(
-          errorMessage !== "" ? errorMessage : t("failed_post_reply"),
+          errorMessage !== "" ? errorMessage : tOverview("failed_post_reply"),
         );
       }
 
@@ -121,7 +143,7 @@ export function AssistantClient({
         router.refresh();
       });
     },
-    [getErrorMessage, router, t, startTransition],
+    [getErrorMessage, router, tOverview, startTransition],
   );
 
   const handleActionClick = useCallback(
@@ -134,12 +156,17 @@ export function AssistantClient({
       const reviewComment = action.comment.trim();
       const commentContext =
         reviewComment !== ""
-          ? `The review says: "${reviewComment}".`
-          : "The review has no written comment.";
-      const prompt = `Help me draft a reply for review ${action.reviewId} by ${action.reviewerName}. This is a ${action.rating}-star review. ${commentContext}`;
+          ? tAgent("review_comment_text", { comment: reviewComment })
+          : tAgent("review_no_comment_text");
+      const prompt = tAgent("prompt_draft_review_reply", {
+        reviewId: action.reviewId,
+        reviewerName: action.reviewerName,
+        rating: action.rating,
+        commentContext,
+      });
       void handleSuggestedPrompt(prompt);
     },
-    [handleSuggestedPrompt],
+    [handleSuggestedPrompt, tAgent],
   );
 
   const handleApproveToolAction = useCallback(
@@ -157,7 +184,7 @@ export function AssistantClient({
       if (!result.success) {
         const errorMessage = getErrorMessage(result.error);
         throw new Error(
-          errorMessage !== "" ? errorMessage : t("tool_execution_failed"),
+          errorMessage !== "" ? errorMessage : tAgent("tool_execution_failed"),
         );
       }
 
@@ -165,7 +192,7 @@ export function AssistantClient({
         router.refresh();
       });
     },
-    [getErrorMessage, router, startTransition, t],
+    [getErrorMessage, router, startTransition, tAgent],
   );
 
   return (
@@ -189,13 +216,17 @@ export function AssistantClient({
         handleSuggestedPrompt={handleSuggestedPrompt}
         handleSelectChat={selectChat}
         createNewChat={createNewChat}
+        renameChat={renameChat}
+        deleteChat={deleteChat}
         loadChatHistory={loadChatHistory}
         scrollRef={scrollRef}
         textareaRef={textareaRef}
         agentStats={agentStats}
-        chatUsed={usage.chatMessagesPerMonth}
-        chatLimit={quotas.chatMessagesPerMonth}
-        chatRemaining={remaining.chatMessagesPerMonth}
+        chatUsed={effectiveChatUsed}
+        chatLimit={effectiveChatLimit}
+        chatRemaining={effectiveChatRemaining}
+        isGoogleConnected={isGoogleConnected}
+        googleStatus={googleStatus}
         onApproveReply={handleApproveReply}
         onApproveToolAction={handleApproveToolAction}
         onActionClick={handleActionClick}
@@ -207,7 +238,10 @@ export function AssistantClient({
         open={showUpgradeDialog}
         onOpenChange={setShowUpgradeDialog}
         onDismiss={dismissUpgrade}
-        feature="AI Chat"
+        feature={tAgent("feature_ai_chat")}
+        code="QUOTA_EXCEEDED"
+        used={effectiveChatUsed}
+        limit={effectiveChatLimit}
       />
     </div>
   );

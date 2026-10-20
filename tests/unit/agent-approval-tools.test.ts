@@ -28,25 +28,6 @@ const previewTools: Array<{
     input: { reviewId: uuid, replyText: "Thanks for the review." },
   },
   {
-    toolName: "update_profile_field",
-    expectedAction: "execute_profile_field_update",
-    input: { locationId: uuid, field: "phone", value: "+971500000000" },
-  },
-  {
-    toolName: "update_location_info",
-    expectedAction: "execute_location_update",
-    input: { locationId: uuid, description: "Updated description" },
-  },
-  {
-    toolName: "remember_preference",
-    expectedAction: "execute_remember_preference",
-    input: {
-      locationId: uuid,
-      preferenceKey: "preferred_language",
-      preferenceValue: "arabic",
-    },
-  },
-  {
     toolName: "sync_reviews_from_google",
     expectedAction: "execute_review_sync",
     input: { locationId: uuid },
@@ -55,6 +36,11 @@ const previewTools: Array<{
     toolName: "toggle_auto_reply_setting",
     expectedAction: "execute_auto_reply_toggle",
     input: { locationId: uuid, enabled: true, scope: "positive_only" },
+  },
+  {
+    toolName: "update_profile_field",
+    expectedAction: "execute_profile_field_update",
+    input: { locationId: uuid, field: "phone", value: "+971500000000" },
   },
   {
     toolName: "update_brand_dna",
@@ -80,16 +66,6 @@ const previewTools: Array<{
     },
   },
   {
-    toolName: "update_report_settings",
-    expectedAction: "execute_save_report_settings",
-    input: {
-      locationId: uuid,
-      isActive: true,
-      recipients: ["owner@example.com"],
-      frequency: "weekly",
-    },
-  },
-  {
     toolName: "update_location_attributes",
     expectedAction: "execute_update_location_attributes",
     input: {
@@ -107,6 +83,23 @@ const previewTools: Array<{
     toolName: "sync_location_to_google",
     expectedAction: "execute_sync_location_to_google",
     input: { locationId: uuid },
+  },
+  {
+    toolName: "remember_preference",
+    expectedAction: "execute_remember_preference",
+    input: {
+      locationId: uuid,
+      preferenceKey: "preferred_language",
+      preferenceValue: "arabic",
+    },
+  },
+  {
+    toolName: "create_post",
+    expectedAction: "execute_create_post",
+    input: {
+      locationId: uuid,
+      summary: "Exciting new updates at our clinic!",
+    },
   },
 ];
 

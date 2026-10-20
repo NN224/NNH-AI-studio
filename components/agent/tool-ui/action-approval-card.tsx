@@ -5,13 +5,22 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Loader2,
+  ShieldCheck,
+  XCircle,
+  AlertCircle,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { markToolCallResolvedAction } from "@/app/actions/chat";
+import type { ToolCallResolution } from "../tool-parts";
 
-interface ActionApprovalCardProps {
+export interface ActionApprovalCardProps {
   title: string;
   description: string;
   actionName: string;
@@ -21,6 +30,9 @@ interface ActionApprovalCardProps {
     actionName: string,
     confirmationData: Record<string, unknown>,
   ) => Promise<void>;
+  toolCallId?: string;
+  chatId?: string;
+  resolution?: ToolCallResolution;
 }
 
 const PREVIEW_FIELD_LABEL_KEYS: Record<string, string> = {
@@ -39,23 +51,13 @@ const PREVIEW_FIELD_LABEL_KEYS: Record<string, string> = {
   summary: "preview_field_summary",
   imageUrl: "preview_field_image_url",
   callToAction: "preview_field_call_to_action",
-  emailEnabled: "preview_field_email_enabled",
-  pushEnabled: "preview_field_push_enabled",
-  dailyDigest: "preview_field_daily_digest",
-  digestTime: "preview_field_digest_time",
-  negativeReviewAlerts: "preview_field_negative_review_alerts",
-  weeklyReport: "preview_field_weekly_report",
   enabled: "preview_field_enabled",
   scope: "preview_field_scope",
-  unreadCount: "preview_field_unread_count",
   preferenceKey: "preview_field_preference_key",
   preferenceValue: "preview_field_preference_value",
   category: "preview_field_category",
-  keyword: "preview_field_keyword",
   question: "preview_field_question",
   answer: "preview_field_answer",
-  recipients: "preview_field_recipients",
-  frequency: "preview_field_frequency",
   voiceTone: "preview_field_voice_tone",
   languageStyle: "preview_field_language_style",
   useEmojis: "preview_field_use_emojis",
@@ -71,22 +73,12 @@ const PREVIEW_FIELD_LABEL_KEYS: Record<string, string> = {
   knowledgeBase: "preview_field_knowledge_base",
   attributesCount: "preview_field_attributes_count",
   attributes: "preview_field_attributes",
-  gridSize: "preview_field_grid_size",
-  radiusKm: "preview_field_radius_km",
-  centerLat: "preview_field_center_lat",
-  centerLng: "preview_field_center_lng",
-  checkFrequency: "preview_field_check_frequency",
 };
 
 const VALUE_LABEL_KEYS: Record<string, string> = {
   positive_only: "preview_value_scope_positive_only",
   negative_only: "preview_value_scope_negative_only",
   all: "preview_value_scope_all",
-  weekly: "preview_value_frequency_weekly",
-  biweekly: "preview_value_frequency_biweekly",
-  monthly: "preview_value_frequency_monthly",
-  daily: "preview_value_check_frequency_daily",
-  twice_weekly: "preview_value_check_frequency_twice_weekly",
   formal: "preview_value_voice_tone_formal",
   casual: "preview_value_voice_tone_casual",
   friendly: "preview_value_voice_tone_friendly",
@@ -124,11 +116,19 @@ export function ActionApprovalCard({
   confirmationData,
   preview,
   onApprove,
-}: ActionApprovalCardProps): React.ReactElement | null {
+  toolCallId,
+  chatId,
+  resolution,
+}: ActionApprovalCardProps): React.ReactElement {
   const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
-  const [isApproved, setIsApproved] = useState(false);
-  const [isRejected, setIsRejected] = useState(false);
+  const [isApproved, setIsApproved] = useState(
+    resolution?.status === "approved",
+  );
+  const [isRejected, setIsRejected] = useState(
+    resolution?.status === "rejected",
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const previewEntries = useMemo((): Array<{
     rawKey: string;
@@ -174,10 +174,6 @@ export function ActionApprovalCard({
     ];
   }, [preview, t]).filter((entry) => entry.value !== "");
 
-  if (isRejected) {
-    return null;
-  }
-
   const handleApprove = async (): Promise<void> => {
     if (!onApprove) {
       toast.error(t("error_approval_not_configured"));
@@ -185,14 +181,23 @@ export function ActionApprovalCard({
     }
 
     setIsApproving(true);
+    setErrorMessage(null);
     try {
       await onApprove(actionName, confirmationData);
       setIsApproved(true);
+      if (chatId && toolCallId) {
+        void markToolCallResolvedAction({
+          chatId,
+          toolCallId,
+          status: "approved",
+        });
+      }
       toast.success(t("action_approved"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("tool_execution_failed"),
-      );
+      const message =
+        error instanceof Error ? error.message : t("tool_execution_failed");
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setIsApproving(false);
     }
@@ -200,8 +205,17 @@ export function ActionApprovalCard({
 
   const handleReject = (): void => {
     setIsRejected(true);
+    if (chatId && toolCallId) {
+      void markToolCallResolvedAction({
+        chatId,
+        toolCallId,
+        status: "rejected",
+      });
+    }
     toast(t("action_rejected"));
   };
+
+  const isResolved = isApproved || isRejected;
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
@@ -211,7 +225,7 @@ export function ActionApprovalCard({
             <div className="size-8 rounded-lg bg-brand/15 flex items-center justify-center">
               <ShieldCheck className="size-4 text-brand" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h4 className="truncate text-sm font-semibold text-white">
                 {title}
               </h4>
@@ -224,8 +238,6 @@ export function ActionApprovalCard({
           {previewEntries.length > 0 && (
             <div className="space-y-2 rounded-lg border border-white/8 bg-white/5 p-3">
               {previewEntries.map((entry) => {
-                // next/image only accepts hosts allowed in next.config, so
-                // other URLs stay as text.
                 const isImage =
                   entry.rawKey.toLowerCase().includes("image") &&
                   isAllowedImageHost(entry.value);
@@ -240,18 +252,19 @@ export function ActionApprovalCard({
                     </span>
                     {isImage ? (
                       <div className="flex flex-col items-end gap-1 max-w-[70%]">
-                        {/* Through the image optimizer: Chrome blocks some
-                            direct Google photo loads (ORB). */}
                         <Image
                           src={entry.value}
-                          alt="Post attachment"
+                          alt="Attachment"
                           width={288}
                           height={144}
                           className="max-h-36 w-auto max-w-full rounded-md object-cover border border-white/10"
                         />
                       </div>
                     ) : (
-                      <span className="max-w-[70%] break-words text-right text-zinc-200 whitespace-pre-wrap">
+                      <span
+                        dir="auto"
+                        className="max-w-[70%] break-words text-start text-zinc-200 whitespace-pre-wrap"
+                      >
                         {entry.value}
                       </span>
                     )}
@@ -261,7 +274,27 @@ export function ActionApprovalCard({
             </div>
           )}
 
-          {!isApproved ? (
+          {/* Inline Error with Retry */}
+          {errorMessage && !isResolved && (
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-red-950/20 border border-red-500/30 text-xs text-red-300">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <AlertCircle className="size-4 shrink-0 text-red-400" />
+                <span className="truncate">{errorMessage}</span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleApprove()}
+                disabled={isApproving}
+                className="h-7 px-2.5 text-xs border-red-500/40 text-red-200 hover:bg-red-500/20 shrink-0 gap-1"
+              >
+                <RotateCcw className="size-3" />
+                {t("retry")}
+              </Button>
+            </div>
+          )}
+
+          {!isResolved ? (
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
@@ -292,10 +325,26 @@ export function ActionApprovalCard({
                 {t("reject")}
               </Button>
             </div>
+          ) : isApproved ? (
+            <div className="flex items-center gap-2 text-green-400 text-sm">
+              <CheckCircle2 className="size-4 shrink-0" />
+              <Badge
+                variant="outline"
+                className="border-green-500/40 text-green-400 bg-green-500/10"
+              >
+                {t("approved")}
+              </Badge>
+            </div>
           ) : (
-            <Badge variant="outline" className="w-fit">
-              {t("approved")}
-            </Badge>
+            <div className="flex items-center gap-2 text-zinc-400 text-sm">
+              <XCircle className="size-4 shrink-0" />
+              <Badge
+                variant="outline"
+                className="border-zinc-600 text-zinc-400 bg-zinc-800/40"
+              >
+                {t("rejected")}
+              </Badge>
+            </div>
           )}
         </CardContent>
       </Card>

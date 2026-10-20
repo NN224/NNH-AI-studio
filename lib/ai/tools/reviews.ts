@@ -1,5 +1,5 @@
 // lib/ai/tools/reviews.ts
-// Review-related tools: get, filter, reply, analyze, patterns
+// Review-related tools: filter, id lookup, semantic search, patterns, pending actions, replies, sync, auto-reply
 
 import { z } from "zod";
 import { tool } from "ai";
@@ -9,11 +9,8 @@ import { eq, desc, sql, and, isNotNull, gte, or, isNull } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
 import { generateReviewReply, type ReplyStrategy } from "../generate-reply";
 import {
-  GetRecentReviewsSchema,
   SearchReviewsSemanticallySchema,
   GetPendingActionsSchema,
-  type GetRecentReviewsInput,
-  type GetRecentReviewsResult,
   type SearchReviewsSemanticallyInput,
   type SearchReviewsSemanticallyResult,
   type SemanticReviewMatch,
@@ -37,57 +34,6 @@ function formatEmbeddingForPgvector(embedding: number[]): string {
 }
 
 export const reviewTools = {
-  get_recent_reviews: tool({
-    description: "Get the most recent 5 reviews for a specific location.",
-    inputSchema: GetRecentReviewsSchema,
-    execute: async (
-      input: GetRecentReviewsInput,
-    ): Promise<GetRecentReviewsResult> => {
-      const { locationId } = input;
-      const recentReviews = await db
-        .select({
-          reviewerName: reviews.reviewerName,
-          rating: reviews.starRating,
-          comment: reviews.comment,
-          reply: reviews.reply,
-          date: reviews.reviewDate,
-          isReplied: reviews.isReplied,
-        })
-        .from(reviews)
-        .where(eq(reviews.locationId, locationId))
-        .orderBy(desc(reviews.reviewDate))
-        .limit(5);
-      return {
-        success: true,
-        locationId,
-        reviews: recentReviews,
-        count: recentReviews.length,
-      };
-    },
-  }),
-
-  get_review_by_id: tool({
-    description: `Get full details of a specific review by its ID.`,
-    inputSchema: z.object({ reviewId: z.string().uuid() }),
-    execute: async (input) => {
-      const { reviewId } = input;
-      try {
-        const review = await db.query.reviews.findFirst({
-          where: eq(reviews.id, reviewId),
-          with: { location: { columns: { id: true, locationName: true } } },
-        });
-        if (!review) return { success: false, message: "Review not found" };
-        return { success: true, review };
-      } catch (error) {
-        logError("[get_review_by_id] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
   get_reviews_filtered: tool({
     description: `Get reviews with advanced filters (date range, rating, unreplied only, pagination).`,
     inputSchema: z.object({
@@ -149,17 +95,20 @@ export const reviewTools = {
           .orderBy(desc(reviews.reviewDate))
           .limit(limit)
           .offset(offset);
-        const [countResult] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(reviews)
-          .where(and(...conditions));
+
         return {
           success: true,
           locationId,
           reviews: filteredReviews,
           count: filteredReviews.length,
-          total: countResult?.count || 0,
-          hasMore: (countResult?.count || 0) > offset + filteredReviews.length,
+          filters: {
+            minRating,
+            maxRating,
+            daysBack,
+            startDate,
+            endDate,
+            unrepliedOnly,
+          },
         };
       } catch (error) {
         logError("[get_reviews_filtered] Error:", error);
@@ -171,50 +120,25 @@ export const reviewTools = {
     },
   }),
 
-  get_review_context: tool({
-    description: `Get review details and Business DNA settings to generate a reply.`,
-    inputSchema: z.object({
-      reviewId: z.string().uuid(),
-      includeDiscount: z.boolean().optional(),
-      customTone: z
-        .enum(["friendly", "formal", "witty", "casual", "empathetic"])
-        .optional(),
-    }),
+  get_review_by_id: tool({
+    description: `Get full details of a specific review by its ID.`,
+    inputSchema: z.object({ reviewId: z.string().uuid() }),
     execute: async (input) => {
-      const { reviewId, includeDiscount, customTone } = input;
-      const review = await db.query.reviews.findFirst({
-        where: eq(reviews.id, reviewId),
-        with: { location: { with: { businessDna: true } } },
-      });
-      if (review === null || review === undefined)
-        return { success: false, error: "Review not found" };
-      const dna = review.location?.businessDna;
-      if (dna === null || dna === undefined)
-        return { success: false, error: "Business DNA not configured." };
-      const tone = customTone !== undefined ? customTone : dna.voiceTone;
-      return {
-        success: true,
-        reviewId,
-        review: {
-          reviewerName: review.reviewerName,
-          starRating: review.starRating,
-          comment:
-            review.comment !== null && review.comment !== ""
-              ? review.comment
-              : "(No comment)",
-          reviewDate: review.reviewDate,
-        },
-        dnaSettings: {
-          businessType: dna.businessType,
-          tone,
-          useEmojis: dna.useEmojis,
-          keyServices: dna.keyServices,
-          neverMention: dna.neverMention,
-          allowDiscount: includeDiscount === true && dna.allowDiscountOffers,
-          signature: dna.signature,
-        },
-        requiresApproval: true,
-      };
+      const { reviewId } = input;
+      try {
+        const review = await db.query.reviews.findFirst({
+          where: eq(reviews.id, reviewId),
+          with: { location: { columns: { id: true, locationName: true } } },
+        });
+        if (!review) return { success: false, message: "Review not found" };
+        return { success: true, review };
+      } catch (error) {
+        logError("[get_review_by_id] Error:", error);
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
     },
   }),
 
@@ -275,6 +199,54 @@ export const reviewTools = {
           locationId,
           results: [],
           count: 0,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  analyze_review_patterns: tool({
+    description: `Analyze reviews to identify patterns and common issues.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid(),
+      daysBack: z.number().min(7).max(90).default(30).optional(),
+    }),
+    execute: async (input) => {
+      const { locationId, daysBack = 30 } = input;
+      try {
+        const cutoffDate = new Date();
+        cutoffDate.setDate(cutoffDate.getDate() - daysBack);
+        const recentReviews = await db
+          .select({
+            id: reviews.id,
+            comment: reviews.comment,
+            starRating: reviews.starRating,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, cutoffDate),
+              isNotNull(reviews.comment),
+            ),
+          )
+          .limit(100);
+        if (recentReviews.length < 5)
+          return {
+            success: true,
+            message: "Not enough reviews for pattern analysis.",
+            patterns: [],
+          };
+        return {
+          success: true,
+          locationId,
+          reviewCount: recentReviews.length,
+          daysAnalyzed: daysBack,
+          message: `Analyzed ${recentReviews.length} reviews from last ${daysBack} days.`,
+        };
+      } catch (error) {
+        return {
+          success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
@@ -372,8 +344,6 @@ export const reviewTools = {
       replyText: z.string(),
     }),
     execute: async (input) => {
-      // The existing reply only enriches the preview; a failed lookup must
-      // not block the approval card.
       let review: { id: string; reply: string | null } | undefined;
       try {
         review = await db.query.reviews.findFirst({
@@ -416,181 +386,6 @@ export const reviewTools = {
           ? "Reply preview ready. Note: Approving will replace the existing reply on Google. Review it, then approve or reject it."
           : "Reply preview ready. Review it, then approve or reject it.",
       };
-    },
-  }),
-
-  sync_reviews_from_google: tool({
-    description: `Preview syncing/refreshing reviews from Google Business Profile.`,
-    inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => ({
-      success: true,
-      message: "Preview ready. Approve to start review sync from Google.",
-      preview: {
-        locationId: input.locationId,
-      },
-      action: "execute_review_sync",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  toggle_auto_reply_setting: tool({
-    description: `Enable or disable the auto-reply feature for a location.
-    When enabling, you can specify which reviews to auto-reply to:
-    - scope "all": Auto-reply to all reviews (positive auto-posts, negative saves as draft)
-    - scope "positive_only": Only auto-reply to 4-5 star reviews (default)
-    - scope "negative_only": Only generate drafts for 1-3 star reviews`,
-    inputSchema: z.object({
-      locationId: z.string().uuid(),
-      enabled: z.boolean(),
-      scope: z.enum(["all", "positive_only", "negative_only"]).optional(),
-    }),
-    execute: async (input) => {
-      const scope = input.scope ?? "positive_only";
-      const scopeDesc =
-        scope === "all"
-          ? "all reviews"
-          : scope === "negative_only"
-            ? "negative reviews (1-3 stars)"
-            : "positive reviews (4-5 stars)";
-
-      return {
-        success: true,
-        enabled: input.enabled,
-        scope,
-        preview: {
-          enabled: input.enabled,
-          scope,
-        },
-        message: input.enabled
-          ? `Preview ready. Approve to enable auto-reply for ${scopeDesc}.`
-          : "Preview ready. Approve to disable auto-reply.",
-        action: "execute_auto_reply_toggle",
-        confirmationData: {
-          locationId: input.locationId,
-          enabled: input.enabled,
-          scope,
-        },
-        requiresConfirmation: true,
-      };
-    },
-  }),
-
-  analyze_review_patterns: tool({
-    description: `Analyze reviews to identify patterns and common issues.`,
-    inputSchema: z.object({
-      locationId: z.string().uuid(),
-      daysBack: z.number().min(7).max(90).default(30).optional(),
-    }),
-    execute: async (input) => {
-      const { locationId, daysBack = 30 } = input;
-      try {
-        const cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - daysBack);
-        const recentReviews = await db
-          .select({
-            id: reviews.id,
-            comment: reviews.comment,
-            starRating: reviews.starRating,
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              gte(reviews.reviewDate, cutoffDate),
-              isNotNull(reviews.comment),
-            ),
-          )
-          .limit(100);
-        if (recentReviews.length < 5)
-          return {
-            success: true,
-            message: "Not enough reviews for pattern analysis.",
-            patterns: [],
-          };
-        return {
-          success: true,
-          locationId,
-          reviewCount: recentReviews.length,
-          daysAnalyzed: daysBack,
-          message: `Analyzed ${recentReviews.length} reviews from last ${daysBack} days.`,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  analyze_review_sentiment: tool({
-    description: `Analyze a specific review's sentiment.`,
-    inputSchema: z.object({ reviewId: z.string().uuid() }),
-    execute: async (input) => {
-      try {
-        const review = await db.query.reviews.findFirst({
-          where: eq(reviews.id, input.reviewId),
-        });
-        if (review === null || review === undefined)
-          return { success: false, message: "Review not found" };
-        if (review.comment === null || review.comment === "")
-          return {
-            success: true,
-            reviewId: input.reviewId,
-            message: "No comment to analyze",
-          };
-        return {
-          success: true,
-          reviewId: input.reviewId,
-          sentiment: review.sentimentAnalysis ?? "Not analyzed yet",
-          starRating: review.starRating,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  get_review_patterns: tool({
-    description: `Get top unaddressed complaints and patterns from reviews.`,
-    inputSchema: z.object({
-      locationId: z.string().uuid(),
-      limit: z.number().min(1).max(10).default(5).optional(),
-    }),
-    execute: async (input) => {
-      try {
-        const negativeReviews = await db
-          .select({
-            id: reviews.id,
-            comment: reviews.comment,
-            starRating: reviews.starRating,
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, input.locationId),
-              sql`${reviews.starRating} <= 3`,
-              isNotNull(reviews.comment),
-            ),
-          )
-          .orderBy(desc(reviews.reviewDate))
-          .limit(input.limit ?? 5);
-        return {
-          success: true,
-          locationId: input.locationId,
-          complaints: negativeReviews,
-          count: negativeReviews.length,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
     },
   }),
 
@@ -668,222 +463,60 @@ export const reviewTools = {
     },
   }),
 
-  create_internal_ticket: tool({
-    description: `Preview creating an internal ticket for a review issue.`,
-    inputSchema: z.object({
-      reviewId: z.string().uuid(),
-      title: z.string().max(200),
-      description: z.string().max(2000),
-      priority: z
-        .enum(["low", "medium", "high", "urgent"])
-        .default("medium")
-        .optional(),
-    }),
+  sync_reviews_from_google: tool({
+    description: `Preview syncing/refreshing reviews from Google Business Profile.`,
+    inputSchema: z.object({ locationId: z.string().uuid() }),
     execute: async (input) => ({
       success: true,
-      message: "Ticket preview ready. Approve to create it.",
+      message: "Preview ready. Approve to start review sync from Google.",
       preview: {
-        title: input.title,
-        description: input.description,
-        priority: input.priority ?? "medium",
+        locationId: input.locationId,
       },
-      action: "execute_create_internal_ticket",
+      action: "execute_review_sync",
       confirmationData: input,
       requiresConfirmation: true,
     }),
   }),
 
-  mark_pattern_addressed: tool({
-    description: `Preview marking a review pattern as addressed.`,
-    inputSchema: z.object({
-      patternId: z.string().uuid(),
-      resolution: z.string().max(500).optional(),
-    }),
-    execute: async (input) => ({
-      success: true,
-      message:
-        "Pattern resolution preview ready. Approve to mark it as addressed.",
-      preview: {
-        resolution: input.resolution ?? "Mark as addressed without notes",
-      },
-      action: "execute_mark_pattern_addressed",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  hybrid_search_reviews: tool({
-    description: `Search reviews using hybrid search (combines keyword and semantic search).`,
+  toggle_auto_reply_setting: tool({
+    description: `Enable or disable the auto-reply feature for a location.
+    When enabling, you can specify which reviews to auto-reply to:
+    - scope "all": Auto-reply to all reviews (positive auto-posts, negative saves as draft)
+    - scope "positive_only": Only auto-reply to 4-5 star reviews (default)
+    - scope "negative_only": Only generate drafts for 1-3 star reviews`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
-      query: z.string().min(3).max(500),
-      limit: z.number().min(1).max(20).default(10).optional(),
+      enabled: z.boolean(),
+      scope: z.enum(["all", "positive_only", "negative_only"]).optional(),
     }),
     execute: async (input) => {
-      try {
-        const { hybridSearchReviewsAction } =
-          await import("@/app/actions/embeddings");
-        const result = await hybridSearchReviewsAction({
-          locationId: input.locationId,
-          query: input.query,
-          limit: input.limit ?? 10,
-          fullTextWeight: 0.5,
-          semanticWeight: 0.5,
-          useCache: true,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Search failed",
-          };
-        return {
-          success: true,
-          query: input.query,
-          results: result.data?.results ?? [],
-          count: result.data?.results?.length ?? 0,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
+      const scope = input.scope ?? "positive_only";
+      const scopeDesc =
+        scope === "all"
+          ? "all reviews"
+          : scope === "negative_only"
+            ? "negative reviews (1-3 stars)"
+            : "positive reviews (4-5 stars)";
 
-  find_similar_reviews: tool({
-    description: `Find reviews similar to a given review.`,
-    inputSchema: z.object({
-      reviewId: z.string().uuid(),
-      limit: z.number().min(1).max(10).default(5).optional(),
-    }),
-    execute: async (input) => {
-      try {
-        const { findSimilarReviewsAction } =
-          await import("@/app/actions/embeddings");
-        const result = await findSimilarReviewsAction({
-          reviewId: input.reviewId,
-          threshold: 0.7,
-          limit: input.limit ?? 5,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Search failed",
-          };
-        return {
-          success: true,
-          reviewId: input.reviewId,
-          similarReviews: result.data?.similarReviews ?? [],
-          count: result.data?.similarReviews?.length ?? 0,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  detect_duplicate_reviews: tool({
-    description: `Detect potential duplicate reviews.`,
-    inputSchema: z.object({
-      locationId: z.string().uuid(),
-      threshold: z.number().min(0.7).max(1).default(0.9).optional(),
-    }),
-    execute: async (input) => {
-      try {
-        const { findDuplicateReviewsAction } =
-          await import("@/app/actions/embeddings");
-        const result = await findDuplicateReviewsAction({
+      return {
+        success: true,
+        enabled: input.enabled,
+        scope,
+        preview: {
+          enabled: input.enabled,
+          scope,
+        },
+        message: input.enabled
+          ? `Preview ready. Approve to enable auto-reply for ${scopeDesc}.`
+          : "Preview ready. Approve to disable auto-reply.",
+        action: "execute_auto_reply_toggle",
+        confirmationData: {
           locationId: input.locationId,
-          threshold: input.threshold ?? 0.9,
-          limit: 20,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Detection failed",
-          };
-        return {
-          success: true,
-          locationId: input.locationId,
-          duplicates: result.data?.duplicatePairs ?? [],
-          count: result.data?.duplicatePairs?.length ?? 0,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  cluster_reviews_by_topic: tool({
-    description: `Cluster reviews by topic using AI.`,
-    inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => {
-      try {
-        const { clusterReviewsAction } =
-          await import("@/app/actions/embeddings");
-        const result = await clusterReviewsAction({
-          locationId: input.locationId,
-          threshold: 0.7,
-          minClusterSize: 3,
-        });
-        if (!result.success)
-          return {
-            success: false,
-            message:
-              result.error !== undefined && result.error !== ""
-                ? result.error
-                : "Clustering failed",
-          };
-        return {
-          success: true,
-          locationId: input.locationId,
-          clusters: result.data,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  detect_review_patterns: tool({
-    description: `Detect patterns in reviews (recurring themes, issues).`,
-    inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => {
-      try {
-        const { getPatternSummary } =
-          await import("../review-analysis/pattern-detector");
-        const patterns = await getPatternSummary(input.locationId);
-        return {
-          success: true,
-          locationId: input.locationId,
-          patterns,
-          totalPatterns: patterns.totalPatterns || 0,
-        };
-      } catch (error) {
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
+          enabled: input.enabled,
+          scope,
+        },
+        requiresConfirmation: true,
+      };
     },
   }),
 };

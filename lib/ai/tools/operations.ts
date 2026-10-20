@@ -2,14 +2,7 @@ import { z } from "zod";
 import { tool } from "ai";
 import { and, desc, eq, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
-import {
-  businessDna,
-  knowledgeBase,
-  keywords,
-  locations,
-  media,
-  scheduledReports,
-} from "@/lib/db/schema";
+import { businessDna, knowledgeBase, locations, media } from "@/lib/db/schema";
 import { getGroupedAttributes } from "@/app/actions/attributes";
 import { logError } from "@/lib/logger";
 
@@ -23,6 +16,7 @@ const voiceToneEnum = z.enum([
 
 const languageStyleEnum = z.enum(["modern", "traditional", "direct"]);
 const reportFrequencyEnum = z.enum(["weekly", "biweekly", "monthly"]);
+
 export const UpdateBrandDnaPatchSchema = z
   .object({
     locationId: z.string().uuid(),
@@ -123,10 +117,6 @@ const getKnowledgeBaseEntriesSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20).optional(),
 });
 
-const getReportSettingsSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
 const getMediaLibrarySchema = z.object({
   locationId: z.string().uuid(),
   category: z.string().optional(),
@@ -162,114 +152,7 @@ async function getPrimaryCategoryId(
   return location?.primaryCategoryId ?? null;
 }
 
-async function getLocationCoordinates(locationId: string): Promise<{
-  latitude: number;
-  longitude: number;
-  googleLocationId: string | null;
-} | null> {
-  const [location] = await db
-    .select({
-      latitude: locations.latitude,
-      longitude: locations.longitude,
-      googleLocationId: locations.googleLocationId,
-    })
-    .from(locations)
-    .where(eq(locations.id, locationId))
-    .limit(1);
-
-  const latitude = Number(location?.latitude);
-  const longitude = Number(location?.longitude);
-
-  if (
-    Number.isFinite(latitude) === false ||
-    Number.isFinite(longitude) === false
-  ) {
-    return null;
-  }
-
-  return {
-    latitude,
-    longitude,
-    googleLocationId: location?.googleLocationId ?? null,
-  };
-}
-
-async function findKeywordForLocation(
-  locationId: string,
-  keyword: string,
-): Promise<{ id: string; term: string } | null> {
-  const normalizedKeyword = keyword.toLowerCase().trim();
-
-  const [keywordRecord] = await db
-    .select({
-      id: keywords.id,
-      term: keywords.term,
-    })
-    .from(keywords)
-    .where(
-      and(
-        eq(keywords.locationId, locationId),
-        eq(keywords.term, normalizedKeyword),
-      ),
-    )
-    .limit(1);
-
-  return keywordRecord ?? null;
-}
-
 export const operationsTools = {
-  get_brand_dna: tool({
-    description:
-      "Get the current Brand DNA settings for a location, including tone and business rules.",
-    inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => {
-      try {
-        const [dna] = await db
-          .select({
-            id: businessDna.id,
-            voiceTone: businessDna.voiceTone,
-            languageStyle: businessDna.languageStyle,
-            useEmojis: businessDna.useEmojis,
-            signature: businessDna.signature,
-            businessType: businessDna.businessType,
-            keyServices: businessDna.keyServices,
-            contactPhone: businessDna.contactPhone,
-            contactEmail: businessDna.contactEmail,
-            refundPolicy: businessDna.refundPolicy,
-            bookingPolicy: businessDna.bookingPolicy,
-            neverMention: businessDna.neverMention,
-            allowDiscountOffers: businessDna.allowDiscountOffers,
-            knowledgeBase: businessDna.knowledgeBase,
-          })
-          .from(businessDna)
-          .where(eq(businessDna.locationId, input.locationId))
-          .limit(1);
-
-        if (dna === undefined) {
-          return {
-            success: true,
-            locationId: input.locationId,
-            found: false,
-            message: "No Brand DNA configured yet.",
-          };
-        }
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          found: true,
-          brandDna: dna,
-        };
-      } catch (error) {
-        logError("[get_brand_dna] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
   update_brand_dna: tool({
     description:
       "Preview Brand DNA changes for a location. This does not save until approved.",
@@ -385,99 +268,6 @@ export const operationsTools = {
         category: input.category ?? "general",
       },
       action: "execute_update_knowledge_entry",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  delete_knowledge_entry: tool({
-    description: "Preview deleting a knowledge base entry before removing it.",
-    inputSchema: DeleteKnowledgeEntryToolSchema,
-    execute: async (input) => {
-      try {
-        const [entry] = await db
-          .select({
-            question: knowledgeBase.question,
-            category: knowledgeBase.category,
-          })
-          .from(knowledgeBase)
-          .where(eq(knowledgeBase.id, input.entryId))
-          .limit(1);
-
-        return {
-          success: true,
-          message:
-            "Delete knowledge entry preview ready. Approve to remove it.",
-          preview: {
-            question: entry?.question ?? "Selected knowledge entry",
-            category: entry?.category ?? "general",
-          },
-          action: "execute_delete_knowledge_entry",
-          confirmationData: input,
-          requiresConfirmation: true,
-        };
-      } catch (error) {
-        logError("[delete_knowledge_entry] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  get_report_settings: tool({
-    description: "Get the current scheduled report settings for this location.",
-    inputSchema: getReportSettingsSchema,
-    execute: async (input) => {
-      try {
-        const [report] = await db
-          .select({
-            id: scheduledReports.id,
-            isActive: scheduledReports.isActive,
-            recipients: scheduledReports.recipients,
-            frequency: scheduledReports.frequency,
-            nextSendAt: scheduledReports.nextSendAt,
-            sendCount: scheduledReports.sendCount,
-            reportName: scheduledReports.reportName,
-          })
-          .from(scheduledReports)
-          .where(eq(scheduledReports.locationId, input.locationId))
-          .limit(1);
-
-        return {
-          success: true,
-          locationId: input.locationId,
-          found: report !== undefined,
-          settings: report ?? {
-            isActive: false,
-            recipients: [],
-            frequency: "weekly",
-          },
-        };
-      } catch (error) {
-        logError("[get_report_settings] Error:", error);
-        return {
-          success: false,
-          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        };
-      }
-    },
-  }),
-
-  update_report_settings: tool({
-    description:
-      "Preview changes to the scheduled insights report before saving them.",
-    inputSchema: UpdateReportSettingsToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message: "Report settings preview ready. Approve to save it.",
-      preview: {
-        isActive: input.isActive,
-        recipients: input.recipients,
-        frequency: input.frequency,
-      },
-      action: "execute_save_report_settings",
       confirmationData: input,
       requiresConfirmation: true,
     }),

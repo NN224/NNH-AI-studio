@@ -4,17 +4,13 @@
 // Renders AI messages with Generative UI for tool results
 
 import React, { memo, useMemo } from "react";
-import { z } from "zod";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
 import { ActionListCard } from "./tool-ui/action-list-card";
-import { BusinessStatsCard } from "./tool-ui/business-stats-card";
 import { LocationHealthCard } from "./tool-ui/location-health-card";
 import { UrgentAlertsCard } from "./tool-ui/urgent-alerts-card";
-import { NotificationsCard } from "./tool-ui/notifications-card";
-import { NotificationPreferencesCard } from "./tool-ui/notification-preferences-card";
 import { ActionApprovalCard } from "./tool-ui/action-approval-card";
-import { normalizeToolPart } from "./tool-parts";
+import { normalizeToolPart, type ToolCallResolution } from "./tool-parts";
 import { Card } from "@/components/ui/card";
 import {
   CheckCircle2,
@@ -29,23 +25,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { logError } from "@/lib/logger";
-
-// ============================================================================
-// Validation Schemas
-// ============================================================================
-
-const BusinessStatsSummarySchema = z.object({
-  totalReviews: z.number(),
-  averageRating: z.number(),
-  newReviewsToday: z.number(),
-  newReviewsThisWeek: z.number(),
-  pendingReplies: z.number(),
-  recentPositive: z.number(),
-  recentNegative: z.number(),
-});
-
-const InsightsSchema = z.array(z.string());
 
 // ============================================================================
 // Types
@@ -58,9 +37,8 @@ interface ToolInvocation {
   args: Record<string, unknown>;
   state: "pending" | "result" | "error";
   result?: unknown;
+  resolution?: ToolCallResolution;
 }
-
-// BusinessStatsSummary interface removed - using Zod schema for validation instead
 
 /** Matches LocationHealthCard health prop */
 interface LocationHealthSummary {
@@ -92,14 +70,16 @@ type MessagePart =
 
 interface Message {
   id?: string;
+  chatId?: string;
   role: "user" | "assistant" | "system";
   content?: string;
   parts?: MessagePart[];
 }
 
-interface ToolMessageRendererProps {
+export interface ToolMessageRendererProps {
   message: Message;
   locationId?: string;
+  chatId?: string;
   /**
    * These callbacks are expected to be stable (useCallback in parent) to avoid
    * unnecessary re-renders in tool UI cards.
@@ -126,147 +106,73 @@ interface ToolMessageRendererProps {
 }
 
 // ============================================================================
-// Tool Icon Mapping
+// Tool Icon Mapping (Supported reduced tool set)
 // ============================================================================
 
 const TOOL_ICONS: Record<string, typeof Wrench> = {
-  // Review tools
-  get_recent_reviews: Search,
-  get_review_by_id: Search,
   get_reviews_filtered: Search,
-  get_review_context: Search,
-  reply_to_review: CheckCircle2,
-  execute_reply: CheckCircle2,
-  generate_multi_strategy_reply: Brain,
-  analyze_review_sentiment: Brain,
-  detect_review_patterns: BarChart3,
+  get_review_by_id: Search,
   search_reviews_semantically: Search,
-  hybrid_search_reviews: Search,
-  find_similar_reviews: Search,
-
-  // Business tools
-  get_business_stats: BarChart3,
-  get_activity_summary: BarChart3,
-  get_performance_summary: BarChart3,
+  analyze_review_patterns: BarChart3,
+  get_pending_actions: Bell,
+  reply_to_review: CheckCircle2,
+  generate_multi_strategy_reply: Brain,
+  sync_reviews_from_google: Wrench,
+  toggle_auto_reply_setting: CheckCircle2,
   get_location_health: BarChart3,
-  get_daily_briefing: Bell,
-  get_business_insights: Brain,
-  audit_profile: CheckCircle2,
-
-  // Post tools
-  get_posts: Search,
-  create_post: CheckCircle2,
-  delete_post: CheckCircle2,
-
-  // Knowledge tools
-  search_knowledge_base: Database,
-  remember_preference: Database,
-  recall_context: Database,
-  get_brand_dna: Brain,
+  update_profile_field: Wrench,
+  get_performance_summary: BarChart3,
+  get_urgent_alerts: AlertCircle,
+  get_sentiment_overview: Brain,
+  update_brand_dna: Brain,
   get_knowledge_base_entries: Database,
   add_knowledge_entry: Database,
   update_knowledge_entry: Database,
-  delete_knowledge_entry: Database,
-  get_tracked_keywords: Search,
-  add_tracked_keyword: Search,
-  delete_tracked_keyword: Search,
-  get_report_settings: Bell,
-  update_report_settings: Bell,
-  get_grouped_attributes: Wrench,
   update_location_attributes: Wrench,
-  get_media_library: Database,
-  get_geo_grid_status: BarChart3,
-  setup_geo_grid: Wrench,
-  run_geo_grid_check: Wrench,
-  update_brand_dna: Brain,
+  get_grouped_attributes: Wrench,
   sync_location_to_google: Wrench,
-
-  // Action tools
-  get_pending_actions: Bell,
-  get_pending_agent_actions: Bell,
-  get_urgent_alerts: AlertCircle,
-  get_notifications: Bell,
+  get_media_library: Database,
+  remember_preference: Database,
+  create_post: CheckCircle2,
 };
 
 const TOOL_LABEL_KEYS: Record<string, string> = {
-  get_recent_reviews: "tool_label_get_recent_reviews",
-  get_review_by_id: "tool_label_get_review_by_id",
   get_reviews_filtered: "tool_label_get_reviews_filtered",
-  get_review_context: "tool_label_get_review_context",
-  reply_to_review: "tool_label_reply_to_review",
-  execute_reply: "tool_label_execute_reply",
-  generate_multi_strategy_reply: "tool_label_generate_multi_strategy_reply",
-  analyze_review_sentiment: "tool_label_analyze_review_sentiment",
-  detect_review_patterns: "tool_label_detect_review_patterns",
+  get_review_by_id: "tool_label_get_review_by_id",
   search_reviews_semantically: "tool_label_search_reviews_semantically",
-  hybrid_search_reviews: "tool_label_hybrid_search_reviews",
-  find_similar_reviews: "tool_label_find_similar_reviews",
-  get_business_stats: "tool_label_get_business_stats",
-  get_activity_summary: "tool_label_get_business_stats",
-  get_performance_summary: "tool_label_get_performance_summary",
+  analyze_review_patterns: "tool_label_detect_review_patterns",
+  get_pending_actions: "tool_label_get_pending_actions",
+  reply_to_review: "tool_label_reply_to_review",
+  generate_multi_strategy_reply: "tool_label_generate_multi_strategy_reply",
+  sync_reviews_from_google: "tool_label_sync_reviews_from_google",
+  toggle_auto_reply_setting: "tool_label_toggle_auto_reply_setting",
   get_location_health: "tool_label_get_location_health",
-  get_daily_briefing: "tool_label_get_daily_briefing",
-  get_business_insights: "tool_label_get_business_insights",
-  audit_profile: "tool_label_audit_profile",
-  get_posts: "tool_label_get_posts",
-  create_post: "tool_label_create_post",
-  delete_post: "tool_label_delete_post",
-  search_knowledge_base: "tool_label_search_knowledge_base",
-  remember_preference: "tool_label_remember_preference",
-  recall_context: "tool_label_recall_context",
-  get_brand_dna: "tool_label_get_brand_dna",
+  update_profile_field: "tool_label_update_profile_field",
+  get_performance_summary: "tool_label_get_performance_summary",
+  get_urgent_alerts: "tool_label_get_urgent_alerts",
+  get_sentiment_overview: "tool_label_get_sentiment_overview",
   update_brand_dna: "tool_label_update_brand_dna",
   get_knowledge_base_entries: "tool_label_get_knowledge_base_entries",
   add_knowledge_entry: "tool_label_add_knowledge_entry",
   update_knowledge_entry: "tool_label_update_knowledge_entry",
-  delete_knowledge_entry: "tool_label_delete_knowledge_entry",
-  get_tracked_keywords: "tool_label_get_tracked_keywords",
-  add_tracked_keyword: "tool_label_add_tracked_keyword",
-  delete_tracked_keyword: "tool_label_delete_tracked_keyword",
-  get_report_settings: "tool_label_get_report_settings",
-  update_report_settings: "tool_label_update_report_settings",
-  get_grouped_attributes: "tool_label_get_grouped_attributes",
   update_location_attributes: "tool_label_update_location_attributes",
-  get_media_library: "tool_label_get_media_library",
-  get_geo_grid_status: "tool_label_get_geo_grid_status",
-  setup_geo_grid: "tool_label_setup_geo_grid",
-  run_geo_grid_check: "tool_label_run_geo_grid_check",
+  get_grouped_attributes: "tool_label_get_grouped_attributes",
   sync_location_to_google: "tool_label_sync_location_to_google",
-  get_pending_actions: "tool_label_get_pending_actions",
-  get_pending_agent_actions: "tool_label_get_pending_agent_actions",
-  get_urgent_alerts: "tool_label_get_urgent_alerts",
-  get_notifications: "tool_label_get_notifications",
+  get_media_library: "tool_label_get_media_library",
+  remember_preference: "tool_label_remember_preference",
+  create_post: "tool_label_create_post",
 };
 
 const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
-  execute_location_update: "approval_action_execute_location_update",
   execute_create_post: "approval_action_execute_create_post",
   execute_profile_field_update: "approval_action_execute_profile_field_update",
-  execute_notification_preferences_update:
-    "approval_action_execute_notification_preferences_update",
   execute_auto_reply_toggle: "approval_action_execute_auto_reply_toggle",
   execute_review_sync: "approval_action_execute_review_sync",
-  execute_mark_notification_read:
-    "approval_action_execute_mark_notification_read",
-  execute_mark_all_notifications_read:
-    "approval_action_execute_mark_all_notifications_read",
   execute_remember_preference: "approval_action_execute_remember_preference",
-  execute_create_internal_ticket:
-    "approval_action_execute_create_internal_ticket",
-  execute_mark_pattern_addressed:
-    "approval_action_execute_mark_pattern_addressed",
   execute_save_brand_dna: "approval_action_execute_save_brand_dna",
   execute_add_knowledge_entry: "approval_action_execute_add_knowledge_entry",
   execute_update_knowledge_entry:
     "approval_action_execute_update_knowledge_entry",
-  execute_delete_knowledge_entry:
-    "approval_action_execute_delete_knowledge_entry",
-  execute_add_tracked_keyword: "approval_action_execute_add_tracked_keyword",
-  execute_save_report_settings: "approval_action_execute_save_report_settings",
-  execute_delete_tracked_keyword:
-    "approval_action_execute_delete_tracked_keyword",
-  execute_setup_geo_grid: "approval_action_execute_setup_geo_grid",
-  execute_run_geo_grid_check: "approval_action_execute_run_geo_grid_check",
   execute_update_location_attributes:
     "approval_action_execute_update_location_attributes",
   execute_sync_location_to_google:
@@ -281,6 +187,9 @@ interface ToolResultRendererProps {
   toolName: string;
   result: unknown;
   locationId?: string;
+  toolCallId?: string;
+  chatId?: string;
+  resolution?: ToolCallResolution;
   onApproveReply?: (reviewId: string, replyText: string) => Promise<void>;
   onApproveToolAction?: (
     actionName: string,
@@ -344,6 +253,9 @@ const toolResultPropsEqual = (
 ): boolean =>
   prev.toolName === next.toolName &&
   prev.locationId === next.locationId &&
+  prev.toolCallId === next.toolCallId &&
+  prev.chatId === next.chatId &&
+  prev.resolution?.status === next.resolution?.status &&
   prev.result === next.result &&
   prev.onApproveReply === next.onApproveReply &&
   prev.onApproveToolAction === next.onApproveToolAction &&
@@ -352,16 +264,15 @@ const toolResultPropsEqual = (
 const ToolResultRenderer = memo(function ToolResultRenderer({
   toolName,
   result,
-  locationId,
+  toolCallId,
+  chatId,
+  resolution,
   onApproveReply,
   onApproveToolAction,
   onActionClick,
 }: ToolResultRendererProps) {
   const t = useTranslations("agent");
-  const toolBasePath =
-    locationId !== undefined && locationId !== null && locationId !== ""
-      ? `/dashboard/locations/${locationId}`
-      : undefined;
+
   if (result === null || result === undefined) {
     return (
       <Card className="p-3 border-red-500/20 bg-red-950/10">
@@ -373,7 +284,6 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     );
   }
 
-  // Safe type guard: only cast to Record if it's actually an object (not array, null, primitive)
   const data =
     typeof result === "object" && result !== null && !Array.isArray(result)
       ? (result as Record<string, unknown>)
@@ -399,6 +309,9 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
             emojis: (data.usedEmojis as boolean) ?? false,
             discount: (data.offeredDiscount as boolean) ?? false,
           }}
+          toolCallId={toolCallId}
+          chatId={chatId}
+          resolution={resolution}
           onApprove={onApproveReply}
           existingReply={
             typeof data.existingReply === "string"
@@ -422,43 +335,6 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     }
   }
 
-  // Handle business stats
-  if (
-    toolName === "get_activity_summary" ||
-    toolName === "get_business_stats"
-  ) {
-    if (data?.summary !== undefined && data?.summary !== null) {
-      // Runtime validation with Zod
-      const summaryResult = BusinessStatsSummarySchema.safeParse(data.summary);
-      const insightsResult = InsightsSchema.safeParse(data.insights);
-
-      if (!summaryResult.success) {
-        logError(
-          "[ToolMessageRenderer] Invalid summary data:",
-          summaryResult.error,
-        );
-        return (
-          <Card className="p-3 border-amber-500/20 bg-amber-950/10">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="size-4 text-amber-400 shrink-0" />
-              <span className="text-sm text-amber-300">
-                {t("tool_invalid_data")}
-              </span>
-            </div>
-          </Card>
-        );
-      }
-
-      return (
-        <BusinessStatsCard
-          summary={summaryResult.data}
-          insights={insightsResult.success ? insightsResult.data : []}
-          greeting={(data.greeting as string) ?? ""}
-        />
-      );
-    }
-  }
-
   // Handle location health
   if (toolName === "get_location_health") {
     if (data?.health !== undefined && data?.health !== null) {
@@ -473,10 +349,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   }
 
   // Handle pending actions
-  if (
-    toolName === "get_pending_actions" ||
-    toolName === "get_pending_agent_actions"
-  ) {
+  if (toolName === "get_pending_actions") {
     if (
       data?.actions !== undefined &&
       data?.actions !== null &&
@@ -502,6 +375,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     }
   }
 
+  // Handle urgent alerts
   if (
     toolName === "get_urgent_alerts" &&
     data?.alerts !== undefined &&
@@ -525,27 +399,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     );
   }
 
-  if (toolName === "get_notifications" && Array.isArray(data.notifications)) {
-    return (
-      <NotificationsCard
-        notifications={
-          data.notifications as Array<{
-            id: string;
-            title: string;
-            body: string;
-            priority: "low" | "medium" | "high" | "urgent";
-            category: string;
-            actionUrl?: string | null;
-            isRead: boolean;
-            createdAt?: Date | string | null;
-          }>
-        }
-        unreadCount={(data.unreadCount as number) ?? 0}
-        basePath={toolBasePath}
-      />
-    );
-  }
-
+  // Handle confirmation-required actions
   if (
     data.requiresConfirmation === true &&
     typeof data.action === "string" &&
@@ -573,33 +427,10 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
         actionName={data.action}
         confirmationData={data.confirmationData as Record<string, unknown>}
         preview={data.preview}
+        toolCallId={toolCallId}
+        chatId={chatId}
+        resolution={resolution}
         onApprove={onApproveToolAction}
-      />
-    );
-  }
-
-  if (
-    (toolName === "get_notification_preferences" ||
-      (toolName === "update_notification_preferences" &&
-        data.requiresConfirmation !== true)) &&
-    data.preferences !== undefined &&
-    data.preferences !== null &&
-    typeof data.preferences === "object" &&
-    !Array.isArray(data.preferences)
-  ) {
-    return (
-      <NotificationPreferencesCard
-        preferences={
-          data.preferences as {
-            emailEnabled: boolean;
-            pushEnabled: boolean;
-            dailyDigest: boolean;
-            digestTime: string;
-            negativeReviewAlerts: boolean;
-            weeklyReport: boolean;
-          }
-        }
-        updated={toolName === "update_notification_preferences"}
       />
     );
   }
@@ -655,8 +486,8 @@ function PendingToolCard({
   return (
     <Card className="p-3 border-brand/20 bg-brand/5">
       <div className="flex items-center gap-2">
-        <Loader2 className="size-4 text-brand animate-spin" />
-        <Icon className="size-4 text-brand/60" />
+        <Loader2 className="size-4 text-brand animate-spin shrink-0" />
+        <Icon className="size-4 text-brand/60 shrink-0" />
         <span className="text-sm text-brand/80 capitalize">
           {t("tool_label_loading", { label })}
         </span>
@@ -673,6 +504,7 @@ const MemoPendingToolCard = memo(PendingToolCard);
 function ToolMessageRendererComponent({
   message,
   locationId,
+  chatId,
   onApproveReply,
   onApproveToolAction,
   onActionClick,
@@ -682,6 +514,9 @@ function ToolMessageRendererComponent({
     locationId !== undefined && locationId !== null && locationId !== ""
       ? `/dashboard/locations/${locationId}`
       : undefined;
+
+  const effectiveChatId = chatId ?? message.chatId;
+
   // Parse message into text and tool parts
   const { textContent, toolInvocations } = useMemo(() => {
     let text = "";
@@ -751,6 +586,9 @@ function ToolMessageRendererComponent({
               toolName={tool.toolName}
               result={tool.result}
               locationId={locationId}
+              toolCallId={tool.toolInvocationId}
+              chatId={effectiveChatId}
+              resolution={tool.resolution}
               onApproveReply={onApproveReply}
               onApproveToolAction={onApproveToolAction}
               onActionClick={onActionClick}
@@ -768,6 +606,7 @@ export const ToolMessageRenderer = memo(
   (prev, next) =>
     prev.message === next.message &&
     prev.locationId === next.locationId &&
+    prev.chatId === next.chatId &&
     prev.onApproveReply === next.onApproveReply &&
     prev.onApproveToolAction === next.onApproveToolAction &&
     prev.onActionClick === next.onActionClick,

@@ -100,7 +100,7 @@ export function ActionListCard({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-medium text-white truncate">
-                        {action.reviewerName}
+                        {action.reviewerName || t("anonymous_reviewer")}
                       </span>
                       <div className="flex items-center gap-0.5">
                         {Array.from({ length: 5 }).map((_, i) => (

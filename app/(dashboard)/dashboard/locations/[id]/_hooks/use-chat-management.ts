@@ -16,11 +16,14 @@ import { useTranslations } from "next-intl";
 import {
   getChatsAction,
   createChatAction,
+  renameChatAction,
+  autoTitleChatAction,
+  deleteChatAction,
   deleteAllChatsAction,
-  getOrCreateTabChatAction,
   getChatMessagesAction,
 } from "@/app/actions/chat";
 import { extractPersistedToolInvocations } from "@/lib/chat/persisted-tool-invocations";
+import { shouldAutotitleChat } from "@/lib/chat/chat-titles";
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
@@ -54,7 +57,7 @@ interface DBMessage {
  * Generates a unique ID if one is not present to satisfy UIMessage requirements
  * Performs runtime validation on role to ensure type safety
  */
-function toUIMessage(dbMessage: DBMessage): UIMessage {
+function toUIMessage(dbMessage: DBMessage, chatId?: string | null): UIMessage {
   // Runtime validation: ensure role is "user" or "assistant"
   if (dbMessage.role !== "user" && dbMessage.role !== "assistant") {
     throw new Error(
@@ -69,6 +72,7 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
 
   const message: UIMessage = {
     id,
+    chatId: chatId ?? undefined,
     role: dbMessage.role,
     parts: [
       ...(dbMessage.content !== null && dbMessage.content !== ""
@@ -118,6 +122,8 @@ interface UseChatManagementReturn {
   // Actions
   selectChat: (chatId: string) => Promise<void>;
   createNewChat: () => Promise<void>;
+  renameChat: (chatId: string, newTitle: string) => Promise<void>;
+  deleteChat: (chatId: string) => Promise<void>;
   deleteAllChats: () => Promise<void>;
   refreshChatList: () => Promise<void>;
   handleSend: (customInput?: string) => Promise<void>;
@@ -171,7 +177,6 @@ export function useChatManagement({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const currentChatIdRef = useRef<string | null>(null);
   const loadRequestIdRef = useRef<number>(0);
-  const isCreatingInternalChatRef = useRef<boolean>(false);
   const isUserNearBottomRef = useRef<boolean>(true);
 
   useEffect(() => {
@@ -281,57 +286,33 @@ export function useChatManagement({
       setHistoryError(null);
 
       try {
-        let activeChatId = targetChatId ?? currentChatIdRef.current;
+        const activeChatId = targetChatId ?? currentChatIdRef.current;
 
+        // If no chat selected/created yet, do not query or create a chat row
         if (!hasValue(activeChatId)) {
-          if (isCreatingInternalChatRef.current) return;
-          isCreatingInternalChatRef.current = true;
-
-          try {
-            const chatResult = await getOrCreateTabChatAction({
-              locationId,
-              tabName,
-            });
-
-            const createdChat =
-              chatResult.success && isDefined(chatResult.data)
-                ? chatResult.data
-                : null;
-            if (createdChat !== null) {
-              activeChatId = createdChat.id;
-              currentChatIdRef.current = createdChat.id;
-              setCurrentChatId(createdChat.id);
-              upsertChatListEntry({
-                ...createdChat,
-                metadata: { tabName },
-              });
-            }
-          } finally {
-            isCreatingInternalChatRef.current = false;
+          if (thisRequestId === loadRequestIdRef.current) {
+            setMessages([]);
+            setIsLoadingHistory(false);
+            setHistoryLoaded(true);
           }
+          return;
         }
+
+        const messagesResult = await getChatMessagesAction({
+          chatId: activeChatId,
+        });
 
         if (thisRequestId !== loadRequestIdRef.current) return;
 
-        if (hasValue(activeChatId)) {
-          const messagesResult = await getChatMessagesAction({
-            chatId: activeChatId,
-          });
-
-          if (thisRequestId !== loadRequestIdRef.current) return;
-
-          const rawMessages = Array.isArray(messagesResult?.data)
-            ? messagesResult.data
-            : [];
-          const uiMessages = rawMessages
-            .filter((m) => m.role === "user" || m.role === "assistant")
-            .map(toUIMessage) as Parameters<typeof setMessages>[0];
-          setMessages(uiMessages);
-        } else {
-          if (thisRequestId === loadRequestIdRef.current) {
-            setHistoryError(t("failed_load_chat_history"));
-          }
-        }
+        const rawMessages = Array.isArray(messagesResult?.data)
+          ? messagesResult.data
+          : [];
+        const uiMessages = rawMessages
+          .filter((m) => m.role === "user" || m.role === "assistant")
+          .map((m) => toUIMessage(m, activeChatId)) as Parameters<
+          typeof setMessages
+        >[0];
+        setMessages(uiMessages);
       } catch (error) {
         if (thisRequestId === loadRequestIdRef.current) {
           logError("[Chat] Failed to load history:", error);
@@ -344,16 +325,17 @@ export function useChatManagement({
         }
       }
     },
-    [locationId, tabName, setMessages, t, upsertChatListEntry],
+    [setMessages, t],
   );
 
   const ensureChatId = useCallback(async (): Promise<string | null> => {
     if (hasValue(currentChatIdRef.current)) return currentChatIdRef.current;
 
     try {
-      const chatResult = await getOrCreateTabChatAction({
+      const chatResult = await createChatAction({
         locationId,
-        tabName,
+        title: t("new_chat"),
+        metadata: { tabName },
       });
       const createdChat =
         chatResult.success && isDefined(chatResult.data)
@@ -372,7 +354,7 @@ export function useChatManagement({
       logError("[Chat] Failed to ensure chat:", error);
     }
     return null;
-  }, [locationId, tabName, upsertChatListEntry]);
+  }, [locationId, tabName, upsertChatListEntry, t]);
 
   // --- Actions ---
 
@@ -415,6 +397,7 @@ export function useChatManagement({
 
         setChatList(mappedChats);
 
+        // Keep reopening the last chat with messages when the tab opens
         if (!hasValue(currentChatIdRef.current) && mappedChats.length > 0) {
           currentChatIdRef.current = mappedChats[0].id;
           setCurrentChatId(mappedChats[0].id);
@@ -457,49 +440,79 @@ export function useChatManagement({
     if (isLoading) return;
     setIsCreatingChat(true);
     try {
-      const result = await createChatAction({
-        locationId,
-        title: t("new_chat"),
-        metadata: { tabName },
-      });
-
-      if (result.success && isDefined(result.data)) {
-        const newChat: Chat = {
-          id: result.data.id,
-          title: result.data.title,
-          createdAt:
-            result.data.createdAt !== null &&
-            result.data.createdAt !== undefined
-              ? new Date(result.data.createdAt)
-              : new Date(),
-          updatedAt:
-            result.data.createdAt !== null &&
-            result.data.createdAt !== undefined
-              ? new Date(result.data.createdAt)
-              : new Date(),
-          metadata: { tabName },
-        };
-
-        setChatList((prev) => [newChat, ...prev]);
-        currentChatIdRef.current = newChat.id;
-        setCurrentChatId(newChat.id);
-        setMessages([]);
-        setHistoryError(null);
-        setHistoryLoaded(true); // New chat has no history
-        toast.success(t("chat_created"));
-      } else {
-        const errorMessage = getErrorMessage(result.error);
-        toast.error(
-          hasValue(errorMessage) ? errorMessage : t("failed_create_chat"),
-        );
-      }
-    } catch (error) {
-      logError("[Chat] Failed to create chat:", error);
-      toast.error(t("failed_create_chat"));
+      // Flow update: Do not insert empty row in database immediately.
+      // Reset view to fresh chat state. Chat row created on first sent message.
+      currentChatIdRef.current = null;
+      setCurrentChatId(null);
+      setMessages([]);
+      setHistoryError(null);
+      setHistoryLoaded(true);
     } finally {
       setIsCreatingChat(false);
     }
-  }, [isLoading, locationId, tabName, t, getErrorMessage, setMessages]);
+  }, [isLoading, setMessages]);
+
+  const renameChat = useCallback(
+    async (chatId: string, newTitle: string): Promise<void> => {
+      if (!hasValue(chatId) || !hasValue(newTitle)) return;
+      try {
+        const result = await renameChatAction({
+          chatId,
+          title: newTitle.slice(0, 80),
+        });
+        const renamed = result.success ? result.data : undefined;
+        if (isDefined(renamed)) {
+          setChatList((prev) =>
+            prev.map((c) =>
+              c.id === chatId ? { ...c, title: renamed.title } : c,
+            ),
+          );
+          toast.success(t("chat_renamed"));
+        } else {
+          toast.error(t("failed_rename_chat"));
+        }
+      } catch (error) {
+        logError("[Chat] Failed to rename chat:", error);
+        toast.error(t("failed_rename_chat"));
+      }
+    },
+    [t],
+  );
+
+  const deleteChat = useCallback(
+    async (chatId: string): Promise<void> => {
+      if (!hasValue(chatId)) return;
+      setIsDeleting(true);
+      try {
+        const result = await deleteChatAction({ chatId });
+        if (result.success) {
+          const nextList = chatList.filter((c) => c.id !== chatId);
+          setChatList(nextList);
+          if (currentChatIdRef.current === chatId) {
+            const nextChat = nextList[0] ?? null;
+            currentChatIdRef.current = nextChat ? nextChat.id : null;
+            setCurrentChatId(nextChat ? nextChat.id : null);
+            setMessages([]);
+            setHistoryLoaded(false);
+            if (nextChat) {
+              await loadChatHistory(nextChat.id);
+            } else {
+              setHistoryLoaded(true);
+            }
+          }
+          toast.success(t("chat_deleted"));
+        } else {
+          toast.error(t("failed_delete_chat"));
+        }
+      } catch (error) {
+        logError("[Chat] Failed to delete chat:", error);
+        toast.error(t("failed_delete_chat"));
+      } finally {
+        setIsDeleting(false);
+      }
+    },
+    [chatList, loadChatHistory, setMessages, t],
+  );
 
   const deleteAllChats = useCallback(async (): Promise<void> => {
     if (isLoading) return;
@@ -565,6 +578,32 @@ export function useChatManagement({
           role: "user",
           parts: [{ type: "text", text: userMessage }],
         });
+
+        // Set title to first ~48 characters if still default
+        const chatEntry = chatList.find((c) => c.id === ensuredChatId);
+        if (
+          messages.length === 0 ||
+          !chatEntry ||
+          shouldAutotitleChat(chatEntry.title, tabName)
+        ) {
+          const autoTitleResult = await autoTitleChatAction({
+            chatId: ensuredChatId,
+            message: userMessage,
+          });
+          if (
+            autoTitleResult.success &&
+            autoTitleResult.data?.updated &&
+            autoTitleResult.data.title
+          ) {
+            const newTitle = autoTitleResult.data.title;
+            setChatList((prev) =>
+              prev.map((c) =>
+                c.id === ensuredChatId ? { ...c, title: newTitle } : c,
+              ),
+            );
+          }
+        }
+
         await loadChatList();
       } catch (error) {
         logError("[Chat] Unexpected error:", error);
@@ -580,6 +619,8 @@ export function useChatManagement({
       messages.length,
       loadChatHistory,
       ensureChatId,
+      chatList,
+      tabName,
       loadChatList,
     ],
   );
@@ -614,6 +655,32 @@ export function useChatManagement({
           role: "user",
           parts: [{ type: "text", text: trimmedPrompt }],
         });
+
+        // Set title to first ~48 characters if still default
+        const chatEntry = chatList.find((c) => c.id === ensuredChatId);
+        if (
+          messages.length === 0 ||
+          !chatEntry ||
+          shouldAutotitleChat(chatEntry.title, tabName)
+        ) {
+          const autoTitleResult = await autoTitleChatAction({
+            chatId: ensuredChatId,
+            message: trimmedPrompt,
+          });
+          if (
+            autoTitleResult.success &&
+            autoTitleResult.data?.updated &&
+            autoTitleResult.data.title
+          ) {
+            const newTitle = autoTitleResult.data.title;
+            setChatList((prev) =>
+              prev.map((c) =>
+                c.id === ensuredChatId ? { ...c, title: newTitle } : c,
+              ),
+            );
+          }
+        }
+
         await loadChatList();
       } catch (error) {
         logError("[Chat] Error sending suggested prompt:", error);
@@ -628,6 +695,8 @@ export function useChatManagement({
       messages.length,
       loadChatHistory,
       ensureChatId,
+      chatList,
+      tabName,
       loadChatList,
     ],
   );
@@ -640,7 +709,7 @@ export function useChatManagement({
     const handleScroll = (): void => {
       const { scrollHeight, scrollTop, clientHeight } = scrollElement;
       const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-      const threshold = 100; // pixels from bottom to be considered "near bottom"
+      const threshold = 100;
 
       isUserNearBottomRef.current = distanceFromBottom < threshold;
     };
@@ -676,6 +745,8 @@ export function useChatManagement({
     isChatEmpty,
     selectChat,
     createNewChat,
+    renameChat,
+    deleteChat,
     deleteAllChats,
     refreshChatList,
     handleSend,
