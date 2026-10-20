@@ -25,6 +25,7 @@ export function NotificationsTab(): React.JSX.Element {
 
   const [urgentReviews, setUrgentReviews] = useState<string[]>([]);
   const [newReviews, setNewReviews] = useState<string[]>([]);
+  const [weeklyReport, setWeeklyReport] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +38,7 @@ export function NotificationsTab(): React.JSX.Element {
       if (result.success && result.data) {
         setUrgentReviews(result.data.urgentReviews ?? []);
         setNewReviews(result.data.newReviews ?? []);
+        setWeeklyReport(result.data.weeklyReportEnabled ?? true);
       } else {
         throw new Error(result.error ?? "Failed to load notification settings");
       }
@@ -102,6 +104,27 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update new review settings:", err);
       setNewReviews(previous);
+      toast.error(t("failed_to_save"));
+    }
+  };
+
+  const handleToggleWeeklyReport = async (checked: boolean): Promise<void> => {
+    const previous = weeklyReport;
+    setWeeklyReport(checked);
+
+    try {
+      const result = await updateNotificationSettings({
+        weeklyReportEnabled: checked,
+      });
+
+      if (!result.success) {
+        throw new Error(
+          result.error ?? "Failed to update notification settings",
+        );
+      }
+    } catch (err) {
+      logError("Failed to update weekly report settings:", err);
+      setWeeklyReport(previous);
       toast.error(t("failed_to_save"));
     }
   };
@@ -209,6 +232,31 @@ export function NotificationsTab(): React.JSX.Element {
               checked={newReviews.includes("email")}
               onCheckedChange={(checked) => {
                 void handleToggleNewReviews(checked);
+              }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between p-3.5 rounded-lg bg-zinc-900/50 border border-white/5 gap-4">
+            <div className="space-y-0.5">
+              <Label
+                htmlFor="email-weekly-report"
+                className="text-sm font-medium text-white cursor-pointer"
+              >
+                {t.has("weekly_report_label")
+                  ? t("weekly_report_label")
+                  : "Weekly performance email"}
+              </Label>
+              <p className="text-xs text-zinc-500">
+                {t.has("weekly_report_desc")
+                  ? t("weekly_report_desc")
+                  : "Every Monday morning: your views, calls and direction requests compared with the week before."}
+              </p>
+            </div>
+            <Switch
+              id="email-weekly-report"
+              checked={weeklyReport}
+              onCheckedChange={(checked) => {
+                void handleToggleWeeklyReport(checked);
               }}
             />
           </div>

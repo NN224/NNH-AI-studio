@@ -1934,176 +1934,6 @@ export const locationPerformanceCache = pgTable(
   }),
 );
 
-// SECTION 3: CORRELATION ENGINE 🔗 (The "Why" Feature)
-export const insightEvents = pgTable(
-  "insight_events",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Event classification
-    eventType: text("event_type").notNull(),
-    // 'post_published', 'review_received', 'review_responded', 'profile_updated',
-    // 'photo_added', 'rank_change', 'competitor_change', 'grid_coverage_change'
-
-    eventCategory: text("event_category").notNull(),
-    // 'content', 'engagement', 'ranking', 'competitor'
-
-    // Event details
-    eventDate: timestamp("event_date").notNull(),
-    title: text("title").notNull(),
-    description: text("description"),
-
-    // Impact analysis (calculated by AI)
-    impactScore: integer("impact_score"), // -100 to 100
-    impactMetrics: jsonb("impact_metrics"), // { views_change: +15, correlation_confidence: 0.85 }
-
-    // Reference to source
-    sourceType: text("source_type"), // 'post', 'review', 'profile', 'keyword'
-    sourceId: uuid("source_id"),
-
-    // Metadata
-    metadata: jsonb("metadata"),
-    isSignificant: boolean("is_significant").default(false),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    locationIdx: index("idx_events_location").on(table.locationId),
-    dateIdx: index("idx_events_date").on(table.eventDate),
-    typeIdx: index("idx_events_type").on(table.eventType),
-    significantIdx: index("idx_events_significant").on(
-      table.locationId,
-      table.isSignificant,
-    ),
-
-    // RLS through location ownership
-  }),
-);
-
-// SECTION 4: PREDICTIVE ANALYTICS 🔮 (The "Future" Feature)
-export const insightPredictions = pgTable(
-  "insight_predictions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-
-    // Prediction target
-    metricName: text("metric_name").notNull(), // 'total_views', 'calls', 'keyword_rank'
-    targetKeywordId: uuid("target_keyword_id").references(() => keywords.id),
-
-    // Prediction details
-    predictionDate: date("prediction_date").notNull(),
-    predictedValue: decimal("predicted_value", {
-      precision: 10,
-      scale: 2,
-    }).notNull(),
-    confidenceIntervalLow: decimal("confidence_interval_low", {
-      precision: 10,
-      scale: 2,
-    }),
-    confidenceIntervalHigh: decimal("confidence_interval_high", {
-      precision: 10,
-      scale: 2,
-    }),
-    confidenceScore: decimal("confidence_score", { precision: 3, scale: 2 }), // 0.00 to 1.00
-
-    // Model info
-    modelType: text("model_type").default("linear_regression"),
-    trainingDataPoints: integer("training_data_points"),
-
-    // Validation (filled in later for accuracy tracking)
-    actualValue: decimal("actual_value", { precision: 10, scale: 2 }),
-    predictionError: decimal("prediction_error", { precision: 10, scale: 2 }),
-
-    // Warning system
-    isWarning: boolean("is_warning").default(false),
-    warningMessage: text("warning_message"),
-    rescuePlan: jsonb("rescue_plan"), // AI-generated action items
-
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    locationIdx: index("idx_predictions_location").on(table.locationId),
-    dateIdx: index("idx_predictions_date").on(table.predictionDate),
-    warningIdx: index("idx_predictions_warning").on(
-      table.locationId,
-      table.isWarning,
-    ),
-
-    // RLS through location ownership
-  }),
-);
-
-// SECTION 6: AUTOMATED REPORTS 📄 (White-Label Feature)
-export const scheduledReports = pgTable(
-  "scheduled_reports",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .references(() => locations.id, { onDelete: "cascade" })
-      .notNull(),
-    createdBy: uuid("created_by").references(() => profiles.id),
-
-    // Schedule configuration
-    frequency: text("frequency", {
-      enum: ["weekly", "biweekly", "monthly"],
-    }).notNull(),
-    dayOfWeek: integer("day_of_week"), // 0-6 for weekly
-    dayOfMonth: integer("day_of_month"), // 1-28 for monthly
-    sendTime: time("send_time").default("09:00:00"),
-    timezone: text("timezone").default("UTC"),
-
-    // Recipients
-    recipients: text("recipients").array().notNull(),
-
-    // Report content configuration
-    reportName: text("report_name"),
-    includeSections: jsonb("include_sections").notNull(),
-    /*
-    {
-      "executiveSummary": true,
-      "performanceOverview": true,
-      "geoGrid": true,
-      "rankings": true,
-      "reviews": true,
-      "aiInsights": true,
-      "predictions": true,
-      "competitors": false
-    }
-    */
-
-    // White-label branding (Agency feature)
-    branding: jsonb("branding"),
-    /*
-    {
-      "logoUrl": "https://...",
-      "primaryColor": "#FF6B00",
-      "companyName": "My Agency",
-      "footerText": "Powered by My Agency"
-    }
-    */
-
-    // Status
-    isActive: boolean("is_active").default(true),
-    lastSentAt: timestamp("last_sent_at"),
-    nextSendAt: timestamp("next_send_at"),
-    sendCount: integer("send_count").default(0),
-
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    locationIdx: index("idx_reports_location").on(table.locationId),
-    nextSendIdx: index("idx_reports_next_send").on(table.nextSendAt),
-
-    // RLS through location ownership
-  }),
-);
-
 // ============================================================================
 // AI USAGE TRACKING - Cost Tracking System
 // ============================================================================
@@ -2155,41 +1985,6 @@ export const locationPerformanceCacheRelations = relations(
     location: one(locations, {
       fields: [locationPerformanceCache.locationId],
       references: [locations.id],
-    }),
-  }),
-);
-
-export const insightEventsRelations = relations(insightEvents, ({ one }) => ({
-  location: one(locations, {
-    fields: [insightEvents.locationId],
-    references: [locations.id],
-  }),
-}));
-
-export const insightPredictionsRelations = relations(
-  insightPredictions,
-  ({ one }) => ({
-    location: one(locations, {
-      fields: [insightPredictions.locationId],
-      references: [locations.id],
-    }),
-    keyword: one(keywords, {
-      fields: [insightPredictions.targetKeywordId],
-      references: [keywords.id],
-    }),
-  }),
-);
-
-export const scheduledReportsRelations = relations(
-  scheduledReports,
-  ({ one, many }) => ({
-    location: one(locations, {
-      fields: [scheduledReports.locationId],
-      references: [locations.id],
-    }),
-    createdByUser: one(profiles, {
-      fields: [scheduledReports.createdBy],
-      references: [profiles.id],
     }),
   }),
 );
@@ -2310,9 +2105,6 @@ export const schemas = {
   // Briefing History
   // Insights Engine v3.0
   locationPerformanceCache,
-  insightEvents,
-  insightPredictions,
-  scheduledReports,
 };
 
 // Export types for convenience
@@ -2405,20 +2197,6 @@ export type NewLocationPerformanceCache =
   typeof locationPerformanceCache.$inferInsert;
 
 // Geo-Grid types
-
-// Correlation Engine types
-export type InsightEvent = typeof insightEvents.$inferSelect;
-export type NewInsightEvent = typeof insightEvents.$inferInsert;
-
-// Predictive Analytics types
-export type InsightPrediction = typeof insightPredictions.$inferSelect;
-export type NewInsightPrediction = typeof insightPredictions.$inferInsert;
-
-// Conversational AI types
-
-// Automated Reports types
-export type ScheduledReport = typeof scheduledReports.$inferSelect;
-export type NewScheduledReport = typeof scheduledReports.$inferInsert;
 
 // AI Usage Tracking types
 export type AiUsageLog = typeof aiUsageLog.$inferSelect;

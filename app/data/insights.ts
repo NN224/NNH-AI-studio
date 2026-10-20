@@ -7,10 +7,8 @@ import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
-import { getTranslations } from "next-intl/server";
 import { isValidUUID } from "@/lib/utils/validation";
 import {
-  getLocationPerformance,
   getPerformanceComparison,
   getDateRange,
 } from "@/lib/google/performance-service";
@@ -21,61 +19,8 @@ import type {
 } from "@/app/actions/insights";
 
 // ============================================================================
-// Constants
-// ============================================================================
-
-/**
- * Ranking thresholds used for calculating insights statistics
- */
-
-/**
- * Engagement thresholds for generating alerts
- */
-const ENGAGEMENT_THRESHOLDS = {
-  /** Combined directions + calls below this triggers a "low engagement" alert */
-  LOW_ENGAGEMENT: 50,
-} as const;
-
-// ============================================================================
 // Types
 // ============================================================================
-
-/**
- * Keyword data with history
- */
-
-/**
- * Insights statistics
- */
-export type InsightsStats = {
-  profileViews: number;
-  profileViewsChange: number | null;
-  totalActions: number;
-  totalActionsChange: number | null;
-};
-
-/**
- * Analytics data (time series)
- */
-export type AnalyticsData = {
-  views: { date: string; value: number }[];
-  searches: { date: string; value: number }[];
-  actions: {
-    directions: number;
-    calls: number;
-    website: number;
-    bookings: number;
-  };
-};
-
-/**
- * Alert data
- */
-export type InsightsAlert = {
-  type: "warning" | "success" | "info";
-  title: string;
-  description: string;
-};
 
 /**
  * Complete location insights result
@@ -88,9 +33,6 @@ export type LocationInsightsResult = {
     latitude: string | null;
     longitude: string | null;
   };
-  stats: InsightsStats;
-  analytics: AnalyticsData;
-  alerts: InsightsAlert[];
   performance?: InsightsPerformanceResult;
   quickStats?: QuickStats;
 };
@@ -171,7 +113,6 @@ export const getLocationInsights = cache(
         ownedLocation.metadata as LocationMetadata | null;
       const mapsUri = locationMetadata?.mapsUri ?? null;
 
-      const t = await getTranslations("insights");
       const normalizedDays =
         Number.isFinite(days ?? 0) === true && (days ?? 0) > 0
           ? (days ?? 30)
@@ -196,134 +137,43 @@ export const getLocationInsights = cache(
                   end,
                 };
       const { start, end: rangeEnd } = range;
-      // Calculate previous period dates using normalized days
+      // Calculate previous period dates using normalized days (same number of days)
       const periodDays = normalizedDays;
       const previousEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000); // Day before current start
       const previousStart = new Date(
-        previousEnd.getTime() - periodDays * 24 * 60 * 60 * 1000,
+        previousEnd.getTime() - (periodDays - 1) * 24 * 60 * 60 * 1000,
       );
 
-      // Fetch performance data and period comparison concurrently
-      const [performanceResult, comparisonResult] = await Promise.all([
-        getLocationPerformance(locationId, start, rangeEnd),
-        getPerformanceComparison(
-          locationId,
-          start,
-          rangeEnd,
-          previousStart,
-          previousEnd,
-        ).catch((err) => {
-          logWarn("[Insights] Period comparison failed", { error: err });
-          return {
-            success: false as const,
-            error: err instanceof Error ? err.message : String(err),
-          };
-        }),
-      ]);
-
-      // 9. Get historical metrics (views, actions) from real API
-      // Transform performance data to AnalyticsData format
-      let analytics: AnalyticsData;
-
-      if (
-        performanceResult.success === true &&
-        performanceResult.data !== null &&
-        performanceResult.data !== undefined
-      ) {
-        const perfData = performanceResult.data;
-
-        // Convert daily breakdown to views/searches timeseries
-        const viewsTimeseries = perfData.dailyBreakdown.map((day) => ({
-          date: day.date,
-          value: day.views.total,
-        }));
-
-        // Search views are part of total views (search_desktop + search_mobile)
-        const searchesTimeseries = perfData.dailyBreakdown.map((day) => ({
-          date: day.date,
-          value:
-            (day.views.search_desktop || 0) + (day.views.search_mobile || 0),
-        }));
-
-        analytics = {
-          views: viewsTimeseries,
-          searches: searchesTimeseries,
-          actions: {
-            directions: perfData.actions.directions,
-            calls: perfData.actions.calls,
-            website: perfData.actions.website,
-            bookings: perfData.actions.bookings,
-          },
+      // Fetch period comparison anchored on the last complete date
+      const comparisonResult = await getPerformanceComparison(
+        locationId,
+        start,
+        rangeEnd,
+        previousStart,
+        previousEnd,
+      ).catch((err) => {
+        logWarn("[Insights] Period comparison failed", { error: err });
+        return {
+          success: false as const,
+          error: err instanceof Error ? err.message : String(err),
         };
-      } else {
-        // Fallback to empty data if API fails
-        logWarn("[Insights] Performance API unavailable, using empty data");
-        analytics = {
-          views: [],
-          searches: [],
-          actions: {
-            directions: 0,
-            calls: 0,
-            website: 0,
-            bookings: 0,
-          },
-        };
-      }
-
-      // 10. Generate alerts based on insights
-      const alerts: InsightsAlert[] = [];
-
-      // Suggestion for low engagement
-      if (
-        analytics.actions.directions + analytics.actions.calls <
-        ENGAGEMENT_THRESHOLDS.LOW_ENGAGEMENT
-      ) {
-        alerts.push({
-          type: "info",
-          title: t("low_engagement.title"),
-          description: t("low_engagement.description"),
-        });
-      }
-
-      // 12. Build stats object with real data and period comparison
-      const totalViews =
-        performanceResult.success && performanceResult.data
-          ? performanceResult.data.views.total
-          : 0;
-
-      const totalActions =
-        analytics.actions.directions +
-        analytics.actions.calls +
-        analytics.actions.website +
-        analytics.actions.bookings;
-
-      // Get period comparison for change percentages
-      let profileViewsChange: number | null = null;
-      let totalActionsChange: number | null = null;
-
-      if (comparisonResult.success && comparisonResult.data) {
-        profileViewsChange = comparisonResult.data.changes.views.total;
-        totalActionsChange = comparisonResult.data.changes.actions.total;
-      }
-
-      const stats: InsightsStats = {
-        profileViews: totalViews,
-        profileViewsChange,
-        totalActions,
-        totalActionsChange,
-      };
+      });
 
       // Serializable performance result for initial client state
       let performance: InsightsPerformanceResult | undefined;
-      if (performanceResult.success && performanceResult.data) {
+      if (comparisonResult.success && comparisonResult.data) {
+        const cur = comparisonResult.data.currentPeriod;
         performance = {
-          periodStart: performanceResult.data.periodStart.toISOString(),
-          periodEnd: performanceResult.data.periodEnd.toISOString(),
-          views: performanceResult.data.views,
-          actions: performanceResult.data.actions,
-          dailyBreakdown: performanceResult.data.dailyBreakdown,
-          cached: performanceResult.cached,
-          lastCompleteDate: performanceResult.data.lastCompleteDate,
+          periodStart: cur.periodStart.toISOString(),
+          periodEnd: cur.periodEnd.toISOString(),
+          views: cur.views,
+          actions: cur.actions,
+          dailyBreakdown: cur.dailyBreakdown,
+          cached: false,
+          lastCompleteDate: comparisonResult.data.lastCompleteDate,
+          hasData:
+            cur.hasData ??
+            (cur.views.total > 0 || cur.actions.total > 0),
         };
       }
 
@@ -365,7 +215,7 @@ export const getLocationInsights = cache(
         };
       }
 
-      // 13. Return complete insights data
+      // Return complete insights data
       return {
         location: {
           id: ownedLocation.id,
@@ -374,9 +224,6 @@ export const getLocationInsights = cache(
           latitude: ownedLocation.latitude ?? null,
           longitude: ownedLocation.longitude ?? null,
         },
-        stats,
-        analytics,
-        alerts,
         performance,
         quickStats,
       };

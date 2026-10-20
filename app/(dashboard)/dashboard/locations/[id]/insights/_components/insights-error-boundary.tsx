@@ -185,7 +185,7 @@ class InsightsErrorBoundaryClass extends Component<
 
           {/* Debug Info (only in development) */}
           {process.env.NODE_ENV === "development" && error !== null && (
-            <details className="mt-6 w-full max-w-lg text-left">
+            <details className="mt-6 w-full max-w-lg text-start">
               <summary className="text-xs text-zinc-600 cursor-pointer hover:text-zinc-400">
                 Technical Details
               </summary>

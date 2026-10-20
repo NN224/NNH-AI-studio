@@ -1,8 +1,24 @@
 // lib/google/performance-summary.ts
 // Pure helper for formatting and calculating performance summary metrics
 
-import { percentChange } from "./performance-window";
+import {
+  comparableWindows,
+  lastCompleteDate,
+  trimTrailingUnpublished,
+  percentChange,
+  fillMissingDays,
+  type DailyPoint,
+} from "./performance-window";
 import { formatDateString, type PeriodComparison } from "./types/performance";
+
+export {
+  comparableWindows,
+  lastCompleteDate,
+  trimTrailingUnpublished,
+  percentChange,
+  fillMissingDays,
+  type DailyPoint,
+};
 
 export interface PerformanceMetricValue {
   total: number;
@@ -98,4 +114,29 @@ export function calculatePerformanceSummary(
     },
     note: "Google Performance data lags by approximately 2 days.",
   };
+}
+
+/**
+ * Calculate the number of days for an insights period identifier ('7d' | '30d' | '90d')
+ */
+export function getPeriodDays(period: string): number {
+  if (period === "7d") return 7;
+  if (period === "90d") return 90;
+  return 30;
+}
+
+/**
+ * Build comparison windows for a period given the last complete date.
+ * Reuses comparableWindows from performance-window as the single source of window logic.
+ */
+export function getPerformancePeriodWindows(
+  lastComplete: string,
+  daysOrPeriod: number | string,
+): {
+  current: { start: string; end: string };
+  previous: { start: string; end: string };
+} {
+  const days =
+    typeof daysOrPeriod === "number" ? daysOrPeriod : getPeriodDays(daysOrPeriod);
+  return comparableWindows(lastComplete, days);
 }

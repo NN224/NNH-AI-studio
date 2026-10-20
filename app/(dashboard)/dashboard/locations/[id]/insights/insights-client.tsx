@@ -1,16 +1,19 @@
 "use client";
 
 // app/(dashboard)/dashboard/locations/[id]/insights/insights-client.tsx
-// Main Insights page client component.
+// Main Performance page client component.
 // Uses URL search params for shareable state (period).
 
+import { useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { InsightsHeader, StatsCards, PerformanceSection } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import type { InsightsPeriod } from "@/lib/types/insights";
-import { useState } from "react";
-import { useTranslations } from "next-intl";
 import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
 
 // ============================================================================
@@ -23,6 +26,7 @@ interface InsightsClientProps {
   locationName?: string;
   categories?: string[];
   initialPeriod?: InsightsPeriod;
+  isGoogleExpired?: boolean;
 }
 
 // ============================================================================
@@ -35,6 +39,7 @@ export function InsightsClient({
   locationName,
   categories,
   initialPeriod,
+  isGoogleExpired = false,
 }: InsightsClientProps): React.JSX.Element {
   const { location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
@@ -48,6 +53,7 @@ export function InsightsClient({
         : null,
     );
   const tCommon = useTranslations("common");
+  const tInsights = useTranslations("insights");
 
   const resolvedLocationName = locationName ?? location?.name ?? "Location";
 
@@ -69,11 +75,38 @@ export function InsightsClient({
 
   return (
     <div
-      className="flex flex-col h-full overflow-auto bg-background"
+      className="flex flex-col h-full overflow-auto bg-background print:h-auto print:overflow-visible print:bg-white print:text-black"
       id="insights-dashboard-content"
     >
-      {/* Insights toolbar: title + period selector + actions */}
-      <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5">
+      {/* Expired Google warning banner */}
+      {isGoogleExpired && (
+        <div className="shrink-0 px-4 sm:px-6 pt-4 print:hidden">
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+              <span dir="auto" className="truncate">
+                {tInsights("expired_banner_title")}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+            >
+              <Link href="/dashboard/settings?tab=connected">
+                {tInsights("reconnect")}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Performance toolbar: title + period selector + actions */}
+      <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-border/40 print:border-none print:p-0">
         <InsightsHeader
           period={period}
           onPeriodChange={handlePeriodChange}
@@ -90,13 +123,14 @@ export function InsightsClient({
       <div className="shrink-0 px-4 sm:px-6 py-4">
         <StatsCards
           stats={quickStats}
+          performanceData={currentPerformanceData}
           isLoading={isStatsLoading}
           lastUpdatedAt={lastStatsUpdatedAt}
           isRefreshing={isAnyRefreshing}
         />
       </div>
 
-      <div className="flex-1 px-4 sm:px-6 pb-6 overflow-auto">
+      <div className="flex-1 px-4 sm:px-6 pb-6 overflow-auto print:overflow-visible print:pb-0">
         <InsightsErrorBoundary
           sectionName="Performance"
           translations={{

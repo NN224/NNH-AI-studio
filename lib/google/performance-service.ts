@@ -5,6 +5,7 @@
 import { db } from "@/lib/db";
 import { locationPerformanceCache, locations } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { logger, logWarn } from "@/lib/logger";
 import {
   getValidAccessToken,
@@ -25,6 +26,7 @@ import {
   type SearchKeywordsResult,
   type SearchKeywordsServiceResult,
   type ProcessedSearchKeyword,
+  type SearchKeywordCount,
   DEFAULT_METRICS,
   CACHE_DURATION_HOURS,
   formatDateString,
@@ -95,6 +97,7 @@ export async function getLocationPerformance(
             data: cached,
             cached: true,
             cacheExpiry: cached.expiresAt,
+            hasData: cached.hasData,
           };
         }
       }
@@ -171,6 +174,7 @@ export async function getLocationPerformance(
       data: metrics,
       cached: false,
       cacheExpiry: new Date(Date.now() + CACHE_DURATION_HOURS * 60 * 60 * 1000),
+      hasData: metrics.hasData,
     };
   } catch (error) {
     logError("[Performance Service] Error fetching performance:", error);
@@ -274,15 +278,30 @@ export async function getPerformanceComparison(
         options,
       );
       if (!prevResult.success || !prevResult.data) {
-        return {
-          success: false,
-          error:
-            (prevResult.error ?? "") !== ""
-              ? prevResult.error
-              : "Failed to fetch previous period",
+        previousPeriodMetrics = {
+          periodStart: prevStart,
+          periodEnd: prevEnd,
+          views: {
+            total: 0,
+            maps_desktop: 0,
+            maps_mobile: 0,
+            search_desktop: 0,
+            search_mobile: 0,
+          },
+          actions: {
+            total: 0,
+            calls: 0,
+            website: 0,
+            directions: 0,
+            bookings: 0,
+          },
+          dailyBreakdown: [],
+          lastCompleteDate: null,
+          hasData: false,
         };
+      } else {
+        previousPeriodMetrics = prevResult.data;
       }
-      previousPeriodMetrics = prevResult.data;
     } else {
       // Fallback when all days are zero
       const prevStart = previousStart
@@ -298,15 +317,30 @@ export async function getPerformanceComparison(
         options,
       );
       if (!prevResult.success || !prevResult.data) {
-        return {
-          success: false,
-          error:
-            (prevResult.error ?? "") !== ""
-              ? prevResult.error
-              : "Failed to fetch previous period",
+        previousPeriodMetrics = {
+          periodStart: prevStart,
+          periodEnd: prevEnd,
+          views: {
+            total: 0,
+            maps_desktop: 0,
+            maps_mobile: 0,
+            search_desktop: 0,
+            search_mobile: 0,
+          },
+          actions: {
+            total: 0,
+            calls: 0,
+            website: 0,
+            directions: 0,
+            bookings: 0,
+          },
+          dailyBreakdown: [],
+          lastCompleteDate: null,
+          hasData: false,
         };
+      } else {
+        previousPeriodMetrics = prevResult.data;
       }
-      previousPeriodMetrics = prevResult.data;
     }
 
     // Calculate changes using percentChange
@@ -354,25 +388,28 @@ async function fetchPerformanceFromGoogle(
   // See: https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries
   url.searchParams.set(
     "dailyRange.start_date.year",
-    startDate.getFullYear().toString(),
+    startDate.getUTCFullYear().toString(),
   );
   url.searchParams.set(
     "dailyRange.start_date.month",
-    (startDate.getMonth() + 1).toString(),
+    (startDate.getUTCMonth() + 1).toString(),
   );
   url.searchParams.set(
     "dailyRange.start_date.day",
-    startDate.getDate().toString(),
+    startDate.getUTCDate().toString(),
   );
   url.searchParams.set(
     "dailyRange.end_date.year",
-    endDate.getFullYear().toString(),
+    endDate.getUTCFullYear().toString(),
   );
   url.searchParams.set(
     "dailyRange.end_date.month",
-    (endDate.getMonth() + 1).toString(),
+    (endDate.getUTCMonth() + 1).toString(),
   );
-  url.searchParams.set("dailyRange.end_date.day", endDate.getDate().toString());
+  url.searchParams.set(
+    "dailyRange.end_date.day",
+    endDate.getUTCDate().toString(),
+  );
 
   // Add each metric as a separate dailyMetrics parameter (repeated parameter)
   metrics.forEach((metric) => {
@@ -520,6 +557,7 @@ function processGoogleResponse(
 
   // Re-aggregate period totals from trimmed breakdown only
   const { views, actions } = aggregateFromDailyBreakdown(dailyBreakdown);
+  const hasData = views.total > 0 || actions.total > 0;
 
   return {
     periodStart: startDate,
@@ -528,6 +566,7 @@ function processGoogleResponse(
     actions,
     dailyBreakdown,
     lastCompleteDate: effectiveLastCompleteDate,
+    hasData,
   };
 }
 
@@ -586,6 +625,9 @@ async function getCachedPerformance(
         ? aggregateFromDailyBreakdown(dailyBreakdown)
         : { views: metrics.views, actions: metrics.actions };
 
+      const hasData =
+        finalMetrics.views.total > 0 || finalMetrics.actions.total > 0;
+
       return {
         periodStart: cached.periodStart,
         periodEnd: cached.periodEnd,
@@ -594,6 +636,7 @@ async function getCachedPerformance(
         dailyBreakdown,
         lastCompleteDate: effectiveLastCompleteDate,
         expiresAt: cached.expiresAt,
+        hasData,
       };
     }
 
@@ -619,6 +662,9 @@ async function getCachedPerformance(
       filteredDays: subsetTrimmed.length,
     });
 
+    const hasData =
+      aggregated.views.total > 0 || aggregated.actions.total > 0;
+
     return {
       periodStart: normStart,
       periodEnd: normEnd,
@@ -627,6 +673,7 @@ async function getCachedPerformance(
       dailyBreakdown: subsetTrimmed,
       lastCompleteDate: subsetLastComplete,
       expiresAt: cached.expiresAt,
+      hasData,
     };
   } catch (error) {
     logError("[Performance Service] Error reading cache:", error);
@@ -797,73 +844,70 @@ export async function getSearchKeywords(
       month,
     );
 
-    // Get location details with Google account
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, locationId),
-      with: {
-        account: true,
+    const now = new Date();
+    const isCurrentMonth =
+      targetYear === now.getUTCFullYear() &&
+      targetMonth === now.getUTCMonth() + 1;
+    const revalidate = isCurrentMonth ? 21600 : 86400;
+
+    const fetchCachedKeywords = unstable_cache(
+      async () => {
+        // Get location details with Google account
+        const location = await db.query.locations.findFirst({
+          where: eq(locations.id, locationId),
+          with: {
+            account: true,
+          },
+        });
+
+        if (!location) {
+          throw new Error("Location not found");
+        }
+
+        if (location.account === null || location.account === undefined) {
+          throw new Error("No Google account linked to this location");
+        }
+
+        // Get valid access token
+        const accessToken = await getValidAccessToken({
+          id: location.account.id,
+          accessToken: location.account.accessToken,
+          refreshToken: location.account.refreshToken,
+          tokenExpiresAt: location.account.tokenExpiresAt,
+        });
+
+        if ((accessToken ?? "") === "") {
+          throw new Error(
+            "Failed to get valid access token. Please reconnect your Google account.",
+          );
+        }
+
+        // Get Google location name
+        const googleLocationName = location.googleLocationId;
+        if ((googleLocationName ?? "") === "") {
+          throw new Error("Location does not have a Google location ID");
+        }
+
+        // Fetch keywords from Google API
+        const keywords = await fetchSearchKeywordsFromGoogle(
+          googleLocationName!,
+          accessToken!,
+          targetYear,
+          targetMonth,
+        );
+
+        // Score keyword relevance against business category and name
+        return scoreKeywordRelevance(
+          keywords,
+          location.primaryCategory ?? "",
+          location.locationName,
+        );
       },
-    });
-
-    if (!location) {
-      return {
-        success: false,
-        cached: false,
-        error: "Location not found",
-      };
-    }
-
-    if (location.account === null || location.account === undefined) {
-      return {
-        success: false,
-        cached: false,
-        error: "No Google account linked to this location",
-      };
-    }
-
-    // Get valid access token
-    const accessToken = await getValidAccessToken({
-      id: location.account.id,
-      accessToken: location.account.accessToken,
-      refreshToken: location.account.refreshToken,
-      tokenExpiresAt: location.account.tokenExpiresAt,
-    });
-
-    if ((accessToken ?? "") === "") {
-      return {
-        success: false,
-        cached: false,
-        error:
-          "Failed to get valid access token. Please reconnect your Google account.",
-        isRetryable: false,
-      };
-    }
-
-    // Get Google location name
-    const googleLocationName = location.googleLocationId;
-    if ((googleLocationName ?? "") === "") {
-      return {
-        success: false,
-        cached: false,
-        error: "Location does not have a Google location ID",
-        isRetryable: false,
-      };
-    }
-
-    // Fetch keywords from Google API
-    const keywords = await fetchSearchKeywordsFromGoogle(
-      googleLocationName!,
-      accessToken!,
-      targetYear,
-      targetMonth,
+      ["gbp-search-keywords", locationId, String(targetYear), String(targetMonth)],
+      { revalidate },
     );
 
-    // Score keyword relevance against business category and name
-    const scoredKeywords = scoreKeywordRelevance(
-      keywords,
-      location.primaryCategory ?? "",
-      location.locationName,
-    );
+    const scoredKeywords = await fetchCachedKeywords();
 
     return {
       success: true,
@@ -924,7 +968,7 @@ async function fetchSearchKeywordsFromGoogle(
   });
 
   // Fetch all pages
-  const allKeywords: Array<{ keyword: string; impressions: number }> = [];
+  const rawCounts: SearchKeywordCount[] = [];
   let nextPageToken: string | undefined;
   const MAX_PAGES = 20;
   const MAX_KEYWORDS = 1000;
@@ -959,22 +1003,11 @@ async function fetchSearchKeywordsFromGoogle(
       data.searchKeywordsCounts !== null
     ) {
       for (const item of data.searchKeywordsCounts) {
-        const impressions =
-          (item.insightsValue.value ?? "") !== ""
-            ? parseInt(item.insightsValue.value ?? "0", 10)
-            : 0;
-
-        // Skip keywords below threshold (Google hides exact counts for privacy)
-        if (impressions > 0) {
-          allKeywords.push({
-            keyword: item.searchKeyword,
-            impressions,
-          });
-        }
+        rawCounts.push(item);
       }
     }
 
-    if (allKeywords.length >= MAX_KEYWORDS) {
+    if (rawCounts.length >= MAX_KEYWORDS) {
       logWarn(
         `[Search Keywords API] Keyword cap reached (${MAX_KEYWORDS}). Stopping early.`,
       );
@@ -984,12 +1017,55 @@ async function fetchSearchKeywordsFromGoogle(
     nextPageToken = data.nextPageToken;
   } while ((nextPageToken ?? "") !== "");
 
+  return processSearchKeywords(rawCounts, year, month);
+}
+
+/**
+ * Process raw Google Search Keywords counts into formatted results.
+ * Preserves below-threshold keywords (counts under 15) with impressions: 15
+ * and isBelowThreshold: true, while excluding them from totalImpressions.
+ */
+export function processSearchKeywords(
+  counts: SearchKeywordCount[],
+  year: number,
+  month: number,
+): SearchKeywordsResult {
+  const allKeywords: Array<{
+    keyword: string;
+    impressions: number;
+    isBelowThreshold?: boolean;
+  }> = [];
+
+  for (const item of counts) {
+    const isBelowThreshold = Boolean(
+      item.insightsValue?.threshold &&
+        (item.insightsValue?.value === undefined ||
+          item.insightsValue?.value === null ||
+          item.insightsValue?.value === ""),
+    );
+
+    const impressions = isBelowThreshold
+      ? 15
+      : (item.insightsValue?.value ?? "") !== ""
+        ? parseInt(item.insightsValue.value!, 10)
+        : 0;
+
+    // Keep keywords with impressions > 0 (including below-threshold keywords at 15)
+    if (impressions > 0) {
+      allKeywords.push({
+        keyword: item.searchKeyword,
+        impressions,
+        ...(isBelowThreshold ? { isBelowThreshold: true } : {}),
+      });
+    }
+  }
+
   // Sort by impressions descending
   allKeywords.sort((a, b) => b.impressions - a.impressions);
 
-  // Calculate total impressions
+  // Calculate total impressions - exclude below-threshold items
   const totalImpressions = allKeywords.reduce(
-    (sum, k) => sum + k.impressions,
+    (sum, k) => (k.isBelowThreshold ? sum : sum + k.impressions),
     0,
   );
 
@@ -1000,10 +1076,11 @@ async function fetchSearchKeywordsFromGoogle(
       keyword: k.keyword,
       impressions: k.impressions,
       percentage:
-        totalImpressions > 0
+        totalImpressions > 0 && !k.isBelowThreshold
           ? Math.round((k.impressions / totalImpressions) * 100)
           : 0,
       rank: index + 1,
+      ...(k.isBelowThreshold ? { isBelowThreshold: true } : {}),
     }),
   );
 

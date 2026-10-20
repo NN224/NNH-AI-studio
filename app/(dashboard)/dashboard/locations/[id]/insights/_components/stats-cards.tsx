@@ -1,16 +1,17 @@
 "use client";
 
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/stats-cards.tsx
-// Stats cards grid showing key metrics: Views, Actions, Calls, Directions
+// Key metrics: Views, Calls, Direction requests, Website clicks (and Bookings when > 0)
 
 import { useMemo, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion, useSpring, useTransform } from "framer-motion";
 import {
   Eye,
-  Zap,
   Phone,
   MapPin,
+  Globe,
+  CalendarDays,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -20,13 +21,26 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { QuickStats } from "@/app/actions/insights";
+import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
 // ============================================================================
 // Types
 // ============================================================================
 
+export interface MetricItem {
+  total: number;
+  trend?: number | null;
+  trendDirection?: "up" | "down" | "stable";
+}
+
+export type ExtendedQuickStats = QuickStats & {
+  website?: MetricItem;
+  bookings?: MetricItem;
+};
+
 interface StatsCardsProps {
-  stats: QuickStats | null;
+  stats: ExtendedQuickStats | null;
+  performanceData?: CachedPerformanceMetrics | null;
   isLoading?: boolean;
   lastUpdatedAt?: Date | null;
   isRefreshing?: boolean;
@@ -46,7 +60,6 @@ function AnimatedNumber({ value }: { value: number }): React.JSX.Element {
     damping: 30,
   });
 
-  // Use consistent Intl.NumberFormat with app locale to avoid hydration mismatches
   const formatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
   const display = useTransform(spring, (latest) =>
@@ -58,7 +71,7 @@ function AnimatedNumber({ value }: { value: number }): React.JSX.Element {
   }, [spring, value]);
 
   return (
-    <motion.div className="text-2xl sm:text-3xl font-bold mb-1">
+    <motion.div className="text-xl sm:text-2xl lg:text-3xl font-bold mb-0.5 sm:mb-1">
       {display}
     </motion.div>
   );
@@ -81,7 +94,7 @@ function TrendBadge({
     return (
       <Badge
         variant="outline"
-        className="gap-1 bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+        className="gap-1 bg-zinc-500/10 text-zinc-400 border-zinc-500/20 text-xs px-1.5 py-0.5"
       >
         <Minus className="h-3 w-3" aria-hidden="true" />
       </Badge>
@@ -89,7 +102,6 @@ function TrendBadge({
   }
   const displayValue = value.toFixed(0);
 
-  // Build aria-label for accessibility using translations
   const trendLabel = isPositive
     ? t("trend_increased")
     : isNegative
@@ -100,7 +112,7 @@ function TrendBadge({
     <Badge
       variant="outline"
       className={cn(
-        "gap-1",
+        "gap-1 text-xs px-1.5 py-0.5",
         isPositive &&
           "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
         isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
@@ -123,28 +135,22 @@ function TrendBadge({
 function StatCardSkeleton(): React.JSX.Element {
   return (
     <Card
-      className="relative overflow-hidden"
+      className="relative overflow-hidden border-border"
       aria-busy="true"
       aria-label="Loading statistic"
     >
-      {/* Animated shimmer gradient line */}
       <div
-        className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent bg-[length:200%_100%] animate-shimmer"
+        className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent bg-[length:200%_100%] animate-shimmer"
         aria-hidden="true"
       />
-
-      <CardContent className="pt-6">
-        {/* Icon and trend badge */}
-        <div className="flex items-start justify-between mb-4">
-          <Skeleton className="w-10 h-10 rounded-lg" />
-          <Skeleton className="w-16 h-6 rounded-md" />
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-start justify-between mb-3">
+          <Skeleton className="w-9 h-9 rounded-lg" />
+          <Skeleton className="w-14 h-5 rounded-md" />
         </div>
-
-        {/* Value - matches text-3xl size */}
-        <Skeleton className="h-9 w-24 mb-1" />
-
-        {/* Label - matches text-sm size */}
-        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-8 w-20 mb-1" />
+        <Skeleton className="h-4 w-24 mb-1" />
+        <Skeleton className="h-3 w-32" />
       </CardContent>
     </Card>
   );
@@ -153,25 +159,32 @@ function StatCardSkeleton(): React.JSX.Element {
 function StatCardPlaceholder({
   icon: Icon,
   label,
+  explanation,
   hint,
 }: {
   icon: React.ElementType;
   label: string;
+  explanation: string;
   hint: string;
 }): React.JSX.Element {
   return (
-    <Card className="relative overflow-hidden border-dashed border-orange-500 bg-white/5">
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="p-2.5 rounded-lg bg-white/5">
-            <Icon className="h-5 w-5 text-muted-foreground" />
+    <Card className="relative overflow-hidden border-dashed border-border bg-white/5">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-start justify-between mb-3">
+          <div className="p-2 rounded-lg bg-white/5">
+            <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           </div>
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-[11px] px-1.5 py-0.5">
             {hint}
           </Badge>
         </div>
-        <div className="text-3xl font-bold mb-1">—</div>
-        <div className="text-sm text-muted-foreground">{label}</div>
+        <div className="text-xl sm:text-2xl font-bold mb-1">—</div>
+        <div className="text-sm font-medium text-muted-foreground truncate">
+          {label}
+        </div>
+        <p className="text-xs text-muted-foreground/75 mt-0.5 leading-snug line-clamp-2">
+          {explanation}
+        </p>
       </CardContent>
     </Card>
   );
@@ -183,6 +196,7 @@ function StatCardPlaceholder({
 
 export function StatsCards({
   stats,
+  performanceData,
   isLoading = false,
   lastUpdatedAt,
   isRefreshing = false,
@@ -196,58 +210,116 @@ export function StatsCards({
       })
     : null;
 
-  // Memoize cards array to prevent recreation on every render
   const cards = useMemo(() => {
-    if (stats === null) return [];
+    if (stats === null && !performanceData) return [];
 
-    return [
+    // Views
+    const viewsTotal = stats?.views.total ?? performanceData?.views.total ?? 0;
+    const viewsTrend = stats?.views.trend ?? null;
+    const viewsDirection = stats?.views.trendDirection ?? "stable";
+
+    // Calls
+    const callsTotal =
+      stats?.calls.total ?? performanceData?.actions.calls ?? 0;
+    const callsTrend = stats?.calls.trend ?? null;
+    const callsDirection = stats?.calls.trendDirection ?? "stable";
+
+    // Directions
+    const directionsTotal =
+      stats?.directions.total ?? performanceData?.actions.directions ?? 0;
+    const directionsTrend = stats?.directions.trend ?? null;
+    const directionsDirection = stats?.directions.trendDirection ?? "stable";
+
+    // Website Clicks
+    const websiteTotal =
+      stats?.website?.total ?? performanceData?.actions.website ?? 0;
+    const websiteTrend = stats?.website?.trend ?? null;
+    const websiteDirection = stats?.website?.trendDirection ?? "stable";
+
+    // Bookings (only when non-zero)
+    const bookingsTotal =
+      stats?.bookings?.total ?? performanceData?.actions.bookings ?? 0;
+    const bookingsTrend = stats?.bookings?.trend ?? null;
+    const bookingsDirection = stats?.bookings?.trendDirection ?? "stable";
+
+    const baseCards = [
       {
         id: "views",
         icon: Eye,
-        value: stats.views.total,
-        trend: stats.views.trend,
-        trendDirection: stats.views.trendDirection,
+        value: viewsTotal,
+        trend: viewsTrend,
+        trendDirection: viewsDirection,
         label: t("profile_views"),
-        color: "blue" as const,
+        explanation: t("explanation_views"),
+        color: "blue",
+        bgClass: "bg-blue-500/10",
+        iconClass: "text-blue-500",
         gradient: "via-blue-500",
-      },
-      {
-        id: "actions",
-        icon: Zap,
-        value: stats.actions.total,
-        trend: stats.actions.trend,
-        trendDirection: stats.actions.trendDirection,
-        label: t("total_actions"),
-        color: "purple" as const,
-        gradient: "via-purple-500",
       },
       {
         id: "calls",
         icon: Phone,
-        value: stats.calls.total,
-        trend: stats.calls.trend,
-        trendDirection: stats.calls.trendDirection,
+        value: callsTotal,
+        trend: callsTrend,
+        trendDirection: callsDirection,
         label: t("phone_calls"),
-        color: "orange" as const,
-        gradient: "via-orange-500",
+        explanation: t("explanation_calls"),
+        color: "emerald",
+        bgClass: "bg-emerald-500/10",
+        iconClass: "text-emerald-500",
+        gradient: "via-emerald-500",
       },
       {
         id: "directions",
         icon: MapPin,
-        value: stats.directions.total,
-        trend: stats.directions.trend,
-        trendDirection: stats.directions.trendDirection,
+        value: directionsTotal,
+        trend: directionsTrend,
+        trendDirection: directionsDirection,
         label: t("direction_requests"),
-        color: "emerald" as const,
-        gradient: "via-emerald-500",
+        explanation: t("explanation_directions"),
+        color: "cyan",
+        bgClass: "bg-cyan-500/10",
+        iconClass: "text-cyan-500",
+        gradient: "via-cyan-500",
+      },
+      {
+        id: "website",
+        icon: Globe,
+        value: websiteTotal,
+        trend: websiteTrend,
+        trendDirection: websiteDirection,
+        label: t("website_clicks"),
+        explanation: t("explanation_website_clicks"),
+        color: "purple",
+        bgClass: "bg-purple-500/10",
+        iconClass: "text-purple-500",
+        gradient: "via-purple-500",
       },
     ];
-  }, [stats, t]);
 
-  if (isLoading || stats === null) {
+    if (bookingsTotal > 0) {
+      baseCards.push({
+        id: "bookings",
+        icon: CalendarDays,
+        value: bookingsTotal,
+        trend: bookingsTrend,
+        trendDirection: bookingsDirection,
+        label: t("bookings"),
+        explanation: t("explanation_bookings"),
+        color: "amber",
+        bgClass: "bg-amber-500/10",
+        iconClass: "text-amber-500",
+        gradient: "via-amber-500",
+      });
+    }
+
+    return baseCards;
+  }, [stats, performanceData, t]);
+
+  if (isLoading || (stats === null && !performanceData)) {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground print:hidden">
           <span>{isLoading ? t("loading") : t("stats_unavailable")}</span>
           {formattedUpdatedAt !== null && (
             <span className="shrink-0">
@@ -256,31 +328,35 @@ export function StatsCards({
           )}
         </div>
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {[1, 2, 3, 4].map((i) => (
               <StatCardSkeleton key={i} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             <StatCardPlaceholder
               icon={Eye}
               label={t("profile_views")}
-              hint={t("stats_syncing")}
-            />
-            <StatCardPlaceholder
-              icon={Zap}
-              label={t("total_actions")}
+              explanation={t("explanation_views")}
               hint={t("stats_syncing")}
             />
             <StatCardPlaceholder
               icon={Phone}
               label={t("phone_calls")}
+              explanation={t("explanation_calls")}
               hint={t("stats_syncing")}
             />
             <StatCardPlaceholder
               icon={MapPin}
               label={t("direction_requests")}
+              explanation={t("explanation_directions")}
+              hint={t("stats_syncing")}
+            />
+            <StatCardPlaceholder
+              icon={Globe}
+              label={t("website_clicks")}
+              explanation={t("explanation_website_clicks")}
               hint={t("stats_syncing")}
             />
           </div>
@@ -289,9 +365,14 @@ export function StatsCards({
     );
   }
 
+  const gridColsClass =
+    cards.length > 4
+      ? "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"
+      : "grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4";
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground">
+    <div className="space-y-3 print:break-inside-avoid">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground print:hidden">
         <div className="flex items-center gap-2">
           <span>{t("stats_snapshot")}</span>
           {isRefreshing && (
@@ -307,37 +388,23 @@ export function StatsCards({
           </span>
         )}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className={gridColsClass}>
         {cards.map((card) => (
           <Card
             key={card.id}
-            className="relative overflow-hidden min-h-[140px]"
+            className="relative overflow-hidden border-border min-h-[130px] sm:min-h-[140px]"
           >
             <div
               className={cn(
-                "absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",
+                "absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",
                 card.gradient,
               )}
             />
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between mb-4">
-                <div
-                  className={cn(
-                    "p-2.5 rounded-lg",
-                    card.color === "blue" && "bg-blue-500/10",
-                    card.color === "purple" && "bg-purple-500/10",
-                    card.color === "orange" && "bg-orange-500/10",
-                    card.color === "emerald" && "bg-emerald-500/10",
-                  )}
-                >
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-start justify-between mb-3">
+                <div className={cn("p-2 rounded-lg", card.bgClass)}>
                   <card.icon
-                    className={cn(
-                      "h-5 w-5",
-                      card.color === "blue" && "text-blue-500",
-                      card.color === "purple" && "text-purple-500",
-                      card.color === "orange" && "text-orange-500",
-                      card.color === "emerald" && "text-emerald-500",
-                    )}
+                    className={cn("h-4 w-4 sm:h-5 sm:w-5", card.iconClass)}
                   />
                 </div>
                 <TrendBadge
@@ -346,7 +413,15 @@ export function StatsCards({
                 />
               </div>
               <AnimatedNumber value={card.value} />
-              <div className="text-sm text-muted-foreground">{card.label}</div>
+              <div className="text-sm font-medium text-foreground truncate">
+                {card.label}
+              </div>
+              <p
+                className="text-xs text-muted-foreground mt-0.5 leading-snug line-clamp-2"
+                title={card.explanation}
+              >
+                {card.explanation}
+              </p>
             </CardContent>
           </Card>
         ))}

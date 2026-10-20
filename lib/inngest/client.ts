@@ -29,6 +29,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
   "app/cron.account_lifecycle": {
     data: Record<string, never>;
   };
+  "app/cron.weekly_performance_email": {
+    data: Record<string, never>;
+  };
 
   /**
    * Account-level sync - Fetches locations for a single Google Account
