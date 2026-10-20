@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Clock,
   Sun,
@@ -44,7 +44,7 @@ import type {
   TimePeriod,
 } from "../hooks/use-profile-data";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 
 // ============================================================================
 // Constants
@@ -236,18 +236,40 @@ interface HoursSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  disabled?: boolean;
 }
 
 export function HoursSection({
   data,
   onUpdate,
   isUpdating,
+  disabled,
 }: HoursSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
+  const locale = useLocale();
   const [isEditing, setIsEditing] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
     periodsToSchedule(data.regularHours?.periods),
   );
+
+  const weekdayFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { weekday: "short" }),
+    [locale],
+  );
+
+  const getDayShortName = (dayValue: string): string => {
+    const dayIndices: Record<string, number> = {
+      MONDAY: 1,
+      TUESDAY: 2,
+      WEDNESDAY: 3,
+      THURSDAY: 4,
+      FRIDAY: 5,
+      SATURDAY: 6,
+      SUNDAY: 7,
+    };
+    const dayNum = dayIndices[dayValue] ?? 1;
+    return weekdayFormatter.format(new Date(2024, 0, dayNum));
+  };
   const [specialDays, setSpecialDays] = useState<SpecialDay[]>(() =>
     specialHoursToInternal(data.specialHours),
   );
@@ -417,6 +439,7 @@ export function HoursSection({
       isComplete={isComplete}
       percentage={percentage}
       isEditing={isEditing}
+      disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
@@ -468,8 +491,8 @@ export function HoursSection({
                   className={cn(
                     "rounded-lg border p-2 transition-colors",
                     daySchedule.isOpen
-                      ? "bg-zinc-800/50 border-orange-500"
-                      : "bg-zinc-900/50 border-orange-500",
+                      ? "bg-zinc-800/50 border-border"
+                      : "bg-zinc-900/50 border-border",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -481,11 +504,11 @@ export function HoursSection({
                       />
                       <span
                         className={cn(
-                          "text-xs font-medium w-8",
+                          "text-xs font-medium min-w-8 shrink-0",
                           daySchedule.isOpen ? "text-white" : "text-zinc-500",
                         )}
                       >
-                        {day.label}
+                        {getDayShortName(day.value)}
                       </span>
                     </div>
 
@@ -555,7 +578,7 @@ export function HoursSection({
             onOpenChange={setSpecialHoursOpen}
           >
             <CollapsibleTrigger asChild>
-              <button className="w-full flex items-center justify-between p-2 bg-orange-950/30 border border-orange-500/20 rounded-lg hover:border-orange-500/40 transition-colors">
+              <button className="w-full flex items-center justify-between p-2 bg-orange-950/30 border border-border rounded-lg hover:border-primary/40 transition-colors">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-3.5 w-3.5 text-orange-400" />
                   <span className="text-xs font-medium text-orange-200">
@@ -579,7 +602,7 @@ export function HoursSection({
               {specialDays.map((sd) => (
                 <div
                   key={sd.id}
-                  className="p-2 bg-zinc-800/30 border border-orange-500 rounded-lg space-y-2"
+                  className="p-2 bg-zinc-800/30 border border-border rounded-lg space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <Input
@@ -609,7 +632,7 @@ export function HoursSection({
                       {sd.isClosed ? t("closed") : t("open")}
                     </span>
                     {!sd.isClosed && (
-                      <div className="flex items-center gap-0.5 ml-auto">
+                      <div className="flex items-center gap-0.5 ms-auto">
                         <TimeSelect
                           value={sd.openTime}
                           onChange={(v) =>
@@ -636,7 +659,7 @@ export function HoursSection({
                 onClick={addSpecialDay}
                 className="w-full border-dashed border-zinc-700 text-zinc-400 hover:text-white text-xs h-8"
               >
-                <Plus className="h-3.5 w-3.5 mr-1" />
+                <Plus className="h-3.5 w-3.5 me-1" />
                 {t("add_special_date")}
               </Button>
             </CollapsibleContent>
@@ -679,7 +702,7 @@ export function HoursSection({
           )}
 
           {/* Weekly Schedule */}
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-2">
             {DAYS.map((day) => {
               const dayPeriods = regularPeriods.filter(
                 (period) => period.openDay === day.value,
@@ -708,7 +731,7 @@ export function HoursSection({
                       today ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    {day.label}
+                    {getDayShortName(day.value)}
                   </p>
                   {isClosed ? (
                     <p className="text-[10px] text-zinc-500">{t("closed")}</p>
@@ -769,7 +792,9 @@ export function HoursSection({
                 })}
                 {specialHours.length > 3 && (
                   <span className="text-[10px] text-muted-foreground">
-                    +{specialHours.length - 3} more
+                    {t("more_special_hours", {
+                      count: specialHours.length - 3,
+                    })}
                   </span>
                 )}
               </div>

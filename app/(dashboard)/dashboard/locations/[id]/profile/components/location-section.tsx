@@ -116,12 +116,14 @@ interface LocationSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  disabled?: boolean;
 }
 
 export function LocationSection({
   data,
   onUpdate,
   isUpdating,
+  disabled,
 }: LocationSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -260,10 +262,18 @@ export function LocationSection({
 
   // Handle save
   const handleSave = async (): Promise<void> => {
+    const hasStorefrontAddress = Boolean(
+      (data.address?.addressLines && data.address.addressLines.length > 0) ||
+        (data.address?.locality && data.address.locality.trim() !== ""),
+    );
+    const businessType = hasStorefrontAddress
+      ? "CUSTOMER_AND_BUSINESS_LOCATION"
+      : "CUSTOMER_LOCATION_ONLY";
+
     const serviceArea: ServiceAreaBusiness | null =
       selectedPlaces.length > 0
         ? {
-            businessType: "CUSTOMER_LOCATION_ONLY",
+            businessType,
             places: { places: selectedPlaces },
             regionCode,
           }
@@ -296,6 +306,7 @@ export function LocationSection({
       isComplete={isComplete}
       percentage={percentage}
       isEditing={isEditing}
+      disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
@@ -306,7 +317,7 @@ export function LocationSection({
           {hasAddress && (
             <div className="p-3 bg-muted/30 rounded-lg border border-white/5">
               <p className="text-[10px] text-muted-foreground mb-1">
-                {t("address_synced_from_google")}
+                {t("address_managed_on_google")}
               </p>
               <p className="text-sm text-foreground">{formattedAddress}</p>
               {hasCoordinates && (
@@ -326,15 +337,15 @@ export function LocationSection({
 
             {/* Search Input */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
               <Input
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder={t("search_area")}
-                className="bg-zinc-900 border-white/10 pl-10"
+                className="bg-zinc-900 border-white/10 ps-10"
               />
               {isSearching && (
-                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 animate-spin" />
+                <Loader2 className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 animate-spin" />
               )}
             </div>
 
@@ -347,7 +358,7 @@ export function LocationSection({
                     onClick={() => {
                       handleAddPlace(result);
                     }}
-                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-orange-500 hover:border-primary/50 hover:bg-zinc-800 transition-colors text-left"
+                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-border hover:border-primary/50 hover:bg-zinc-800 transition-colors text-start"
                   >
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
                     <div className="min-w-0">
@@ -415,7 +426,7 @@ export function LocationSection({
                 })}
               </div>
             ) : (
-              <div className="text-center py-4 border border-dashed border-orange-500 rounded-lg">
+              <div className="text-center py-4 border border-dashed border-border rounded-lg">
                 <MapPin className="h-5 w-5 text-zinc-600 mx-auto mb-1" />
                 <p className="text-[10px] text-zinc-500">
                   {t("no_service_areas_selected")}
@@ -431,7 +442,7 @@ export function LocationSection({
         <div className="space-y-3">
           {/* Info Rows */}
           <InfoRow
-            label={t("address")}
+            label={t("address_managed_on_google")}
             value={formattedAddress}
             isComplete={hasAddress}
           />

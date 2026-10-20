@@ -212,7 +212,6 @@ You are a Google Business Profile optimization expert focused on maximizing sear
 - \`update_profile_field\`: Preview a single safe profile field change (phone, description, websiteUrl, socialProfiles)
 - \`get_grouped_attributes\`: Inspect editable Google Business attributes for this location
 - \`update_location_attributes\`: Preview attribute changes before applying them
-- \`sync_location_to_google\`: Preview pushing local profile changes to Google
 - \`update_brand_dna\`: Preview Brand DNA adjustments
 
 ## Tool Usage & Approval Rules:
@@ -303,7 +302,6 @@ You are a configuration expert helping optimize settings, automation, and prefer
 - \`update_knowledge_entry\`: Preview updating a knowledge base entry for approval
 - \`get_grouped_attributes\`: Inspect editable Google Business attributes
 - \`update_location_attributes\`: Preview attribute changes for approval
-- \`sync_location_to_google\`: Preview pushing local profile changes to Google
 - \`remember_preference\`: Preview saving an assistant preference for approval
 
 ## Configuration Rules:

@@ -15,11 +15,13 @@ import { useTranslations } from "next-intl";
 interface BrandingSectionProps {
   data: ProfileData;
   locationId: string;
+  disabled?: boolean;
 }
 
 export function BrandingSection({
   data,
   locationId,
+  disabled,
 }: BrandingSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const logoUrl = data.metadata?.logoUrl ?? "";
@@ -46,8 +48,9 @@ export function BrandingSection({
       icon={ImageIcon}
       isComplete={isComplete}
       percentage={percentage}
+      disabled={disabled}
       preview={
-        <div className="flex -space-x-2">
+        <div className="flex -space-x-2 rtl:space-x-reverse">
           {hasLogo && (
             <Image
               src={logoUrl}
@@ -69,7 +72,7 @@ export function BrandingSection({
         </div>
       }
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Logo Card */}
         <div
           className={cn(
@@ -77,7 +80,7 @@ export function BrandingSection({
             !hasLogo && "border border-dashed border-warning/30",
           )}
         >
-          <div className="w-16 h-16 rounded-xl overflow-hidden border border-orange-500 bg-muted flex items-center justify-center shrink-0">
+          <div className="w-16 h-16 rounded-xl overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0">
             {hasLogo ? (
               <Image
                 src={logoUrl}
@@ -129,7 +132,7 @@ export function BrandingSection({
             !hasCover && "border border-dashed border-warning/30",
           )}
         >
-          <div className="w-24 h-16 rounded-lg overflow-hidden border border-orange-500 bg-muted flex items-center justify-center shrink-0">
+          <div className="w-24 h-16 rounded-lg overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0">
             {hasCover ? (
               <Image
                 src={coverUrl}

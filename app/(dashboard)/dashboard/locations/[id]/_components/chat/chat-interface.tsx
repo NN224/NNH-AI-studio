@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -163,11 +163,45 @@ export function ChatInterface({
   const tAgent = useTranslations("agent");
   const locale = useLocale();
 
+  const [sentThisSession, setSentThisSession] = useState(0);
+
+  useEffect(() => {
+    setSentThisSession(0);
+  }, [chatRemaining]);
+
   const isFiniteQuota = Number.isFinite(chatLimit);
-  const quotaExhausted = isFiniteQuota && chatRemaining <= 0;
+  const effectiveRemaining = isFiniteQuota
+    ? Math.max(0, chatRemaining - sentThisSession)
+    : chatRemaining;
+  const quotaExhausted = isFiniteQuota && effectiveRemaining <= 0;
   const isInputDisabled = isLoading || quotaExhausted;
   const isRtl = locale === "ar";
   const trimmedInput = input.trim();
+
+  const onSend = async (): Promise<void> => {
+    if (trimmedInput === "" || isInputDisabled) return;
+    if (isFiniteQuota) {
+      setSentThisSession((prev) => prev + 1);
+    }
+    await handleSend();
+  };
+
+  const onSuggestedPrompt = async (prompt: string): Promise<void> => {
+    if (prompt.trim() === "" || isInputDisabled) return;
+    if (isFiniteQuota) {
+      setSentThisSession((prev) => prev + 1);
+    }
+    await handleSuggestedPrompt(prompt);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void onSend();
+      return;
+    }
+    handleKeyDown(e);
+  };
 
   // Unified context-aware quick actions
   const quickActions = useMemo(() => {
@@ -217,7 +251,7 @@ export function ChatInterface({
           locationName={locationName}
           activeTab="assistant"
           onSuggestedPrompt={(prompt) => {
-            void handleSuggestedPrompt(prompt);
+            void onSuggestedPrompt(prompt);
           }}
           upgradeRequired={quotaExhausted}
           showInput={false}
@@ -310,9 +344,9 @@ export function ChatInterface({
           </div>
         )}
 
-        {/* Suggested Quick Action Chips (when messages exist and input is empty) */}
+        {/* Suggested Quick Action Chips (when chat is empty) */}
         <AnimatePresence>
-          {!isChatEmpty && messages.length > 0 && trimmedInput === "" && (
+          {isChatEmpty && messages.length === 0 && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -327,7 +361,7 @@ export function ChatInterface({
                   size="sm"
                   disabled={quotaExhausted}
                   onClick={() => {
-                    void handleSuggestedPrompt(action.prompt);
+                    void onSuggestedPrompt(action.prompt);
                   }}
                   aria-label={action.label}
                   className="h-8 text-[10px] uppercase font-bold tracking-wider border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 hover:border-brand/40 transition-all duration-300 rounded-full"
@@ -348,7 +382,7 @@ export function ChatInterface({
             dir="auto"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onKeyDown={onKeyDown}
             placeholder={tOverview("chat_placeholder")}
             className="relative min-h-[60px] resize-none bg-zinc-900/50 border-white/10 focus:border-brand/50 transition-all duration-300 text-sm"
             disabled={isInputDisabled}
@@ -357,7 +391,7 @@ export function ChatInterface({
           <Button
             type="button"
             onClick={() => {
-              void handleSend();
+              void onSend();
             }}
             disabled={trimmedInput === "" || isInputDisabled}
             className="shrink-0 self-end bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 h-10 w-10 p-0"
@@ -391,7 +425,7 @@ export function ChatInterface({
             ) : (
               <p dir="auto" className="text-xs text-muted-foreground">
                 {tAgent("quota_remaining_messages", {
-                  remaining: chatRemaining,
+                  remaining: effectiveRemaining,
                   limit: chatLimit,
                 })}
               </p>

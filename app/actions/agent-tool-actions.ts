@@ -9,7 +9,12 @@ import {
   knowledgeBase,
   locations,
 } from "@/lib/db/schema";
-import { syncLocationToGoogle, updateLocation } from "@/app/actions/locations";
+import { applyProfileChanges } from "@/lib/profile/apply-profile-changes";
+import {
+  profileChangesSchema,
+  type ProfileChanges,
+  type ProfileSaveResult,
+} from "@/lib/profile/profile-changes-schema";
 import { fetchAndSyncReviews, postReply } from "@/app/actions/reviews";
 import { updateAutoReplyPreferences } from "@/app/actions/auto-reply";
 import { saveBrandDnaAction } from "@/app/actions/brand-dna";
@@ -25,7 +30,6 @@ import { publishLocalPost } from "@/lib/posts/publish-post";
 import { setPreference } from "@/lib/ai/memory";
 import {
   AddKnowledgeEntryByLocationSchema,
-  SyncLocationToGoogleToolSchema,
   UpdateBrandDnaPatchSchema,
   UpdateKnowledgeEntryToolSchema,
   UpdateLocationAttributesToolSchema,
@@ -93,10 +97,6 @@ const ExecuteAgentToolActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("execute_update_location_attributes"),
     payload: UpdateLocationAttributesToolSchema,
-  }),
-  z.object({
-    action: z.literal("execute_sync_location_to_google"),
-    payload: SyncLocationToGoogleToolSchema,
   }),
   z.object({
     action: z.literal("execute_reply_to_review"),
@@ -192,22 +192,54 @@ export const executeApprovedAgentToolAction = createSafeAction(
           throw new Error("Location not found or unauthorized");
         }
 
-        const result = await updateLocation({
-          locationId: input.payload.locationId,
-          data: { [input.payload.field]: input.payload.value },
+        const parsedChanges = profileChangesSchema.safeParse({
+          [input.payload.field]: input.payload.value,
         });
-
-        if (!result.success) {
+        if (!parsedChanges.success) {
           return {
             success: false,
-            message: result.error ?? "Failed to update profile field",
+            message:
+              parsedChanges.error.issues[0]?.message ?? "Invalid value",
           };
         }
+        const changes: ProfileChanges = parsedChanges.data;
 
-        return {
-          success: true,
-          message: `Updated ${input.payload.field} successfully.`,
-        };
+        const result: ProfileSaveResult = await applyProfileChanges({
+          db,
+          userId: user.id,
+          locationId: input.payload.locationId,
+          changes,
+        });
+
+        switch (result.status) {
+          case "saved":
+            return {
+              success: true,
+              message: `Updated ${input.payload.field} successfully.`,
+            };
+          case "unchanged":
+            return {
+              success: true,
+              message: "Nothing changed.",
+            };
+          case "reconnect":
+            return {
+              success: false,
+              message:
+                "Your Google connection expired. Reconnect it in Settings.",
+            };
+          case "rejected":
+            return {
+              success: false,
+              message: `Google rejected the change: ${result.googleMessage}`,
+            };
+          case "invalid":
+            return {
+              success: false,
+              message: result.reason,
+            };
+        }
+        throw new Error("Unexpected profile save result");
       }
 
       case "execute_auto_reply_toggle": {
@@ -473,33 +505,6 @@ export const executeApprovedAgentToolAction = createSafeAction(
         return {
           success: true,
           message: "Location attributes updated successfully.",
-        };
-      }
-
-      case "execute_sync_location_to_google": {
-        if (
-          (await helpers.verifyLocationOwnership(input.payload.locationId)) !==
-          true
-        ) {
-          throw new Error("Location not found or unauthorized");
-        }
-
-        const result = await syncLocationToGoogle({
-          locationId: input.payload.locationId,
-        });
-
-        if (!result.success) {
-          return {
-            success: false,
-            message: result.error ?? "Failed to sync location to Google",
-          };
-        }
-
-        return {
-          success: true,
-          message:
-            result.data?.message ??
-            "Location sync to Google started successfully.",
         };
       }
 

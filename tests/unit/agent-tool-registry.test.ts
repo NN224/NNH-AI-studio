@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { agentTools } from "@/lib/ai/tools";
 
-const EXPECTED_24_TOOLS = [
+const EXPECTED_23_TOOLS = [
   "get_reviews_filtered",
   "get_review_by_id",
   "search_reviews_semantically",
@@ -22,17 +22,16 @@ const EXPECTED_24_TOOLS = [
   "update_knowledge_entry",
   "update_location_attributes",
   "get_grouped_attributes",
-  "sync_location_to_google",
   "get_media_library",
   "remember_preference",
   "create_post",
 ];
 
 describe("agent tool registry", () => {
-  it("registers exactly the 24 approved tools", () => {
+  it("registers exactly the 23 approved tools", () => {
     const registeredNames = Object.keys(agentTools);
-    expect(registeredNames).toHaveLength(24);
-    expect(registeredNames.sort()).toEqual([...EXPECTED_24_TOOLS].sort());
+    expect(registeredNames).toHaveLength(23);
+    expect(registeredNames.sort()).toEqual([...EXPECTED_23_TOOLS].sort());
   });
 
   it("does not expose direct execution bypass tools to the model", () => {
@@ -74,6 +73,7 @@ describe("agent tool registry", () => {
     expect("get_review_patterns" in agentTools).toBe(false);
     expect("create_internal_ticket" in agentTools).toBe(false);
     expect("mark_pattern_addressed" in agentTools).toBe(false);
+    expect("sync_location_to_google" in agentTools).toBe(false);
   });
 
   it("keeps preview-first mutating tools available", () => {
@@ -85,7 +85,6 @@ describe("agent tool registry", () => {
     expect("add_knowledge_entry" in agentTools).toBe(true);
     expect("update_knowledge_entry" in agentTools).toBe(true);
     expect("update_location_attributes" in agentTools).toBe(true);
-    expect("sync_location_to_google" in agentTools).toBe(true);
     expect("remember_preference" in agentTools).toBe(true);
     expect("create_post" in agentTools).toBe(true);
   });

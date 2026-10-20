@@ -103,14 +103,14 @@ export function CategorySearch({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-10 w-full justify-between border-amber-500/20 bg-zinc-900/50 text-left font-normal hover:bg-zinc-900",
+            "h-10 w-full justify-between border-amber-500/20 bg-zinc-900/50 text-start font-normal hover:bg-zinc-900",
             !value && "text-zinc-500",
           )}
         >
           <span className="truncate">
             {value?.displayName ?? t("select_category")}
           </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -143,7 +143,7 @@ export function CategorySearch({
         )}
         <Command className="bg-transparent">
           <div className="flex items-center border-b border-zinc-800 px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+            <Search className="me-2 h-4 w-4 shrink-0 opacity-50" />
             <input
               placeholder={t("search_categories")}
               value={search}
@@ -185,7 +185,7 @@ export function CategorySearch({
                   >
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4",
+                        "me-2 h-4 w-4",
                         value?.categoryId === category.name
                           ? "opacity-100 text-primary"
                           : "opacity-0",

@@ -80,11 +80,6 @@ const previewTools: Array<{
     },
   },
   {
-    toolName: "sync_location_to_google",
-    expectedAction: "execute_sync_location_to_google",
-    input: { locationId: uuid },
-  },
-  {
     toolName: "remember_preference",
     expectedAction: "execute_remember_preference",
     input: {

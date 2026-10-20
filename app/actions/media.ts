@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { locations, media } from "@/lib/db/schema";
-import { eq, and, desc, count } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import {
   getValidAccessToken,
   uploadImageToGoogle,
@@ -206,6 +206,9 @@ export const uploadMediaToGoogleAction = createSafeAction(
       }
 
       revalidatePath(`/dashboard/locations/${locationId}/profile`);
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+      revalidatePath(`/dashboard/locations/${locationId}/audit`);
+      revalidatePath(`/dashboard/locations/${locationId}/media`);
 
       return {
         success: true,
@@ -221,103 +224,6 @@ export const uploadMediaToGoogleAction = createSafeAction(
       });
       throw error;
     }
-  },
-);
-
-// ==================== GET MEDIA ACTION ====================
-
-const getMediaSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  page: z.number().int().positive().default(1),
-  pageSize: z.number().int().min(1).max(100).default(20),
-  category: z.string().optional(),
-});
-
-/**
- * Get media for a location with pagination
- */
-export const getMediaAction = createSafeAction(
-  getMediaSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-    const { locationId, page, pageSize, category } = input;
-    const offset = (page - 1) * pageSize;
-
-    // Verify ownership
-    const isOwner = await helpers.verifyLocationOwnership(locationId);
-    if (!isOwner) {
-      throw new Error("Location not found or access denied");
-    }
-
-    // Get location for logo/cover URLs (prefer Supabase URLs)
-    const [location] = await db
-      .select({
-        logoUrl: locations.logoUrl,
-        coverUrl: locations.coverUrl,
-        supabaseLogoUrl: locations.supabaseLogoUrl,
-        supabaseCoverUrl: locations.supabaseCoverUrl,
-      })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
-
-    // Build conditions
-    const conditions = [eq(media.locationId, locationId)];
-    if ((category ?? "").trim() !== "" && category !== "all") {
-      conditions.push(eq(media.category, category as string));
-    }
-
-    // Get counts
-    const [{ totalCount }] = await db
-      .select({ totalCount: count() })
-      .from(media)
-      .where(eq(media.locationId, locationId));
-
-    const [{ filteredCount }] = await db
-      .select({ filteredCount: count() })
-      .from(media)
-      .where(and(...conditions));
-
-    // Fetch paginated media (include supabaseUrl for fallback)
-    const mediaItems = await db
-      .select({
-        id: media.id,
-        googleMediaId: media.googleMediaId,
-        googleUrl: media.googleUrl,
-        supabaseUrl: media.supabaseUrl,
-        category: media.category,
-        mediaFormat: media.mediaFormat,
-        description: media.description,
-        createdAt: media.createdAt,
-      })
-      .from(media)
-      .where(and(...conditions))
-      .orderBy(desc(media.createdAt))
-      .limit(pageSize)
-      .offset(offset);
-
-    // Get unique categories
-    const categoriesResult = await db
-      .selectDistinct({ category: media.category })
-      .from(media)
-      .where(eq(media.locationId, locationId));
-
-    const categories = categoriesResult
-      .map((c) => c.category)
-      .filter(Boolean) as string[];
-
-    return {
-      mediaItems,
-      totalCount: Number(totalCount),
-      filteredCount: Number(filteredCount),
-      categories,
-      // Prefer Supabase URLs (cached, no rate limiting) over Google CDN URLs
-      logoUrl: location?.supabaseLogoUrl ?? location?.logoUrl ?? null,
-      coverUrl: location?.supabaseCoverUrl ?? location?.coverUrl ?? null,
-      page,
-      pageSize,
-      hasMore: offset + mediaItems.length < Number(filteredCount),
-    };
   },
 );
 

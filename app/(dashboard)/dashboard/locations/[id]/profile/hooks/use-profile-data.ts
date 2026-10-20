@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useTransition } from "react";
+import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { updateLocation, getLocationAction } from "@/app/actions/locations";
+import { useTranslations } from "next-intl";
+import { saveProfileChanges } from "@/app/actions/profile-save";
 import {
-  calculateProfileScore,
-  type ProfileScoreResult,
-} from "@/lib/profile/score-calculator";
-import { normalizeServiceArea } from "@/lib/profile/service-area";
+  dayOfWeekEnum,
+  type ProfileChanges,
+  type ProfileSaveResult,
+} from "@/lib/profile/profile-changes-schema";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 
 // ============================================================================
@@ -33,13 +35,6 @@ export interface TimePeriod {
   minutes?: number;
 }
 
-export interface HoursPeriod {
-  openDay?: string | null;
-  closeDay?: string | null;
-  openTime?: TimePeriod | null;
-  closeTime?: TimePeriod | null;
-}
-
 export interface SpecialHour {
   startDate: { year: number; month: number; day: number };
   endDate?: { year: number; month: number; day: number };
@@ -49,7 +44,12 @@ export interface SpecialHour {
 }
 
 export interface RegularHours {
-  periods?: HoursPeriod[] | null;
+  periods?: Array<{
+    openDay?: string | null;
+    closeDay?: string | null;
+    openTime?: TimePeriod | null;
+    closeTime?: TimePeriod | null;
+  }> | null;
 }
 
 export interface ProfileData {
@@ -85,14 +85,54 @@ export interface ProfileData {
   } | null;
 }
 
-export interface UseProfileDataReturn {
-  data: ProfileData | null;
-  isLoading: boolean;
-  error: string | null;
-  profileScore: ProfileScoreResult | null;
-  updateSection: (updates: Partial<ProfileData>) => Promise<boolean>;
-  isUpdating: boolean;
-  refetch: () => Promise<void>;
+// ============================================================================
+// Mapping to the server contract
+// ============================================================================
+
+function toSocialChanges(
+  profiles: SocialProfiles | null,
+): ProfileChanges["socialProfiles"] {
+  if (profiles === null) return null;
+  return Object.fromEntries(
+    Object.entries(profiles).map(([key, value]) => [key, value ?? null]),
+  );
+}
+
+function toServiceAreaChanges(
+  area: ServiceAreaBusiness | null,
+): ProfileChanges["serviceArea"] {
+  if (area === null) return null;
+  const places = (area.places?.places ?? area.places?.placeInfos ?? []).flatMap(
+    (place) =>
+      place.placeId !== undefined && place.placeName !== undefined
+        ? [{ placeId: place.placeId, placeName: place.placeName }]
+        : [],
+  );
+  return {
+    businessType: area.businessType,
+    regionCode: area.regionCode,
+    places: { places },
+  };
+}
+
+function toRegularHoursChanges(
+  hours: RegularHours | null,
+): ProfileChanges["regularHours"] {
+  if (hours === null) return null;
+  const periods = (hours.periods ?? []).flatMap((period) => {
+    const openDay = dayOfWeekEnum.safeParse(period.openDay);
+    const closeDay = dayOfWeekEnum.safeParse(period.closeDay);
+    if (!openDay.success || !closeDay.success) return [];
+    return [
+      {
+        openDay: openDay.data,
+        closeDay: closeDay.data,
+        openTime: period.openTime ?? undefined,
+        closeTime: period.closeTime ?? undefined,
+      },
+    ];
+  });
+  return { periods };
 }
 
 // ============================================================================
@@ -102,100 +142,49 @@ export interface UseProfileDataReturn {
 export function useProfileData(
   locationId: string,
   initialData?: ProfileData | null,
-): UseProfileDataReturn {
+): {
+  data: ProfileData | null;
+  updateSection: (updates: Partial<ProfileData>) => Promise<boolean>;
+  isUpdating: boolean;
+} {
+  const t = useTranslations("profile");
+  const router = useRouter();
   const [data, setData] = useState<ProfileData | null>(initialData ?? null);
-  const [isLoading, setIsLoading] = useState(!initialData);
-  const [error, setError] = useState<string | null>(null);
-  const [isUpdating, startTransition] = useTransition();
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  // Store previous data for rollback on error (optimistic updates)
-  const previousDataRef = useRef<ProfileData | null>(null);
-
-  // Fetch data using Server Action
-  const fetchData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const result = await getLocationAction({ locationId });
-
-      const locationData = result.data?.location;
-      const hasLocation = locationData !== null && locationData !== undefined;
-
-      if (!result.success || !hasLocation) {
-        const errorMessage = result.error ?? "Location not found";
-        throw new Error(errorMessage);
-      }
-
-      // Map the location data to ProfileData format
-      const loc = locationData;
-      setData({
-        id: loc.id,
-        locationName: loc.locationName,
-        primaryCategory: loc.primaryCategory,
-        primaryCategoryId: loc.primaryCategoryId,
-        additionalCategories:
-          loc.additionalCategories as ProfileData["additionalCategories"],
-        address: loc.address as ProfileData["address"],
-        latitude: loc.latitude,
-        longitude: loc.longitude,
-        serviceArea: normalizeServiceArea(loc.serviceArea),
-        phone: loc.phone,
-        websiteUrl: loc.websiteUrl,
-        description: loc.description,
-        socialProfiles: loc.socialProfiles as ProfileData["socialProfiles"],
-        regularHours: loc.regularHours as ProfileData["regularHours"],
-        specialHours: loc.specialHours as ProfileData["specialHours"],
-        metadata: loc.metadata as ProfileData["metadata"],
-      });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to load data";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [locationId]);
-
-  // Skip initial fetch if server-provided data exists
-  const hasInitialData = useRef(Boolean(initialData));
-  useEffect((): void => {
-    if (hasInitialData.current) {
-      hasInitialData.current = false;
-      return;
-    }
-    void fetchData();
-  }, [fetchData]);
-
-  // Calculate profile score
-  const profileScore = data ? calculateProfileScore(data) : null;
-
-  // Update section - with optimistic updates
-  // Changes are applied immediately to the UI, then confirmed or reverted based on server response
   const updateSection = useCallback(
     async (updates: Partial<ProfileData>): Promise<boolean> => {
-      // Transform updates to match the updateLocation schema
-      const transformedData: Record<string, unknown> = {};
+      const changes: ProfileChanges = {};
 
-      // Direct mappings (same structure)
-      if (updates.phone !== undefined) transformedData.phone = updates.phone;
-      if (updates.websiteUrl !== undefined)
-        transformedData.websiteUrl = updates.websiteUrl;
-      if (updates.description !== undefined)
-        transformedData.description = updates.description;
-      if (updates.regularHours !== undefined)
-        transformedData.regularHours = updates.regularHours;
-      if (updates.specialHours !== undefined)
-        transformedData.specialHours = updates.specialHours;
-      if (updates.socialProfiles !== undefined)
-        transformedData.socialProfiles = updates.socialProfiles;
-      if (updates.serviceArea !== undefined)
-        transformedData.serviceArea = updates.serviceArea;
-      if (updates.additionalCategories !== undefined)
-        transformedData.additionalCategories = updates.additionalCategories;
+      if (updates.locationName !== undefined) {
+        changes.title = updates.locationName;
+      }
+      if (updates.phone !== undefined) {
+        changes.phone = updates.phone;
+      }
+      if (updates.websiteUrl !== undefined) {
+        changes.websiteUrl = updates.websiteUrl;
+      }
+      if (updates.description !== undefined) {
+        changes.description = updates.description;
+      }
+      if (updates.additionalCategories !== undefined) {
+        changes.additionalCategories = updates.additionalCategories;
+      }
+      if (updates.socialProfiles !== undefined) {
+        changes.socialProfiles = toSocialChanges(updates.socialProfiles);
+      }
+      if (updates.serviceArea !== undefined) {
+        changes.serviceArea = toServiceAreaChanges(updates.serviceArea);
+      }
+      if (updates.regularHours !== undefined) {
+        changes.regularHours = toRegularHoursChanges(updates.regularHours);
+      }
+      if (updates.specialHours !== undefined) {
+        changes.specialHours = updates.specialHours;
+      }
 
-      // Transform primaryCategory: from separate fields to object
+      // Map primaryCategory + primaryCategoryId -> primaryCategory object { displayName, categoryId } | null
       if (
         updates.primaryCategory !== undefined ||
         updates.primaryCategoryId !== undefined
@@ -210,68 +199,84 @@ export function useProfileData(
           displayName !== "";
         const hasCategoryId =
           categoryId !== null && categoryId !== undefined && categoryId !== "";
-        transformedData.primaryCategory =
+        changes.primaryCategory =
           hasDisplayName && hasCategoryId ? { displayName, categoryId } : null;
       }
 
-      // Transform address to storefrontAddress
-      if (updates.address !== undefined) {
-        transformedData.storefrontAddress = updates.address;
-      }
+      setIsUpdating(true);
+      try {
+        const result = await saveProfileChanges({ locationId, changes });
 
-      // Store current data for potential rollback
-      previousDataRef.current = data;
+        if (!result || !result.success || !result.data) {
+          toast.error(result?.error ?? t("save.generic_error"));
+          return false;
+        }
 
-      // Apply optimistic update immediately
-      setData((prev) => (prev ? { ...prev, ...updates } : null));
+        const saveResult: ProfileSaveResult = result.data;
 
-      // Wrap server call in transition for loading state
-      return new Promise<boolean>((resolve) => {
-        startTransition(async () => {
-          try {
-            const result = await updateLocation({
-              locationId,
-              data: transformedData,
-            });
+        if (saveResult.status === "saved") {
+          setData((prev) => (prev ? { ...prev, ...updates } : null));
+          toast.success(t("save.saved_to_google"));
+          router.refresh();
+          return true;
+        }
 
-            const isSuccess = result?.success === true;
-            if (isSuccess) {
-              // Success - keep the optimistic update
-              toast.success("Changes saved!");
-              previousDataRef.current = null;
-              resolve(true);
-            } else {
-              // Error - rollback optimistic update
-              setData(previousDataRef.current);
-              previousDataRef.current = null;
-              const errorMessage = result?.error ?? "Failed to save changes";
-              toast.error(errorMessage);
-              resolve(false);
-            }
-          } catch (err) {
-            // Exception - rollback optimistic update
-            setData(previousDataRef.current);
-            previousDataRef.current = null;
-            const message =
-              err instanceof Error
-                ? err.message
-                : "An unexpected error occurred";
-            toast.error(message);
-            resolve(false);
+        if (saveResult.status === "unchanged") {
+          toast.info(t("save.unchanged"));
+          return true;
+        }
+
+        if (saveResult.status === "reconnect") {
+          toast.error(t("save.reconnect_required"), {
+            action: {
+              label: t("save.reconnect_action"),
+              onClick: () => router.push("/dashboard/settings?tab=connected"),
+            },
+          });
+          return false;
+        }
+
+        if (saveResult.status === "invalid") {
+          const field = saveResult.field;
+          let message: string;
+          if (field === "phone") {
+            message = t("save.invalid_phone");
+          } else if (field === "websiteUrl") {
+            message = t("save.invalid_website_url");
+          } else if (field === "description") {
+            message = t("save.invalid_description");
+          } else if (field === "regularHours" || field === "specialHours") {
+            message = t("save.invalid_hours");
+          } else {
+            message = saveResult.reason || t("save.generic_error");
           }
-        });
-      });
+          toast.error(message);
+          return false;
+        }
+
+        if (saveResult.status === "rejected") {
+          toast.error(
+            t("save.rejected", { message: saveResult.googleMessage }),
+          );
+          return false;
+        }
+
+        return false;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : t("save.generic_error");
+        toast.error(message);
+        return false;
+      } finally {
+        setIsUpdating(false);
+      }
     },
-    [locationId, data],
+    [locationId, data, router, t],
   );
 
   return {
     data,
-    isLoading,
-    error,
-    profileScore,
     updateSection,
     isUpdating,
-    refetch: fetchData,
   };
 }

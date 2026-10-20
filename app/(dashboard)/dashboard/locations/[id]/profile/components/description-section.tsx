@@ -65,6 +65,7 @@ interface DescriptionSectionProps {
   isUpdating: boolean;
   canOptimizeDescription?: boolean;
   onUpgradeClick?: () => void;
+  disabled?: boolean;
 }
 
 export function DescriptionSection({
@@ -74,6 +75,7 @@ export function DescriptionSection({
   isUpdating,
   canOptimizeDescription = true,
   onUpgradeClick,
+  disabled,
 }: DescriptionSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -150,6 +152,8 @@ export function DescriptionSection({
       isComplete={isComplete}
       percentage={percentage}
       isEditing={isEditing}
+      disabled={disabled}
+      canSave={!isOverLimit}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
@@ -172,12 +176,12 @@ export function DescriptionSection({
                   >
                     {isGenerating ? (
                       <>
-                        <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
+                        <Loader2 className="w-3 h-3 me-1.5 animate-spin" />
                         {t("generating")}
                       </>
                     ) : (
                       <>
-                        <Wand2 className="w-3 h-3 mr-1.5" />
+                        <Wand2 className="w-3 h-3 me-1.5" />
                         {t("generate_with_ai")}
                       </>
                     )}
@@ -195,7 +199,7 @@ export function DescriptionSection({
                       }}
                       className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
                     >
-                      <span className="mr-2">{tone.icon}</span>
+                      <span className="me-2">{tone.icon}</span>
                       <div className="flex-1">
                         <p className="text-sm font-medium">
                           {t(tone.labelKey)}
@@ -215,7 +219,7 @@ export function DescriptionSection({
                 onClick={onUpgradeClick}
                 className="h-7 text-xs border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
               >
-                <Lock className="w-3 h-3 mr-1.5" />
+                <Lock className="w-3 h-3 me-1.5" />
                 {t("upgrade_for_ai")}
               </Button>
             )}
@@ -318,7 +322,7 @@ export function DescriptionSection({
                   onClick={() => setIsEditing(true)}
                   className="bg-purple-500 hover:bg-purple-600 text-white text-xs"
                 >
-                  <Wand2 className="w-3.5 h-3.5 mr-1" />
+                  <Wand2 className="w-3.5 h-3.5 me-1" />
                   {t("improve")}
                 </Button>
               </div>

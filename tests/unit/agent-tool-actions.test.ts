@@ -106,12 +106,6 @@ describe("executeApprovedAgentToolAction", () => {
         },
       },
       {
-        action: "execute_sync_location_to_google",
-        payload: {
-          locationId,
-        },
-      },
-      {
         action: "execute_update_knowledge_entry",
         payload: {
           entryId,

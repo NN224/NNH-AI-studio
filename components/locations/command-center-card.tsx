@@ -25,7 +25,7 @@ import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { getScoreColors } from "@/components/shared/profile-score";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
-import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
+import { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
 import type { LocationPerformanceSummary } from "@/app/data/locations";

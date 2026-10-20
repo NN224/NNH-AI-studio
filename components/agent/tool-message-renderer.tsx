@@ -13,6 +13,7 @@ import { ActionApprovalCard } from "./tool-ui/action-approval-card";
 import { normalizeToolPart, type ToolCallResolution } from "./tool-parts";
 import { Card } from "@/components/ui/card";
 import {
+  Check,
   CheckCircle2,
   AlertCircle,
   Loader2,
@@ -130,7 +131,6 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
   update_knowledge_entry: Database,
   update_location_attributes: Wrench,
   get_grouped_attributes: Wrench,
-  sync_location_to_google: Wrench,
   get_media_library: Database,
   remember_preference: Database,
   create_post: CheckCircle2,
@@ -157,7 +157,6 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   update_knowledge_entry: "tool_label_update_knowledge_entry",
   update_location_attributes: "tool_label_update_location_attributes",
   get_grouped_attributes: "tool_label_get_grouped_attributes",
-  sync_location_to_google: "tool_label_sync_location_to_google",
   get_media_library: "tool_label_get_media_library",
   remember_preference: "tool_label_remember_preference",
   create_post: "tool_label_create_post",
@@ -175,8 +174,6 @@ const APPROVAL_ACTION_LABEL_KEYS: Record<string, string> = {
     "approval_action_execute_update_knowledge_entry",
   execute_update_location_attributes:
     "approval_action_execute_update_location_attributes",
-  execute_sync_location_to_google:
-    "approval_action_execute_sync_location_to_google",
 };
 
 // ============================================================================
@@ -287,7 +284,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   const data =
     typeof result === "object" && result !== null && !Array.isArray(result)
       ? (result as Record<string, unknown>)
-      : { success: true, message: t("tool_completed") };
+      : { success: true };
 
   // Handle reply generation tools
   if (
@@ -435,35 +432,27 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     );
   }
 
-  // Default: Show success/error card for other tools
+  // Default: Show compact single-line step indicator for other tools
   const success = data?.success !== false;
-  const message =
-    (data?.message as string) ||
-    (data?.error as string) ||
-    (success ? t("tool_completed") : t("tool_failed"));
+  if (!success) {
+    const errorText = t("tool_failed_step");
+
+    return (
+      <div className="flex items-center gap-1.5 text-xs text-red-400 py-0.5">
+        <AlertCircle className="size-3.5 shrink-0 text-red-400" />
+        <span>{errorText}</span>
+      </div>
+    );
+  }
+
+  const doneKey = `tool_done_${toolName}`;
+  const label = t.has(doneKey) ? t(doneKey) : t("tool_done_generic");
 
   return (
-    <Card
-      className={cn(
-        "p-3 border",
-        success
-          ? "border-green-500/20 bg-green-950/10"
-          : "border-red-500/20 bg-red-950/10",
-      )}
-    >
-      <div className="flex items-center gap-2">
-        {success ? (
-          <CheckCircle2 className="size-4 text-green-400 shrink-0" />
-        ) : (
-          <AlertCircle className="size-4 text-red-400 shrink-0" />
-        )}
-        <span
-          className={cn("text-sm", success ? "text-green-300" : "text-red-300")}
-        >
-          {message}
-        </span>
-      </div>
-    </Card>
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground py-0.5">
+      <Check className="size-3.5 shrink-0 text-muted-foreground/70" />
+      <span>{label}</span>
+    </div>
   );
 }, toolResultPropsEqual);
 
@@ -537,15 +526,22 @@ function ToolMessageRendererComponent({
       message.parts !== null &&
       Array.isArray(message.parts)
     ) {
+      const textParts: string[] = [];
       for (const part of message.parts) {
         if (part.type === "text" && "text" in part) {
-          text += (part as TextPart).text;
+          const t = ((part as TextPart).text ?? "").trim();
+          if (t !== "") {
+            textParts.push(t);
+          }
         } else {
           const tool = normalizeToolPart(part);
           if (tool !== null) {
             tools.push({ type: "tool-invocation", ...tool });
           }
         }
+      }
+      if (textParts.length > 0) {
+        text = textParts.join("\n\n");
       }
     }
 

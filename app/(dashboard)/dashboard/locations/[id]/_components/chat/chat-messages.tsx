@@ -71,9 +71,9 @@ function getMessageText(message: UIMessage): string {
       .filter(
         (part): part is { type: "text"; text?: string } => part.type === "text",
       )
-      .map((part) => part.text ?? "")
+      .map((part) => (part.text ?? "").trim())
       .filter((text) => text !== "")
-      .join("");
+      .join("\n\n");
     if (textParts.trim() !== "") return textParts;
   }
 

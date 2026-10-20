@@ -18,6 +18,7 @@ interface BasicInfoSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  disabled?: boolean;
 }
 
 interface CategoryOption {
@@ -33,6 +34,7 @@ export function BasicInfoSection({
   data,
   onUpdate,
   isUpdating,
+  disabled,
 }: BasicInfoSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -55,6 +57,7 @@ export function BasicInfoSection({
   };
 
   // Form state
+  const [businessName, setBusinessName] = useState(data.locationName ?? "");
   const [phone, setPhone] = useState(data.phone ?? "");
   const [website, setWebsite] = useState(data.websiteUrl ?? "");
   const [primaryCategory, setPrimaryCategory] = useState<CategoryOption | null>(
@@ -66,6 +69,7 @@ export function BasicInfoSection({
 
   // Reset form when data changes
   useEffect((): void => {
+    setBusinessName(data.locationName ?? "");
     setPhone(data.phone ?? "");
     setWebsite(data.websiteUrl ?? "");
     setPrimaryCategory(getPrimaryCategory(data));
@@ -85,6 +89,7 @@ export function BasicInfoSection({
 
   // Handle save
   const handleSave = async (): Promise<void> => {
+    const businessNameValue = businessName.trim();
     const phoneValue = phone.trim();
     const websiteValue = website.trim();
     const primaryCategoryName = primaryCategory?.displayName ?? "";
@@ -93,6 +98,8 @@ export function BasicInfoSection({
       primaryCategoryName !== "" && primaryCategoryId !== "";
 
     const success = await onUpdate({
+      locationName:
+        businessNameValue !== "" ? businessNameValue : data.locationName,
       phone: phoneValue !== "" ? phoneValue : null,
       websiteUrl: websiteValue !== "" ? websiteValue : null,
       primaryCategory: hasPrimaryCategory ? primaryCategoryName : null,
@@ -107,6 +114,7 @@ export function BasicInfoSection({
 
   // Handle cancel
   const handleCancel = (): void => {
+    setBusinessName(data.locationName ?? "");
     setPhone(data.phone ?? "");
     setWebsite(data.websiteUrl ?? "");
     setPrimaryCategory(getPrimaryCategory(data));
@@ -136,25 +144,28 @@ export function BasicInfoSection({
       isComplete={isComplete}
       percentage={percentage}
       isEditing={isEditing}
+      disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
       isSaving={isUpdating}
       editContent={
         <div className="space-y-4">
-          {/* Business Name - Read only */}
+          {/* Business Name */}
           <div>
             <Label className="text-xs text-muted-foreground">
               {t("business_name")}
             </Label>
             <Input
-              value={data.locationName}
-              disabled
-              className="bg-muted/50 border-white/10 text-muted-foreground"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              className="bg-zinc-900 border-white/10"
             />
-            <p className="text-[10px] text-muted-foreground mt-1">
-              {t("business_name_readonly_hint")}
-            </p>
+            {businessName.trim() !== (data.locationName ?? "").trim() && (
+              <p className="text-[10px] text-amber-400 mt-1">
+                {t("business_name_change_warning")}
+              </p>
+            )}
           </div>
 
           {/* Primary Category */}
@@ -220,13 +231,13 @@ export function BasicInfoSection({
               {t("phone_number")}
             </Label>
             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Phone className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder={t("placeholder_phone")}
-                className="pl-10 bg-zinc-900 border-white/10"
+                placeholder="+971 4 123 4567"
+                className="ps-10 bg-zinc-900 border-white/10"
               />
             </div>
           </div>
@@ -237,13 +248,13 @@ export function BasicInfoSection({
               {t("website")}
             </Label>
             <div className="relative">
-              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Globe className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder={t("placeholder_website")}
-                className="pl-10 bg-zinc-900 border-white/10"
+                className="ps-10 bg-zinc-900 border-white/10"
               />
             </div>
           </div>

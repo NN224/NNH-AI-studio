@@ -294,7 +294,7 @@ export function SocialProfilesEditor({
       {isLoading === true ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="ml-2 text-sm text-zinc-400">{t("loading")}</span>
+          <span className="ms-2 text-sm text-zinc-400">{t("loading")}</span>
         </div>
       ) : null}
 
@@ -397,6 +397,7 @@ export function SocialProfilesEditor({
                             variant="ghost"
                             onClick={() => handleStartEdit(platform.id)}
                             disabled={disabled === true}
+                            aria-label={t("edit")}
                             className="h-8 w-8 text-zinc-400 hover:text-white"
                           >
                             <Pencil className="h-3.5 w-3.5" />
