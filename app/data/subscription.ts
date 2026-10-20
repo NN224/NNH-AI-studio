@@ -19,7 +19,8 @@ import {
 export type QuotaKey =
   | "aiRepliesPerMonth"
   | "chatMessagesPerMonth"
-  | "postsPerMonth";
+  | "postsPerMonth"
+  | "aiPostWritesPerMonth";
 
 export interface Entitlements {
   profileId: string;
@@ -39,12 +40,14 @@ const QUOTA_KEYS: readonly QuotaKey[] = [
   "aiRepliesPerMonth",
   "chatMessagesPerMonth",
   "postsPerMonth",
+  "aiPostWritesPerMonth",
 ];
 
 const ZERO_USAGE: Record<QuotaKey, number> = {
   aiRepliesPerMonth: 0,
   chatMessagesPerMonth: 0,
   postsPerMonth: 0,
+  aiPostWritesPerMonth: 0,
 };
 
 function buildEntitlements(
@@ -107,6 +110,12 @@ export async function getEntitlementsForProfile(
           and u.action_type = 'chat'
           and u.created_at >= ${monthStart}
       )`,
+      aiPostWrites: sql<number>`(
+        select count(*)::int from ai_usage_log u
+        where u.user_id = profiles.id
+          and u.action_type = 'post'
+          and u.created_at >= ${monthStart}
+      )`,
       posts: sql<number>`(
         select count(*)::int from posts p
         inner join locations l on l.id = p.location_id
@@ -132,6 +141,7 @@ export async function getEntitlementsForProfile(
       aiRepliesPerMonth: Number(row.aiReplies ?? 0),
       chatMessagesPerMonth: Number(row.chatMessages ?? 0),
       postsPerMonth: Number(row.posts ?? 0),
+      aiPostWritesPerMonth: Number(row.aiPostWrites ?? 0),
     },
   );
 }

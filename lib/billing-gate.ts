@@ -86,9 +86,11 @@ export async function assertFeature(
 }
 
 export async function assertQuota(
-  userId: string,
+  userIdOrUser: string | { id: string },
   quota: QuotaKey,
 ): Promise<Entitlements> {
+  const userId =
+    typeof userIdOrUser === "string" ? userIdOrUser : userIdOrUser.id;
   const entitlements = await getEntitlementsForProfile(userId);
 
   if (entitlements.remaining[quota] <= 0) {

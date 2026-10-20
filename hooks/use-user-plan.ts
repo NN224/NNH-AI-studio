@@ -35,11 +35,17 @@ const DEFAULT_STATE: UserPlanState = {
   planName: FREE_CONFIG.name,
   features: FREE_CONFIG.features,
   quotas: FREE_CONFIG.quotas,
-  usage: { aiRepliesPerMonth: 0, chatMessagesPerMonth: 0, postsPerMonth: 0 },
+  usage: {
+    aiRepliesPerMonth: 0,
+    chatMessagesPerMonth: 0,
+    postsPerMonth: 0,
+    aiPostWritesPerMonth: 0,
+  },
   remaining: {
     aiRepliesPerMonth: FREE_CONFIG.quotas.aiRepliesPerMonth,
     chatMessagesPerMonth: FREE_CONFIG.quotas.chatMessagesPerMonth,
     postsPerMonth: FREE_CONFIG.quotas.postsPerMonth,
+    aiPostWritesPerMonth: FREE_CONFIG.quotas.aiPostWritesPerMonth,
   },
   maxLocations: getMaxLocations("free", 0),
   canUseAI: FREE_CONFIG.features.ai,

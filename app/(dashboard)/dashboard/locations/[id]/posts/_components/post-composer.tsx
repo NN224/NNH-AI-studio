@@ -42,8 +42,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { PostImageChoice, PendingSuggestionItem } from "@/app/data/posts";
+import { AiWriter } from "./ai-writer";
 
 interface PostComposerProps {
+  locationId: string;
+  aiWritesRemaining: number;
+  aiWritesLimit: number;
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
   summary: string;
@@ -61,6 +65,9 @@ interface PostComposerProps {
 }
 
 export function PostComposer({
+  locationId,
+  aiWritesRemaining,
+  aiWritesLimit,
   imageChoices,
   pendingSuggestions,
   summary,
@@ -138,6 +145,15 @@ export function PostComposer({
             </div>
           </div>
         )}
+
+        {/* Write with AI Control */}
+        <AiWriter
+          locationId={locationId}
+          summary={summary}
+          onApplyText={setSummary}
+          aiWritesRemaining={aiWritesRemaining}
+          aiWritesLimit={aiWritesLimit}
+        />
 
         {/* Post Textarea */}
         <div className="space-y-1.5">

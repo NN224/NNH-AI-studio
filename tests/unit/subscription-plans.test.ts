@@ -102,6 +102,7 @@ describe("plan matrix", () => {
     expect(quotas.aiRepliesPerMonth).toBe(15);
     expect(quotas.chatMessagesPerMonth).toBe(20);
     expect(quotas.postsPerMonth).toBe(5);
+    expect(quotas.aiPostWritesPerMonth).toBe(5);
     expect(quotas.syncIntervalHours).toBe(24);
     expect(quotas.briefDraftsPerRun).toBe(3);
   });
@@ -110,6 +111,7 @@ describe("plan matrix", () => {
     const quotas = getPlanLimits("starter");
     expect(quotas.aiRepliesPerMonth).toBe(Infinity);
     expect(quotas.chatMessagesPerMonth).toBe(Infinity);
+    expect(quotas.aiPostWritesPerMonth).toBe(Infinity);
     expect(quotas.syncIntervalHours).toBe(1);
     expect(quotas.briefDraftsPerRun).toBe(5);
     expect(getPlanFeatures("pro").autoReply).toBe(true);

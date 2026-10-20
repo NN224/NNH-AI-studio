@@ -7,6 +7,7 @@ import {
   getPostImageChoices,
   getPendingSuggestions,
 } from "@/app/data/posts";
+import { getEntitlements } from "@/app/data/subscription";
 import { PostsClient } from "./posts-client";
 import PostsLoading from "./loading";
 
@@ -32,13 +33,19 @@ async function PostsDataFetcher({
   suggestionId?: string;
 }): Promise<React.JSX.Element> {
   // Fetch location and all posts data in parallel on the server
-  const [location, initialPosts, imageChoices, pendingSuggestions] =
-    await Promise.all([
-      getLocation(locationId),
-      getLocationPosts(locationId),
-      getPostImageChoices(locationId),
-      getPendingSuggestions(locationId),
-    ]);
+  const [
+    location,
+    initialPosts,
+    imageChoices,
+    pendingSuggestions,
+    entitlements,
+  ] = await Promise.all([
+    getLocation(locationId),
+    getLocationPosts(locationId),
+    getPostImageChoices(locationId),
+    getPendingSuggestions(locationId),
+    getEntitlements(),
+  ]);
 
   if (!location) {
     notFound();
@@ -52,6 +59,8 @@ async function PostsDataFetcher({
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}
         initialSuggestionId={suggestionId ?? null}
+        aiWritesRemaining={entitlements.remaining.aiPostWritesPerMonth}
+        aiWritesLimit={entitlements.quotas.aiPostWritesPerMonth}
       />
     </div>
   );
