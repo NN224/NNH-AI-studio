@@ -25,8 +25,36 @@ export const google = createGoogleGenerativeAI({
 // ignore the header, so sending it when set is always safe.
 const anthropicWorkspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim() ?? "";
 
+/**
+ * @ai-sdk/anthropic drops `thinking: { type: "disabled" }` instead of sending
+ * it, and Haiku 5.5 thinks adaptively by default. Thinking then consumes the
+ * whole max_tokens budget and the reply text comes back empty (seen on Arabic
+ * posts). Sending the disabled flag ourselves keeps every call's tokens for
+ * the answer. Calls that explicitly request thinking are left untouched.
+ */
+export function withThinkingDisabled(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as Record<string, unknown>;
+    if (parsed.thinking !== undefined) return body;
+    return JSON.stringify({ ...parsed, thinking: { type: "disabled" } });
+  } catch {
+    return body;
+  }
+}
+
+const anthropicFetch: typeof fetch = (input, init) => {
+  const body = init?.body;
+  return fetch(
+    input,
+    typeof body === "string"
+      ? { ...init, body: withThinkingDisabled(body) }
+      : init,
+  );
+};
+
 export const anthropic = createAnthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
+  fetch: anthropicFetch,
   ...(anthropicWorkspaceId !== ""
     ? { headers: { "anthropic-workspace-id": anthropicWorkspaceId } }
     : {}),
@@ -62,6 +90,7 @@ export const AI_CONFIG = {
       // Classification and short replies: no thinking tokens, lowest effort.
       // Haiku 5.5 rejects `temperature` ("deprecated for this model"), so no
       // call may pass it; the request fails and falls back to templates.
+      // The SDK does not send this flag; `anthropicFetch` above adds it.
       thinking: { type: "disabled" },
       effort: "low",
     } satisfies AnthropicLanguageModelOptions,

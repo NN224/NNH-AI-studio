@@ -4,7 +4,30 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
 import { createSafeAction } from "@/lib/safe-action";
-import { posts, locations } from "@/lib/db/schema";
+import { posts, locations, businessDna, keywords } from "@/lib/db/schema";
+import { generateText } from "ai";
+import { AI_CONFIG, CLAUDE_MODEL_ID } from "@/lib/ai/config";
+import { trackAIUsage } from "@/lib/ai/track-usage";
+import { assertQuota } from "@/lib/billing-gate";
+import { sanitizeRatingClaims } from "@/lib/services/daily-brief-service";
+import {
+  buildPostGeneratorSystemPrompt,
+  buildPostGeneratorUserPrompt,
+  buildImproveContentPrompt,
+  cleanGeneratedPostContent,
+  type PostGenerationContext,
+} from "@/lib/ai/prompts/post-generator";
+import type { EnhancedBusinessDNA } from "@/lib/ai/prompts/context-builder";
+import {
+  HARD_RULE,
+  mapTopicToContext,
+  enforcePostCharLimit,
+  calculateRemainingWrites,
+  resolveTone,
+  getLocationCity,
+  type LocationAddress,
+  type PostAiTopic,
+} from "@/lib/posts/post-ai-helpers";
 import {
   getValidAccessToken,
   isGoogleApiError,
@@ -138,6 +161,283 @@ export const deletePost = createSafeAction(
     return {
       success: true,
       message: "Post deleted successfully",
+    };
+  },
+);
+
+// ============================================================================
+// GENERATE POST DRAFT (AI)
+// ============================================================================
+
+const generatePostDraftSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  topic: z.enum(["event", "offer", "menu", "update"] as const),
+  note: z.string().max(300, "Note must be 300 characters or less").optional(),
+  language: z.enum(["en", "ar"]).default("en"),
+});
+
+export const generatePostDraft = createSafeAction(
+  generatePostDraftSchema,
+  async (input, ctx) => {
+    const { db, helpers, user } = ctx;
+    const { locationId, topic, note, language } = input;
+
+    // 1. Verify location ownership
+    const isOwner = await helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // 2. Assert quota (free accounts get 5 per month, paid unlimited)
+    const entitlements = await assertQuota(user, "aiPostWritesPerMonth");
+
+    // 3. Load location and Business DNA
+    const [locationData] = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        description: locations.description,
+        address: locations.address,
+        averageRating: locations.averageRating,
+        dna: businessDna,
+      })
+      .from(locations)
+      .leftJoin(businessDna, eq(businessDna.locationId, locations.id))
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    if (!locationData) {
+      throw new Error("Location not found");
+    }
+
+    const trackedKeywords = await db
+      .select({ term: keywords.term })
+      .from(keywords)
+      .where(
+        and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+      )
+      .limit(8);
+
+    const seoKeywords = trackedKeywords.map((k) => k.term);
+    const city = getLocationCity(
+      locationData.address as LocationAddress | null,
+    );
+
+    let enhancedDna: EnhancedBusinessDNA | null = null;
+    if (locationData.dna) {
+      const dna = locationData.dna;
+      enhancedDna = {
+        voiceTone: dna.voiceTone ?? "professional",
+        languageStyle: dna.languageStyle ?? "clear and concise",
+        useEmojis: dna.useEmojis ?? false,
+        signature: dna.signature,
+        businessType: dna.businessType ?? "business",
+        keyServices: (dna.keyServices as string[]) ?? [],
+        keywords: seoKeywords,
+        contactPhone: dna.contactPhone,
+        contactEmail: dna.contactEmail,
+        refundPolicy: dna.refundPolicy,
+        bookingPolicy: dna.bookingPolicy,
+        neverMention: (dna.neverMention as string[]) ?? [],
+        allowDiscountOffers: dna.allowDiscountOffers ?? true,
+        knowledgeBase: dna.knowledgeBase,
+        faq: [],
+      };
+    }
+
+    const tone = resolveTone(enhancedDna?.voiceTone);
+    const mapped = mapTopicToContext(topic as PostAiTopic, note);
+
+    const postContext: PostGenerationContext = {
+      businessName: locationData.locationName,
+      category: locationData.primaryCategory,
+      city,
+      description: locationData.description,
+      seoKeywords,
+      locale: language,
+      dna: enhancedDna,
+      topicType: mapped.topicType,
+      tone,
+      eventTitle: mapped.eventTitle,
+      offerDetails: mapped.offerDetails,
+    };
+
+    let systemPrompt = buildPostGeneratorSystemPrompt(postContext);
+    let userPrompt = buildPostGeneratorUserPrompt(postContext);
+
+    if (mapped.noteInstruction) {
+      userPrompt += `\n\n## USER NOTE / ANGLE:\n${mapped.noteInstruction}`;
+    }
+
+    systemPrompt += `\n\n- ${HARD_RULE}`;
+    userPrompt += `\n\n- ${HARD_RULE}`;
+
+    const result = await generateText({
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: 600,
+      system: systemPrompt,
+      prompt: userPrompt,
+    });
+
+    const cleaned = cleanGeneratedPostContent(result.text);
+    const sanitized = sanitizeRatingClaims(cleaned, locationData.averageRating);
+    const finalText = enforcePostCharLimit(sanitized, 1500);
+
+    await trackAIUsage({
+      userId: user.id,
+      locationId,
+      actionType: "post",
+      modelName: CLAUDE_MODEL_ID,
+      tokensInput: result.usage?.inputTokens ?? 0,
+      tokensOutput: result.usage?.outputTokens ?? 0,
+    });
+
+    const remaining = calculateRemainingWrites(
+      entitlements.remaining.aiPostWritesPerMonth,
+    );
+
+    return {
+      text: finalText,
+      remaining,
+    };
+  },
+);
+
+// ============================================================================
+// IMPROVE POST DRAFT (AI)
+// ============================================================================
+
+const improvePostDraftSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  text: z
+    .string()
+    .min(1, "Text is required")
+    .max(1500, "Text must be 1500 characters or less"),
+  language: z.enum(["en", "ar"]).default("en"),
+});
+
+export const improvePostDraft = createSafeAction(
+  improvePostDraftSchema,
+  async (input, ctx) => {
+    const { db, helpers, user } = ctx;
+    const { locationId, text, language } = input;
+
+    // 1. Verify location ownership
+    const isOwner = await helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // 2. Assert quota (free accounts get 5 per month, paid unlimited)
+    const entitlements = await assertQuota(user, "aiPostWritesPerMonth");
+
+    // 3. Load location and Business DNA
+    const [locationData] = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        description: locations.description,
+        address: locations.address,
+        averageRating: locations.averageRating,
+        dna: businessDna,
+      })
+      .from(locations)
+      .leftJoin(businessDna, eq(businessDna.locationId, locations.id))
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    if (!locationData) {
+      throw new Error("Location not found");
+    }
+
+    const trackedKeywords = await db
+      .select({ term: keywords.term })
+      .from(keywords)
+      .where(
+        and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
+      )
+      .limit(8);
+
+    const seoKeywords = trackedKeywords.map((k) => k.term);
+    const city = getLocationCity(
+      locationData.address as LocationAddress | null,
+    );
+
+    let enhancedDna: EnhancedBusinessDNA | null = null;
+    if (locationData.dna) {
+      const dna = locationData.dna;
+      enhancedDna = {
+        voiceTone: dna.voiceTone ?? "professional",
+        languageStyle: dna.languageStyle ?? "clear and concise",
+        useEmojis: dna.useEmojis ?? false,
+        signature: dna.signature,
+        businessType: dna.businessType ?? "business",
+        keyServices: (dna.keyServices as string[]) ?? [],
+        keywords: seoKeywords,
+        contactPhone: dna.contactPhone,
+        contactEmail: dna.contactEmail,
+        refundPolicy: dna.refundPolicy,
+        bookingPolicy: dna.bookingPolicy,
+        neverMention: (dna.neverMention as string[]) ?? [],
+        allowDiscountOffers: dna.allowDiscountOffers ?? true,
+        knowledgeBase: dna.knowledgeBase,
+        faq: [],
+      };
+    }
+
+    const tone = resolveTone(enhancedDna?.voiceTone);
+
+    const postContext = {
+      businessName: locationData.locationName,
+      category: locationData.primaryCategory,
+      city,
+      description: locationData.description,
+      seoKeywords,
+      topicType: "STANDARD" as const,
+      locale: language,
+    };
+
+    const { system: baseSystem, user: baseUser } = buildImproveContentPrompt(
+      text,
+      tone,
+      enhancedDna,
+      postContext,
+    );
+
+    const systemPrompt = `${baseSystem}\n\n- ${HARD_RULE}`;
+    const userPrompt = `${baseUser}\n\n- ${HARD_RULE}`;
+
+    const result = await generateText({
+      model: AI_CONFIG.chatModel,
+      providerOptions: AI_CONFIG.providerOptions,
+      maxOutputTokens: 600,
+      system: systemPrompt,
+      prompt: userPrompt,
+    });
+
+    const cleaned = cleanGeneratedPostContent(result.text);
+    const sanitized = sanitizeRatingClaims(cleaned, locationData.averageRating);
+    const finalText = enforcePostCharLimit(sanitized, 1500);
+
+    await trackAIUsage({
+      userId: user.id,
+      locationId,
+      actionType: "post",
+      modelName: CLAUDE_MODEL_ID,
+      tokensInput: result.usage?.inputTokens ?? 0,
+      tokensOutput: result.usage?.outputTokens ?? 0,
+    });
+
+    const remaining = calculateRemainingWrites(
+      entitlements.remaining.aiPostWritesPerMonth,
+    );
+
+    return {
+      text: finalText,
+      remaining,
     };
   },
 );

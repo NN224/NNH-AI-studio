@@ -19,6 +19,8 @@ interface PostsClientProps {
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
   initialSuggestionId?: string | null;
+  aiWritesRemaining: number;
+  aiWritesLimit: number;
 }
 
 export function PostsClient({
@@ -27,6 +29,8 @@ export function PostsClient({
   imageChoices,
   pendingSuggestions,
   initialSuggestionId,
+  aiWritesRemaining,
+  aiWritesLimit,
 }: PostsClientProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const searchParams = useSearchParams();
@@ -147,6 +151,9 @@ export function PostsClient({
     <div className="space-y-8">
       {/* Composer Card */}
       <PostComposer
+        locationId={locationId}
+        aiWritesRemaining={aiWritesRemaining}
+        aiWritesLimit={aiWritesLimit}
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}
         summary={summary}

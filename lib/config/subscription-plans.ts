@@ -46,6 +46,7 @@ export interface PlanQuotas {
   aiRepliesPerMonth: number;
   chatMessagesPerMonth: number;
   postsPerMonth: number;
+  aiPostWritesPerMonth: number;
   syncIntervalHours: number;
   maxTeamMembers: number;
   briefDraftsPerRun: number;
@@ -147,6 +148,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       aiRepliesPerMonth: 15,
       chatMessagesPerMonth: 20,
       postsPerMonth: 5,
+      aiPostWritesPerMonth: 5,
       syncIntervalHours: 24,
       maxTeamMembers: 1,
       briefDraftsPerRun: 3,
@@ -182,6 +184,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       aiRepliesPerMonth: Infinity,
       chatMessagesPerMonth: Infinity,
       postsPerMonth: Infinity,
+      aiPostWritesPerMonth: Infinity,
       syncIntervalHours: 1,
       maxTeamMembers: 3,
       briefDraftsPerRun: 5,
@@ -203,6 +206,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       aiRepliesPerMonth: Infinity,
       chatMessagesPerMonth: Infinity,
       postsPerMonth: Infinity,
+      aiPostWritesPerMonth: Infinity,
       syncIntervalHours: 1,
       maxTeamMembers: Infinity,
       briefDraftsPerRun: 5,
