@@ -1,6 +1,8 @@
 import "server-only";
 
 export type GoogleMediaCategory =
+  | "COVER"
+  | "LOGO"
   | "ADDITIONAL"
   | "INTERIOR"
   | "EXTERIOR"

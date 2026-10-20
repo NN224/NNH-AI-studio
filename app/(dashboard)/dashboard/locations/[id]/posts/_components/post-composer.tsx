@@ -52,6 +52,7 @@ import {
   type PostOfferState,
   isEndBeforeStart,
 } from "./post-type-fields";
+import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
 
 interface PostComposerProps {
   locationId: string;
@@ -332,7 +333,7 @@ export function PostComposer({
           {selectedImageUrl ? (
             <div className="relative aspect-video max-w-xs overflow-hidden rounded-md border border-border/60 bg-background/50">
               <Image
-                unoptimized
+                unoptimized={!isProxiedImageHost(selectedImageUrl)}
                 src={selectedImageUrl}
                 alt={t("image_preview")}
                 fill

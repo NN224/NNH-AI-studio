@@ -19,16 +19,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
 import {
   UploadCloud,
   CheckCircle2,
   AlertCircle,
   Loader2,
   X,
-  FileImage,
+  Clock,
 } from "lucide-react";
-import { resizeImageForGoogle } from "../_lib/resize-image";
+import { cn } from "@/lib/utils";
+import { resizeImageForGoogle, ResizeImageError } from "../_lib/resize-image";
 import { uploadPhotoToGoogle } from "@/app/actions/media";
 import type { MediaRow } from "./types";
 
@@ -65,7 +65,7 @@ interface QueueItem {
   id: string;
   file: File;
   previewUrl: string;
-  status: "pending" | "resizing" | "uploading" | "success" | "error";
+  status: "pending" | "resizing" | "uploading" | "success" | "processing" | "error";
   error?: string;
 }
 
@@ -81,6 +81,7 @@ export function UploadDialog({
   const [category, setCategory] = useState<UploadCategory>("ADDITIONAL");
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [, startTransition] = useTransition();
 
   // Reset state on close
@@ -91,6 +92,7 @@ export function UploadDialog({
         URL.revokeObjectURL(item.previewUrl);
       }
       setQueue([]);
+      setIsDragging(false);
       onClose();
     }
   };
@@ -111,6 +113,34 @@ export function UploadDialog({
     }
   };
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isProcessing) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (!isProcessing && e.dataTransfer.files) {
+      handleFilesSelected(e.dataTransfer.files);
+    }
+  };
+
   const removeItem = (id: string): void => {
     if (isProcessing) return;
     setQueue((prev) => {
@@ -126,7 +156,7 @@ export function UploadDialog({
 
     for (let i = 0; i < queue.length; i++) {
       const current = queue[i];
-      if (current.status === "success") continue;
+      if (current.status === "success" || current.status === "processing") continue;
 
       // Step 1: Resizing
       setQueue((prev) =>
@@ -139,8 +169,12 @@ export function UploadDialog({
       try {
         resized = await resizeImageForGoogle(current.file);
       } catch (err) {
-        const errorMsg =
-          err instanceof Error ? err.message : "Failed to process image";
+        let errorMsg = t("status_error");
+        if (err instanceof ResizeImageError) {
+          errorMsg = t(err.code);
+        } else if (err instanceof Error) {
+          errorMsg = err.message;
+        }
         setQueue((prev) =>
           prev.map((item, idx) =>
             idx === i ? { ...item, status: "error", error: errorMsg } : item,
@@ -168,7 +202,7 @@ export function UploadDialog({
           // Uploaded; Google is still processing, it shows after the next sync.
           setQueue((prev) =>
             prev.map((item, idx) =>
-              idx === i ? { ...item, status: "success" } : item,
+              idx === i ? { ...item, status: "processing" } : item,
             ),
           );
         } else if (res.success && res.data?.media) {
@@ -194,7 +228,7 @@ export function UploadDialog({
             });
           });
         } else {
-          const errorMsg = res.error || "Upload to Google failed";
+          const errorMsg = res.error || t("upload_failed_fallback");
           setQueue((prev) =>
             prev.map((item, idx) =>
               idx === i ? { ...item, status: "error", error: errorMsg } : item,
@@ -205,7 +239,7 @@ export function UploadDialog({
         const errorMsg =
           uploadErr instanceof Error
             ? uploadErr.message
-            : "Upload failed unexpectedly";
+            : t("upload_unexpected_error");
         setQueue((prev) =>
           prev.map((item, idx) =>
             idx === i ? { ...item, status: "error", error: errorMsg } : item,
@@ -217,9 +251,9 @@ export function UploadDialog({
     setIsProcessing(false);
   };
 
-  const completedCount = queue.filter((i) => i.status === "success").length;
-  const progressPercent =
-    queue.length > 0 ? Math.round((completedCount / queue.length) * 100) : 0;
+  const completedCount = queue.filter(
+    (i) => i.status === "success" || i.status === "processing",
+  ).length;
   const pendingCount = queue.filter(
     (i) => i.status === "pending" || i.status === "error",
   ).length;
@@ -262,7 +296,16 @@ export function UploadDialog({
         {/* Drag & Drop File Picker */}
         <div
           onClick={() => !isProcessing && fileInputRef.current?.click()}
-          className="border-2 border-dashed border-zinc-800 hover:border-zinc-700 bg-zinc-900/40 rounded-xl p-5 text-center cursor-pointer transition-colors"
+          onDragOver={handleDragOver}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={cn(
+            "border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors",
+            isDragging
+              ? "border-primary bg-primary/10"
+              : "border-zinc-800 hover:border-zinc-700 bg-zinc-900/40",
+          )}
         >
           <input
             ref={fileInputRef}
@@ -282,20 +325,9 @@ export function UploadDialog({
           </p>
         </div>
 
-        {/* Progress bar */}
-        {isProcessing && (
-          <div className="space-y-1.5 pt-2">
-            <div className="flex justify-between text-xs text-zinc-400">
-              <span>{t("uploading")}</span>
-              <span>{progressPercent}%</span>
-            </div>
-            <Progress value={progressPercent} className="h-1.5 bg-zinc-800" />
-          </div>
-        )}
-
         {/* Queue List */}
         {queue.length > 0 && (
-          <div className="flex-1 overflow-y-auto max-h-52 space-y-2 pr-1 my-2 scrollbar-thin">
+          <div className="flex-1 overflow-y-auto max-h-52 space-y-2 pe-1 my-2 scrollbar-thin">
             {queue.map((item) => (
               <div
                 key={item.id}
@@ -335,33 +367,44 @@ export function UploadDialog({
                     </span>
                   )}
                   {item.status === "resizing" && (
-                    <span className="text-[11px] text-amber-400 flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      {t("status_resizing")}
+                    <span className="text-[11px] text-amber-400 flex items-center gap-1.5">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                      <span>{t("step_resizing")}</span>
                     </span>
                   )}
                   {item.status === "uploading" && (
-                    <span className="text-[11px] text-primary flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      {t("status_uploading")}
+                    <span className="text-[11px] text-primary flex items-center gap-1.5">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                      <span>{t("step_uploading")}</span>
+                    </span>
+                  )}
+                  {item.status === "processing" && (
+                    <span className="text-[11px] text-amber-300 flex items-center gap-1.5 max-w-[220px] text-end leading-tight">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <span>{t("step_processing")}</span>
                     </span>
                   )}
                   {item.status === "success" && (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <span className="text-[11px] text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <span>{t("step_done")}</span>
+                    </span>
                   )}
                   {item.status === "error" && (
-                    <AlertCircle className="h-4 w-4 text-red-400" />
+                    <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
                   )}
 
-                  {!isProcessing && item.status !== "success" && (
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.id)}
-                      className="text-zinc-500 hover:text-zinc-300 p-1"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                  {!isProcessing &&
+                    item.status !== "success" &&
+                    item.status !== "processing" && (
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        className="text-zinc-500 hover:text-zinc-300 p-1"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                 </div>
               </div>
             ))}

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { uploadMediaToGoogleAction } from "@/app/actions/media";
+import { uploadBrandingPhotoAction } from "@/app/actions/media";
 import { logError } from "@/lib/logger";
 
 type MediaCategory =
@@ -117,10 +117,11 @@ export function MediaUploader({
     try {
       // Convert to base64 (remove data:image/...;base64, prefix)
       const base64Data = preview.split(",")[1];
+      const kind: "LOGO" | "COVER" = category === "COVER" ? "COVER" : "LOGO";
 
-      const result = await uploadMediaToGoogleAction({
+      const result = await uploadBrandingPhotoAction({
         locationId,
-        category,
+        kind,
         base64Data,
         mimeType: file.type === "image/png" ? "image/png" : "image/jpeg",
       });
@@ -134,10 +135,7 @@ export function MediaUploader({
       }
 
       toast.success(t("image_uploaded"), {
-        description:
-          (result.data?.message ?? "").trim() !== ""
-            ? (result.data?.message as string)
-            : t("google_processing_note"),
+        description: result.data?.url ? undefined : t("google_processing_note"),
       });
 
       setIsOpen(false);

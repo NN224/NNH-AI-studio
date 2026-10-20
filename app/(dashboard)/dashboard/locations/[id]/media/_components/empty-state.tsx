@@ -8,12 +8,14 @@ interface EmptyStateProps {
   isFiltered: boolean;
   onUploadClick?: () => void;
   onClearFilter?: () => void;
+  canUpload?: boolean;
 }
 
 export function EmptyState({
   isFiltered,
   onUploadClick,
   onClearFilter,
+  canUpload = true,
 }: EmptyStateProps): React.JSX.Element {
   const t = useTranslations("media_tab");
 
@@ -49,6 +51,7 @@ export function EmptyState({
             type="button"
             size="sm"
             onClick={onUploadClick}
+            disabled={!canUpload}
             className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
           >
             {t("upload_photos")}
