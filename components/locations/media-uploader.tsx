@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import { Camera, Upload, X, Loader2, Check, AlertCircle } from "lucide-react";
@@ -45,45 +46,51 @@ export function MediaUploader({
   currentImageUrl,
   onUploadComplete,
   trigger,
-  title = "Upload Image",
-  description = "Drag and drop or click to upload",
+  title,
+  description,
   aspectRatio = "auto",
   minWidth = 250,
   minHeight = 250,
 }: MediaUploaderProps): React.ReactElement {
+  const router = useRouter();
   const t = useTranslations("mediaUploader");
+  const dialogTitle = title ?? t("upload_image");
+  const uploadDescription = description ?? t("drag_and_drop");
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    setError(null);
-    const selectedFile = acceptedFiles[0];
+  const onDrop = useCallback(
+    (acceptedFiles: File[]) => {
+      setError(null);
+      const selectedFile = acceptedFiles[0];
 
-    if (selectedFile === undefined) return;
+      if (selectedFile === undefined) return;
 
-    // Validate file type
-    if (selectedFile.type.startsWith("image/") === false) {
-      setError("Please upload an image file (JPG, PNG)");
-      return;
-    }
+      // Validate file type
+      if (selectedFile.type.startsWith("image/") === false) {
+        setError(t("error_invalid_type"));
+        return;
+      }
 
-    // Validate file size (max 5MB)
-    if (selectedFile.size > 5 * 1024 * 1024) {
-      setError("Image must be less than 5MB");
-      return;
-    }
+      // Validate file size (max 5MB)
+      if (selectedFile.size > 5 * 1024 * 1024) {
+        setError(t("error_file_size"));
+        return;
+      }
 
-    // Create preview
-    const reader = new FileReader();
-    reader.onload = (): void => {
-      setPreview(reader.result as string);
-    };
-    reader.readAsDataURL(selectedFile);
-    setFile(selectedFile);
-  }, []);
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (): void => {
+        setPreview(reader.result as string);
+      };
+      reader.readAsDataURL(selectedFile);
+      setFile(selectedFile);
+    },
+    [t],
+  );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -122,30 +129,28 @@ export function MediaUploader({
         throw new Error(
           (result.error ?? "").trim() !== ""
             ? (result.error as string)
-            : "Upload failed",
+            : t("error_upload_failed"),
         );
       }
 
-      toast.success("Image uploaded!", {
+      toast.success(t("image_uploaded"), {
         description:
           (result.data?.message ?? "").trim() !== ""
             ? (result.data?.message as string)
-            : "It may take 24-48 hours to appear on Google.",
+            : t("google_processing_note"),
       });
 
       setIsOpen(false);
       setPreview(null);
       setFile(null);
 
-      // Refresh the page to show the new image immediately
-      window.location.reload();
-
+      router.refresh();
       onUploadComplete?.();
     } catch (err) {
       logError("Upload error:", err);
-      setError(err instanceof Error ? err.message : "Upload failed");
-      toast.error("Upload failed", {
-        description: err instanceof Error ? err.message : "Please try again",
+      setError(err instanceof Error ? err.message : t("error_upload_failed"));
+      toast.error(t("error_upload_failed"), {
+        description: err instanceof Error ? err.message : t("error_try_again"),
       });
     } finally {
       setIsUploading(false);
@@ -171,7 +176,7 @@ export function MediaUploader({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -189,7 +194,7 @@ export function MediaUploader({
                 >
                   <img
                     src={currentImageUrl ?? ""}
-                    alt="Current"
+                    alt={t("alt_current")}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -213,12 +218,12 @@ export function MediaUploader({
                   <Upload className="h-6 w-6 text-zinc-400" />
                 </div>
                 <div>
-                  <p className="font-medium text-white">{description}</p>
+                  <p className="font-medium text-white">{uploadDescription}</p>
                   <p className="text-sm text-zinc-500 mt-1">
-                    JPG or PNG, max 5MB
+                    {t("file_requirements")}
                   </p>
                   <p className="text-xs text-zinc-600 mt-1">
-                    Min {minWidth}×{minHeight}px
+                    {t("min_dimensions", { minWidth, minHeight })}
                   </p>
                 </div>
               </div>
@@ -235,12 +240,12 @@ export function MediaUploader({
               >
                 <img
                   src={preview}
-                  alt="Preview"
+                  alt={t("alt_preview")}
                   className="h-full w-full object-cover"
                 />
                 <button
                   onClick={() => void handleCancel()}
-                  className="absolute top-2 right-2 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
+                  className="absolute top-2 end-2 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -270,7 +275,7 @@ export function MediaUploader({
               onClick={() => setIsOpen(false)}
               disabled={isUploading}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               className="flex-1 gap-2"
@@ -282,12 +287,12 @@ export function MediaUploader({
               {isUploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Uploading...
+                  {t("uploading")}
                 </>
               ) : (
                 <>
                   <Check className="h-4 w-4" />
-                  Upload to Google
+                  {t("upload_to_google")}
                 </>
               )}
             </Button>
@@ -295,7 +300,7 @@ export function MediaUploader({
 
           {/* Info */}
           <p className="text-xs text-zinc-500 text-center">
-            Photos may take 24-48 hours to appear on Google
+            {t("google_delay_hint")}
           </p>
         </div>
       </DialogContent>

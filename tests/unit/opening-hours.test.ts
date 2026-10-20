@@ -2,7 +2,6 @@ import { describe, expect, it } from "@jest/globals";
 import {
   toGooglePeriods,
   fromGooglePeriods,
-  isOpenAt,
   isOvernightPeriod,
   getCurrentHoursStatus,
 } from "@/lib/profile/opening-hours";
@@ -139,41 +138,6 @@ describe("opening-hours helper", () => {
 
       const roundTrip = toGooglePeriods(editorState);
       expect(roundTrip).toEqual(overnightData);
-    });
-  });
-
-  describe("isOpenAt", () => {
-    it("returns true for Saturday 01:30 Dubai on a Friday 20:00-03:00 period and false for Saturday 04:00", () => {
-      const periods = [
-        {
-          openDay: "FRIDAY",
-          openTime: { hours: 20, minutes: 0 },
-          closeDay: "SATURDAY",
-          closeTime: { hours: 3, minutes: 0 },
-        },
-      ];
-
-      // Saturday 2026-10-24 01:30 in Asia/Dubai (UTC+4)
-      const sat0130Dubai = new Date("2026-10-24T01:30:00+04:00");
-      expect(isOpenAt(periods, sat0130Dubai, "Asia/Dubai")).toBe(true);
-
-      // Saturday 2026-10-24 04:00 in Asia/Dubai (UTC+4)
-      const sat0400Dubai = new Date("2026-10-24T04:00:00+04:00");
-      expect(isOpenAt(periods, sat0400Dubai, "Asia/Dubai")).toBe(false);
-    });
-
-    it("returns true on Friday 22:00 Dubai for a Friday 20:00-03:00 period", () => {
-      const periods = [
-        {
-          openDay: "FRIDAY",
-          openTime: { hours: 20, minutes: 0 },
-          closeDay: "SATURDAY",
-          closeTime: { hours: 3, minutes: 0 },
-        },
-      ];
-
-      const fri2200Dubai = new Date("2026-10-23T22:00:00+04:00");
-      expect(isOpenAt(periods, fri2200Dubai, "Asia/Dubai")).toBe(true);
     });
   });
 

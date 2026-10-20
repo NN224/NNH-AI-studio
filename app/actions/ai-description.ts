@@ -1,16 +1,16 @@
 // app/actions/ai-description.ts
 "use server";
 
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import { locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import {
   generateAIResponse,
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { assertFeature } from "@/lib/billing-gate";
-import { logError, logWarn } from "@/lib/logger";
+import { logWarn } from "@/lib/logger";
 
 interface LocationContext {
   locationName: string;
@@ -38,29 +38,6 @@ const generateDescriptionSchema = z.object({
 // ============================================================================
 // Helper Functions
 // ============================================================================
-
-/**
- * Verify user owns a location through ownership chain:
- * user → googleAccounts → locations
- */
-async function verifyLocationOwnership(
-  db: typeof import("@/lib/db").db,
-  userId: string,
-  locationId: string,
-): Promise<{ isOwner: boolean; locationId?: string }> {
-  const result = await db
-    .select({ locationId: locations.id })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
-
-  return result.length === 0
-    ? { isOwner: false }
-    : { isOwner: true, locationId: result[0].locationId };
-}
 
 /**
  * Extract top keywords from reviews for better description generation
@@ -125,81 +102,75 @@ async function getReviewKeywords(
 export const generateDescription = createSafeAction(
   generateDescriptionSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, helpers } = ctx;
 
     // Description optimizer is a Pro feature
     await assertFeature(user.id, "descriptionOptimizer");
 
-    try {
-      // Step 1: Verify ownership
-      const { isOwner } = await verifyLocationOwnership(
-        db,
-        user.id,
-        input.locationId,
+    // Step 1: Verify ownership
+    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error(
+        "Location not found or you don't have permission to access it",
       );
+    }
 
-      if ((isOwner ?? false) !== true) {
-        throw new Error(
-          "Location not found or you don't have permission to access it",
-        );
-      }
+    // Step 2: Get location data
+    const locationData = await db
+      .select({
+        id: locations.id,
+        accountId: locations.accountId,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        address: locations.address,
+        description: locations.description,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
 
-      // Step 2: Get location data
-      const locationData = await db
-        .select({
-          id: locations.id,
-          accountId: locations.accountId,
-          locationName: locations.locationName,
-          primaryCategory: locations.primaryCategory,
-          address: locations.address,
-          description: locations.description,
-        })
-        .from(locations)
-        .where(eq(locations.id, input.locationId))
-        .limit(1);
+    if (locationData.length === 0) {
+      throw new Error("Location not found");
+    }
 
-      if (locationData.length === 0) {
-        throw new Error("Location not found");
-      }
+    const loc = locationData[0];
 
-      const loc = locationData[0];
+    // Step 3: Get review keywords for context
+    const topReviewKeywords = await getReviewKeywords(db, input.locationId);
 
-      // Step 3: Get review keywords for context
-      const topReviewKeywords = await getReviewKeywords(db, input.locationId);
+    // Step 4: Build context for AI
+    const context: LocationContext = {
+      locationName: loc.locationName,
+      primaryCategory: loc.primaryCategory,
+      address: loc.address as LocationContext["address"],
+      existingDescription: loc.description,
+      topReviewKeywords,
+    };
 
-      // Step 4: Build context for AI
-      const context: LocationContext = {
-        locationName: loc.locationName,
-        primaryCategory: loc.primaryCategory,
-        address: loc.address as LocationContext["address"],
-        existingDescription: loc.description,
-        topReviewKeywords,
-      };
+    // Step 5: Generate description
+    const toneInstructions = {
+      professional:
+        "Write in a professional, informative tone that builds trust and credibility.",
+      friendly:
+        "Write in a warm, welcoming, and conversational tone that feels approachable.",
+      luxury:
+        "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
+    };
 
-      // Step 5: Generate description
-      const toneInstructions = {
-        professional:
-          "Write in a professional, informative tone that builds trust and credibility.",
-        friendly:
-          "Write in a warm, welcoming, and conversational tone that feels approachable.",
-        luxury:
-          "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
-      };
-
-      const locationCity =
-        (context.address?.locality ?? "").trim() !== ""
-          ? (context.address?.locality ?? "")
-          : (context.address?.administrativeArea ?? "").trim() !== ""
-            ? (context.address?.administrativeArea ?? "")
-            : "";
-      const keywordsText =
-        topReviewKeywords.length > 0
-          ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
+    const locationCity =
+      (context.address?.locality ?? "").trim() !== ""
+        ? (context.address?.locality ?? "")
+        : (context.address?.administrativeArea ?? "").trim() !== ""
+          ? (context.address?.administrativeArea ?? "")
           : "";
+    const keywordsText =
+      topReviewKeywords.length > 0
+        ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
+        : "";
 
-      const systemPrompt = `You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.`;
+    const systemPrompt = `You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.`;
 
-      const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
+    const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
 
 Business Name: ${context.locationName}
 Category: ${(context.primaryCategory ?? "").trim() !== "" ? (context.primaryCategory ?? "Business") : "Business"}
@@ -220,46 +191,26 @@ Requirements:
 
 Return ONLY the description text, nothing else.`;
 
-      try {
-        const text = await generateAIResponse(
-          systemPrompt,
-          userPrompt,
-          "smart",
-          {
-            userId: user.id,
-            locationId: input.locationId,
-            actionType: "analyze",
-          },
-        );
-        return { description: text.slice(0, 750) };
-      } catch {
-        logWarn("[AI Description] AI failed, using fallback template");
-        return {
-          description: GRACEFUL_FALLBACK_RESPONSES.description(
-            context.locationName,
-            (context.primaryCategory ?? "").trim() !== ""
-              ? (context.primaryCategory ?? "business")
-              : "business",
-          ),
-        };
-      }
-    } catch (error) {
-      logError("[AI Description] Error:", error);
-
-      // Re-throw for authorization errors
-      if (
-        error instanceof Error &&
-        ((error.message ?? "").includes("No Google account") ||
-          (error.message ?? "").includes("don't have permission"))
-      ) {
-        throw error;
-      }
-
-      // For other errors, return a graceful fallback
+    try {
+      const text = await generateAIResponse(
+        systemPrompt,
+        userPrompt,
+        "smart",
+        {
+          userId: user.id,
+          locationId: input.locationId,
+          actionType: "analyze",
+        },
+      );
+      return { description: text.slice(0, 750) };
+    } catch {
+      logWarn("[AI Description] AI failed, using fallback template");
       return {
         description: GRACEFUL_FALLBACK_RESPONSES.description(
-          "Your Business",
-          "business",
+          context.locationName,
+          (context.primaryCategory ?? "").trim() !== ""
+            ? (context.primaryCategory ?? "business")
+            : "business",
         ),
       };
     }

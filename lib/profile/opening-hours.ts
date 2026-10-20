@@ -62,15 +62,6 @@ export function getNextDay(day: string): string {
 }
 
 /**
- * Returns the previous day of the week, wrapping MONDAY -> SUNDAY.
- */
-export function getPreviousDay(day: string): string {
-  const index = DAYS_OF_WEEK.indexOf(day as DayOfWeek);
-  if (index === -1) return day;
-  return DAYS_OF_WEEK[(index - 1 + DAYS_OF_WEEK.length) % DAYS_OF_WEEK.length];
-}
-
-/**
  * Determines whether a period ends after midnight (overnight).
  * A period ending at 24:00 is considered closing at midnight on the same day.
  */
@@ -306,59 +297,6 @@ export function isTodayInTimeZone(
 ): boolean {
   const { day: currentDay } = getZonedDayAndTime(now, timeZone);
   return currentDay === day;
-}
-
-/**
- * Checks whether a venue is open at a given Date and timezone, handling overnight periods.
- */
-export function isOpenAt(
-  periods: HoursPeriod[] | null | undefined,
-  date: Date = new Date(),
-  timeZone: string = "Asia/Dubai",
-): boolean {
-  if (!periods || !Array.isArray(periods) || periods.length === 0) {
-    return false;
-  }
-
-  const { day: currentDay, minutes: currentMinutes } = getZonedDayAndTime(
-    date,
-    timeZone,
-  );
-
-  for (const period of periods) {
-    if (!period || !period.openDay) continue;
-
-    const openDay = period.openDay;
-    const openH = period.openTime?.hours ?? 0;
-    const openM = period.openTime?.minutes ?? 0;
-    const closeH = period.closeTime?.hours ?? 24;
-    const closeM = period.closeTime?.minutes ?? 0;
-
-    const openMinutes = openH * 60 + openM;
-    const closeMinutes = closeH * 60 + closeM;
-
-    const nextDayOfOpen = getNextDay(openDay);
-    const isOvernight =
-      period.closeDay === nextDayOfOpen ||
-      (closeH !== 24 && closeMinutes <= openMinutes);
-
-    if (isOvernight) {
-      if (openDay === currentDay && currentMinutes >= openMinutes) {
-        return true;
-      }
-      if (nextDayOfOpen === currentDay && currentMinutes < closeMinutes) {
-        return true;
-      }
-    } else {
-      if (openDay === currentDay) {
-        if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
-          return true;
-        }
-      }
-    }
-  }
-
-  return false;
 }
 
 /**

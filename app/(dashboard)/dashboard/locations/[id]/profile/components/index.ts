@@ -1,3 +1,4 @@
+export { SectionWrapper, InfoRow } from "./section-wrapper";
 export { BasicInfoSection } from "./basic-info-section";
 export { HoursSection } from "./hours-section";
 export { LocationSection } from "./location-section";

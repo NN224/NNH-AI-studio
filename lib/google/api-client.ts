@@ -386,6 +386,25 @@ async function refreshAccessToken(
 
     return { success: true, accessToken };
   } catch (error) {
+    const isInvalidGrant =
+      (error as { response?: { data?: { error?: unknown } } })?.response?.data
+        ?.error === "invalid_grant" ||
+      (error instanceof Error && error.message.includes("invalid_grant"));
+
+    if (isInvalidGrant) {
+      try {
+        await db
+          .update(googleAccounts)
+          .set({
+            status: "expired",
+            updatedAt: new Date(),
+          })
+          .where(eq(googleAccounts.id, accountId));
+      } catch (dbError) {
+        logError("Failed to mark account as expired:", dbError);
+      }
+    }
+
     logError("Token refresh error:", error);
     return {
       success: false,

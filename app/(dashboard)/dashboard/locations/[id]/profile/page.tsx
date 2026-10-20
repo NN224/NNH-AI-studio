@@ -4,6 +4,11 @@ import { Suspense } from "react";
 import { getLocation } from "@/app/data/locations";
 import { normalizeServiceArea } from "@/lib/profile/service-area";
 import { getEntitlements } from "@/app/data/subscription";
+import { getLocationAudit } from "@/app/data/audit";
+import { rankPriorities } from "@/lib/audit/priorities";
+import { db } from "@/lib/db";
+import { googleAccounts, locations } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
 import ProfileLoading from "./loading";
@@ -36,17 +41,37 @@ async function ProfileDataFetcher({
 }: {
   locationId: string;
 }): Promise<React.JSX.Element> {
-  // Fetch location + subscription status IN PARALLEL
-  const [location, entitlements] = await Promise.all([
+  // Fetch location, subscription status, audit data, and Google account connection status concurrently
+  const [location, entitlements, audit, accountRows] = await Promise.all([
     getLocation(locationId),
     getEntitlements(),
+    getLocationAudit(locationId),
+    db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
+      .where(eq(locations.id, locationId))
+      .limit(1),
   ]);
 
   if (!location) {
     notFound();
   }
 
-  // Map LocationDetail → ProfileData (same mapping as the hook did client-side)
+  const googleStatus = accountRows[0]?.status ?? "disconnected";
+  const isGoogleExpired = googleStatus !== "connected";
+
+  const auditSignals = audit
+    ? [
+        ...audit.activitySignals,
+        ...audit.reviewSignals,
+        ...audit.visibilitySignals,
+      ]
+    : [];
+  const priorities = rankPriorities(auditSignals, locationId);
+  const auditIssueCount = priorities.length;
+
+  // Map LocationDetail → ProfileData
   const profileData: ProfileData = {
     id: location.id,
     locationName: location.locationName,
@@ -72,6 +97,8 @@ async function ProfileDataFetcher({
       locationId={locationId}
       initialData={profileData}
       canOptimizeDescription={entitlements.features.descriptionOptimizer}
+      isGoogleExpired={isGoogleExpired}
+      auditIssueCount={auditIssueCount}
     />
   );
 }

@@ -66,6 +66,7 @@ interface SocialSectionProps {
   locationId: string;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  disabled?: boolean;
 }
 
 export function SocialSection({
@@ -73,6 +74,7 @@ export function SocialSection({
   locationId,
   onUpdate,
   isUpdating,
+  disabled,
 }: SocialSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -120,12 +122,13 @@ export function SocialSection({
       isComplete={isComplete}
       percentage={percentage}
       isEditing={isEditing}
+      disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
       isSaving={isUpdating}
       preview={
-        <div className="flex -space-x-1">
+        <div className="flex -space-x-1 rtl:space-x-reverse">
           {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
             const profileUrl =
               (socialProfiles as Record<string, string | null | undefined>)[
@@ -176,27 +179,21 @@ export function SocialSection({
       }
     >
       {/* View Mode Content */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {socialPlatforms.map(({ key, name, Icon, color }) => {
           const url = (
             socialProfiles as Record<string, string | null | undefined>
           )?.[key];
-          const safeUrl = sanitizeUrl(url);
+          const safeUrl = sanitizeUrl(url) ?? "";
           const hasProfile = safeUrl !== "";
+          const isHttpUrl = /^https?:\/\//i.test(safeUrl);
+          const isClickable = hasProfile && isHttpUrl;
 
-          return (
-            <div
-              key={key}
-              className={cn(
-                "p-2 rounded-lg flex items-center gap-2 transition-colors",
-                hasProfile
-                  ? "bg-muted/30"
-                  : "bg-muted/10 border border-dashed border-muted-foreground/20",
-              )}
-            >
+          const content = (
+            <>
               <div
                 className={cn(
-                  "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
+                  "w-7 h-7 rounded flex items-center justify-center shrink-0",
                   color,
                   !hasProfile && "opacity-40",
                 )}
@@ -221,6 +218,34 @@ export function SocialSection({
                   {hasProfile ? t("connected") : t("not_set")}
                 </p>
               </div>
+            </>
+          );
+
+          const cardClassName = cn(
+            "p-2 rounded-lg flex items-center gap-2 transition-colors",
+            hasProfile
+              ? "bg-muted/30"
+              : "bg-muted/10 border border-dashed border-muted-foreground/20",
+            isClickable && "hover:bg-muted/50 cursor-pointer",
+          );
+
+          if (isClickable) {
+            return (
+              <a
+                key={key}
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cardClassName}
+              >
+                {content}
+              </a>
+            );
+          }
+
+          return (
+            <div key={key} className={cardClassName}>
+              {content}
             </div>
           );
         })}

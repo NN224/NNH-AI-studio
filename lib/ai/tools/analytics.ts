@@ -14,7 +14,7 @@ import {
 } from "./types";
 import { logError } from "@/lib/logger";
 
-const DEFAULT_INSIGHTS_DAYS_BACK = 30;
+const DEFAULT_INSIGHTS_DAYS_BACK = 90;
 
 export const analyticsTools = {
   get_performance_summary: tool({
@@ -188,15 +188,19 @@ export const analyticsTools = {
   }),
 
   get_sentiment_overview: tool({
-    description: `Get sentiment overview for reviews.`,
-    inputSchema: z.object({ locationId: z.string().uuid() }),
+    description: `Get the positive/neutral/negative split of reviews written in the last daysBack days (default 90). A zero total only means no reviews in that window, not that the location has no reviews.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid(),
+      daysBack: z.number().int().min(7).max(365).optional(),
+    }),
     execute: async (input) => {
+      const daysBack = input.daysBack ?? DEFAULT_INSIGHTS_DAYS_BACK;
       try {
         const { getSentimentSummaryAction } =
           await import("@/app/actions/analytics");
         const result = await getSentimentSummaryAction({
           locationId: input.locationId,
-          daysBack: DEFAULT_INSIGHTS_DAYS_BACK,
+          daysBack,
         });
         if (!result.success)
           return {
@@ -209,6 +213,7 @@ export const analyticsTools = {
         return {
           success: true,
           locationId: input.locationId,
+          daysBack,
           sentiment: result.data,
         };
       } catch (error) {

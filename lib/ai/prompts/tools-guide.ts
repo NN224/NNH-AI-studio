@@ -12,7 +12,7 @@ The 24 available tools and when to use them:
 - \`get_reviews_filtered\`: Fetch reviews filtered by rating, date range, unreplied status, or pagination.
 - \`get_review_by_id\`: Retrieve full details of a specific review by its unique ID.
 - \`search_reviews_semantically\`: Find reviews matching a concept, topic, or customer sentiment using meaning-based search.
-- \`analyze_review_patterns\`: Detect recurring complaint patterns and trends across recent reviews.
+- \`analyze_review_patterns\`: Fetch recent review texts and rating distribution so you can identify recurring praise and complaints yourself.
 - \`get_pending_actions\`: List prioritized reviews awaiting an owner response.
 - \`reply_to_review\`: Prepare a review reply preview card that requires owner approval before posting.
 - \`generate_multi_strategy_reply\`: Draft professional, warm, and recovery reply options grounded in brand DNA.
@@ -29,7 +29,6 @@ The 24 available tools and when to use them:
 - \`update_knowledge_entry\`: Prepare edits to an existing knowledge base entry for owner approval.
 - \`update_location_attributes\`: Prepare updates to Google Business attributes for owner approval.
 - \`get_grouped_attributes\`: Inspect available and editable Google Business attributes for a location.
-- \`sync_location_to_google\`: Prepare pushing local profile changes to Google Business Profile for owner approval.
 - \`get_media_library\`: Inspect current photos, videos, logo, and cover image for a location.
 - \`remember_preference\`: Prepare saving a user interaction or assistant preference for owner approval.
 - \`create_post\`: Prepare a Google Business Profile post preview that requires owner approval before publishing.

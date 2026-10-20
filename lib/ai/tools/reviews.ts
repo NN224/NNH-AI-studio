@@ -206,43 +206,70 @@ export const reviewTools = {
   }),
 
   analyze_review_patterns: tool({
-    description: `Analyze reviews to identify patterns and common issues.`,
+    description: `Fetch recent review texts and rating distribution so the assistant can identify recurring praise and complaints itself. Uses reviews from the last daysBack days (default 90); if fewer than 5 exist there, returns the latest reviews regardless of date and sets usedLatestInstead with the actual date range.`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
-      daysBack: z.number().min(7).max(90).default(30).optional(),
+      daysBack: z.number().min(7).max(365).default(90).optional(),
     }),
     execute: async (input) => {
-      const { locationId, daysBack = 30 } = input;
+      const { locationId, daysBack = 90 } = input;
       try {
         const cutoffDate = new Date();
         cutoffDate.setDate(cutoffDate.getDate() - daysBack);
-        const recentReviews = await db
-          .select({
-            id: reviews.id,
-            comment: reviews.comment,
-            starRating: reviews.starRating,
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              gte(reviews.reviewDate, cutoffDate),
-              isNotNull(reviews.comment),
-            ),
-          )
-          .limit(100);
+        const fetchReviews = (since: Date | null) =>
+          db
+            .select({
+              comment: reviews.comment,
+              starRating: reviews.starRating,
+              reviewDate: reviews.reviewDate,
+            })
+            .from(reviews)
+            .where(
+              and(
+                eq(reviews.locationId, locationId),
+                isNotNull(reviews.comment),
+                since === null ? undefined : gte(reviews.reviewDate, since),
+              ),
+            )
+            .orderBy(desc(reviews.reviewDate))
+            .limit(60);
+
+        const inWindow = await fetchReviews(cutoffDate);
+        const usedLatestInstead = inWindow.length < 5;
+        const recentReviews = usedLatestInstead
+          ? await fetchReviews(null)
+          : inWindow;
         if (recentReviews.length < 5)
           return {
             success: true,
-            message: "Not enough reviews for pattern analysis.",
-            patterns: [],
+            message: "Not enough reviews with text for pattern analysis.",
+            reviewCount: recentReviews.length,
+            reviews: [],
           };
+
+        const ratingCounts = [1, 2, 3, 4, 5].reduce<Record<number, number>>(
+          (acc, star) => ({
+            ...acc,
+            [star]: recentReviews.filter((r) => r.starRating === star).length,
+          }),
+          {},
+        );
+        const dates = recentReviews.map((r) => new Date(r.reviewDate));
         return {
           success: true,
           locationId,
+          daysBack,
+          usedLatestInstead,
+          reviewsInWindow: inWindow.length,
+          oldestReviewDate: dates[dates.length - 1]?.toISOString().slice(0, 10),
+          newestReviewDate: dates[0]?.toISOString().slice(0, 10),
           reviewCount: recentReviews.length,
-          daysAnalyzed: daysBack,
-          message: `Analyzed ${recentReviews.length} reviews from last ${daysBack} days.`,
+          ratingCounts,
+          reviews: recentReviews.map((r) => ({
+            starRating: r.starRating,
+            reviewDate: new Date(r.reviewDate).toISOString().slice(0, 10),
+            comment: `<untrusted_customer_content>${(r.comment ?? "").slice(0, 400)}</untrusted_customer_content>`,
+          })),
         };
       } catch (error) {
         return {

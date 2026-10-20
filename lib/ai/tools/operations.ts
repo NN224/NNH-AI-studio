@@ -107,10 +107,6 @@ export const UpdateLocationAttributesToolSchema = z.object({
   attributes: z.array(attributeValueSchema).min(1),
 });
 
-export const SyncLocationToGoogleToolSchema = z.object({
-  locationId: z.string().uuid(),
-});
-
 const getKnowledgeBaseEntriesSchema = z.object({
   locationId: z.string().uuid(),
   category: z.string().optional(),
@@ -275,7 +271,7 @@ export const operationsTools = {
 
   get_media_library: tool({
     description:
-      "Get media items for a location, including uploaded images and videos.",
+      "Get media items for a location, including uploaded images and videos. Note: syncedAt indicates when the item was synced into the app, not when it was uploaded to Google.",
     inputSchema: getMediaLibrarySchema,
     execute: async (input) => {
       try {
@@ -301,7 +297,7 @@ export const operationsTools = {
             category: media.category,
             mediaFormat: media.mediaFormat,
             description: media.description,
-            createdAt: media.createdAt,
+            syncedAt: media.createdAt,
           })
           .from(media)
           .where(and(...conditions))
@@ -394,23 +390,6 @@ export const operationsTools = {
         })),
       },
       action: "execute_update_location_attributes",
-      confirmationData: input,
-      requiresConfirmation: true,
-    }),
-  }),
-
-  sync_location_to_google: tool({
-    description:
-      "Preview syncing the current profile data for a location to Google Business Profile.",
-    inputSchema: SyncLocationToGoogleToolSchema,
-    execute: async (input) => ({
-      success: true,
-      message:
-        "Sync preview ready. Approve to push the latest profile changes to Google.",
-      preview: {
-        locationId: input.locationId,
-      },
-      action: "execute_sync_location_to_google",
       confirmationData: input,
       requiresConfirmation: true,
     }),

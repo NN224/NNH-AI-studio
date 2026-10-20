@@ -172,7 +172,7 @@ export const profileTools = {
   }),
 
   update_profile_field: tool({
-    description: `Preview a single profile field update before applying it.`,
+    description: `Preview a single profile field update before applying it. An approved change is published to Google immediately.`,
     inputSchema: UpdateProfileFieldSchema,
     execute: async (input) => {
       return {

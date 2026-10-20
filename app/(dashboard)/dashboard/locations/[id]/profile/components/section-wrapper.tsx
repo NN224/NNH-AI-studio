@@ -9,6 +9,7 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,8 @@ interface SectionWrapperProps {
   onCancel?: () => void;
   onSave?: () => Promise<void>;
   isSaving?: boolean;
+  canSave?: boolean;
+  disabled?: boolean;
   preview?: React.ReactNode;
 }
 
@@ -45,8 +48,11 @@ export function SectionWrapper({
   onCancel,
   onSave,
   isSaving = false,
+  canSave = true,
+  disabled = false,
   preview,
 }: SectionWrapperProps): React.JSX.Element {
+  const t = useTranslations("profile");
   const [isExpanded, setIsExpanded] = useState(!isComplete);
   const subtitleText = subtitle ?? "";
   const hasSubtitle = subtitleText !== "";
@@ -54,7 +60,7 @@ export function SectionWrapper({
   const hasPercentage = percentage !== null && percentage !== undefined;
 
   const handleSaveClick = (): void => {
-    if (onSave === undefined) return;
+    if (onSave === undefined || !canSave || isSaving) return;
     void onSave();
   };
 
@@ -62,7 +68,7 @@ export function SectionWrapper({
     event: React.MouseEvent<HTMLButtonElement>,
   ): void => {
     event.stopPropagation();
-    if (onEdit !== undefined) {
+    if (!disabled && onEdit !== undefined) {
       onEdit();
     }
   };
@@ -70,7 +76,7 @@ export function SectionWrapper({
   const getStatusBg = (): string =>
     isComplete ? "bg-success/20" : "bg-warning/20";
   const getBorderColor = (): string =>
-    isComplete ? "border-orange-500" : "border-orange-500";
+    isEditing ? "border-primary/50" : "border-border";
   const getPercentageColor = (): string => {
     if (percentage === null || percentage === undefined) {
       return "text-muted-foreground";
@@ -109,7 +115,7 @@ export function SectionWrapper({
               <AlertTriangle className="w-4 h-4 text-warning" />
             )}
           </div>
-          <div className="text-left">
+          <div className="text-start">
             <div className="flex items-center gap-2">
               <Icon className="w-4 h-4 text-muted-foreground" />
               <p className="text-foreground text-sm font-medium">{title}</p>
@@ -162,21 +168,21 @@ export function SectionWrapper({
                   disabled={isSaving}
                   className="text-muted-foreground"
                 >
-                  <X className="w-4 h-4 mr-1" />
-                  Cancel
+                  <X className="w-4 h-4 me-1" />
+                  {t("cancel")}
                 </Button>
                 <Button
                   size="sm"
                   onClick={handleSaveClick}
-                  disabled={isSaving}
+                  disabled={isSaving || !canSave}
                   className="bg-primary hover:bg-primary/90"
                 >
                   {isSaving ? (
-                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    <Loader2 className="w-4 h-4 me-1 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="w-4 h-4 mr-1" />
+                    <CheckCircle2 className="w-4 h-4 me-1" />
                   )}
-                  Save Changes
+                  {t("save_changes")}
                 </Button>
               </div>
             </div>
@@ -185,15 +191,16 @@ export function SectionWrapper({
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs text-muted-foreground">
-                  {title} details
+                  {t("section_details", { title })}
                 </span>
-                {hasEditHandler && (
+                {!disabled && hasEditHandler && (
                   <button
+                    type="button"
                     onClick={handleEditClick}
                     className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
                   >
                     <Pencil className="w-3 h-3" />
-                    Edit
+                    {t("edit")}
                   </button>
                 )}
               </div>
@@ -221,6 +228,7 @@ export function InfoRow({
   value,
   isComplete = true,
 }: InfoRowProps): React.JSX.Element {
+  const t = useTranslations("profile");
   const hasValue = value !== null && value !== undefined && value !== "";
 
   return (
@@ -233,7 +241,7 @@ export function InfoRow({
             isComplete ? "text-foreground" : "text-muted-foreground",
           )}
         >
-          {hasValue ? value : "Not set"}
+          {hasValue ? value : t("not_set")}
         </span>
         {isComplete ? (
           <CheckCircle2 className="w-4 h-4 text-success" />

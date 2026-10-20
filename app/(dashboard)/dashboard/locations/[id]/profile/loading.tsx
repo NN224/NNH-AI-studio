@@ -1,78 +1,99 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 /**
  * Loading state for the Profile page
- * Shows skeleton matching the business profile form layout
+ * Single-column layout matching the profile shell (slim line + stacked section cards)
  */
 export default function ProfileLoading(): React.JSX.Element {
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      {/* Header skeleton */}
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
+    <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* Slim audit line skeleton */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1 px-1">
+        <Skeleton className="h-5 w-48" />
         <Skeleton className="h-4 w-72" />
       </div>
 
-      {/* Profile sections */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Main info card */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <Skeleton className="h-6 w-40" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Business name */}
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-            {/* Description */}
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-            {/* Category */}
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-            {/* Phone */}
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-10 w-full" />
+      {/* Stacked section cards */}
+      <div className="space-y-4">
+        {/* Basic info */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-32" />
+              </div>
+              <Skeleton className="h-4 w-12" />
             </div>
           </CardContent>
         </Card>
 
-        {/* Preview card */}
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-24" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-32 w-full rounded-lg" />
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-full" />
+        {/* Hours */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-28" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Description */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-36" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Location & service area */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-44" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Branding */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-32" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Social profiles */}
+        <Card className="border-border bg-card/50">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-5 w-32" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
           </CardContent>
         </Card>
       </div>
-
-      {/* Hours section */}
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="flex items-center justify-between">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
     </div>
   );
 }
