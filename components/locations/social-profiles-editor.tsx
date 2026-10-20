@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getLocationAttributesAction } from "@/app/actions/attributes";
 import { logError } from "@/lib/logger";
+import { SOCIAL_ATTRIBUTE_IDS } from "@/lib/google/social-attributes";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -112,18 +113,6 @@ const SOCIAL_PLATFORMS = [
   },
 ] as const;
 
-// Mapping from platform ID to Google attribute ID
-const PLATFORM_TO_ATTRIBUTE: Record<string, string> = {
-  facebook: "url_facebook",
-  instagram: "url_instagram",
-  linkedin: "url_linkedin",
-  twitter: "url_twitter",
-  youtube: "url_youtube",
-  tiktok: "url_tiktok",
-  pinterest: "url_pinterest",
-  whatsapp: "url_whatsapp",
-};
-
 export interface SocialProfiles {
   facebook?: string | null;
   instagram?: string | null;
@@ -181,7 +170,7 @@ export function SocialProfilesEditor({
             const attrId = nameParts[nameParts.length - 1];
 
             for (const [platformId, googleAttrId] of Object.entries(
-              PLATFORM_TO_ATTRIBUTE,
+              SOCIAL_ATTRIBUTE_IDS,
             )) {
               const uri = attr.uriValues?.[0]?.uri;
               if (

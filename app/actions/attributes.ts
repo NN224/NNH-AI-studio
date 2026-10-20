@@ -1,9 +1,12 @@
 "use server";
 
+import { revalidatePath, unstable_cache } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { buildAttributesPatch } from "@/lib/google/attributes-patch";
+import { getAddressRegionCode } from "@/lib/google/location-patch";
 import { createSafeAction } from "@/lib/safe-action";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type * as schema from "@/lib/db/schema";
@@ -157,15 +160,83 @@ interface GoogleAttributeResponse {
 const getAvailableAttributesSchema = z.object({
   categoryId: z.string().min(1, "Category ID is required"),
   locationId: z.string().uuid("Invalid location ID").optional(),
-  regionCode: z.string().default("AE"),
+  regionCode: z.string().optional(),
   languageCode: z.string().default("en"),
 });
+
+async function fetchCategoryAttributesFromGoogle(
+  categoryId: string,
+  regionCode: string,
+  languageCode: string,
+  accessToken: string,
+): Promise<AttributeMetadata[]> {
+  const categoryName = categoryId.startsWith("categories/")
+    ? categoryId
+    : `categories/${categoryId}`;
+
+  const url = new URL(
+    "https://mybusinessbusinessinformation.googleapis.com/v1/attributes",
+  );
+  url.searchParams.set("categoryName", categoryName);
+  url.searchParams.set("regionCode", regionCode);
+  url.searchParams.set("languageCode", languageCode);
+
+  const response = await fetch(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`API error: ${response.status} - ${errorText}`);
+  }
+
+  const data = (await response.json()) as GoogleAttributeResponse;
+
+  return (data.attributeMetadata ?? []).map((attr) => {
+    let attributeId = attr.parent ?? attr.attributeId ?? "";
+    if (attributeId.startsWith("attributes/")) {
+      attributeId = attributeId.replace("attributes/", "");
+    }
+
+    return {
+      attributeId,
+      displayName: attr.displayName ?? "",
+      groupDisplayName: attr.groupDisplayName ?? "",
+      valueType: attr.valueType ?? "BOOL",
+      valueMetadata: attr.valueMetadata,
+      deprecated: attr.deprecated,
+    };
+  });
+}
+
+const getCachedCategoryAttributes = (
+  categoryId: string,
+  regionCode: string,
+  languageCode: string,
+  accessToken: string,
+): Promise<AttributeMetadata[]> =>
+  unstable_cache(
+    async () =>
+      fetchCategoryAttributesFromGoogle(
+        categoryId,
+        regionCode,
+        languageCode,
+        accessToken,
+      ),
+    ["gbp-attribute-metadata", categoryId, regionCode, languageCode],
+    {
+      revalidate: 86400,
+    },
+  )();
 
 const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
-    const { categoryId, locationId, regionCode, languageCode } = input;
+    const { categoryId, locationId, languageCode } = input;
+    let regionCode = input.regionCode;
 
     try {
       let account: GoogleAccountAccessRecord | null = null;
@@ -177,7 +248,43 @@ const getAvailableAttributesAction = createSafeAction(
           );
         }
 
-        account = await getGoogleAccountForLocation(ctx.db, locationId);
+        const [locationRecord] = await ctx.db
+          .select({
+            accountId: locations.accountId,
+            address: locations.address,
+          })
+          .from(locations)
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (
+          locationRecord === undefined ||
+          locationRecord.accountId === null ||
+          locationRecord.accountId === undefined
+        ) {
+          throw new Error("Location not found");
+        }
+
+        if (!regionCode || regionCode === "AE") {
+          regionCode = getAddressRegionCode(locationRecord.address);
+        }
+
+        const [accountRecord] = await ctx.db
+          .select({
+            id: googleAccounts.id,
+            accessToken: googleAccounts.accessToken,
+            refreshToken: googleAccounts.refreshToken,
+            tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          })
+          .from(googleAccounts)
+          .where(eq(googleAccounts.id, locationRecord.accountId))
+          .limit(1);
+
+        if (accountRecord === undefined) {
+          throw new Error("Google account not found");
+        }
+
+        account = accountRecord;
       } else {
         const googleAccount = await ctx.db
           .select({
@@ -197,59 +304,22 @@ const getAvailableAttributesAction = createSafeAction(
         account = googleAccount[0];
       }
 
+      if (!regionCode) {
+        regionCode = "AE";
+      }
+
       const accessToken = await getValidAccessToken(ctx.db, account);
 
-      if ((accessToken ?? "").trim() === "") {
+      if (accessToken === null || accessToken.trim() === "") {
         throw new Error("Failed to get access token");
       }
 
-      const categoryName = categoryId.startsWith("categories/")
-        ? categoryId
-        : `categories/${categoryId}`;
-
-      const url = new URL(
-        "https://mybusinessbusinessinformation.googleapis.com/v1/attributes",
+      const attributes = await getCachedCategoryAttributes(
+        categoryId,
+        regionCode,
+        languageCode,
+        accessToken,
       );
-      url.searchParams.set("categoryName", categoryName);
-      url.searchParams.set("regionCode", regionCode);
-      url.searchParams.set("languageCode", languageCode);
-
-      const response = await fetch(url.toString(), {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        logError("❌ [Get Available Attributes] API error", {
-          userId: ctx.user.id,
-          status: response.status,
-          error: errorText,
-          requestId: ctx.requestId,
-        });
-        throw new Error(`API error: ${response.status} - ${errorText}`);
-      }
-
-      const data = (await response.json()) as GoogleAttributeResponse;
-
-      const attributes: AttributeMetadata[] = (
-        data.attributeMetadata ?? []
-      ).map((attr) => {
-        let attributeId = attr.parent ?? attr.attributeId ?? "";
-        if (attributeId.startsWith("attributes/")) {
-          attributeId = attributeId.replace("attributes/", "");
-        }
-
-        return {
-          attributeId,
-          displayName: attr.displayName ?? "",
-          groupDisplayName: attr.groupDisplayName ?? "",
-          valueType: attr.valueType ?? "BOOL",
-          valueMetadata: attr.valueMetadata,
-          deprecated: attr.deprecated,
-        };
-      });
 
       const _duration = Date.now() - startTime;
 
@@ -392,7 +462,7 @@ export const getLocationAttributesAction = createSafeAction(
 const getGroupedAttributesSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   categoryId: z.string().min(1, "Category ID is required"),
-  regionCode: z.string().default("AE"),
+  regionCode: z.string().optional(),
   languageCode: z.string().default("en"),
 });
 
@@ -413,12 +483,25 @@ export const getGroupedAttributes = createSafeAction(
       );
     }
 
+    const [locationRecord] = await ctx.db
+      .select({
+        address: locations.address,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    const regionCode =
+      input.regionCode && input.regionCode !== "AE"
+        ? input.regionCode
+        : getAddressRegionCode(locationRecord?.address);
+
     // Fetch both available attributes and current location attributes in parallel
     const [availableResult, locationResult] = await Promise.all([
       getAvailableAttributesAction({
         categoryId: input.categoryId,
         locationId: input.locationId,
-        regionCode: input.regionCode,
+        regionCode,
         languageCode: input.languageCode,
       }),
       getLocationAttributesAction({ locationId: input.locationId }),
@@ -496,59 +579,115 @@ export const getGroupedAttributes = createSafeAction(
   },
 );
 
+function parseGoogleBadRequestDetail(errorText: string): string {
+  try {
+    const parsed = JSON.parse(errorText) as {
+      error?: {
+        message?: string;
+        details?: Array<{
+          fieldViolations?: Array<{
+            description?: string;
+          }>;
+        }>;
+      };
+    };
+
+    const details = parsed?.error?.details;
+    if (Array.isArray(details)) {
+      for (const item of details) {
+        if (Array.isArray(item?.fieldViolations)) {
+          for (const violation of item.fieldViolations) {
+            if (
+              typeof violation?.description === "string" &&
+              violation.description.trim().length > 0
+            ) {
+              return violation.description.trim();
+            }
+          }
+        }
+      }
+    }
+
+    if (
+      typeof parsed?.error?.message === "string" &&
+      parsed.error.message.trim().length > 0
+    ) {
+      return parsed.error.message.trim();
+    }
+  } catch {
+    // Non-JSON response
+  }
+
+  return errorText.trim().length > 0 ? errorText.trim() : "Invalid request";
+}
+
+/**
+ * Attribute Item Schema
+ */
+const attributeItemSchema = z
+  .object({
+    name: z.string().min(1, "Attribute name is required"),
+    valueType: z.enum(["BOOL", "ENUM", "REPEATED_ENUM", "URL"]),
+    // BOOL and ENUM use values array - accepts native booleans and strings
+    values: z.array(z.union([z.string(), z.boolean()])).optional(),
+    // REPEATED_ENUM uses repeatedEnumValue
+    repeatedEnumValue: z
+      .object({
+        setValues: z.array(z.string()).optional(),
+        unsetValues: z.array(z.string()).optional(),
+      })
+      .optional(),
+    // URL uses uriValues
+    uriValues: z
+      .array(
+        z.object({
+          uri: z.string().refine(
+            (val) => {
+              try {
+                const url = new URL(val);
+                return url.protocol === "http:" || url.protocol === "https:";
+              } catch {
+                return false;
+              }
+            },
+            { message: "Must be a valid HTTP or HTTPS URL" },
+          ),
+        }),
+      )
+      .optional(),
+    unset: z.boolean().optional(),
+  })
+  .refine(
+    (attr) => {
+      if (attr.unset === true) {
+        return true;
+      }
+      // Validate that the correct field is set based on valueType
+      if (attr.valueType === "BOOL" || attr.valueType === "ENUM") {
+        return attr.values !== undefined && attr.values.length > 0;
+      }
+      if (attr.valueType === "REPEATED_ENUM") {
+        return attr.repeatedEnumValue !== undefined;
+      }
+      if (attr.valueType === "URL") {
+        return attr.uriValues !== undefined && attr.uriValues.length > 0;
+      }
+      return false;
+    },
+    {
+      message:
+        "Attribute value must match its valueType (BOOL/ENUM use values, REPEATED_ENUM uses repeatedEnumValue, URL uses uriValues)",
+    },
+  );
+
 /**
  * Update Location Attributes Schema
  *
  * Handles complex attribute value types: BOOL, ENUM, REPEATED_ENUM, URL
- *
- * CRITICAL: The `name` field in attributes array must be formatted as `attributes/{attributeId}`
- * (e.g., "attributes/has_wifi"), NOT the full location path.
  */
 const updateLocationAttributesSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  attributes: z.array(
-    z
-      .object({
-        name: z.string().min(1, "Attribute name is required"),
-        valueType: z.enum(["BOOL", "ENUM", "REPEATED_ENUM", "URL"]),
-        // BOOL and ENUM use values array - accepts native booleans and strings
-        values: z.array(z.union([z.string(), z.boolean()])).optional(),
-        // REPEATED_ENUM uses repeatedEnumValue
-        repeatedEnumValue: z
-          .object({
-            setValues: z.array(z.string()).optional(),
-            unsetValues: z.array(z.string()).optional(),
-          })
-          .optional(),
-        // URL uses uriValues
-        uriValues: z
-          .array(
-            z.object({
-              uri: z.string().url("Invalid URL format"),
-            }),
-          )
-          .optional(),
-      })
-      .refine(
-        (attr) => {
-          // Validate that the correct field is set based on valueType
-          if (attr.valueType === "BOOL" || attr.valueType === "ENUM") {
-            return attr.values !== undefined && attr.values.length > 0;
-          }
-          if (attr.valueType === "REPEATED_ENUM") {
-            return attr.repeatedEnumValue !== undefined;
-          }
-          if (attr.valueType === "URL") {
-            return attr.uriValues !== undefined && attr.uriValues.length > 0;
-          }
-          return false;
-        },
-        {
-          message:
-            "Attribute value must match its valueType (BOOL/ENUM use values, REPEATED_ENUM uses repeatedEnumValue, URL uses uriValues)",
-        },
-      ),
-  ),
+  attributes: z.array(attributeItemSchema),
 });
 
 /**
@@ -595,38 +734,11 @@ export const updateLocationAttributes = createSafeAction(
       );
     }
 
-    // Step 4: Call Google API to update location attributes
-    // CRITICAL: The `name` field inside the attributes array MUST be formatted as
-    // `attributes/{attributeId}` (e.g., "attributes/has_wifi"), NOT the full location path.
-    // The location path is only used in the request URL and top-level `name` field.
-    const transformedAttributes = input.attributes.map((attr) => {
-      // Extract just the attribute ID from any format:
-      // - "pay_credit_card_types_accepted"
-      // - "attributes/pay_credit_card_types_accepted"
-      // - "locations/{anyId}/attributes/pay_credit_card_types_accepted"
-      let attrId = attr.name;
-      if (attrId.includes("/attributes/")) {
-        attrId = attrId.split("/attributes/").pop() ?? attrId;
-      } else if (attrId.startsWith("attributes/")) {
-        attrId = attrId.replace("attributes/", "");
-      }
-
-      // CRITICAL: Build correct attribute name as metadata ID format: "attributes/{attributeId}"
-      // This is what Google API expects inside the attributes array
-      return {
-        ...attr,
-        name: `attributes/${attrId}`,
-        // Ensure values are passed as-is (schema already accepts booleans)
-        values: attr.values,
-      };
-    });
-
-    // CRITICAL: Google API requires `attributeMask` query parameter
-    // The mask must be a comma-separated list of attribute names in format: "attributes/{id}"
-    const attributeMask = transformedAttributes.map((a) => a.name).join(",");
+    // Step 4: Build patch payload and attributeMask
+    const patch = buildAttributesPatch(input.attributes);
 
     const response = await fetch(
-      `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes?attributeMask=${encodeURIComponent(attributeMask)}`,
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes?attributeMask=${encodeURIComponent(patch.attributeMask)}`,
       {
         method: "PATCH",
         headers: {
@@ -635,7 +747,7 @@ export const updateLocationAttributes = createSafeAction(
         },
         body: JSON.stringify({
           name: `${location.googleLocationId}/attributes`,
-          attributes: transformedAttributes,
+          attributes: patch.body.attributes,
         }),
       },
     );
@@ -645,13 +757,16 @@ export const updateLocationAttributes = createSafeAction(
       logError("Failed to update location attributes:", errorText);
 
       // Handle specific Google API errors
-      if (response.status === 404) {
+      if (response.status === 401) {
         throw new Error(
-          "Attribute not found. This attribute may not be available for your business category.",
+          "Your Google connection expired. Reconnect Google in Settings.",
         );
       } else if (response.status === 400) {
+        const detail = parseGoogleBadRequestDetail(errorText);
+        throw new Error(`Google didn't accept: ${detail}`);
+      } else if (response.status === 404) {
         throw new Error(
-          "Invalid attribute value. Please check your selections and try again.",
+          "Attribute not found. This attribute may not be available for your business category.",
         );
       } else if (response.status === 403) {
         throw new Error(
@@ -661,6 +776,11 @@ export const updateLocationAttributes = createSafeAction(
 
       throw new Error(`Failed to update attributes: ${response.status}`);
     }
+
+    revalidatePath(`/dashboard/locations/${input.locationId}/attributes`);
+    revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${input.locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
 
     return {
       success: true,
