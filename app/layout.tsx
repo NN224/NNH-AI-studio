@@ -9,6 +9,11 @@ import { cn } from "@/lib/utils";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
 import { ChatWidget } from "@/components/chat-widget";
 import { JsonLd } from "@/components/seo/json-ld";
+import {
+  GoogleTagManagerNoScript,
+  GoogleTagManagerScript,
+  getGtmId,
+} from "@/components/seo/google-tag-manager";
 import "./globals.css";
 
 const organizationSchema = {
@@ -123,6 +128,7 @@ export default async function RootLayout({
   const locale = (await getLocale()) as Locale;
   const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
+  const gtmId = getGtmId();
 
   return (
     <html
@@ -136,6 +142,8 @@ export default async function RootLayout({
         className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning
       >
+        {gtmId !== null ? <GoogleTagManagerNoScript gtmId={gtmId} /> : null}
+        {gtmId !== null ? <GoogleTagManagerScript gtmId={gtmId} /> : null}
         <JsonLd data={organizationSchema} />
         <NextTopLoader
           color="#F97316"
