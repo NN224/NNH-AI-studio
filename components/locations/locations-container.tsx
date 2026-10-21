@@ -33,6 +33,7 @@ import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import { LocationLimitNotice } from "./location-limit-notice";
 import { RemovedLocationsNotice } from "./removed-locations-notice";
+import { LocationClaimConflictsNotice } from "./location-claim-conflicts-notice";
 import type {
   LocationLimit,
   LocationPerformanceSummary,
@@ -448,11 +449,14 @@ export function LocationsContainer({
           </div>
         </motion.div>
       ) : initialLocations.length === 0 ? (
-        <EmptyLocationsState
-          hasGoogleAccount={hasGoogleAccount}
-          onDisconnect={handleDisconnect}
-          onContactSupport={handleContactSupport}
-        />
+        <div className="space-y-6">
+          <LocationClaimConflictsNotice />
+          <EmptyLocationsState
+            hasGoogleAccount={hasGoogleAccount}
+            onDisconnect={handleDisconnect}
+            onContactSupport={handleContactSupport}
+          />
+        </div>
       ) : (
         <>
           {/* AI Insights Banner */}
@@ -546,6 +550,7 @@ export function LocationsContainer({
               )}
 
               <RemovedLocationsNotice />
+              <LocationClaimConflictsNotice />
             </div>
           ) : (
             <div className="h-[500px] rounded-2xl overflow-hidden border border-orange-500">

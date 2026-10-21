@@ -7526,5 +7526,11 @@
     "restoring": "Restoring...",
     "restored": "Location restored. Sync started.",
     "failed": "Failed to restore location."
+  },
+  "location_conflicts": {
+    "title": "Already managed by another account",
+    "body": "These locations are connected to a different NNH AI Studio account, so they were not added here. If this is your business, contact support and we will move it to you.",
+    "unnamed": "Unnamed location",
+    "contact": "Contact support"
   }
 }

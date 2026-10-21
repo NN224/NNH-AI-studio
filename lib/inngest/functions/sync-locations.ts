@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq, count } from "drizzle-orm";
+import { eq, count, and, inArray } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
@@ -10,6 +10,7 @@ import {
   locations,
   profiles,
   removedLocations,
+  locationClaimConflicts,
   type LocationAttribute,
 } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
@@ -25,6 +26,7 @@ import {
   type PlanId,
 } from "@/lib/config/subscription-plans";
 import { ATTRIBUTE_TO_PLATFORM } from "@/lib/google/social-attributes";
+import { canClaimExistingLocation } from "@/lib/locations/claim-guard";
 
 // ============================================================================
 // Dead Letter Handler for Location Sync
@@ -350,7 +352,11 @@ export const syncLocations = inngest.createFunction(
               accountId,
               hint: "User may not have a Google Business Profile linked",
             });
-            return { locations: [], skippedOverLimit: 0 };
+            return {
+              locations: [],
+              skippedOverLimit: 0,
+              skippedOwnedElsewhere: 0,
+            };
           }
 
           accountName =
@@ -394,6 +400,11 @@ export const syncLocations = inngest.createFunction(
           [];
         let insertedCount = 0;
         let skippedOverLimit = 0;
+        const claimConflicts: Array<{
+          googleLocationId: string;
+          locationName: string | null;
+        }> = [];
+        const seenGoogleLocationIds = new Set<string>();
 
         // Load removed locations for this profile once per run
         const removedRows = await db
@@ -440,10 +451,45 @@ export const syncLocations = inngest.createFunction(
               }
 
               const googleLocationId = loc.name;
+              seenGoogleLocationIds.add(googleLocationId);
 
               logger.info(
                 `Processing location: ${googleLocationId} (${loc.title})`,
               );
+
+              // Check if location exists - include owning profile to verify ownership chain
+              const existing = await db
+                .select({
+                  id: locations.id,
+                  metadata: locations.metadata,
+                  ownerProfileId: googleAccounts.profileId,
+                })
+                .from(locations)
+                .innerJoin(
+                  googleAccounts,
+                  eq(locations.accountId, googleAccounts.id),
+                )
+                .where(eq(locations.googleLocationId, googleLocationId))
+                .limit(1);
+
+              const existingOwnerProfileId =
+                existing.length > 0 ? existing[0].ownerProfileId : null;
+
+              if (
+                !canClaimExistingLocation(
+                  existingOwnerProfileId,
+                  account.profileId,
+                )
+              ) {
+                logger.warn(
+                  `Location ${googleLocationId} is managed by another NNH user; skipping`,
+                );
+                claimConflicts.push({
+                  googleLocationId,
+                  locationName: loc.title ?? null,
+                });
+                continue;
+              }
 
               // Get coordinates - try latlng first, fallback to Places API
               let latitude: string | null =
@@ -471,13 +517,6 @@ export const syncLocations = inngest.createFunction(
                   }
                 }
               }
-
-              // Check if location exists - include metadata to preserve existing logo/cover
-              const existing = await db
-                .select({ id: locations.id, metadata: locations.metadata })
-                .from(locations)
-                .where(eq(locations.googleLocationId, googleLocationId))
-                .limit(1);
 
               // Get existing metadata to preserve logo/cover if they weren't fetched
               const existingMeta =
@@ -759,16 +798,64 @@ export const syncLocations = inngest.createFunction(
           pageToken !== ""
         );
 
+        // Upsert claim conflicts
+        for (const conflict of claimConflicts) {
+          await db
+            .insert(locationClaimConflicts)
+            .values({
+              profileId: account.profileId,
+              googleLocationId: conflict.googleLocationId,
+              locationName: conflict.locationName,
+              detectedAt: new Date(),
+            })
+            .onConflictDoUpdate({
+              target: [
+                locationClaimConflicts.profileId,
+                locationClaimConflicts.googleLocationId,
+              ],
+              set: {
+                locationName: conflict.locationName,
+                detectedAt: new Date(),
+              },
+            });
+        }
+
+        // Clear resolved conflicts seen in this sync run
+        const activeConflictIds = new Set(
+          claimConflicts.map((c) => c.googleLocationId),
+        );
+        const resolvedConflictIds = Array.from(seenGoogleLocationIds).filter(
+          (id) => !activeConflictIds.has(id),
+        );
+
+        if (resolvedConflictIds.length > 0) {
+          await db
+            .delete(locationClaimConflicts)
+            .where(
+              and(
+                eq(locationClaimConflicts.profileId, account.profileId),
+                inArray(
+                  locationClaimConflicts.googleLocationId,
+                  resolvedConflictIds,
+                ),
+              ),
+            );
+        }
+
         logger.info(
           `Synced ${allLocations.length} locations for account ${accountId}`,
         );
 
-        return { locations: allLocations, skippedOverLimit };
+        return {
+          locations: allLocations,
+          skippedOverLimit,
+          skippedOwnedElsewhere: claimConflicts.length,
+        };
       },
     );
 
     const syncedLocations = syncResult.locations;
-    const { skippedOverLimit } = syncResult;
+    const { skippedOverLimit, skippedOwnedElsewhere } = syncResult;
 
     if (skippedOverLimit > 0) {
       logger.warn(
@@ -784,6 +871,7 @@ export const syncLocations = inngest.createFunction(
         locationsSynced: 0,
         reviewEventsDispatched: 0,
         skippedOverLimit,
+        skippedOwnedElsewhere,
       };
     }
 
@@ -835,6 +923,7 @@ export const syncLocations = inngest.createFunction(
       dnaEventsDispatched: syncedLocations.length,
       postsEventsDispatched: syncedLocations.length,
       skippedOverLimit,
+      skippedOwnedElsewhere,
       account: {
         id: account.id,
         email: account.email,

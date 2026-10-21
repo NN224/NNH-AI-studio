@@ -2264,3 +2264,25 @@ export const removedLocations = pgTable(
 export type RemovedLocation = typeof removedLocations.$inferSelect;
 export type NewRemovedLocation = typeof removedLocations.$inferInsert;
 
+// Location Claim Conflicts - tracks locations owned by other NNH users
+export const locationClaimConflicts = pgTable(
+  "location_claim_conflicts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    googleLocationId: text("google_location_id").notNull(),
+    locationName: text("location_name"),
+    detectedAt: timestamp("detected_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    profileGoogleLocationUnique: unique(
+      "location_claim_conflicts_profile_google_location_unique",
+    ).on(table.profileId, table.googleLocationId),
+  }),
+);
+
+export type LocationClaimConflict = typeof locationClaimConflicts.$inferSelect;
+export type NewLocationClaimConflict = typeof locationClaimConflicts.$inferInsert;
+
