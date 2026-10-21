@@ -5,7 +5,8 @@ import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { logError } from "@/lib/logger";
+import { logError, logInfo } from "@/lib/logger";
+import { UserFacingError } from "@/lib/errors";
 
 /**
  * Enhanced Action State
@@ -216,7 +217,11 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
 
       return { success: true, data, requestId, timestamp };
     } catch (error) {
-      logError(`[Action Error ${requestId}]:`, error);
+      if (error instanceof UserFacingError) {
+        logInfo(`[Action Error ${requestId}]: ${error.message}`);
+      } else {
+        logError(`[Action Error ${requestId}]:`, error);
+      }
       return handleServerError<TOutput>(error, requestId);
     }
   };
@@ -269,7 +274,11 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
       const data = await handler(validation.data, ctx);
       return { success: true, data, requestId, timestamp };
     } catch (error) {
-      logError(`[Public Action Error ${requestId}]:`, error);
+      if (error instanceof UserFacingError) {
+        logInfo(`[Public Action Error ${requestId}]: ${error.message}`);
+      } else {
+        logError(`[Public Action Error ${requestId}]:`, error);
+      }
       return handleServerError<TOutput>(error, requestId);
     }
   };
@@ -337,6 +346,10 @@ function handleServerError<TOutput>(
       typeof (error as { code: unknown }).code === "string"
     ) {
       return buildBillingErrorState<TOutput>(error, requestId, timestamp);
+    }
+
+    if (error instanceof UserFacingError) {
+      return { success: false, error: error.message, requestId, timestamp };
     }
 
     // Check for ZodError (validation errors that were thrown instead of handled)

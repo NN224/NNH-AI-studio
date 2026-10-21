@@ -60,3 +60,13 @@ export function checkSyncCooldown(
     cooldownMinutes,
   };
 }
+
+export function formatCooldownWait(remainingMinutes: number): string {
+  if (remainingMinutes < 60) {
+    return `Please wait ${remainingMinutes} minute${remainingMinutes === 1 ? "" : "s"} before syncing again.`;
+  }
+
+  const h = Math.floor(remainingMinutes / 60);
+  const m = remainingMinutes % 60;
+  return `You can sync again in ${h} h${m > 0 ? ` ${m} min` : ""}. The free plan syncs every 6 hours, paid plans every 10 minutes.`;
+}

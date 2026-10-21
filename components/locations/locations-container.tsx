@@ -386,13 +386,7 @@ export function LocationsContainer({
 
       {/* Sync Progress Bar */}
       {isSyncing && initialLocations.length > 0 && (
-        <SyncProgressBar
-          isSyncing={isSyncing}
-          onComplete={() => {
-            setIsSyncing(false);
-            router.refresh();
-          }}
-        />
+        <SyncProgressBar isSyncing={isSyncing} />
       )}
 
       {/* Token Expired Error */}

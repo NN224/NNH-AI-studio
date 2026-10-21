@@ -697,7 +697,8 @@ export const syncReviews = inngest.createFunction(
             `Removed ${syncResult.deletedStaleCount} stale reviews for location ${locationId}`,
           );
         }
-      } else {
+      } else if (fullSync) {
+        // Incremental passes stop early by design; only a cut-short full pass is worth flagging.
         logger.warn(
           `Skipped stale review cleanup for location ${locationId} because sync did not complete all pages`,
         );

@@ -45,6 +45,13 @@ export function isErrorCode(code: string): code is ErrorCode {
   return Object.values(ERROR_CODES).includes(code as ErrorCode);
 }
 
+export class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
 /**
  * Configuration error thrown when required environment variables are missing
  */
