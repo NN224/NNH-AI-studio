@@ -98,9 +98,11 @@ export default async function DashboardLayout({
   // Skip redirects if already on settings page to avoid infinite loop
 
   // Check 1: Token expired - needs to reconnect.
+  // Only when no other Google account still works: one stale extra link must
+  // not lock the user out of locations served by a connected account.
   // Targets under this same layout must not use redirect(): see HardRedirect.
   // The settings page reads the reason from the account status itself.
-  if (hasExpiredAccount && !isSettingsPage) {
+  if (hasExpiredAccount && !hasConnectedAccount && !isSettingsPage) {
     return <HardRedirect to="/dashboard/settings" />;
   }
 
