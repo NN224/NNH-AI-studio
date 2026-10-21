@@ -1,6 +1,7 @@
 // app/actions/auth.ts
 "use server";
 
+import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
@@ -426,6 +427,11 @@ export const disconnectGoogleAction = createSafeAction(
     const oauth2Client = getOAuth2Client();
     for (const account of userAccounts) {
       const tokenToRevoke = account.refreshToken || account.accessToken;
+      if (
+        await isGoogleLoginUsedByOtherProfile(account.googleEmail, ctx.user.id)
+      ) {
+        continue;
+      }
       if (tokenToRevoke && tokenToRevoke.trim() !== "") {
         try {
           await oauth2Client.revokeToken(tokenToRevoke);
