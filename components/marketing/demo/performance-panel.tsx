@@ -158,8 +158,10 @@ const FALLBACK_STRINGS: Record<string, Record<string, string>> = {
     term_4: "best rooftop lounge dubai",
     term_5: "zaytouna lounge menu",
     term_6: "late night cafe downtown dubai",
+    time_range_aria: "Time range",
   },
   ar: {
+    time_range_aria: "النطاق الزمني",
     range_7d: "7 أيام",
     range_30d: "30 يوماً",
     range_90d: "90 يوماً",
@@ -338,7 +340,7 @@ export function PerformancePanel(): React.JSX.Element {
         {/* Range Switcher (Real buttons, calm theme: orange for selected only) */}
         <div
           role="group"
-          aria-label="Time range"
+          aria-label={safeT("time_range_aria")}
           className="inline-flex items-center p-1 rounded-lg bg-zinc-900/60 border border-border"
         >
           {(["7d", "30d", "90d"] as const).map((r) => {

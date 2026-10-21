@@ -26,24 +26,24 @@ const BLOG_COPY = {
   ar: {
     headerTitle: "المدونة",
     headerDescription:
-      "أدلة عملية لإدارة ملف Google Business Profile وتحسين السيو المحلي وأتمتة الرد على المراجعات وإدارة الفروع المتعددة.",
-    metaTitle: "المدونة — أدلة ونصائح السيو المحلي",
+      "أدلة إرشادية متخصصة حول إدارة \"الملف التجاري على Google\"، وتحسين محركات البحث المحلية، والردّ على المراجعات بالذكاء الاصطناعي، وإدارة المؤسسات المتعددة.",
+    metaTitle: "المدونة — أدلة ونصائح تحسين محركات البحث المحلية",
     metaDescription:
-      "أدلة عملية لإدارة ملف Google التجاري وتحسين السيو المحلي والردود الذكية على المراجعات وتحسين أداء الفروع المتعددة.",
+      "أدلة إرشادية متخصصة حول إدارة \"الملف التجاري على Google\"، وتحسين محركات البحث المحلية، والردّ على المراجعات بالذكاء الاصطناعي، وإدارة المؤسسات المتعددة.",
     allCategories: "الكل",
-    noPosts: "لا توجد مقالات بعد. عد قريبًا.",
-    home: "الرئيسية",
+    noPosts: "لا توجد مقالات حتى الآن. يُرجى التحقق مرة أخرى قريبًا.",
+    home: "الصفحة الرئيسية",
     blog: "المدونة",
-    updated: "آخر تحديث",
-    by: "بواسطة",
-    readTimeSuffix: "دقيقة قراءة",
+    updated: "تمّ التحديث في",
+    by: "بقلم",
+    readTimeSuffix: "دقيقة للقراءة",
     tableOfContents: "جدول المحتويات",
     relatedPosts: "مقالات ذات صلة",
-    ctaTitle: "جاهز لأتمتة السيو المحلي؟",
+    ctaTitle: "هل أنت مستعد لأتمتة تحسين محركات البحث المحلية؟",
     ctaDescription:
-      "انضم إلى الشركات التي تستخدم NNH AI Studio لإدارة ملفها التجاري على Google وأتمتة الرد على المراجعات وتحسين ظهورها المحلي.",
-    ctaButton: "جرّب NNH AI Studio مجانًا",
-    backToPosts: "العودة إلى جميع المقالات",
+      "انضم إلى آلاف المؤسسات التي تستخدم NNH AI Studio لإدارة \"الملف التجاري على Google\"، وأتمتة الردّ على المراجعات، وتعزيز الترتيب في نتائج البحث المحلية.",
+    ctaButton: "جرِّب NNH AI Studio مجانًا",
+    backToPosts: "الرجوع إلى جميع المقالات",
   },
 } as const;
 
@@ -58,12 +58,12 @@ const BLOG_CATEGORY_LABELS: Record<BlogLocale, Record<string, string>> = {
     general: "General",
   },
   ar: {
-    "local-seo": "السيو المحلي",
-    "google-business": "ملف Google التجاري",
+    "local-seo": "تحسين محركات البحث المحلية",
+    "google-business": "\"الملف التجاري على Google\"",
     reviews: "المراجعات",
     "review-management": "إدارة المراجعات",
     "ai-automation": "الأتمتة بالذكاء الاصطناعي",
-    "multi-location": "إدارة الفروع المتعددة",
+    "multi-location": "المؤسسات المتعددة",
     general: "عام",
   },
 };
@@ -86,5 +86,15 @@ export function getBlogReadTimeLabel(
   locale: BlogLocale,
 ): string {
   const copy = getBlogUiCopy(locale);
+  if (locale === "ar") {
+    // Arabic counted noun: 1 دقيقة، 2 دقيقتان، 3-10 دقائق، 11+ دقيقة.
+    const unit =
+      readingTime === 2
+        ? "دقيقتان"
+        : readingTime >= 3 && readingTime <= 10
+          ? "دقائق"
+          : "دقيقة";
+    return `${readingTime} ${unit} للقراءة`;
+  }
   return `${readingTime} ${copy.readTimeSuffix}`;
 }

@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
-import { comparisons } from "./comparisons";
+import { comparisons, comparisonsAr } from "./comparisons";
 import {
   SITE_BASE_URL,
   localizePath,
@@ -46,7 +46,8 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
   const t = await getTranslations("seo");
   const alternates = buildAlternates("/compare", locale);
   const copy = getCompareUiCopy(locale === "ar" ? "ar" : "en");
-  const comparisonList = Object.entries(comparisons);
+  const currentComparisons = locale === "ar" ? comparisonsAr : comparisons;
+  const comparisonList = Object.entries(currentComparisons);
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebPage",

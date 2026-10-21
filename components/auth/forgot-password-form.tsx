@@ -167,7 +167,7 @@ function ForgotPasswordFormContent({
             <Input
               id="email"
               type="email"
-              placeholder="name@example.com"
+              placeholder={t("placeholder_email")}
               {...register("email")}
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />

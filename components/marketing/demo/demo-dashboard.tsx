@@ -121,7 +121,7 @@ export function DemoDashboard(): React.JSX.Element {
         <div className="px-3 sm:px-6 border-b border-border bg-zinc-950/50 overflow-x-auto no-scrollbar">
           <div
             role="tablist"
-            aria-label="Demo dashboard tabs"
+            aria-label={t("dashboard_tabs_aria")}
             className="flex items-center gap-1 py-2 min-w-max"
           >
             {tabs.map((tab) => {

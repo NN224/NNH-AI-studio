@@ -337,7 +337,7 @@ export function ProfilePanel(): React.JSX.Element {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground py-2 text-center sm:text-start">
-            No special seasonal hours configured. Add Ramadan hours with one click.
+            {t("no_special_hours")}
           </p>
         )}
       </section>

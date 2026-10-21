@@ -15,37 +15,25 @@ const actions = [
     key: "features",
     icon: Sparkles,
     translationKey: "quick_action_features",
-    prompt: {
-      en: "What is NNH AI Studio and how does it work?",
-      ar: "ما هو NNH AI Studio وكيف يعمل؟",
-    },
+    promptKey: "quick_action_features_prompt",
   },
   {
     key: "pricing",
     icon: DollarSign,
     translationKey: "quick_action_pricing",
-    prompt: {
-      en: "What pricing plans do you offer?",
-      ar: "ما هي خطط الأسعار المتاحة؟",
-    },
+    promptKey: "quick_action_pricing_prompt",
   },
   {
     key: "start",
     icon: Rocket,
     translationKey: "quick_action_start",
-    prompt: {
-      en: "How do I get started with the platform?",
-      ar: "كيف أبدأ باستخدام المنصة؟",
-    },
+    promptKey: "quick_action_start_prompt",
   },
   {
     key: "help",
     icon: HelpCircle,
     translationKey: "quick_action_help",
-    prompt: {
-      en: "What are the main features of the platform?",
-      ar: "ما هي المميزات الرئيسية للمنصة؟",
-    },
+    promptKey: "quick_action_help_prompt",
   },
 ];
 
@@ -55,10 +43,7 @@ export function QuickActions({
 }: QuickActionsProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const isRTL = locale === "ar";
-
-  const welcomeMessage = isRTL
-    ? "أهلاً وسهلاً! أنا مساعد NNH AI Studio. كيف يمكنني مساعدتك؟"
-    : "Welcome! I'm the NNH AI Studio assistant. How can I help you?";
+  const welcomeMessage = t("welcome_visitor");
 
   return (
     <div
@@ -78,7 +63,7 @@ export function QuickActions({
         {actions.map((action) => (
           <button
             key={action.key}
-            onClick={() => void onActionClick(action.prompt[locale])}
+            onClick={() => void onActionClick(t(action.promptKey as never))}
             className={cn(
               "flex items-center gap-2 p-3 rounded-xl",
               "bg-zinc-800/50 hover:bg-zinc-800 border border-border hover:border-primary/40",

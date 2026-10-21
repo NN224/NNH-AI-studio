@@ -27,375 +27,41 @@ import {
   formatSeoChecklistTemplate,
   getSeoChecklistUiCopy,
 } from "@/lib/seo-checklist-ui";
+import {
+  getChecklistContent,
+  type ChecklistCategoryContent,
+  type ChecklistCategoryId,
+} from "@/lib/tools-data/seo-checklist-items";
 import { formatLocaleDate } from "@/lib/utils";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════
 
-interface ChecklistItem {
-  id: string;
-  label: string;
-  howTo: string;
-}
-
-interface ChecklistCategory {
-  id: string;
-  title: string;
+interface ChecklistCategory extends ChecklistCategoryContent {
   icon: React.ComponentType<{ className?: string }>;
-  items: ChecklistItem[];
 }
 
-// ═══════════════════════════════════════════════════════════════
-// CHECKLIST DATA — 50 items across 6 categories
-// ═══════════════════════════════════════════════════════════════
+const CATEGORY_ICONS: Record<
+  ChecklistCategoryId,
+  React.ComponentType<{ className?: string }>
+> = {
+  gbp: Building2,
+  onpage: Globe,
+  technical: Settings,
+  reviews: Star,
+  citations: MapPin,
+  content: FileText,
+};
 
-const CHECKLIST_CATEGORIES: ChecklistCategory[] = [
-  {
-    id: "gbp",
-    title: "Google Business Profile",
-    icon: Building2,
-    items: [
-      {
-        id: "gbp-claim",
-        label: "Claim and verify your Google Business Profile",
-        howTo:
-          "Go to business.google.com, search for your business, and follow the verification process. Verification can be done via postcard, phone, email, or video depending on your business type.",
-      },
-      {
-        id: "gbp-info",
-        label: "Complete all business information fields",
-        howTo:
-          "Fill in every field: business name, address, phone, website, hours, description, and attributes. Completeness signals to Google that your listing is trustworthy.",
-      },
-      {
-        id: "gbp-primary-cat",
-        label: "Set the most specific primary category",
-        howTo:
-          "Choose the most specific category that describes your core business. This is the #1 ranking factor for local search. Avoid generic categories when specific ones exist.",
-      },
-      {
-        id: "gbp-secondary-cat",
-        label: "Add 2-5 relevant secondary categories",
-        howTo:
-          "Add categories for additional services you offer. Don't add irrelevant categories — this can hurt rankings. Review competitor categories for ideas.",
-      },
-      {
-        id: "gbp-description",
-        label: "Write a keyword-rich 750-character description",
-        howTo:
-          "Include your main services, location, unique selling points, and relevant keywords naturally. Don't keyword stuff. Focus on what makes your business special.",
-      },
-      {
-        id: "gbp-photos",
-        label: "Upload 10+ high-quality business photos",
-        howTo:
-          "Include exterior (3+), interior (3+), team photos, product/service photos, and action shots. Businesses with 100+ photos get 520% more calls. Update monthly.",
-      },
-      {
-        id: "gbp-posts",
-        label: "Publish Google Posts at least weekly",
-        howTo:
-          "Share updates, offers, events, and news. Posts expire after 7 days, so post weekly. Include a call-to-action and an image in every post.",
-      },
-      {
-        id: "gbp-qa",
-        label: "Pre-populate Q&A with common questions",
-        howTo:
-          "Add 5-10 frequently asked questions with detailed answers. You can ask and answer your own questions. Monitor for new questions and respond promptly.",
-      },
-      {
-        id: "gbp-messaging",
-        label: "Enable messaging and respond within 24 hours",
-        howTo:
-          "Turn on messaging in your GBP dashboard. Set up auto-responses for common queries. Aim for sub-24-hour response times to maintain the feature.",
-      },
-      {
-        id: "gbp-products",
-        label: "Add products or services with descriptions and prices",
-        howTo:
-          "List your key products/services with descriptions, prices, and photos. This gives Google more content to match with search queries and helps customers.",
-      },
-    ],
-  },
-  {
-    id: "onpage",
-    title: "On-Page SEO",
-    icon: Globe,
-    items: [
-      {
-        id: "onpage-titles",
-        label: "Include city/area name in title tags",
-        howTo:
-          "Add your primary location to page titles, e.g., 'Best Pizza in Dubai | Joe's Pizza'. Keep titles under 60 characters and make each page title unique.",
-      },
-      {
-        id: "onpage-meta",
-        label: "Write unique meta descriptions for each page",
-        howTo:
-          "Include your location and a compelling call-to-action. Keep under 155 characters. Each page should have a unique meta description that accurately describes the content.",
-      },
-      {
-        id: "onpage-h1",
-        label: "Use H1 tags with local keywords",
-        howTo:
-          "Each page should have exactly one H1 tag that includes your location and primary keyword. Example: 'Professional Plumbing Services in Dubai Marina'.",
-      },
-      {
-        id: "onpage-nap",
-        label: "Display NAP (Name, Address, Phone) on every page",
-        howTo:
-          "Add your business name, address, and phone number to the header or footer of every page. Ensure it matches your GBP listing exactly — character for character.",
-      },
-      {
-        id: "onpage-schema",
-        label: "Add LocalBusiness schema markup",
-        howTo:
-          "Implement Schema.org LocalBusiness structured data on your homepage. Include name, address, phone, hours, geo coordinates, and business type. Test with Google's Rich Results Test.",
-      },
-      {
-        id: "onpage-mobile",
-        label: "Ensure fully mobile-friendly design",
-        howTo:
-          "Test with Google's Mobile-Friendly Test. Ensure tap targets are large enough, text is readable without zooming, and no horizontal scrolling is needed.",
-      },
-      {
-        id: "onpage-speed",
-        label: "Achieve page load speed under 3 seconds",
-        howTo:
-          "Optimize images (WebP format), minify CSS/JS, enable browser caching, use a CDN, and lazy load below-fold content. Test with Google PageSpeed Insights.",
-      },
-      {
-        id: "onpage-links",
-        label: "Build internal linking structure",
-        howTo:
-          "Link related pages to each other using descriptive anchor text. Create a logical site structure with category pages linking to individual service/product pages.",
-      },
-      {
-        id: "onpage-local-content",
-        label: "Create location-specific content",
-        howTo:
-          "Write content that references local landmarks, events, neighborhoods, and community involvement. This helps Google understand your local relevance.",
-      },
-      {
-        id: "onpage-contact",
-        label: "Have a detailed contact page with embedded map",
-        howTo:
-          "Include full NAP, embedded Google Map, driving directions, parking info, public transit options, and a contact form. Add LocalBusiness schema to this page.",
-      },
-    ],
-  },
-  {
-    id: "technical",
-    title: "Technical SEO",
-    icon: Settings,
-    items: [
-      {
-        id: "tech-ssl",
-        label: "Install SSL certificate (HTTPS)",
-        howTo:
-          "Ensure your site uses HTTPS everywhere. Get a free SSL certificate from Let's Encrypt or your hosting provider. Redirect all HTTP URLs to HTTPS.",
-      },
-      {
-        id: "tech-responsive",
-        label: "Fully responsive across all devices",
-        howTo:
-          "Test on multiple screen sizes: mobile, tablet, desktop. Use responsive design frameworks. Ensure images scale properly and navigation works on touch devices.",
-      },
-      {
-        id: "tech-pagespeed",
-        label: "Pass Core Web Vitals (LCP, FID, CLS)",
-        howTo:
-          "LCP under 2.5s, FID under 100ms, CLS under 0.1. Optimize largest contentful paint with image optimization and server response times. Minimize layout shifts.",
-      },
-      {
-        id: "tech-sitemap",
-        label: "Submit XML sitemap to Google Search Console",
-        howTo:
-          "Generate an XML sitemap with all important pages. Submit it via Google Search Console. Keep it updated as you add/remove pages. Ensure no broken URLs.",
-      },
-      {
-        id: "tech-robots",
-        label: "Configure robots.txt correctly",
-        howTo:
-          "Allow search engines to crawl important pages. Block admin, login, and duplicate content pages. Don't accidentally block CSS/JS files needed for rendering.",
-      },
-      {
-        id: "tech-broken",
-        label: "Fix all broken links (404 errors)",
-        howTo:
-          "Use Google Search Console or tools like Screaming Frog to find broken links. Set up 301 redirects for moved pages. Fix or remove internal links to deleted pages.",
-      },
-      {
-        id: "tech-structured",
-        label: "Implement structured data for all relevant content",
-        howTo:
-          "Add schema markup for: LocalBusiness, Product, Service, FAQ, Review, Event, and BreadcrumbList. Test with Google's Rich Results Test tool.",
-      },
-      {
-        id: "tech-cwv",
-        label: "Optimize images (WebP, lazy loading, alt text)",
-        howTo:
-          "Convert images to WebP format. Add descriptive alt text with local keywords. Implement lazy loading for below-fold images. Set explicit width/height to prevent CLS.",
-      },
-    ],
-  },
-  {
-    id: "reviews",
-    title: "Reviews & Reputation",
-    icon: Star,
-    items: [
-      {
-        id: "rev-count",
-        label: "Maintain 20+ Google reviews",
-        howTo:
-          "Ask satisfied customers for reviews via email, SMS, or in-person. Make it easy with a direct review link. Aim for a steady flow of new reviews rather than large batches.",
-      },
-      {
-        id: "rev-rating",
-        label: "Maintain 4.0+ star average rating",
-        howTo:
-          "Focus on delivering great customer experiences. Address negative feedback quickly. Don't incentivize reviews — it violates Google's policies.",
-      },
-      {
-        id: "rev-respond",
-        label: "Respond to ALL reviews within 48 hours",
-        howTo:
-          "Thank positive reviewers specifically. For negative reviews: apologize, acknowledge the issue, offer to resolve offline. Keep responses professional and personalized.",
-      },
-      {
-        id: "rev-strategy",
-        label: "Implement a review generation strategy",
-        howTo:
-          "Create a systematic process: follow up with customers post-purchase, use email/SMS automation, train staff to ask for reviews, and create review request cards or QR codes.",
-      },
-      {
-        id: "rev-monitor",
-        label: "Monitor brand mentions across the web",
-        howTo:
-          "Set up Google Alerts for your business name. Monitor social media mentions. Use tools like Mention or Brand24 to track online conversations about your business.",
-      },
-      {
-        id: "rev-negative",
-        label: "Have a process for handling negative reviews",
-        howTo:
-          "Respond within 24 hours. Acknowledge the issue, apologize sincerely, take the conversation offline. Follow up to resolve. Never argue publicly.",
-      },
-      {
-        id: "rev-widgets",
-        label: "Display reviews/testimonials on your website",
-        howTo:
-          "Embed Google reviews on your homepage and service pages. Use a reviews widget or manually curate testimonials. Include reviewer names and star ratings for credibility.",
-      },
-      {
-        id: "rev-diversify",
-        label: "Get reviews on multiple platforms",
-        howTo:
-          "Don't rely only on Google. Get reviews on Yelp, Facebook, industry-specific sites (TripAdvisor, Healthgrades, etc.), and your website. Diversity signals trust.",
-      },
-    ],
-  },
-  {
-    id: "citations",
-    title: "Citations & Directories",
-    icon: MapPin,
-    items: [
-      {
-        id: "cit-nap",
-        label: "Ensure 100% NAP consistency across all listings",
-        howTo:
-          "Audit all online listings for your exact business name, address, and phone number. Even small differences (St. vs Street, Suite vs Ste) can hurt rankings.",
-      },
-      {
-        id: "cit-top20",
-        label: "List on top 20 general directories",
-        howTo:
-          "Submit to: Google, Bing Places, Apple Maps, Yelp, Facebook, Yellow Pages, BBB, Foursquare, Hotfrog, Manta, Angi, MapQuest, and more. Keep all listings updated.",
-      },
-      {
-        id: "cit-industry",
-        label: "List on industry-specific directories",
-        howTo:
-          "Find directories specific to your industry (e.g., TripAdvisor for hospitality, Healthgrades for medical, Avvo for legal). These carry extra authority for local search.",
-      },
-      {
-        id: "cit-local",
-        label: "Join local chamber of commerce and business groups",
-        howTo:
-          "Get listed on your local chamber of commerce website. Join local business associations. These provide authoritative local backlinks and citations.",
-      },
-      {
-        id: "cit-aggregators",
-        label: "Submit to data aggregators",
-        howTo:
-          "Submit your business data to major aggregators like Data Axle, Localeze, Foursquare, and Factual. These feed data to hundreds of smaller directories.",
-      },
-      {
-        id: "cit-duplicates",
-        label: "Find and remove duplicate listings",
-        howTo:
-          "Search for your business on Google Maps and major directories. Claim and merge or delete any duplicate listings. Duplicates confuse Google and split your ranking power.",
-      },
-      {
-        id: "cit-monitor",
-        label: "Monitor listings for accuracy quarterly",
-        howTo:
-          "Set a quarterly reminder to check all listings. Use tools like Moz Local or BrightLocal to monitor changes. Update immediately if you change address, phone, or hours.",
-      },
-    ],
-  },
-  {
-    id: "content",
-    title: "Content & Blog",
-    icon: FileText,
-    items: [
-      {
-        id: "content-blog",
-        label: "Publish local blog posts at least monthly",
-        howTo:
-          "Write about local events, industry news, community involvement, and helpful tips. Include local keywords naturally. Aim for 800+ words per post with images.",
-      },
-      {
-        id: "content-city",
-        label: "Create city/neighborhood landing pages",
-        howTo:
-          "If you serve multiple areas, create unique pages for each with specific content about that area. Include local landmarks, driving directions, and area-specific services.",
-      },
-      {
-        id: "content-service",
-        label: "Create detailed service area pages",
-        howTo:
-          "Create a page for each major service with local keywords, pricing, FAQs, testimonials, and before/after photos. Link these from your main services page.",
-      },
-      {
-        id: "content-cases",
-        label: "Publish local case studies or success stories",
-        howTo:
-          "Share real customer success stories (with permission). Include the problem, solution, and results. Mention the customer's location and specific services used.",
-      },
-      {
-        id: "content-events",
-        label: "Cover local events and community involvement",
-        howTo:
-          "Blog about local events you sponsor, attend, or host. Share community involvement stories. This builds local relevance and creates natural local backlinks.",
-      },
-      {
-        id: "content-faq",
-        label: "Build a comprehensive FAQ page",
-        howTo:
-          "Answer 15-20 common customer questions. Use FAQPage schema markup. Include location-specific questions. Keep answers concise but thorough.",
-      },
-      {
-        id: "content-video",
-        label: "Create video content (tours, testimonials, how-tos)",
-        howTo:
-          "Film business tours, customer testimonials, and how-to guides. Upload to YouTube with local keywords in titles/descriptions. Embed on your website.",
-      },
-    ],
-  },
-];
+function getCategories(locale: string): ChecklistCategory[] {
+  return getChecklistContent(locale).map((category) => ({
+    ...category,
+    icon: CATEGORY_ICONS[category.id],
+  }));
+}
 
-const TOTAL_ITEMS = CHECKLIST_CATEGORIES.reduce(
+const TOTAL_ITEMS = getChecklistContent("en").reduce(
   (sum, cat) => sum + cat.items.length,
   0,
 );
@@ -457,7 +123,7 @@ async function generateChecklistPdf(
 
   // Sections
   y = 100;
-  for (const category of CHECKLIST_CATEGORIES) {
+  for (const category of getCategories(contentLocale)) {
     if (y > 250) {
       doc.addPage();
       y = 20;
@@ -538,6 +204,7 @@ export function SeoChecklistClient(): React.ReactElement {
   const locale = useLocale();
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getSeoChecklistUiCopy(contentLocale);
+  const categories = useMemo(() => getCategories(contentLocale), [contentLocale]);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
@@ -605,8 +272,13 @@ export function SeoChecklistClient(): React.ReactElement {
   }, []);
 
   const handleExportPdf = useCallback(() => {
+    // jsPDF's built-in fonts cannot shape Arabic; the browser's print-to-PDF can.
+    if (contentLocale === "ar") {
+      window.print();
+      return;
+    }
     void generateChecklistPdf(checkedItems, locale);
-  }, [checkedItems, locale]);
+  }, [checkedItems, locale, contentLocale]);
 
   const progressColor = useMemo(() => {
     if (overallProgress >= 66) return "bg-emerald-500";
@@ -694,7 +366,7 @@ export function SeoChecklistClient(): React.ReactElement {
 
         {/* Categories */}
         <div className="space-y-4">
-          {CHECKLIST_CATEGORIES.map((category) => {
+          {categories.map((category) => {
             const Icon = category.icon;
             const catChecked = category.items.filter((item) =>
               checkedItems.has(item.id),

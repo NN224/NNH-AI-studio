@@ -157,7 +157,7 @@ export function SiteHeader(): React.ReactElement {
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="md:hidden z-10 p-2 -mr-2 text-zinc-400 hover:text-white transition-colors"
-            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-label={isMobileMenuOpen ? t("close_menu") : t("open_menu")}
           >
             {isMobileMenuOpen ? (
               <X className="w-5 h-5" />

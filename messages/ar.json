@@ -188,7 +188,8 @@
     "unexpected_error": "حدث خطأ غير متوقع",
     "try_again": "إعادة المحاولة",
     "back": "رجوع",
-    "error_id": "معرّف الخطأ: {id}"
+    "error_id": "معرّف الخطأ: {id}",
+    "start_over": "البدء من جديد"
   },
   "semanticSearch": {
     "title": "البحث الدلالي",
@@ -892,7 +893,13 @@
     "review_not_found": "المراجعة غير موجودة أو ليس لديك إذن للوصول إليها.",
     "location_not_found": "المؤسسة غير موجودة أو ليس لديك إذن للوصول إليها.",
     "permission_denied": "ليس لديك إذن لتنفيذ هذا الإجراء.",
-    "update_failed": "تعذّر التحديث. يُرجى المحاولة مرة أخرى."
+    "update_failed": "تعذّر التحديث. يُرجى المحاولة مرة أخرى.",
+    "validation_error": "يُرجى التحقق من صحة البيانات المُدخلة والمحاولة مرة أخرى.",
+    "validation_errors_title": "أخطاء في التحقق من البيانات:",
+    "error_id": "معرّف الخطأ: {id}",
+    "go_to_homepage": "الانتقال إلى الصفحة الرئيسية",
+    "developer_info": "معلومات المطوّر",
+    "something_went_wrong_title": "حدث خطأ ما!"
   },
   "landing": {
     "nav_features": "الميزات",
@@ -1012,7 +1019,9 @@
     "cta_talk_to_sales": "تواصَل معنا",
     "cta_benefit_1": "إعداد خلال دقيقتين",
     "cta_benefit_2": "باقة مجانية بدون بطاقة ائتمان",
-    "cta_benefit_3": "إلغاء أو تغيير الباقة في أي وقت"
+    "cta_benefit_3": "إلغاء أو تغيير الباقة في أي وقت",
+    "open_menu": "فتح القائمة",
+    "close_menu": "إغلاق القائمة"
   },
   "location_layout": {
     "all_systems_normal": "تعمل جميع الأنظمة كالمعتاد",
@@ -2663,7 +2672,12 @@
     "bubble_tooltip": "هل تحتاج إلى مساعدة؟ تحدّث معنا.",
     "contact_options_title": "كيف تفضل التواصل؟",
     "whatsapp": "WhatsApp",
-    "contact_form": "نموذج التواصل"
+    "contact_form": "نموذج التواصل",
+    "quick_action_features_prompt": "ما هو NNH AI Studio وكيف يعمل؟",
+    "quick_action_pricing_prompt": "ما هي باقات الأسعار المتاحة؟",
+    "quick_action_start_prompt": "كيف أبدأ باستخدام المنصة؟",
+    "quick_action_help_prompt": "ما هي الميزات الرئيسية للمنصة؟",
+    "handoff_failed": "تعذّر إرسال الطلب. يُرجى المحاولة مرة أخرى."
   },
   "pagination": {
     "showing": "عرض {start} إلى {end} من أصل {total}",
@@ -3241,7 +3255,8 @@
       "term_3": "شيشة دبي",
       "term_4": "best rooftop lounge dubai",
       "term_5": "zaytouna lounge menu",
-      "term_6": "late night cafe downtown dubai"
+      "term_6": "late night cafe downtown dubai",
+      "time_range_aria": "النطاق الزمني"
     },
     "posts": {
       "type_update": "آخر الأخبار",
@@ -3287,7 +3302,8 @@
       "sample_time_5d": "منذ 5 أيام",
       "sample_time_just_now": "الآن",
       "metrics_views": "{count} مرّة عرض",
-      "metrics_clicks": "{count} نقرة"
+      "metrics_clicks": "{count} نقرة",
+      "posts_count": "{count, plural, one {مشاركة واحدة} two {مشاركتان} few {# مشاركات} many {# مشاركة} other {# مشاركة}}"
     },
     "profile": {
       "hours_title": "ساعات العمل المعتادة",
@@ -3316,7 +3332,8 @@
       "discard": "تجاهُل التعديلات",
       "save_to_google": "حفظ في Google",
       "saving": "جارٍ الحفظ في Google...",
-      "saved_success": "تمّ الحفظ في Google"
+      "saved_success": "تمّ الحفظ في Google",
+      "no_special_hours": "لم يتمّ ضبط ساعات عمل خاصة بالموسم. يمكنك إضافة ساعات العمل في شهر رمضان بنقرة واحدة."
     },
     "reviews": {
       "filter_all": "الكل",
@@ -3346,7 +3363,8 @@
       "date_3_days_ago": "منذ 3 أيام",
       "date_5_days_ago": "منذ 5 أيام",
       "date_1_week_ago": "منذ أسبوع واحد",
-      "date_2_weeks_ago": "منذ أسبوعين"
+      "date_2_weeks_ago": "منذ أسبوعين",
+      "rating_aria": "{rating} من 5 نجوم"
     },
     "venue_name": "Zaytouna Lounge",
     "venue_area": "وسط مدينة دبي",
@@ -3393,7 +3411,8 @@
         "ai_draft_preview": "شكرًا لك يا راشد! يسعدنا أنّ الشاي الكرك والكنافة نالا إعجابك. ونتطلّع إلى الترحيب بك مجددًا.",
         "action_approve": "مراجعة الردّ واعتماده"
       }
-    }
+    },
+    "dashboard_tabs_aria": "علامات تبويب لوحة التحكم التوضيحية"
   },
   "landing_v2": {
     "scene": {
@@ -3456,7 +3475,8 @@
       "check_rating_pass": "التقييم 4.5 أو أعلى: يعزّز ثقة العملاء الجدد",
       "check_rating_fail": "التقييم أقل من 4.5: قد يؤثّر في ظهورك مقارنةً بالمنافسين",
       "check_reviews_pass": "50 مراجعة أو أكثر: دليل واضح على ثقة العملاء",
-      "check_reviews_fail": "أقل من 50 مراجعة: تحتاج مؤسستك إلى مزيد من المراجعات"
+      "check_reviews_fail": "أقل من 50 مراجعة: تحتاج مؤسستك إلى مزيد من المراجعات",
+      "venue_suggestions": "اقتراحات المؤسسات"
     }
   },
   "seo": {

@@ -9,8 +9,8 @@ describe("review-generator-ui", () => {
   it("returns Arabic UI copy for the Arabic locale", () => {
     const copy = getReviewGeneratorUiCopy("ar");
 
-    expect(copy.heroHighlight).toBe("ردود المراجعات");
-    expect(copy.metadata.title).toContain("مولّد");
+    expect(copy.heroHighlight).toBe("المراجعات");
+    expect(copy.metadata.title).toContain("إنشاء الردود");
   });
 
   it("returns localized tone options", () => {

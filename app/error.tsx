@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,18 +14,6 @@ import {
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
 import { logError } from "@/lib/logger";
-
-// Note: Error boundaries render outside the provider context,
-// so we use hardcoded strings instead of useTranslations
-const errorStrings = {
-  something_went_wrong: "Something went wrong",
-  unexpected_error:
-    "An unexpected error occurred. Our team has been notified and is working on it.",
-  system_error_occurred: "A system error occurred. Please try again.",
-  validation_error: "Please check your input and try again.",
-  try_again: "Try Again",
-  go_to_home: "Go to Home",
-};
 
 /**
  * Parse ZodError messages from raw error
@@ -75,6 +64,8 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }): React.ReactElement {
+  const t = useTranslations("errors");
+
   useEffect(() => {
     // Always log the full error for debugging (goes to Sentry in production)
     logError("Application error", error);
@@ -88,8 +79,8 @@ export default function Error({
   const isProduction = process.env.NODE_ENV === "production";
   const displayMessage = isProduction
     ? isValidationError
-      ? errorStrings.validation_error
-      : errorStrings.system_error_occurred
+      ? t("validation_error")
+      : t("system_error_occurred")
     : isValidationError
       ? null // We'll show individual messages instead
       : error.message;
@@ -101,7 +92,7 @@ export default function Error({
         <div className="flex justify-center">
           <Image
             src="/nnh-logo.png"
-            alt="NNH Logo"
+            alt="NNH AI Studio"
             width={64}
             height={64}
             className="opacity-80"
@@ -115,10 +106,10 @@ export default function Error({
               <AlertTriangle className="w-8 h-8 text-destructive" />
             </div>
             <CardTitle className="text-2xl font-bold text-foreground">
-              {errorStrings.something_went_wrong}
+              {t("something_went_wrong")}
             </CardTitle>
             <CardDescription className="text-muted-foreground">
-              {errorStrings.unexpected_error}
+              {t("unexpected_error")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -126,7 +117,7 @@ export default function Error({
             {isValidationError && zodMessages !== null && !isProduction && (
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
                 <p className="text-sm text-destructive font-medium mb-2">
-                  Validation errors:
+                  {t("validation_errors_title")}
                 </p>
                 <ul className="space-y-1">
                   {zodMessages.map((msg, index) => (
@@ -149,7 +140,7 @@ export default function Error({
                 </p>
                 {(error.digest ?? "").trim() !== "" && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Error ID: {error.digest}
+                    {t("error_id", { id: error.digest ?? "" })}
                   </p>
                 )}
               </div>
@@ -162,12 +153,12 @@ export default function Error({
                 className="gap-2 gradient-orange"
               >
                 <RefreshCw className="w-5 h-5" />
-                {errorStrings.try_again}
+                {t("try_again")}
               </Button>
               <Button asChild variant="outline" size="lg" className="gap-2">
                 <Link href="/">
                   <Home className="w-5 h-5" />
-                  {errorStrings.go_to_home}
+                  {t("go_to_home")}
                 </Link>
               </Button>
             </div>

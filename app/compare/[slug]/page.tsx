@@ -25,7 +25,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("seo");
-  const data = getComparisonBySlug(slug);
+  const data = getComparisonBySlug(slug, locale === "ar" ? "ar" : "en");
   if (!data) return {};
 
   const title = t("compare_slug_title", { competitor: data.competitor });
@@ -136,7 +136,7 @@ export default async function ComparisonPage({
   const t = await getTranslations("seo");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getCompareUiCopy(contentLocale);
-  const data = getComparisonBySlug(slug);
+  const data = getComparisonBySlug(slug, contentLocale);
 
   if (!data) {
     notFound();

@@ -188,7 +188,8 @@
     "unexpected_error": "An unexpected error occurred",
     "try_again": "Try again",
     "back": "Back",
-    "error_id": "Error ID: {id}"
+    "error_id": "Error ID: {id}",
+    "start_over": "Start Over"
   },
   "semanticSearch": {
     "title": "Semantic Search",
@@ -892,7 +893,13 @@
     "review_not_found": "Review not found or you don't have permission to access it",
     "location_not_found": "Location not found or you don't have permission to access it",
     "permission_denied": "You don't have permission to perform this action",
-    "update_failed": "Failed to update. Please try again."
+    "update_failed": "Failed to update. Please try again.",
+    "validation_error": "Please check your input and try again.",
+    "validation_errors_title": "Validation errors:",
+    "error_id": "Error ID: {id}",
+    "go_to_homepage": "Go to Homepage",
+    "developer_info": "Developer Info",
+    "something_went_wrong_title": "Something went wrong!"
   },
   "landing": {
     "nav_features": "Features",
@@ -1012,7 +1019,9 @@
     "cta_talk_to_sales": "Contact us",
     "cta_benefit_1": "Setup in 2 minutes",
     "cta_benefit_2": "Free plan, no card needed",
-    "cta_benefit_3": "Cancel or change anytime"
+    "cta_benefit_3": "Cancel or change anytime",
+    "open_menu": "Open menu",
+    "close_menu": "Close menu"
   },
   "location_layout": {
     "all_systems_normal": "All systems normal",
@@ -2663,7 +2672,12 @@
     "bubble_tooltip": "Need help? Chat with us!",
     "contact_options_title": "How would you like to connect?",
     "whatsapp": "WhatsApp",
-    "contact_form": "Contact Form"
+    "contact_form": "Contact Form",
+    "quick_action_features_prompt": "What is NNH AI Studio and how does it work?",
+    "quick_action_pricing_prompt": "What pricing plans do you offer?",
+    "quick_action_start_prompt": "How do I get started with the platform?",
+    "quick_action_help_prompt": "What are the main features of the platform?",
+    "handoff_failed": "Failed to submit. Please try again."
   },
   "pagination": {
     "showing": "Showing {start} to {end} of {total}",
@@ -3241,7 +3255,8 @@
       "term_3": "شيشة دبي",
       "term_4": "best rooftop lounge dubai",
       "term_5": "zaytouna lounge menu",
-      "term_6": "late night cafe downtown dubai"
+      "term_6": "late night cafe downtown dubai",
+      "time_range_aria": "Time range"
     },
     "posts": {
       "type_update": "Update",
@@ -3287,7 +3302,8 @@
       "sample_time_5d": "5 days ago",
       "sample_time_just_now": "Just now",
       "metrics_views": "{count} views",
-      "metrics_clicks": "{count} clicks"
+      "metrics_clicks": "{count} clicks",
+      "posts_count": "{count, plural, one {# post} other {# posts}}"
     },
     "profile": {
       "hours_title": "Regular Opening Hours",
@@ -3316,7 +3332,8 @@
       "discard": "Discard",
       "save_to_google": "Save to Google",
       "saving": "Saving to Google...",
-      "saved_success": "Saved to Google"
+      "saved_success": "Saved to Google",
+      "no_special_hours": "No special seasonal hours configured. Add Ramadan hours with one click."
     },
     "reviews": {
       "filter_all": "All",
@@ -3346,7 +3363,8 @@
       "date_3_days_ago": "3 days ago",
       "date_5_days_ago": "5 days ago",
       "date_1_week_ago": "1 week ago",
-      "date_2_weeks_ago": "2 weeks ago"
+      "date_2_weeks_ago": "2 weeks ago",
+      "rating_aria": "{rating} out of 5 stars"
     },
     "venue_name": "Zaytouna Lounge",
     "venue_area": "Downtown Dubai",
@@ -3393,7 +3411,8 @@
         "ai_draft_preview": "Thank you Rashid! Delighted you enjoyed the Karak and kunafa. We look forward to welcoming you back!",
         "action_approve": "Review & approve reply"
       }
-    }
+    },
+    "dashboard_tabs_aria": "Demo dashboard tabs"
   },
   "landing_v2": {
     "scene": {
@@ -3456,7 +3475,8 @@
       "check_rating_pass": "Rating 4.5 or higher: signals trust to new customers",
       "check_rating_fail": "Rating under 4.5: hurts your visibility against rivals",
       "check_reviews_pass": "50+ reviews: proves strong customer social proof",
-      "check_reviews_fail": "Fewer than 50 reviews: needs more review volume"
+      "check_reviews_fail": "Fewer than 50 reviews: needs more review volume",
+      "venue_suggestions": "Venue suggestions"
     }
   },
   "seo": {

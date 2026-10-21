@@ -57,24 +57,24 @@ export function PostsPanel(): React.JSX.Element {
   const [cta, setCta] = useState<CtaType>("book");
 
   // Sample recent posts
-  const [recentPosts, setRecentPosts] = useState<RecentPostItem[]>([
+  const [recentPosts, setRecentPosts] = useState<RecentPostItem[]>(() => [
     {
       id: "post-1",
       type: "update",
-      title: "Sunset Terrace Sessions",
-      text: "Unwind after work with panoramic skyline views and our signature botanical mocktails. Daily 5 PM – 7 PM.",
+      title: t("sample_update_title"),
+      text: t("sample_update_text"),
       cta: "learn",
-      dateStr: "2 days ago",
+      dateStr: t("sample_time_2d"),
       views: 428,
       clicks: 53,
     },
     {
       id: "post-2",
       type: "event",
-      title: "Live Oud & Mediterranean Strings",
-      text: "Every Thursday evening, experience authentic acoustic performances under the Downtown Dubai stars. Reservations recommended.",
+      title: t("sample_event_title"),
+      text: t("sample_event_text"),
       cta: "book",
-      dateStr: "5 days ago",
+      dateStr: t("sample_time_5d"),
       views: 914,
       clicks: 112,
       eventDates: "Thu, 8:00 PM – 11:30 PM",
@@ -501,10 +501,10 @@ export function PostsPanel(): React.JSX.Element {
 
               <div className="text-center z-10 space-y-0.5">
                 <p className="text-xs font-medium text-zinc-200">
-                  Zaytouna Lounge Terrace
+                  {t("preview_venue_name")}
                 </p>
                 <p className="text-[10px] text-zinc-400">
-                  Downtown Dubai • Sheikh Mohammed bin Rashid Blvd
+                  {t("preview_venue_location")}
                 </p>
               </div>
             </div>
@@ -571,7 +571,7 @@ export function PostsPanel(): React.JSX.Element {
             {t("recent_title")}
           </h3>
           <span className="text-xs text-muted-foreground">
-            {recentPosts.length} posts
+            {t("posts_count", { count: recentPosts.length })}
           </span>
         </div>
 
