@@ -5606,7 +5606,20 @@
     "contact_us_to_change": "تواصل معنا لتغييرها.",
     "error_title": "حدث خطأ ما",
     "error_description": "واجهتنا مشكلة أثناء تحميل صفحة الإعدادات. يُرجى المحاولة مرة أخرى.",
-    "try_again": "إعادة المحاولة"
+    "try_again": "إعادة المحاولة",
+    "delete_account_title": "حذف الحساب",
+    "delete_account_desc": "حذف حسابك وجميع البيانات المرتبطة به نهائياً.",
+    "delete_account_explanation": "سيؤدي هذا إلى حذف حسابك نهائياً وبيانات مواقعك في NNH ومسودات الذكاء الاصطناعي والإعدادات. لن يتأثر ملفك التجاري على Google نفسه. سيتم إلغاء أي اشتراك مدفوع فوراً ولن يتم استرداده.",
+    "delete_account_button": "حذف الحساب",
+    "delete_account_dialog_title": "حذف الحساب",
+    "delete_account_dialog_desc": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف حسابك نهائياً وبيانات مواقعك في NNH ومسودات الذكاء الاصطناعي والإعدادات. لن يتأثر ملفك التجاري على Google نفسه. سيتم إلغاء أي اشتراك مدفوع فوراً ولن يتم استرداده.",
+    "delete_account_confirm_label": "لتأكيد الحذف، يرجى كتابة عنوان بريدك الإلكتروني:",
+    "delete_account_placeholder": "اكتب بريدك الإلكتروني للتأكيد",
+    "delete_account_action_button": "حذف حسابي",
+    "delete_account_deleting": "جارٍ الحذف...",
+    "delete_account_cancel": "إلغاء",
+    "delete_account_success": "تم حذف حسابك بنجاح.",
+    "delete_account_failed": "فشل حذف الحساب"
   },
   "attributes": {
     "business_attributes": "سمات النشاط التجاري",
