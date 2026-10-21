@@ -1,5 +1,6 @@
 "use client";
 
+import { goToPublicPage } from "@/lib/i18n/navigate";
 import React from "react";
 import { Sparkles, Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function AIUpgradePrompt({
 
   const handleUpgrade = (): void => {
     onUpgrade?.();
-    router.push("/pricing");
+    goToPublicPage("/pricing");
   };
 
   const isQuota =

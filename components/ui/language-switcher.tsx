@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Globe, Check } from "lucide-react";
 import {
   DropdownMenu,
@@ -18,6 +18,11 @@ import {
   setLocaleCookie,
   getBestLocale,
 } from "@/lib/i18n/locale";
+import {
+  stripLocalePrefix,
+  isLocalizedPublicPath,
+  localizePath,
+} from "@/lib/i18n/site-locale";
 import { cn } from "@/lib/utils";
 
 interface LanguageSwitcherProps {
@@ -38,10 +43,21 @@ function LanguageSwitcher({
   className,
 }: LanguageSwitcherProps): React.ReactElement {
   const router = useRouter();
+  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
+
+  const { locale: pathLocale, path } = stripLocalePrefix(pathname || "/");
+  const isPublic = isLocalizedPublicPath(path);
+
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
-    getBestLocale(),
+    isPublic ? pathLocale : getBestLocale(),
   );
+
+  React.useEffect(() => {
+    if (isPublic) {
+      setCurrentLocale(pathLocale);
+    }
+  }, [isPublic, pathLocale]);
 
   const handleLocaleChange = (newLocale: Locale): void => {
     if (newLocale === currentLocale) return;
@@ -50,10 +66,22 @@ function LanguageSwitcher({
     setLocaleCookie(newLocale);
     setCurrentLocale(newLocale);
 
-    // Refresh the page to apply new locale
-    startTransition(() => {
-      router.refresh();
-    });
+    if (isPublic) {
+      const search =
+        typeof window !== "undefined" ? window.location.search : "";
+      const hash = typeof window !== "undefined" ? window.location.hash : "";
+      const target = localizePath(`${path}${search}${hash}`, newLocale);
+      startTransition(() => {
+        // Full load: the root layout (html lang/dir, message bundle) only
+        // re-renders on a document navigation, not on a client transition.
+        window.location.assign(target);
+      });
+    } else {
+      // Refresh the page to apply new locale
+      startTransition(() => {
+        router.refresh();
+      });
+    }
   };
 
   const buttonVariant = variant === "ghost" ? "ghost" : "outline";
@@ -135,19 +163,42 @@ export function LanguageSwitcherCompact({
  */
 export function LanguageSwitcherMenuItem(): React.ReactElement {
   const router = useRouter();
+  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
+
+  const { locale: pathLocale, path } = stripLocalePrefix(pathname || "/");
+  const isPublic = isLocalizedPublicPath(path);
+
   const [currentLocale, setCurrentLocale] = useState<Locale>(() =>
-    getBestLocale(),
+    isPublic ? pathLocale : getBestLocale(),
   );
+
+  React.useEffect(() => {
+    if (isPublic) {
+      setCurrentLocale(pathLocale);
+    }
+  }, [isPublic, pathLocale]);
 
   const handleToggle = (): void => {
     const newLocale = currentLocale === "en" ? "ar" : "en";
     setLocaleCookie(newLocale);
     setCurrentLocale(newLocale);
 
-    startTransition(() => {
-      router.refresh();
-    });
+    if (isPublic) {
+      const search =
+        typeof window !== "undefined" ? window.location.search : "";
+      const hash = typeof window !== "undefined" ? window.location.hash : "";
+      const target = localizePath(`${path}${search}${hash}`, newLocale);
+      startTransition(() => {
+        // Full load: the root layout (html lang/dir, message bundle) only
+        // re-renders on a document navigation, not on a client transition.
+        window.location.assign(target);
+      });
+    } else {
+      startTransition(() => {
+        router.refresh();
+      });
+    }
   };
 
   return (

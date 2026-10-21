@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   SiteHeader,
   HeroSection,
@@ -12,52 +13,68 @@ import {
   SiteFooter,
 } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "https://nnh.ae",
-    languages: {
-      en: "https://nnh.ae",
-      ar: "https://nnh.ae/ar",
-      "x-default": "https://nnh.ae",
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/", locale);
+
+  return {
+    title: t("home_title"),
+    description: t("home_description"),
+    alternates,
+    openGraph: {
+      title: t("home_title"),
+      description: t("home_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
-  },
-};
+  };
+}
 
-const websiteSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "NNH AI Studio",
-  url: "https://nnh.ae",
-};
+export default async function HomePage(): Promise<React.ReactElement> {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/", locale);
 
-const softwareSchema = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "NNH AI Studio",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  offers: [
-    {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      name: "Free",
-      description: "1 location, 15 AI replies per month",
-    },
-    {
-      "@type": "Offer",
-      price: "19",
-      priceCurrency: "USD",
-      name: "Pro",
-      description: "First location $19/mo, $12 each extra location",
-    },
-  ],
-  description:
-    "Google Business Profile management for UAE venues. AI review replies in Arabic and English, Google posts, and profile updates.",
-};
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    inLanguage: locale,
+    name: t("site_name"),
+    url: alternates.canonical,
+  };
 
-export default function HomePage(): React.ReactElement {
+  const softwareSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    inLanguage: locale,
+    name: t("site_name"),
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    offers: [
+      {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        name: "Free",
+        description: "1 location, 15 AI replies per month",
+      },
+      {
+        "@type": "Offer",
+        price: "19",
+        priceCurrency: "USD",
+        name: "Pro",
+        description: "First location $19/mo, $12 each extra location",
+      },
+    ],
+    description: t("home_description"),
+  };
+
   return (
     <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
       <JsonLd data={websiteSchema} />

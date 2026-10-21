@@ -3,10 +3,11 @@ import type React from "react";
 import { Inter, Tajawal } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
+import { SITE_BASE_URL } from "@/lib/i18n/site-locale";
 import { ChatWidget } from "@/components/chat-widget";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -15,20 +16,6 @@ import {
   getGtmId,
 } from "@/components/seo/google-tag-manager";
 import "./globals.css";
-
-const organizationSchema = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "NNH AI Studio",
-  url: "https://nnh.ae",
-  logo: "https://nnh.ae/nnh-logo.png",
-  sameAs: [
-    // TODO: Add social media URLs when created
-    // "https://twitter.com/nnhaistudio",
-    // "https://www.linkedin.com/company/nnh-ai-studio",
-    // "https://www.instagram.com/nnhaistudio",
-  ],
-};
 
 const inter = Inter({
   subsets: ["latin"],
@@ -43,82 +30,77 @@ const tajawal = Tajawal({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
-    template: "%s | NNH AI Studio",
-  },
-  description:
-    "AI-powered platform for Google Business Profile management, automated review responses, local SEO optimization, and multi-location brand management. Boost your local search rankings.",
-  keywords: [
-    "Google Business Profile",
-    "GMB Management",
-    "Review Management",
-    "Local SEO",
-    "AI Reviews",
-    "Local Search Optimization",
-    "Multi-location SEO",
-    "Google Maps Ranking",
-    "Reputation Management",
-    "AI Review Response",
-  ],
-  authors: [{ name: "NNH AI Studio" }],
-  creator: "NNH AI Studio",
-  publisher: "NNH AI Studio",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+
+  return {
+    metadataBase: new URL(SITE_BASE_URL),
+    title: {
+      default: t("default_title"),
+      template: t("title_template"),
+    },
+    description: t("default_description"),
+    keywords: [
+      "Google Business Profile",
+      "GMB Management",
+      "Review Management",
+      "Local SEO",
+      "AI Reviews",
+      "Local Search Optimization",
+      "Multi-location SEO",
+      "Google Maps Ranking",
+      "Reputation Management",
+      "AI Review Response",
+    ],
+    authors: [{ name: "NNH AI Studio" }],
+    creator: "NNH AI Studio",
+    publisher: "NNH AI Studio",
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://nnh.ae",
-    siteName: "NNH AI Studio",
-    title: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
-    description:
-      "AI-powered platform for Google Business Profile management, automated review responses, and local SEO optimization for multi-location brands.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "NNH AI Studio - Local SEO Platform",
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
-    description:
-      "AI-powered platform for Google Business Profile management, automated review responses, and local SEO optimization.",
-    images: ["/og-image.png"],
-  },
-  icons: {
-    icon: [
-      { url: "/favicon.png", sizes: "any" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-    shortcut: "/favicon.png",
-  },
-  metadataBase: new URL("https://nnh.ae"),
-  alternates: {
-    canonical: "https://nnh.ae",
-    languages: {
-      en: "https://nnh.ae",
-      ar: "https://nnh.ae/ar",
-      "x-default": "https://nnh.ae",
     },
-  },
-};
+    openGraph: {
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
+      url: SITE_BASE_URL,
+      siteName: t("site_name"),
+      title: t("default_title"),
+      description: t("default_description"),
+      images: [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: "NNH AI Studio - Local SEO Platform",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("default_title"),
+      description: t("default_description"),
+      images: ["/og-image.png"],
+    },
+    icons: {
+      icon: [
+        { url: "/favicon.png", sizes: "any" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+      shortcut: "/favicon.png",
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -129,6 +111,16 @@ export default async function RootLayout({
   const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
   const gtmId = getGtmId();
+
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "NNH AI Studio",
+    url: SITE_BASE_URL,
+    logo: `${SITE_BASE_URL}/nnh-logo.png`,
+    inLanguage: locale,
+    sameAs: [],
+  };
 
   return (
     <html

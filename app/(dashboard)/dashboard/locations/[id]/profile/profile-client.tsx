@@ -1,5 +1,6 @@
 "use client";
 
+import { goToPublicPage } from "@/lib/i18n/navigate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -142,7 +143,7 @@ export function ProfileClient({
             onUpdate={updateSection}
             isUpdating={isUpdating}
             canOptimizeDescription={canOptimizeDescription}
-            onUpgradeClick={() => router.push("/pricing")}
+            onUpgradeClick={() => goToPublicPage("/pricing")}
             disabled={isGoogleExpired}
           />
         </div>

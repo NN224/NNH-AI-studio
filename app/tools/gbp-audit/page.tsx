@@ -1,50 +1,50 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
 import { GbpAuditClient } from "./gbp-audit-client";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const copy = getGbpAuditUiCopy(locale === "ar" ? "ar" : "en");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/tools/gbp-audit", locale);
 
   return {
-    title: copy.metadata.title,
-    description: copy.metadata.description,
-    keywords: [...copy.metadata.keywords],
-    alternates: {
-      canonical: "https://nnh.ae/tools/gbp-audit",
-      languages: {
-        en: "https://nnh.ae/tools/gbp-audit",
-        ar: "https://nnh.ae/ar/tools/gbp-audit",
-        "x-default": "https://nnh.ae/tools/gbp-audit",
-      },
-    },
+    title: t("tools_gbp_audit_title"),
+    description: t("tools_gbp_audit_description"),
+    alternates,
     openGraph: {
-      title: copy.metadata.openGraphTitle,
-      description: copy.metadata.openGraphDescription,
-      url: "https://nnh.ae/tools/gbp-audit",
+      title: t("tools_gbp_audit_title"),
+      description: t("tools_gbp_audit_description"),
+      url: alternates.canonical,
       type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
     twitter: {
       card: "summary_large_image",
-      title: copy.metadata.twitterTitle,
-      description: copy.metadata.twitterDescription,
+      title: t("tools_gbp_audit_title"),
+      description: t("tools_gbp_audit_description"),
     },
   };
 }
 
 export default async function GbpAuditPage(): Promise<React.ReactElement> {
-  const locale = await getLocale();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/tools/gbp-audit", locale);
   const copy = getGbpAuditUiCopy(locale === "ar" ? "ar" : "en");
   const webAppSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: copy.metadata.schemaName,
-    description: copy.metadata.schemaDescription,
-    url: "https://nnh.ae/tools/gbp-audit",
+    inLanguage: locale,
+    name: t("tools_gbp_audit_title"),
+    description: t("tools_gbp_audit_description"),
+    url: alternates.canonical,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Any",
     offers: {
@@ -55,7 +55,7 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
     publisher: {
       "@type": "Organization",
       name: "NNH AI Studio",
-      url: "https://nnh.ae",
+      url: alternates.canonical,
     },
   };
   const faqSchema = {

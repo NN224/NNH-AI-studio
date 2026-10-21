@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useTranslations, useLocale } from "next-intl";
 import {
   Shield, Sparkles, Building2, Crown, Check, Clock, ExternalLink, ArrowRight,

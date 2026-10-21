@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { motion } from "framer-motion";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { ArrowRight, Zap, Shield, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 

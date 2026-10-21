@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkles, Loader2, Wand2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";

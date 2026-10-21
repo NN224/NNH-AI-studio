@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import PrivacyContent from "./privacy-content";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("legal");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/privacy", locale);
 
   return {
     title: t("privacy_title"),
-    description: t("privacy_section1_content"),
-    alternates: {
-      canonical: "https://nnh.ae/privacy",
-      languages: {
-        en: "https://nnh.ae/privacy",
-        ar: "https://nnh.ae/ar/privacy",
-        "x-default": "https://nnh.ae/privacy",
-      },
+    description: t("privacy_description"),
+    alternates,
+    openGraph: {
+      title: t("privacy_title"),
+      description: t("privacy_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }

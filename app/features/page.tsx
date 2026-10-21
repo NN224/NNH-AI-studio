@@ -1,31 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import FeaturesContent from "./features-content";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("metadata");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/features", locale);
+
   return {
-    title: t.has("features_title")
-      ? t("features_title")
-      : "Local SEO Features — AI-Powered GBP Management | NNH AI Studio",
-    description: t.has("features_description")
-      ? t("features_description")
-      : "Explore NNH AI Studio features: automated review responses, multi-location management, and AI-powered local SEO tools.",
-    keywords: [
-      "Local SEO features",
-      "AI GBP management",
-      "automated review responses",
-      "multi-location management",
-      "Google Business Profile tools",
-    ],
-    alternates: {
-      canonical: "https://nnh.ae/features",
-      languages: {
-        en: "https://nnh.ae/features",
-        ar: "https://nnh.ae/ar/features",
-        "x-default": "https://nnh.ae/features",
-      },
+    title: t("features_title"),
+    description: t("features_description"),
+    alternates,
+    openGraph: {
+      title: t("features_title"),
+      description: t("features_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }

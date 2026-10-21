@@ -1,6 +1,6 @@
 import type React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import type { MDXComponents } from "mdx/types";
 
 function slugify(text: string): string {

@@ -6,7 +6,7 @@ import {
   type FormEvent,
   type ReactElement,
 } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { ArrowLeft, Mail, MapPin, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";

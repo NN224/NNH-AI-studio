@@ -14,7 +14,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useLocale } from "next-intl";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import {

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { getTranslations } from "next-intl/server";
 import { PauseCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";

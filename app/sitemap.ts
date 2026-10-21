@@ -2,8 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/blog";
 import { getAllComparisonSlugs } from "./compare/comparisons";
 import { getAllAlternativeSlugs } from "./alternatives/alternatives";
-
-const BASE_URL = "https://nnh.ae";
+import { SITE_BASE_URL, localizePath } from "@/lib/i18n/site-locale";
 
 type SitemapPage = {
   path: string;
@@ -30,73 +29,153 @@ const publicPages: SitemapPage[] = [
   { path: "/tools/seo-checklist", changeFrequency: "monthly", priority: 0.9 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/status", changeFrequency: "monthly", priority: 0.5 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  const pageEntries = publicPages.map((page) => ({
-    url: `${BASE_URL}${page.path}`,
-    lastModified: now,
-    changeFrequency: page.changeFrequency,
-    priority: page.priority,
-    alternates: {
-      languages: {
-        en: `${BASE_URL}${page.path}`,
-        ar: `${BASE_URL}/ar${page.path}`,
-      },
-    },
-  }));
+  const pageEntries: MetadataRoute.Sitemap = publicPages.flatMap((page) => {
+    // The home page is listed with an empty path; localize it as "/".
+    const path = page.path === "" ? "/" : page.path;
+    const arPath = localizePath(path, "ar");
+    const arUrl = `${SITE_BASE_URL}${arPath === "/" ? "" : arPath}`;
+    const enUrl = `${SITE_BASE_URL}${localizePath(path, "en")}`;
+    const languages = { ar: arUrl, en: enUrl };
 
-  const blogPosts = getAllPosts("en");
-  const blogEntries = blogPosts.map((post) => ({
-    url: `${BASE_URL}/blog/${post.slug}`,
-    lastModified: new Date(
-      post.updatedAt !== null &&
-        post.updatedAt !== undefined &&
-        post.updatedAt !== ""
-        ? post.updatedAt
-        : post.date,
-    ),
-    changeFrequency: "monthly" as const,
-    priority: 0.6,
-    alternates: {
-      languages: {
-        en: `${BASE_URL}/blog/${post.slug}`,
-        ar: `${BASE_URL}/ar/blog/${post.slug}`,
+    return [
+      {
+        url: arUrl,
+        lastModified: now,
+        changeFrequency: page.changeFrequency,
+        priority: page.priority,
+        alternates: { languages },
       },
-    },
-  }));
+      {
+        url: enUrl,
+        lastModified: now,
+        changeFrequency: page.changeFrequency,
+        priority: page.priority,
+        alternates: { languages },
+      },
+    ];
+  });
 
-  const comparisonEntries = getAllComparisonSlugs().map((slug) => ({
-    url: `${BASE_URL}/compare/${slug}`,
-    lastModified: now,
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
-    alternates: {
-      languages: {
-        en: `${BASE_URL}/compare/${slug}`,
-        ar: `${BASE_URL}/ar/compare/${slug}`,
-      },
-    },
-  }));
+  const arPosts = getAllPosts("ar");
+  const enPosts = getAllPosts("en");
+  const arSlugSet = new Set(arPosts.map((p) => p.slug));
+  const enSlugSet = new Set(enPosts.map((p) => p.slug));
 
-  const alternativeEntries = getAllAlternativeSlugs().map((slug) => ({
-    url: `${BASE_URL}/alternatives/${slug}`,
-    lastModified: now,
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
-    alternates: {
-      languages: {
-        en: `${BASE_URL}/alternatives/${slug}`,
-        ar: `${BASE_URL}/ar/alternatives/${slug}`,
-      },
-    },
-  }));
+  const arBlogEntries: MetadataRoute.Sitemap = arPosts.map((post) => {
+    const path = `/blog/${post.slug}`;
+    const url = `${SITE_BASE_URL}${localizePath(path, "ar")}`;
+    const sharedInEn = enSlugSet.has(post.slug);
+    const alternates = sharedInEn
+      ? {
+          languages: {
+            ar: url,
+            en: `${SITE_BASE_URL}${localizePath(path, "en")}`,
+          },
+        }
+      : undefined;
+
+    return {
+      url,
+      lastModified: new Date(
+        post.updatedAt !== null &&
+          post.updatedAt !== undefined &&
+          post.updatedAt !== ""
+          ? post.updatedAt
+          : post.date,
+      ),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+      ...(alternates ? { alternates } : {}),
+    };
+  });
+
+  const enBlogEntries: MetadataRoute.Sitemap = enPosts.map((post) => {
+    const path = `/blog/${post.slug}`;
+    const url = `${SITE_BASE_URL}${localizePath(path, "en")}`;
+    const sharedInAr = arSlugSet.has(post.slug);
+    const alternates = sharedInAr
+      ? {
+          languages: {
+            ar: `${SITE_BASE_URL}${localizePath(path, "ar")}`,
+            en: url,
+          },
+        }
+      : undefined;
+
+    return {
+      url,
+      lastModified: new Date(
+        post.updatedAt !== null &&
+          post.updatedAt !== undefined &&
+          post.updatedAt !== ""
+          ? post.updatedAt
+          : post.date,
+      ),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+      ...(alternates ? { alternates } : {}),
+    };
+  });
+
+  const comparisonEntries: MetadataRoute.Sitemap =
+    getAllComparisonSlugs().flatMap((slug) => {
+      const path = `/compare/${slug}`;
+      const arUrl = `${SITE_BASE_URL}${localizePath(path, "ar")}`;
+      const enUrl = `${SITE_BASE_URL}${localizePath(path, "en")}`;
+      const languages = { ar: arUrl, en: enUrl };
+
+      return [
+        {
+          url: arUrl,
+          lastModified: now,
+          changeFrequency: "monthly" as const,
+          priority: 0.8,
+          alternates: { languages },
+        },
+        {
+          url: enUrl,
+          lastModified: now,
+          changeFrequency: "monthly" as const,
+          priority: 0.8,
+          alternates: { languages },
+        },
+      ];
+    });
+
+  const alternativeEntries: MetadataRoute.Sitemap =
+    getAllAlternativeSlugs().flatMap((slug) => {
+      const path = `/alternatives/${slug}`;
+      const arUrl = `${SITE_BASE_URL}${localizePath(path, "ar")}`;
+      const enUrl = `${SITE_BASE_URL}${localizePath(path, "en")}`;
+      const languages = { ar: arUrl, en: enUrl };
+
+      return [
+        {
+          url: arUrl,
+          lastModified: now,
+          changeFrequency: "monthly" as const,
+          priority: 0.8,
+          alternates: { languages },
+        },
+        {
+          url: enUrl,
+          lastModified: now,
+          changeFrequency: "monthly" as const,
+          priority: 0.8,
+          alternates: { languages },
+        },
+      ];
+    });
 
   return [
     ...pageEntries,
-    ...blogEntries,
+    ...arBlogEntries,
+    ...enBlogEntries,
     ...comparisonEntries,
     ...alternativeEntries,
   ];

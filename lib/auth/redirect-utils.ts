@@ -1,3 +1,5 @@
+import { stripLocalePrefix } from "@/lib/i18n/site-locale";
+
 const INTERNAL_REDIRECT_BASE = "https://nnh.local";
 
 export const DASHBOARD_PATH = "/dashboard";
@@ -42,8 +44,9 @@ export function buildPostLoginPath(
   planId?: string | null,
 ): string {
   const safePath = sanitizeInternalPath(requestedPath, DASHBOARD_PATH);
+  const { path } = stripLocalePrefix(safePath);
 
-  if ((planId ?? "").trim() === "" || !safePath.startsWith("/pricing")) {
+  if ((planId ?? "").trim() === "" || !path.startsWith("/pricing")) {
     return safePath;
   }
 
