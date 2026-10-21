@@ -53,8 +53,8 @@
   --info: 59 130 246; /* #3B82F6 - Vetra Blue */
   --info-foreground: 255 255 255;
 
-  /* Border & Input - Orange Borders */
-  --border: 255 107 0; /* #FF6B00 - Electric Orange */
+  /* Border & Input - Neutral Grey Borders */
+  --border: 39 39 42; /* #27272a - Zinc 800 */
   --input: 24 24 27; /* #18181b - Zinc 900 */
   --ring: 255 107 0; /* #FF6B00 */
 
@@ -103,7 +103,7 @@
   --warning-foreground: 255 255 255;
   --info: 59 130 246;
   --info-foreground: 255 255 255;
-  --border: 255 107 0;
+  --border: 39 39 42;
   --input: 24 24 27;
   --ring: 255 107 0;
   --chart-1: 255 107 0;

@@ -1394,7 +1394,7 @@ export function GbpAuditClient(): React.ReactElement {
         </div>
 
         {/* CTA Section */}
-        <div className="rounded-2xl border border-orange-500/20 bg-gradient-to-br from-orange-500/5 to-transparent p-8 md:p-10 text-center">
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-orange-500/5 to-transparent p-8 md:p-10 text-center">
           <div className="flex justify-center mb-4">
             <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
               <Sparkles className="w-6 h-6 text-orange-400" />

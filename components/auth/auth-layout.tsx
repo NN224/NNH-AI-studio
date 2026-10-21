@@ -228,34 +228,15 @@ function StatsCard({
 }
 
 function SocialProof({ t }: { t: (key: string) => string }): React.JSX.Element {
-  const avatars = [
-    "https://i.pravatar.cc/100?img=33",
-    "https://i.pravatar.cc/100?img=47",
-    "https://i.pravatar.cc/100?img=12",
-  ];
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, delay: 0.3 }}
-      className="absolute bottom-10 z-10 w-[380px] text-center"
+      className="absolute bottom-10 z-10 w-[380px] text-center px-4"
     >
-      <div className="flex justify-center -space-x-2 mb-4">
-        {avatars.map((src, index) => (
-          <img
-            key={index}
-            src={src}
-            alt="User"
-            className="w-8 h-8 rounded-full border-2 border-black"
-          />
-        ))}
-        <div className="w-8 h-8 rounded-full border-2 border-black bg-zinc-800 text-[10px] text-white flex items-center justify-center font-medium">
-          +2k
-        </div>
-      </div>
       <p className="text-sm font-medium text-white mb-1">
-        "{t("testimonial_quote")}"
+        {t("testimonial_quote")}
       </p>
       <p className="text-xs text-zinc-500">{t("trusted_by_agencies")}</p>
     </motion.div>

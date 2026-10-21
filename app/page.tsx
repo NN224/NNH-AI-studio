@@ -3,11 +3,9 @@ import type React from "react";
 import {
   SiteHeader,
   HeroSection,
-  LogoTicker,
   StatsSection,
   HowItWorks,
   FeatureGrid,
-  Testimonials,
   Pricing,
   FAQ,
   CTASection,
@@ -39,14 +37,24 @@ const softwareSchema = {
   name: "NNH AI Studio",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-    description: "Free trial",
-  },
+  offers: [
+    {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      name: "Free",
+      description: "1 location, 15 AI replies per month",
+    },
+    {
+      "@type": "Offer",
+      price: "19",
+      priceCurrency: "USD",
+      name: "Pro",
+      description: "First location $19/mo, $12 each extra location",
+    },
+  ],
   description:
-    "AI-powered Local SEO and Google Business Profile management platform",
+    "Google Business Profile management for UAE venues. AI review replies in Arabic and English, Google posts, and profile updates.",
 };
 
 export default function HomePage(): React.ReactElement {
@@ -69,11 +77,9 @@ export default function HomePage(): React.ReactElement {
 
       {/* Main Content */}
       <HeroSection />
-      <LogoTicker />
       <StatsSection />
       <HowItWorks />
       <FeatureGrid />
-      <Testimonials />
       <Pricing />
       <FAQ />
       <CTASection />

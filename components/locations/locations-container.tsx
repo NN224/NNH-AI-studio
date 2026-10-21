@@ -423,11 +423,11 @@ export function LocationsContainer({
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary/20 bg-primary/5 px-8 py-16 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-zinc-900/30 px-8 py-16 text-center"
         >
           <div className="relative mb-6">
             <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl animate-pulse" />
-            <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-zinc-900/80">
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-border bg-zinc-900/80">
               <RefreshCw className="h-10 w-10 text-primary animate-spin" />
             </div>
           </div>
@@ -483,7 +483,7 @@ export function LocationsContainer({
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-zinc-900 border border-orange-500 rounded-lg p-1">
+              <div className="flex items-center bg-zinc-900 border border-border rounded-lg p-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -523,7 +523,7 @@ export function LocationsContainer({
 
               {/* Location Cards */}
               {filteredLocations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-orange-500 bg-zinc-900/30">
+                <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-border bg-zinc-900/30">
                   <Search className="h-12 w-12 text-zinc-600 mb-4" />
                   <h3 className="text-lg font-semibold text-white mb-2">
                     {t("no_results_found")}
@@ -553,7 +553,7 @@ export function LocationsContainer({
               <LocationClaimConflictsNotice />
             </div>
           ) : (
-            <div className="h-[500px] rounded-2xl overflow-hidden border border-orange-500">
+            <div className="h-[500px] rounded-2xl overflow-hidden border border-border">
               <LocationsMap
                 locations={filteredLocations}
                 selectedLocationId={null}
@@ -567,7 +567,7 @@ export function LocationsContainer({
           <div className="mt-6 pt-4 border-t border-white/10">
             {/* Pagination - only show if more than 10 items */}
             {filteredLocations.length > 10 && (
-              <div className="bg-zinc-900/50 border border-orange-500 rounded-xl mb-3">
+              <div className="bg-zinc-900/50 border border-border rounded-xl mb-3">
                 <Pagination
                   currentPage={currentPage}
                   totalPages={totalPages}

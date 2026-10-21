@@ -14,7 +14,7 @@ const COMPARE_UI_COPY = {
     viewComparison: "View comparison",
     whyChooseTitle: "Why Choose NNH AI Studio?",
     whyChooseDescription:
-      "NNH AI Studio is the AI-first local SEO platform that automates review responses, generates optimized posts, and provides predictive analytics — all starting at $29/month with unlimited locations.",
+      "NNH AI Studio helps venue owners in the UAE manage Google Business Profile with AI review replies in Arabic and English, posts with events and offers, and performance insights — starting free, or Pro at $19/month.",
     tryFree: "Try NNH AI Studio Free",
     compareMetaTitle: "Which Local SEO Tool is Better?",
     yes: "Yes",
@@ -32,8 +32,8 @@ const COMPARE_UI_COPY = {
     faqTitle: "Frequently Asked Questions",
     ctaTitle: "Ready to Try NNH AI Studio?",
     ctaDescriptionPrefix:
-      "Start your free trial today. No credit card required. See why businesses are switching from",
-    ctaDescriptionSuffix: "to NNH AI Studio.",
+      "Get started today. Free tier includes 1 location and 15 AI review replies per month. Compare",
+    ctaDescriptionSuffix: "with NNH AI Studio.",
     viewAllComparisons: "View All Comparisons",
   },
   ar: {
@@ -48,7 +48,7 @@ const COMPARE_UI_COPY = {
     viewComparison: "عرض المقارنة",
     whyChooseTitle: "لماذا تختار NNH AI Studio؟",
     whyChooseDescription:
-      "NNH AI Studio منصة سيو محلي تعتمد على الذكاء الاصطناعي لأتمتة الرد على المراجعات وإنشاء المنشورات المحسّنة وتقديم تحليلات تنبؤية، بدءًا من 29 دولارًا شهريًا مع مواقع غير محدودة.",
+      "يساعد NNH AI Studio أصحاب المنشآت في الإمارات على إدارة ملفهم التجاري على Google بردود ذكية على المراجعات بالعربية والإنجليزية، ونشر الفعاليات والعروض، ومتابعة الأداء — باقة مجانية، أو باقة Pro بسعر 19 دولارًا شهريًا.",
     tryFree: "جرّب NNH AI Studio مجانًا",
     compareMetaTitle: "ما هي أداة السيو المحلي الأفضل؟",
     yes: "نعم",
@@ -66,8 +66,8 @@ const COMPARE_UI_COPY = {
     faqTitle: "الأسئلة الشائعة",
     ctaTitle: "جاهز لتجربة NNH AI Studio؟",
     ctaDescriptionPrefix:
-      "ابدأ تجربتك المجانية اليوم. لا حاجة لبطاقة ائتمان. اكتشف لماذا تنتقل الشركات من",
-    ctaDescriptionSuffix: "إلى NNH AI Studio.",
+      "ابدأ اليوم مجانًا بفرع واحد و15 ردًا ذكيًا شهريًا على المراجعات. قارن",
+    ctaDescriptionSuffix: "مع NNH AI Studio.",
     viewAllComparisons: "عرض جميع المقارنات",
   },
 } as const;

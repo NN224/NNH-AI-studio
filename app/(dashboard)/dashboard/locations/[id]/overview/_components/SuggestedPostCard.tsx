@@ -341,7 +341,7 @@ export function SuggestedPostCard({
 
         {/* No photo yet — show add button */}
         {!hasImageUrl && locationId !== undefined && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-orange-500">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-border">
             <ImageIcon className="size-4 text-zinc-500 shrink-0" />
             <span className="text-xs text-zinc-500 flex-1">
               {hasImagePrompt ? imagePrompt : t("no_photo_selected")}
@@ -358,7 +358,7 @@ export function SuggestedPostCard({
 
         {/* Fallback for preview without locationId */}
         {!hasImageUrl && locationId === undefined && hasImagePrompt && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-orange-500">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-border">
             <ImageIcon className="size-4 text-zinc-500" />
             <span className="text-xs text-zinc-500">{imagePrompt}</span>
           </div>
@@ -370,7 +370,7 @@ export function SuggestedPostCard({
       {/* Language & Regenerate Controls */}
       {canRegenerate && onRegenerate !== undefined && (
         <div className="flex items-center gap-2 relative z-10">
-          <div className="flex items-center gap-1 rounded-lg border border-orange-500 p-0.5">
+          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
             <Button
               size="sm"
               variant={postLanguage === "en" ? "secondary" : "ghost"}

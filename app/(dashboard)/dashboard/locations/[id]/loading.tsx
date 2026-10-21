@@ -21,7 +21,7 @@ export default function OverviewLoading(): React.JSX.Element {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col gap-6 min-w-0">
         {/* Daily Brief Skeleton */}
-        <Card className="border-orange-500/20 bg-gradient-to-br from-orange-500/5 to-yellow-500/5">
+        <Card className="border-border bg-gradient-to-br from-orange-500/5 to-yellow-500/5">
           <CardHeader>
             <div className="flex items-center gap-3">
               <Skeleton className="size-12 rounded-full" />
@@ -56,8 +56,8 @@ export default function OverviewLoading(): React.JSX.Element {
         </div>
 
         {/* Chat Interface Skeleton */}
-        <Card className="flex-1 min-h-[400px] border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
-          <CardHeader className="border-b border-orange-500">
+        <Card className="flex-1 min-h-[400px] border-border bg-gradient-to-br from-surface-dark to-zinc-900/50">
+          <CardHeader className="border-b border-border">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-xl" />
               <div className="space-y-2">

@@ -285,7 +285,7 @@ export function BillingSection({
                 );
               })}
             </div>
-            <div className="flex items-start gap-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
+            <div className="flex items-start gap-3 p-4 bg-primary/5 rounded-lg border border-border">
               <Sparkles className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
               <div className="flex-1">
                 <h4 className="text-sm font-medium text-white mb-1">{t("billing_unlock_title")}</h4>

@@ -23,7 +23,7 @@ export function ChatWindow(): React.JSX.Element | null {
         "fixed bottom-24 right-6 z-50",
         "w-[360px] max-w-[calc(100vw-48px)]",
         "h-[500px] max-h-[calc(100vh-120px)]",
-        "bg-zinc-950 border border-orange-500 rounded-2xl",
+        "bg-zinc-950 border border-border rounded-2xl",
         "shadow-2xl shadow-black/50",
         "flex flex-col overflow-hidden",
         "animate-in slide-in-from-bottom-4 fade-in-0 duration-200",

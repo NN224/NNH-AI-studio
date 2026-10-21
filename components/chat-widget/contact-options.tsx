@@ -17,7 +17,7 @@ export function ContactOptions({
   const t = useTranslations("chatWidget");
 
   return (
-    <div className="flex flex-col gap-3 p-4 bg-zinc-900/50 rounded-xl border border-orange-500 mx-4 my-2">
+    <div className="flex flex-col gap-3 p-4 bg-zinc-900/50 rounded-xl border border-border mx-4 my-2">
       <p className="text-sm text-zinc-300 text-center">
         {t("contact_options_title")}
       </p>

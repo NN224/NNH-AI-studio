@@ -90,7 +90,7 @@ export function AIInsightsBanner({
         exit={{ opacity: 0, y: -10 }}
         className={cn(
           "p-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent",
-          "border border-primary/20 rounded-2xl",
+          "border border-border rounded-2xl",
           "shadow-[0_0_40px_rgba(249,115,22,0.15)]",
           className,
         )}

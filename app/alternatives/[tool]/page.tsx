@@ -87,7 +87,7 @@ export default async function AlternativePage({
     operatingSystem: "Web",
     offers: {
       "@type": "Offer",
-      price: "29",
+      price: "19",
       priceCurrency: "USD",
       description:
         contentLocale === "ar"

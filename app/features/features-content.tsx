@@ -4,13 +4,12 @@ import type React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  Zap,
   MessageSquare,
   MapPin,
   Star,
-  Shield,
+  Search,
   Clock,
-  Users,
+  Bot,
   TrendingUp,
   Camera,
   Calendar,
@@ -23,22 +22,8 @@ import { useTranslations } from "next-intl";
 
 export default function FeaturesContent(): React.ReactElement {
   const t = useTranslations("features");
-  const tPricing = useTranslations("pricing_page");
 
   const mainFeatures = [
-    {
-      icon: Zap,
-      title: t("main_rank_title"),
-      description: t("main_rank_desc"),
-      benefits: [
-        t("main_rank_b1"),
-        t("main_rank_b2"),
-        t("main_rank_b3"),
-        t("main_rank_b4"),
-      ],
-      color: "bg-primary/10 text-primary",
-      comingSoon: true,
-    },
     {
       icon: MessageSquare,
       title: t("main_ai_title"),
@@ -92,14 +77,14 @@ export default function FeaturesContent(): React.ReactElement {
       description: t("add_alerts_desc"),
     },
     {
-      icon: Users,
-      title: t("add_team_title"),
-      description: t("add_team_desc"),
+      icon: Search,
+      title: t("add_audit_title"),
+      description: t("add_audit_desc"),
     },
     {
-      icon: Shield,
-      title: t("add_spam_title"),
-      description: t("add_spam_desc"),
+      icon: Bot,
+      title: t("add_assistant_title"),
+      description: t("add_assistant_desc"),
     },
     {
       icon: Clock,
@@ -179,13 +164,8 @@ export default function FeaturesContent(): React.ReactElement {
               >
                 <feature.icon className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-semibold text-white mb-3 flex items-center">
-                <span>{feature.title}</span>
-                {feature.comingSoon && (
-                  <span className="ms-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700/50">
-                    {tPricing("coming_soon")}
-                  </span>
-                )}
+              <h2 className="text-xl font-semibold text-white mb-3">
+                {feature.title}
               </h2>
               <p className="text-zinc-400 mb-6 leading-relaxed">
                 {feature.description}

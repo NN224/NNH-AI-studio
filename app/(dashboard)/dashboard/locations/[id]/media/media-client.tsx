@@ -100,7 +100,7 @@ export function MediaClient({
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-zinc-800/60">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/20 text-primary shrink-0">
+          <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-border text-primary shrink-0">
             <ImageIcon className="h-6 w-6" />
           </div>
           <div>

@@ -117,7 +117,7 @@ export function BlogPostView({
           )}
 
           {/* CTA */}
-          <div className="mt-12 rounded-xl border border-orange-500/20 bg-gradient-to-r from-orange-500/10 to-transparent p-8">
+          <div className="mt-12 rounded-xl border border-border bg-gradient-to-r from-orange-500/10 to-transparent p-8">
             <h3 className="mb-2 text-xl font-semibold text-white">
               {copy.ctaTitle}
             </h3>
