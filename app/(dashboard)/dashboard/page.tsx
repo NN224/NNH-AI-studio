@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
+import { getCachedAuth } from "@/lib/auth";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 /**
  * Dashboard Root Page
- * Redirects to Locations as the default landing page
+ * Owner emails land on the admin panel; everyone else on Locations.
  */
 export default async function DashboardPage(): Promise<never> {
-  // Redirect to Locations as the default page
-  redirect("/dashboard/locations");
+  const { user } = await getCachedAuth();
+  redirect(
+    isOwnerEmail(user?.email) ? "/dashboard/owner" : "/dashboard/locations",
+  );
 }
