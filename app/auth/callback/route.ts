@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleGoogleCallbackAction } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
-import { profiles } from "@/lib/db/schema";
+import { profiles, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getAppUrl } from "@/lib/utils";
 import { logError } from "@/lib/logger";
@@ -12,6 +12,19 @@ import {
   appendQueryParam,
   resolveGoogleOAuthNextPath,
 } from "@/lib/auth/redirect-utils";
+import { parseOAuthState } from "@/lib/google/oauth-state";
+
+function redirectWithClearedCookie(url: string): NextResponse {
+  const res = NextResponse.redirect(url);
+  res.cookies.set("gbp_oauth_nonce", "", {
+    path: "/auth/callback",
+    maxAge: 0,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  });
+  return res;
+}
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
@@ -23,14 +36,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const baseUrl = getAppUrl(request.url);
 
   try {
+    const nonce = request.cookies.get("gbp_oauth_nonce")?.value;
+    const stateResult = parseOAuthState(state, nonce);
+
+    if (!stateResult.ok) {
+      return redirectWithClearedCookie(
+        `${baseUrl}/dashboard/settings?tab=connected&error=invalid_state`,
+      );
+    }
+
     if ((error ?? "").trim() !== "") {
-      return NextResponse.redirect(
+      return redirectWithClearedCookie(
         `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", error ?? "unknown")}`,
       );
     }
 
     if ((code ?? "").trim() === "") {
-      return NextResponse.redirect(
+      return redirectWithClearedCookie(
         `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", "missing_code")}`,
       );
     }
@@ -40,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     if (!result.success) {
       const errMsg = result.error ?? "auth_failed";
-      return NextResponse.redirect(
+      return redirectWithClearedCookie(
         `${baseUrl}/dashboard/settings?error=${encodeURIComponent(errMsg)}`,
       );
     }
@@ -62,7 +84,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         },
       });
       const nextPath = resolveGoogleOAuthNextPath(
-        state,
+        stateResult.nextPath,
         profile?.onboardingCompleted === true,
       );
 
@@ -71,16 +93,30 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           .update(profiles)
           .set({ onboardingCompleted: false, updatedAt: new Date() })
           .where(eq(profiles.id, uidStr));
+      } else {
+        const userLocations = await db
+          .select({ id: locations.id })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(googleAccounts.profileId, uidStr))
+          .limit(1);
+
+        if (userLocations.length > 0) {
+          await db
+            .update(profiles)
+            .set({ onboardingCompleted: true, updatedAt: new Date() })
+            .where(eq(profiles.id, uidStr));
+        }
       }
 
-      return NextResponse.redirect(`${baseUrl}${nextPath}`);
+      return redirectWithClearedCookie(`${baseUrl}${nextPath}`);
     }
 
     // النجاح! توجيه لصفحة الإعدادات لرؤية العلامة الخضراء
-    return NextResponse.redirect(`${baseUrl}${SETTINGS_CONNECTED_PATH}`);
+    return redirectWithClearedCookie(`${baseUrl}${SETTINGS_CONNECTED_PATH}`);
   } catch (err) {
     logError("Callback route error:", err);
-    return NextResponse.redirect(
+    return redirectWithClearedCookie(
       `${baseUrl}${appendQueryParam(SETTINGS_CONNECTED_PATH, "error", "server_error")}`,
     );
   }

@@ -4603,7 +4603,8 @@
     "first_location": "الموقع الأول",
     "additional_location": "كل موقع إضافي",
     "calculator_title": "كم موقعاً لديك؟",
-    "calculator_total": "المجموع لكل {interval}"
+    "calculator_total": "المجموع لكل {interval}",
+    "starter": "المبتدئ"
   },
   "sync": {
     "sync_started": "تمت بدء المزامنة بنجاح!",
@@ -5503,7 +5504,6 @@
     "updating": "جاري التحديث...",
     "user_fallback": "مستخدم",
     "change": "تغيير",
-    "company_business": "الشركة / النشاط التجاري",
     "confirm_password": "تأكيد كلمة المرور",
     "connected_account": "الحساب المتصل",
     "connected_accounts": "الحسابات المتصلة",
@@ -5511,7 +5511,6 @@
     "current_plan": "الخطة الحالية",
     "daily_digest": "الملخص اليومي",
     "email_address": "البريد الإلكتروني",
-    "email_managed_hint": "يتم إدارة البريد الإلكتروني من قبل مزود المصادقة",
     "first_name": "الاسم الأول",
     "free": "مجاني",
     "from": "من",
@@ -5529,8 +5528,6 @@
     "photo_format_hint": "JPG أو PNG أو GIF. الحد الأقصى 2 ميجابايت.",
     "placeholder_first_name": "الاسم الأول",
     "placeholder_last_name": "اسم العائلة",
-    "placeholder_phone": "+1 (555) 123-4567",
-    "placeholder_company": "اسم الشركة",
     "saving": "جاري الحفظ...",
     "profile": "الملف الشخصي",
     "profile_desc": "إدارة معلوماتك الشخصية",
@@ -5597,7 +5594,19 @@
     "ai_settings_notice_suffix": ".",
     "refresh_from_google": "تحديث من Google",
     "refresh_from_google_desc": "تحديث المراجعات، الصور، المنشورات وتفاصيل الملف التعريفي.",
-    "refreshing": "جارٍ التحديث..."
+    "refreshing": "جارٍ التحديث...",
+    "email_hint": "هذا هو البريد الإلكتروني الذي تسجّل الدخول به. تواصل معنا لتغييره.",
+    "google_signin_password_hint": "أنت تسجّل الدخول باستخدام Google. يمكنك إضافة كلمة مرور لتسجيل الدخول ببريدك الإلكتروني أيضاً.",
+    "current_password": "كلمة المرور الحالية",
+    "current_password_required": "يُرجى إدخال كلمة المرور الحالية",
+    "profile_saved": "تم تحديث الملف الشخصي بنجاح",
+    "profile_save_failed": "فشل تحديث الملف الشخصي",
+    "avatar_removed": "تمت إزالة الصورة الشخصية",
+    "plan_managed_by_nnh": "تتم إدارة باقتك بواسطة NNH.",
+    "contact_us_to_change": "تواصل معنا لتغييرها.",
+    "error_title": "حدث خطأ ما",
+    "error_description": "واجهتنا مشكلة أثناء تحميل صفحة الإعدادات. يُرجى المحاولة مرة أخرى.",
+    "try_again": "إعادة المحاولة"
   },
   "attributes": {
     "business_attributes": "سمات النشاط التجاري",
@@ -6191,7 +6200,12 @@
     "connect_google": "ربط حساب Google",
     "reconnect": "إعادة الاتصال",
     "disconnect": "قطع الاتصال",
-    "disconnected_success": "تم فصل حساب Google بنجاح"
+    "disconnected_success": "تم فصل حساب Google بنجاح",
+    "disconnect_dialog_title": "فصل حساب Google؟",
+    "disconnect_dialog_desc": "ستتوقف المزامنة والنشر حتى تعيد الاتصال. ستبقى بياناتك في NNH كما هي.",
+    "disconnect_confirm": "فصل الحساب",
+    "cancel": "إلغاء",
+    "disconnected": "غير متصل"
   },
   "businessInfo": {
     "cancel": "إلغاء",
@@ -7255,7 +7269,12 @@
     "retry": "إعادة المحاولة",
     "failed_to_save": "تعذّر حفظ إعدادات الإشعارات.",
     "weekly_report_label": "البريد الإلكتروني الأسبوعي للأداء",
-    "weekly_report_desc": "كل صباح اثنين: مشاهداتك ومكالماتك وطلبات الاتجاهات مقارنة بالأسبوع السابق."
+    "weekly_report_desc": "كل صباح اثنين: مشاهداتك ومكالماتك وطلبات الاتجاهات مقارنة بالأسبوع السابق.",
+    "urgent_reviews_title": "رسائل المراجعات العاجلة",
+    "urgent_reviews_explanation": "أرسل لي بريداً عندما يترك عميل مراجعة من نجمة أو نجمتين",
+    "new_reviews_title": "رسائل المراجعات الجديدة",
+    "new_reviews_explanation": "أرسل لي بريداً عن كل مراجعة جديدة",
+    "emails_go_to": "تُرسل الرسائل إلى {email}"
   },
   "location_limit": {
     "plan_covers": "خطتك تشمل {count, plural, one {موقعاً واحداً} two {موقعين} few {# مواقع} many {# موقعاً} other {# موقع}}. إن كان في حساب Google مواقع أخرى فلن تُستورد حتى تضيفها إلى خطتك.",

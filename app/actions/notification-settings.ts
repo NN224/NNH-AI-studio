@@ -16,11 +16,7 @@ const updateNotificationSettingsSchema = z.object({
   urgentReviews: z.array(z.string()).optional(),
   newReviews: z.array(z.string()).optional(),
   urgentReviewsEnabled: z.boolean().optional(),
-  dailyDigestEnabled: z.boolean().optional(),
-  digestTime: z
-    .string()
-    .regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/)
-    .optional(),
+  newReviewsEnabled: z.boolean().optional(),
   weeklyReportEnabled: z.boolean().optional(),
 });
 
@@ -39,7 +35,7 @@ function verifyOwnership(userId: string): boolean {
 }
 
 // ============================================================================
-// Update Notification Settings
+// Get Notification Settings
 // ============================================================================
 
 export const getNotificationSettingsAction = createSafeAction(
@@ -57,16 +53,27 @@ export const getNotificationSettingsAction = createSafeAction(
       throw new Error(result.error ?? "Failed to load notification settings");
     }
 
+    const urgentReviewsEnabled = (
+      result.data.urgentReviews ?? []
+    ).includes("email");
+    const newReviewsEnabled = (
+      result.data.newReviews ?? []
+    ).includes("email");
+
     return {
-      urgentReviews: result.data.urgentReviews,
-      newReviews: result.data.newReviews,
-      urgentReviewsEnabled: result.data.urgentReviews.length > 0,
-      dailyDigestEnabled: result.data.dailyDigest,
-      digestTime: result.data.digestTime,
+      urgentReviews: urgentReviewsEnabled ? ["email"] : [],
+      newReviews: newReviewsEnabled ? ["email"] : [],
+      urgentReviewsEnabled,
+      newReviewsEnabled,
       weeklyReportEnabled: result.data.weeklyReport,
+      email: user.email ?? "",
     };
   },
 );
+
+// ============================================================================
+// Update Notification Settings
+// ============================================================================
 
 /**
  * Update user's notification settings
@@ -78,7 +85,7 @@ export const getNotificationSettingsAction = createSafeAction(
  * ```tsx
  * const result = await updateNotificationSettings({
  *   urgentReviews: ["email"],
- *   newReviews: ["in-app", "email"],
+ *   newReviews: ["email"],
  * });
  * ```
  */
@@ -104,36 +111,55 @@ export const updateNotificationSettings = createSafeAction(
       .where(eq(notificationSettings.userId, user.id))
       .limit(1);
 
+    // Channel arrays are only ['email'] or [] (never 'push' / 'in-app')
     const urgentReviewsChannels: string[] =
-      input.urgentReviews !== undefined
-        ? input.urgentReviews
-        : input.urgentReviewsEnabled !== undefined
-          ? input.urgentReviewsEnabled
-            ? ["push", "email"]
+      input.urgentReviewsEnabled !== undefined
+        ? input.urgentReviewsEnabled
+          ? ["email"]
+          : []
+        : input.urgentReviews !== undefined
+          ? input.urgentReviews.includes("email")
+            ? ["email"]
             : []
-          : ((existingSettings?.urgentReviews as string[]) ?? [
-              "push",
-              "email",
-            ]);
+          : ((existingSettings?.urgentReviews as string[]) ?? []).includes(
+                "email",
+              )
+            ? ["email"]
+            : ["email"];
 
     const newReviewsChannels: string[] =
-      input.newReviews !== undefined
-        ? input.newReviews
-        : ((existingSettings?.newReviews as string[]) ?? ["in-app"]);
+      input.newReviewsEnabled !== undefined
+        ? input.newReviewsEnabled
+          ? ["email"]
+          : []
+        : input.newReviews !== undefined
+          ? input.newReviews.includes("email")
+            ? ["email"]
+            : []
+          : ((existingSettings?.newReviews as string[]) ?? []).includes("email")
+            ? ["email"]
+            : [];
 
     if (existingSettings !== undefined && existingSettings !== null) {
       // Update existing settings
       const updateValues: Partial<typeof notificationSettings.$inferInsert> = {
-        urgentReviews: urgentReviewsChannels,
-        newReviews: newReviewsChannels,
         updatedAt: new Date(),
       };
-      if (input.dailyDigestEnabled !== undefined) {
-        updateValues.dailyDigest = input.dailyDigestEnabled;
+
+      if (
+        input.urgentReviews !== undefined ||
+        input.urgentReviewsEnabled !== undefined
+      ) {
+        updateValues.urgentReviews = urgentReviewsChannels;
       }
-      if (input.digestTime !== undefined) {
-        updateValues.digestTime = input.digestTime;
+
+      if (
+        input.newReviews !== undefined ||
+        input.newReviewsEnabled !== undefined
+      ) {
+        updateValues.newReviews = newReviewsChannels;
       }
+
       if (input.weeklyReportEnabled !== undefined) {
         updateValues.weeklyReport = input.weeklyReportEnabled;
       }
@@ -148,8 +174,6 @@ export const updateNotificationSettings = createSafeAction(
         userId: user.id,
         urgentReviews: urgentReviewsChannels,
         newReviews: newReviewsChannels,
-        dailyDigest: input.dailyDigestEnabled ?? true,
-        digestTime: input.digestTime ?? "08:00",
         weeklyReport: input.weeklyReportEnabled ?? true,
       });
     }

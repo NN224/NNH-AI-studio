@@ -4,6 +4,12 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import {
+  extractAvatarStoragePath,
+  extractFirstAndLastName,
+} from "@/lib/account/profile-helpers";
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 
 const updateAccountProfileSchema = z.object({
   firstName: z
@@ -16,32 +22,16 @@ const updateAccountProfileSchema = z.object({
     .max(80, "Last name must be at most 80 characters")
     .nullable()
     .optional(),
-  phone: z
-    .string()
-    .max(30, "Phone number must be at most 30 characters")
-    .regex(
-      /^[0-9\s+\-()]*$/,
-      "Phone number can only contain digits, spaces, and +, -, (, )",
-    )
-    .nullable()
-    .optional(),
-  company: z
-    .string()
-    .max(120, "Company name must be at most 120 characters")
-    .nullable()
-    .optional(),
-  avatarUrl: z
-    .string()
-    .max(2048)
-    .refine(
-      (val) =>
-        !val ||
-        (val.startsWith("https://") && z.string().url().safeParse(val).success),
-      { message: "Avatar URL must use HTTPS" },
-    )
-    .nullable()
-    .optional(),
 });
+
+const updateAvatarSchema = z.object({
+  base64Data: z.string().min(1, "Image data is required"),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+});
+
+const emptyAccountProfileSchema = z
+  .union([z.object({}), z.void(), z.undefined()])
+  .optional();
 
 /**
  * The only row this action may touch is the caller's own profile; the id
@@ -62,56 +52,193 @@ async function getOwnedProfileId(ctx: {
   return row.id;
 }
 
+
 export const updateAccountProfile = createSafeAction(
   updateAccountProfileSchema,
-  async (input, ctx) => {
+  async (input, ctx): Promise<{ success: boolean }> => {
     const profileId = await getOwnedProfileId(ctx);
-    const updateData: {
-      fullName?: string;
-      avatarUrl?: string | null;
-      updatedAt: Date;
-    } = {
-      updatedAt: new Date(),
-    };
+    const firstName = input.firstName?.trim() ?? "";
+    const lastName = input.lastName?.trim() ?? "";
+    const fullName = `${firstName} ${lastName}`.trim();
 
-    if (input.firstName !== undefined || input.lastName !== undefined) {
-      const fullName =
-        `${input.firstName ?? ""} ${input.lastName ?? ""}`.trim();
-      updateData.fullName = fullName;
-    }
-
-    if (input.avatarUrl !== undefined) {
-      updateData.avatarUrl = input.avatarUrl || null;
-    }
-
-    // Update only the signed-in user's own profile row with Drizzle
     await ctx.db
       .update(profiles)
-      .set(updateData)
+      .set({
+        fullName,
+        updatedAt: new Date(),
+      })
       .where(eq(profiles.id, profileId));
 
-    // Update Supabase auth user metadata if personal details are provided
-    const metadataUpdates: Record<string, unknown> = {};
-    if (input.firstName !== undefined)
-      metadataUpdates.first_name = input.firstName ?? "";
-    if (input.lastName !== undefined)
-      metadataUpdates.last_name = input.lastName ?? "";
-    if (updateData.fullName !== undefined)
-      metadataUpdates.full_name = updateData.fullName;
-    if (input.phone !== undefined) metadataUpdates.phone = input.phone ?? "";
-    if (input.company !== undefined)
-      metadataUpdates.company = input.company ?? "";
+    const { error: authError } = await ctx.supabase.auth.updateUser({
+      data: {
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+      },
+    });
 
-    if (Object.keys(metadataUpdates).length > 0) {
-      const { error: authError } = await ctx.supabase.auth.updateUser({
-        data: metadataUpdates,
-      });
-
-      if (authError) {
-        throw new Error(authError.message);
-      }
+    if (authError) {
+      throw new Error(authError.message);
     }
 
     return { success: true };
+  },
+);
+
+export const getAccountProfileAction = createSafeAction(
+  emptyAccountProfileSchema,
+  async (
+    _input,
+    ctx,
+  ): Promise<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    avatarUrl: string | null;
+  }> => {
+    const profileId = await getOwnedProfileId(ctx);
+    const [profile] = await ctx.db
+      .select({
+        fullName: profiles.fullName,
+        avatarUrl: profiles.avatarUrl,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, profileId))
+      .limit(1);
+
+    const meta = (ctx.user.user_metadata ?? {}) as Record<string, unknown>;
+    const { firstName, lastName } = extractFirstAndLastName(
+      meta,
+      profile?.fullName,
+    );
+
+    return {
+      firstName,
+      lastName,
+      email: ctx.user.email ?? "",
+      avatarUrl: profile?.avatarUrl || null,
+    };
+  },
+);
+
+export const updateAvatarAction = createSafeAction(
+  updateAvatarSchema,
+  async (input, ctx): Promise<{ avatarUrl: string }> => {
+    const profileId = await getOwnedProfileId(ctx);
+
+    const rawBase64 = input.base64Data.replace(/^data:[^;]+;base64,/, "");
+    const buffer = Buffer.from(rawBase64, "base64");
+
+    if (buffer.byteLength > MAX_AVATAR_BYTES) {
+      throw new Error("Avatar image must be 2 MB or less");
+    }
+
+    const extension =
+      input.mimeType === "image/png"
+        ? "png"
+        : input.mimeType === "image/webp"
+          ? "webp"
+          : "jpg";
+
+    const filePath = `avatars/${ctx.user.id}.${extension}`;
+
+    const [currentProfile] = await ctx.db
+      .select({ avatarUrl: profiles.avatarUrl })
+      .from(profiles)
+      .where(eq(profiles.id, profileId))
+      .limit(1);
+
+    const extensions = ["jpg", "jpeg", "png", "webp"];
+    const filesToDelete = new Set<string>();
+
+    for (const ext of extensions) {
+      const candidate = `avatars/${ctx.user.id}.${ext}`;
+      if (candidate !== filePath) {
+        filesToDelete.add(candidate);
+      }
+    }
+
+    const previousStoredPath = extractAvatarStoragePath(
+      currentProfile?.avatarUrl,
+    );
+    if (previousStoredPath && previousStoredPath !== filePath) {
+      filesToDelete.add(previousStoredPath);
+    }
+
+    if (filesToDelete.size > 0) {
+      await ctx.supabase.storage
+        .from("avatars")
+        .remove(Array.from(filesToDelete));
+    }
+
+    const { error: uploadError } = await ctx.supabase.storage
+      .from("avatars")
+      .upload(filePath, buffer, {
+        contentType: input.mimeType,
+        upsert: true,
+      });
+
+    if (uploadError) {
+      throw new Error(`Failed to upload avatar: ${uploadError.message}`);
+    }
+
+    const {
+      data: { publicUrl },
+    } = ctx.supabase.storage.from("avatars").getPublicUrl(filePath);
+
+    const avatarUrl = `${publicUrl}?v=${Date.now()}`;
+
+    await ctx.db
+      .update(profiles)
+      .set({
+        avatarUrl,
+        updatedAt: new Date(),
+      })
+      .where(eq(profiles.id, profileId));
+
+    return { avatarUrl };
+  },
+);
+
+export const removeAvatarAction = createSafeAction(
+  emptyAccountProfileSchema,
+  async (_input, ctx): Promise<{ removed: true }> => {
+    const profileId = await getOwnedProfileId(ctx);
+
+    const [currentProfile] = await ctx.db
+      .select({ avatarUrl: profiles.avatarUrl })
+      .from(profiles)
+      .where(eq(profiles.id, profileId))
+      .limit(1);
+
+    const extensions = ["jpg", "jpeg", "png", "webp"];
+    const filesToDelete = new Set<string>();
+
+    for (const ext of extensions) {
+      filesToDelete.add(`avatars/${ctx.user.id}.${ext}`);
+    }
+
+    const previousStoredPath = extractAvatarStoragePath(
+      currentProfile?.avatarUrl,
+    );
+    if (previousStoredPath) {
+      filesToDelete.add(previousStoredPath);
+    }
+
+    if (filesToDelete.size > 0) {
+      await ctx.supabase.storage
+        .from("avatars")
+        .remove(Array.from(filesToDelete));
+    }
+
+    await ctx.db
+      .update(profiles)
+      .set({
+        avatarUrl: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(profiles.id, profileId));
+
+    return { removed: true };
   },
 );

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/logger";
 
@@ -12,6 +13,8 @@ export default function SettingsError({
   error: Error & { digest?: string };
   reset: () => void;
 }): React.ReactElement {
+  const t = useTranslations("settings");
+
   useEffect((): void => {
     logError("[Settings Error]", error);
   }, [error]);
@@ -19,7 +22,7 @@ export default function SettingsError({
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950">
       <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0 sticky top-0 z-10">
-        <span className="text-white font-semibold">Settings</span>
+        <span className="text-white font-semibold">{t("settings_title")}</span>
       </header>
 
       <div className="flex-1 flex items-center justify-center p-6">
@@ -28,14 +31,12 @@ export default function SettingsError({
             <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
           <h2 className="text-xl font-semibold text-white">
-            Something went wrong
+            {t("error_title")}
           </h2>
-          <p className="text-zinc-400 text-sm">
-            We encountered an error loading the settings page. Please try again.
-          </p>
+          <p className="text-zinc-400 text-sm">{t("error_description")}</p>
           <Button onClick={reset} className="gap-2">
             <RefreshCw className="w-4 h-4" />
-            Try again
+            {t("try_again")}
           </Button>
         </div>
       </div>
