@@ -21,7 +21,7 @@ import {
   User,
   Check,
 } from "lucide-react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { loginAction, signupAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import {

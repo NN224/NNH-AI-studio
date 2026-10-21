@@ -8,6 +8,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { BlogPostView } from "@/components/blog/blog-post";
 import { getAllPosts, getPostBySlug, getPostsByCategory } from "@/lib/blog";
 import { getBlogUiCopy } from "@/lib/blog-ui";
+import {
+  SITE_BASE_URL,
+  localizePath,
+  buildAlternates,
+} from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>;
@@ -22,35 +28,40 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const locale = await getLocale();
-  const preferredLocale = locale === "ar" ? "ar" : "en";
-  const post =
-    getPostBySlug(slug, preferredLocale) ?? getPostBySlug(slug, "en");
+  const locale = (await getLocale()) as Locale;
+  const currentLocale = locale === "ar" ? "ar" : "en";
+  const post = getPostBySlug(slug, currentLocale);
 
   if (!post) {
     return {
-      title: preferredLocale === "ar" ? "المقال غير موجود" : "Post Not Found",
+      title: currentLocale === "ar" ? "المقال غير موجود" : "Post Not Found",
     };
   }
+
+  const otherLocale = currentLocale === "ar" ? "en" : "ar";
+  const hasOther = getPostBySlug(slug, otherLocale) !== null;
+  const canonicalUrl = `${SITE_BASE_URL}${localizePath(`/blog/${post.slug}`, currentLocale)}`;
+  const alternates = hasOther
+    ? buildAlternates(`/blog/${post.slug}`, currentLocale)
+    : { canonical: canonicalUrl };
 
   return {
     title: post.title,
     description: post.description,
     keywords: post.tags,
     authors: [{ name: post.author }],
-    alternates: {
-      canonical: `https://nnh.ae/blog/${post.slug}`,
-      languages: {
-        en: `https://nnh.ae/blog/${post.slug}`,
-        ar: `https://nnh.ae/ar/blog/${post.slug}`,
-        "x-default": `https://nnh.ae/blog/${post.slug}`,
-      },
-    },
+    alternates,
     openGraph: {
       title: post.title,
       description: post.description,
-      url: `https://nnh.ae/blog/${post.slug}`,
+      url: canonicalUrl,
       type: "article",
+      locale: currentLocale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: hasOther
+        ? currentLocale === "ar"
+          ? "en_US"
+          : "ar_AE"
+        : undefined,
       publishedTime: post.date,
       modifiedTime:
         post.updatedAt !== null &&
@@ -88,23 +99,27 @@ export default async function BlogPostPage({
   params,
 }: BlogPostPageProps): Promise<React.ReactElement> {
   const { slug } = await params;
-  const locale = await getLocale();
-  const preferredLocale = locale === "ar" ? "ar" : "en";
-  const post =
-    getPostBySlug(slug, preferredLocale) ?? getPostBySlug(slug, "en");
+  const locale = (await getLocale()) as Locale;
+  const currentLocale = locale === "ar" ? "ar" : "en";
+  const post = getPostBySlug(slug, currentLocale);
 
   if (!post) {
     notFound();
   }
 
-  const relatedPosts = getPostsByCategory(post.category, post.lang)
+  const relatedPosts = getPostsByCategory(post.category, currentLocale)
     .filter((p) => p.slug !== post.slug)
     .slice(0, 4);
-  const copy = getBlogUiCopy(post.lang);
+  const copy = getBlogUiCopy(currentLocale);
+
+  const articleUrl = `${SITE_BASE_URL}${localizePath(`/blog/${post.slug}`, currentLocale)}`;
+  const homeUrl = `${SITE_BASE_URL}${localizePath("/", currentLocale)}`;
+  const blogUrl = `${SITE_BASE_URL}${localizePath("/blog", currentLocale)}`;
 
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
+    inLanguage: currentLocale,
     headline: post.title,
     description: post.description,
     datePublished: post.date,
@@ -117,20 +132,20 @@ export default async function BlogPostPage({
     author: {
       "@type": "Organization",
       name: post.author,
-      url: "https://nnh.ae",
+      url: homeUrl,
     },
     publisher: {
       "@type": "Organization",
       name: "NNH AI Studio",
-      url: "https://nnh.ae",
+      url: homeUrl,
       logo: {
         "@type": "ImageObject",
-        url: "https://nnh.ae/nnh-logo.png",
+        url: `${SITE_BASE_URL}/nnh-logo.png`,
       },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://nnh.ae/blog/${post.slug}`,
+      "@id": articleUrl,
     },
     ...(post.image !== null && post.image !== undefined && post.image !== ""
       ? {
@@ -138,7 +153,7 @@ export default async function BlogPostPage({
             "@type": "ImageObject",
             url: post.image.startsWith("http")
               ? post.image
-              : `https://nnh.ae${post.image}`,
+              : `${SITE_BASE_URL}${post.image}`,
           },
         }
       : {}),
@@ -147,24 +162,25 @@ export default async function BlogPostPage({
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    inLanguage: currentLocale,
     itemListElement: [
       {
         "@type": "ListItem",
         position: 1,
         name: copy.home,
-        item: "https://nnh.ae",
+        item: homeUrl,
       },
       {
         "@type": "ListItem",
         position: 2,
         name: copy.blog,
-        item: "https://nnh.ae/blog",
+        item: blogUrl,
       },
       {
         "@type": "ListItem",
         position: 3,
         name: post.title,
-        item: `https://nnh.ae/blog/${post.slug}`,
+        item: articleUrl,
       },
     ],
   };

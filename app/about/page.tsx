@@ -1,31 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import AboutContent from "./about-content";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("metadata");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/about", locale);
+
   return {
-    title: t.has("about_title")
-      ? t("about_title")
-      : "About NNH AI Studio — AI-Powered Local SEO Platform",
-    description: t.has("about_description")
-      ? t("about_description")
-      : "Learn about NNH AI Studio, the AI-powered platform for Google Business Profile management, automated reviews, and local SEO optimization.",
-    keywords: [
-      "About NNH AI Studio",
-      "AI local SEO platform",
-      "Google Business Profile management",
-      "automated reviews",
-      "local SEO optimization",
-    ],
-    alternates: {
-      canonical: "https://nnh.ae/about",
-      languages: {
-        en: "https://nnh.ae/about",
-        ar: "https://nnh.ae/ar/about",
-        "x-default": "https://nnh.ae/about",
-      },
+    title: t("about_title"),
+    description: t("about_description"),
+    alternates,
+    openGraph: {
+      title: t("about_title"),
+      description: t("about_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }

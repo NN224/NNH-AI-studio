@@ -12,7 +12,7 @@ import {
   Lock,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";

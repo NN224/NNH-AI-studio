@@ -1,5 +1,6 @@
 "use client";
 
+import { goToPublicPage } from "@/lib/i18n/navigate";
 import { useCallback, useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -186,12 +187,12 @@ export function LocationOverviewClient({
             : tPlan("upgrade_required_desc"),
           action: {
             label: tPlan("upgrade_cta"),
-            onClick: () => router.push("/pricing"),
+            onClick: () => goToPublicPage("/pricing"),
           },
         },
       );
     },
-    [tPlan, router],
+    [tPlan],
   );
 
   // ============================================================================

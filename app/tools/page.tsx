@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import type React from "react";
-import Link from "next/link";
-import { getLocale } from "next-intl/server";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getToolsUiCopy } from "@/lib/tools-ui";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 import {
   ArrowRight,
   Search,
@@ -50,26 +52,29 @@ const toolIcons: Tool[] = [
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const copy = getToolsUiCopy(locale === "ar" ? "ar" : "en");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/tools", locale);
 
   return {
-    title: copy.metaTitle,
-    description: copy.metaDescription,
-    keywords: [...copy.keywords],
-    alternates: {
-      canonical: "https://nnh.ae/tools",
-      languages: {
-        en: "https://nnh.ae/tools",
-        ar: "https://nnh.ae/ar/tools",
-        "x-default": "https://nnh.ae/tools",
-      },
+    title: t("tools_title"),
+    description: t("tools_description"),
+    alternates,
+    openGraph: {
+      title: t("tools_title"),
+      description: t("tools_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }
 
 export default async function ToolsPage(): Promise<React.ReactElement> {
-  const locale = await getLocale();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/tools", locale);
   const copy = getToolsUiCopy(locale === "ar" ? "ar" : "en");
   const tools = toolIcons.map((tool, index) => ({
     ...tool,
@@ -78,13 +83,14 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
   const toolsSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: copy.schemaName,
-    description: copy.schemaDescription,
-    url: "https://nnh.ae/tools",
+    inLanguage: locale,
+    name: t("tools_title"),
+    description: t("tools_description"),
+    url: alternates.canonical,
     publisher: {
       "@type": "Organization",
       name: "NNH AI Studio",
-      url: "https://nnh.ae",
+      url: alternates.canonical,
     },
   };
 

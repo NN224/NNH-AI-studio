@@ -1,5 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  stripLocalePrefix,
+  isLocalizedPublicPath,
+  SITE_LOCALE_HEADER,
+} from "@/lib/i18n/site-locale";
+import { LOCALE_COOKIE_NAME } from "@/lib/i18n/locale";
 
 export async function updateSession(
   request: NextRequest,
@@ -8,30 +14,84 @@ export async function updateSession(
   const pathname = request.nextUrl.pathname;
   const searchParams = request.nextUrl.searchParams;
 
-  // Request with x-pathname so layout can detect current route and avoid redirect loops
+  // 1. Permanently redirect /ar (and /ar/...) to the same path without /ar
+  if (pathname === "/ar" || pathname.startsWith("/ar/")) {
+    const redirectPath =
+      pathname === "/ar" || pathname === "/ar/" ? "/" : pathname.slice(3);
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = redirectPath;
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
+  // 2. Compute de-prefixed path and locale
+  const { path } = stripLocalePrefix(pathname);
+  const isEnRoute = pathname === "/en" || pathname.startsWith("/en/");
+  const isLocalized = isLocalizedPublicPath(path);
+
+  // 3. Handle /en routing
+  if (isEnRoute && !isLocalized) {
+    // Non-localized path with /en prefix (e.g. /en/login, /en/dashboard) -> redirect 308
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = path;
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
+  const isRewrite = isEnRoute && isLocalized;
+
+  // Request with de-prefixed x-pathname so layout can detect current route and avoid redirect loops
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-pathname", path);
   requestHeaders.set("x-url", request.nextUrl.href);
 
+  if (isLocalized) {
+    requestHeaders.set(SITE_LOCALE_HEADER, isEnRoute ? "en" : "ar");
+  }
+
   // Next.js expects { request: { headers } } — not a full NextRequest
-  const requestWithPathname = { headers: requestHeaders };
+  const requestWithHeaders = { headers: requestHeaders };
 
   // Check if already on settings page with error - don't process further to avoid loops
-  const isSettingsPage = pathname.includes("/dashboard/settings");
+  const isSettingsPage = path.includes("/dashboard/settings");
   const hasErrorParam =
     searchParams.get("error") === "token_expired" ||
     searchParams.get("error") === "google_disconnected";
 
   // If already on settings with error, just pass through
   if (isSettingsPage && hasErrorParam) {
-    return NextResponse.next({ request: requestWithPathname });
+    return NextResponse.next({ request: requestWithHeaders });
   }
 
-  let supabaseResponse =
-    response ||
-    NextResponse.next({
-      request: requestWithPathname,
+  const rewriteUrl = request.nextUrl.clone();
+  rewriteUrl.pathname = path;
+
+  const createBaseResponse = (): NextResponse => {
+    if (response) return response;
+    if (isRewrite) {
+      return NextResponse.rewrite(rewriteUrl, {
+        request: requestWithHeaders,
+      });
+    }
+    return NextResponse.next({
+      request: requestWithHeaders,
     });
+  };
+
+  let supabaseResponse = createBaseResponse();
+
+  // The language a visitor last browsed the public site in becomes their
+  // preference, so /login, /signup and the dashboard open in that language
+  // (those pages share the root layout and read the cookie, not the URL).
+  const siteLocale = isEnRoute ? "en" : "ar";
+  if (
+    isLocalized &&
+    request.cookies.get(LOCALE_COOKIE_NAME)?.value !== siteLocale
+  ) {
+    supabaseResponse.cookies.set(LOCALE_COOKIE_NAME, siteLocale, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -47,9 +107,11 @@ export async function updateSession(
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
-          supabaseResponse = NextResponse.next({
-            request: requestWithPathname,
-          });
+          const currentCookies = supabaseResponse.cookies.getAll();
+          supabaseResponse = createBaseResponse();
+          currentCookies.forEach((cookie) =>
+            supabaseResponse.cookies.set(cookie.name, cookie.value, cookie),
+          );
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
           );
@@ -71,7 +133,7 @@ export async function updateSession(
   ];
 
   const shouldBypassAuth = bypassAuthRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/"),
+    (route) => path === route || path.startsWith(route + "/"),
   );
 
   // Let API routes through without auth check
@@ -80,7 +142,7 @@ export async function updateSession(
   }
 
   // Check if this is an API route (should return 401, not redirect)
-  const isApiRoute = pathname.startsWith("/api/");
+  const isApiRoute = path.startsWith("/api/");
 
   // Public routes - accessible without authentication.
   // Everything the marketing site and the free tools serve lives here; the
@@ -114,14 +176,14 @@ export async function updateSession(
 
   // Check if path matches a public route
   const isPublicRoute = publicRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/"),
+    (route) => path === route || path.startsWith(route + "/"),
   );
 
   // Auth routes (login, signup, etc.)
   const isAuthRoute =
-    pathname === "/login" ||
-    pathname === "/signup" ||
-    pathname.startsWith("/auth");
+    path === "/login" ||
+    path === "/signup" ||
+    path.startsWith("/auth");
 
   // Get user session
   let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
@@ -166,11 +228,11 @@ export async function updateSession(
           const url = request.nextUrl.clone();
           url.pathname = "/login";
 
-          const response = NextResponse.redirect(url);
-          response.cookies.delete("sb-access-token");
-          response.cookies.delete("sb-refresh-token");
+          const redirectResponse = NextResponse.redirect(url);
+          redirectResponse.cookies.delete("sb-access-token");
+          redirectResponse.cookies.delete("sb-refresh-token");
 
-          return response;
+          return redirectResponse;
         }
       }
     }
@@ -197,7 +259,7 @@ export async function updateSession(
 
   // Redirect logged-in users away from login page
   // لكن نستثني /auth/callback لأنه يحتاج يشتغل حتى لو المستخدم مسجل
-  const isGoogleCallback = pathname.startsWith("/auth/callback");
+  const isGoogleCallback = path.startsWith("/auth/callback");
   if (user && isAuthRoute && !isGoogleCallback) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";

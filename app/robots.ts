@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
         "/dashboard/",
         "/_next/",
         "/onboarding/",
+        "/preview/",
+        "/preview",
         "/login/",
         "/signup/",
         "/reset-password/",

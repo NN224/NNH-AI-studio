@@ -1,5 +1,5 @@
 import type React from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { Calendar, Clock, Tag } from "lucide-react";
 import type { BlogPostMeta } from "@/lib/blog";

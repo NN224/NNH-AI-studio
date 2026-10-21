@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import type { ReviewDraftData, SuggestedPostData } from "@/app/data/overview";
 import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 import {

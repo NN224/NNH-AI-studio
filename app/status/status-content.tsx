@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/logger";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";

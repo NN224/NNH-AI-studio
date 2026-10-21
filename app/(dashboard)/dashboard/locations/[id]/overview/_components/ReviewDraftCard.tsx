@@ -1,5 +1,6 @@
 "use client";
 
+import { goToPublicPage } from "@/lib/i18n/navigate";
 import { useState, useMemo, useTransition } from "react";
 import { motion } from "framer-motion";
 import { CardTitle, CardDescription } from "@/components/ui/card";
@@ -131,7 +132,7 @@ export function ReviewDraftCard({
               action: {
                 label: tPlan("upgrade_cta"),
                 onClick: () => {
-                  router.push("/pricing");
+                  goToPublicPage("/pricing");
                 },
               },
             },

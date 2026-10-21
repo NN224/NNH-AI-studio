@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -11,6 +11,8 @@ import {
   getAlternativesUiCopy,
 } from "@/lib/alternatives-ui";
 import { getAllAlternativeSlugs, getAlternativeBySlug } from "../alternatives";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 interface PageProps {
   params: Promise<{ tool: string }>;
@@ -24,21 +26,18 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { tool } = await params;
-  const locale = await getLocale();
-  const contentLocale = locale === "ar" ? "ar" : "en";
-  const copy = getAlternativesUiCopy(contentLocale);
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
   const data = getAlternativeBySlug(tool);
   if (!data) return {};
 
+  const title = t("alternatives_slug_title", { tool: data.tool });
+  const description = t("alternatives_slug_description", { tool: data.tool });
+  const alternates = buildAlternates(`/alternatives/${tool}`, locale);
+
   return {
-    title:
-      contentLocale === "ar"
-        ? `${data.tool} ${copy.metaTitleSuffix}`
-        : data.metaTitle,
-    description:
-      contentLocale === "ar"
-        ? `${copy.metaDescriptionPrefix} ${data.tool} ${copy.metaDescriptionSuffix}`
-        : data.metaDescription,
+    title,
+    description,
     keywords: [
       `${data.tool} alternative`,
       `best ${data.tool} alternative`,
@@ -47,13 +46,14 @@ export async function generateMetadata({
       "GBP management",
       "AI review responses",
     ],
-    alternates: {
-      canonical: `https://nnh.ae/alternatives/${tool}`,
-      languages: {
-        en: `https://nnh.ae/alternatives/${tool}`,
-        ar: `https://nnh.ae/ar/alternatives/${tool}`,
-        "x-default": `https://nnh.ae/alternatives/${tool}`,
-      },
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }
@@ -62,7 +62,8 @@ export default async function AlternativePage({
   params,
 }: PageProps): Promise<React.ReactElement> {
   const { tool } = await params;
-  const locale = await getLocale();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getAlternativesUiCopy(contentLocale);
   const data = getAlternativeBySlug(tool);
@@ -71,17 +72,23 @@ export default async function AlternativePage({
     notFound();
   }
 
+  const title = t("alternatives_slug_title", { tool: data.tool });
+  const description = t("alternatives_slug_description", { tool: data.tool });
+  const alternates = buildAlternates(`/alternatives/${tool}`, locale);
+
   const pageSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: data.metaTitle,
-    description: data.metaDescription,
-    url: `https://nnh.ae/alternatives/${tool}`,
+    inLanguage: locale,
+    name: title,
+    description,
+    url: alternates.canonical,
   };
 
   const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    inLanguage: locale,
     name: "NNH AI Studio",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",

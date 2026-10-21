@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
 import { getAllComparisonSlugs, getComparisonBySlug } from "../comparisons";
 import type { FeatureRating } from "../comparisons";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -21,14 +23,20 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const locale = await getLocale();
-  const copy = getCompareUiCopy(locale === "ar" ? "ar" : "en");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
   const data = getComparisonBySlug(slug);
   if (!data) return {};
 
+  const title = t("compare_slug_title", { competitor: data.competitor });
+  const description = t("compare_slug_description", {
+    competitor: data.competitor,
+  });
+  const alternates = buildAlternates(`/compare/${slug}`, locale);
+
   return {
-    title: `NNH AI Studio vs ${data.competitor}: ${copy.compareMetaTitle} (2026)`,
-    description: data.metaDescription,
+    title,
+    description,
     keywords: [
       `NNH AI Studio vs ${data.competitor}`,
       `${data.competitor} alternative`,
@@ -36,13 +44,14 @@ export async function generateMetadata({
       "local SEO tools",
       "GBP management",
     ],
-    alternates: {
-      canonical: `https://nnh.ae/compare/${slug}`,
-      languages: {
-        en: `https://nnh.ae/compare/${slug}`,
-        ar: `https://nnh.ae/ar/compare/${slug}`,
-        "x-default": `https://nnh.ae/compare/${slug}`,
-      },
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }
@@ -123,7 +132,8 @@ export default async function ComparisonPage({
   params,
 }: PageProps): Promise<React.ReactElement> {
   const { slug } = await params;
-  const locale = await getLocale();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getCompareUiCopy(contentLocale);
   const data = getComparisonBySlug(slug);
@@ -132,12 +142,19 @@ export default async function ComparisonPage({
     notFound();
   }
 
+  const title = t("compare_slug_title", { competitor: data.competitor });
+  const description = t("compare_slug_description", {
+    competitor: data.competitor,
+  });
+  const alternates = buildAlternates(`/compare/${slug}`, locale);
+
   const comparisonSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: `NNH AI Studio vs ${data.competitor}`,
-    description: data.metaDescription,
-    url: `https://nnh.ae/compare/${slug}`,
+    inLanguage: locale,
+    name: title,
+    description,
+    url: alternates.canonical,
     mainEntity: {
       "@type": "Table",
       about: `Feature comparison between NNH AI Studio and ${data.competitor}`,
@@ -147,6 +164,7 @@ export default async function ComparisonPage({
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: locale,
     mainEntity: data.faqs.map((faq) => ({
       "@type": "Question",
       name: faq.question,

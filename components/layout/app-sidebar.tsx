@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { stripLocalePrefix } from "@/lib/i18n/site-locale";
 import {
   MapPin,
   Settings,
@@ -70,7 +71,8 @@ export function AppSidebar({
 }: AppSidebarProps): React.JSX.Element {
   const t = useTranslations("sidebar");
   const tCommon = useTranslations("common");
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const { path: pathname } = stripLocalePrefix(rawPathname || "");
   const isOwner = isOwnerEmail(userEmail);
 
   return (
@@ -235,7 +237,8 @@ export function FloatingSidebar({
   userEmail,
 }: FloatingSidebarProps): React.JSX.Element {
   const t = useTranslations("sidebar");
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const { path: pathname } = stripLocalePrefix(rawPathname || "");
   const isOwner = isOwnerEmail(userEmail);
 
   const isActive = (href: string): boolean => {
@@ -348,7 +351,8 @@ export function MobileSidebarContent({
   userEmail,
 }: MobileSidebarContentProps): React.JSX.Element {
   const t = useTranslations("sidebar");
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const { path: pathname } = stripLocalePrefix(rawPathname || "");
   const isOwner = isOwnerEmail(userEmail);
 
   return (

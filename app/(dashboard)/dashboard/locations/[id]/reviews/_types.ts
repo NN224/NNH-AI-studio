@@ -1,5 +1,5 @@
+import { goToPublicPage } from "@/lib/i18n/navigate";
 import { useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -103,7 +103,6 @@ export function isNegativeReview(starRating: number): boolean {
 
 export function usePlanErrorToast(): (result: PlanErrorResult) => void {
   const tPlan = useTranslations("plan");
-  const router = useRouter();
 
   return useCallback(
     (result: PlanErrorResult): void => {
@@ -122,11 +121,11 @@ export function usePlanErrorToast(): (result: PlanErrorResult) => void {
             : tPlan("upgrade_required_desc"),
           action: {
             label: tPlan("upgrade_cta"),
-            onClick: () => router.push("/pricing"),
+            onClick: () => goToPublicPage("/pricing"),
           },
         },
       );
     },
-    [tPlan, router],
+    [tPlan],
   );
 }

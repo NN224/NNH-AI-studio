@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
@@ -9,18 +8,10 @@ export function Providers({
   children,
 }: {
   children: React.ReactNode;
-}): React.ReactElement | null {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Prevent hydration mismatch by not rendering until mounted
-  if (!mounted) {
-    return null;
-  }
-
+}): React.ReactElement {
+  // Render on the server too: gating on mount used to ship an empty page to
+  // crawlers. next-themes avoids its own mismatch via suppressHydrationWarning
+  // on <html> in app/layout.tsx.
   return (
     <ThemeProvider
       attribute="class"

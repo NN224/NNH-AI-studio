@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import StatusContent from "./status-content";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("status_page");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/status", locale);
 
   return {
-    title: t("title"),
-    description: t("description"),
-    alternates: {
-      canonical: "https://nnh.ae/status",
-      languages: {
-        en: "https://nnh.ae/status",
-        ar: "https://nnh.ae/ar/status",
-        "x-default": "https://nnh.ae/status",
-      },
+    title: t("status_title"),
+    description: t("status_description"),
+    alternates,
+    openGraph: {
+      title: t("status_title"),
+      description: t("status_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }

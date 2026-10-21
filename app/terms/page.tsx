@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import TermsContent from "./terms-content";
+import { buildAlternates } from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("legal");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/terms", locale);
 
   return {
     title: t("terms_title"),
-    description: t("terms_section1_content"),
-    alternates: {
-      canonical: "https://nnh.ae/terms",
-      languages: {
-        en: "https://nnh.ae/terms",
-        ar: "https://nnh.ae/ar/terms",
-        "x-default": "https://nnh.ae/terms",
-      },
+    description: t("terms_description"),
+    alternates,
+    openGraph: {
+      title: t("terms_title"),
+      description: t("terms_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }

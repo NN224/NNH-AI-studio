@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import type React from "react";
-import Link from "next/link";
-import { getLocale } from "next-intl/server";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
 import { comparisons } from "./comparisons";
+import {
+  SITE_BASE_URL,
+  localizePath,
+  buildAlternates,
+} from "@/lib/i18n/site-locale";
+import type { Locale } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const copy = getCompareUiCopy(locale === "ar" ? "ar" : "en");
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/compare", locale);
 
   return {
-    title: copy.hubMetaTitle,
-    description: copy.hubMetaDescription,
+    title: t("compare_title"),
+    description: t("compare_description"),
     keywords: [
       "NNH AI Studio comparison",
       "local SEO tool comparison",
@@ -22,34 +29,38 @@ export async function generateMetadata(): Promise<Metadata> {
       "BrightLocal alternative",
       "Birdeye alternative",
     ],
-    alternates: {
-      canonical: "https://nnh.ae/compare",
-      languages: {
-        en: "https://nnh.ae/compare",
-        ar: "https://nnh.ae/ar/compare",
-        "x-default": "https://nnh.ae/compare",
-      },
+    alternates,
+    openGraph: {
+      title: t("compare_title"),
+      description: t("compare_description"),
+      url: alternates.canonical,
+      type: "website",
+      locale: locale === "ar" ? "ar_AE" : "en_US",
+      alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
 }
 
 export default async function CompareHubPage(): Promise<React.ReactElement> {
-  const locale = await getLocale();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("seo");
+  const alternates = buildAlternates("/compare", locale);
   const copy = getCompareUiCopy(locale === "ar" ? "ar" : "en");
   const comparisonList = Object.entries(comparisons);
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: copy.hubMetaTitle,
-    description: copy.hubMetaDescription,
-    url: "https://nnh.ae/compare",
+    inLanguage: locale,
+    name: t("compare_title"),
+    description: t("compare_description"),
+    url: alternates.canonical,
     mainEntity: {
       "@type": "ItemList",
       itemListElement: comparisonList.map(([slug, data], index) => ({
         "@type": "ListItem",
         position: index + 1,
         name: `NNH AI Studio vs ${data.competitor}`,
-        url: `https://nnh.ae/compare/${slug}`,
+        url: `${SITE_BASE_URL}${localizePath(`/compare/${slug}`, locale)}`,
       })),
     },
   };

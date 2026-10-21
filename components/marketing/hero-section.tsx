@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { motion } from "framer-motion";
 import { PlayCircle, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
