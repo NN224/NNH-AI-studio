@@ -22,6 +22,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/send-email";
 import { logger } from "@/lib/logger";
 import { extractAvatarStoragePath } from "@/lib/account/profile-helpers";
+import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 
 export interface DeleteAccountParams {
   userId: string;
@@ -165,11 +166,15 @@ export async function deleteAccountForUser({
     .select({
       id: googleAccounts.id,
       refreshToken: googleAccounts.refreshToken,
+      googleEmail: googleAccounts.googleEmail,
     })
     .from(googleAccounts)
     .where(eq(googleAccounts.profileId, userId));
 
   for (const account of userGoogleAccounts) {
+    if (await isGoogleLoginUsedByOtherProfile(account.googleEmail, userId)) {
+      continue;
+    }
     if (account.refreshToken) {
       try {
         await fetch("https://oauth2.googleapis.com/revoke", {
