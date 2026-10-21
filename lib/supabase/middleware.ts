@@ -106,6 +106,7 @@ export async function updateSession(
     "/auth/supabase",
     "/forgot-password",
     "/reset-password",
+    "/preview",
     // Crawler-facing files — must never redirect to /login
     "/sitemap.xml",
     "/robots.txt",
