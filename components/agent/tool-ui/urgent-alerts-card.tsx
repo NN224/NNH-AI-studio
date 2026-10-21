@@ -32,7 +32,7 @@ export function UrgentAlertsCard({
         ? alert.reviewerName
         : t("anonymous_reviewer");
     const rating = alert.rating ?? 0;
-    const hours = alert.hoursAgo ?? 0;
+    const hours = Math.round(alert.hoursAgo ?? 0);
 
     switch (alert.type) {
       case "negative_review":

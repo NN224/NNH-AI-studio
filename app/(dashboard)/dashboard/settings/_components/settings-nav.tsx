@@ -88,6 +88,7 @@ export function SettingsDesktopSidebar({
 }: SettingsNavProps): React.JSX.Element {
   const t = useTranslations("settings");
   const tPlan = useTranslations("plan");
+  const tCommon = useTranslations("common");
 
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
 
@@ -101,7 +102,7 @@ export function SettingsDesktopSidebar({
               {profile.avatarUrl ? (
                 <img
                   src={profile.avatarUrl}
-                  alt="Avatar"
+                  alt={tCommon("avatar_alt")}
                   className="w-full h-full object-cover"
                 />
               ) : profile.firstName ? (

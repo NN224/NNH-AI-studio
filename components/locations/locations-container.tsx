@@ -72,6 +72,9 @@ function calculateStats(locations: LocationData[]): {
 
 // About 5 minutes at one poll every 3 seconds
 const MAX_SYNC_POLLS = 100;
+// The background job flags locations as syncing a few seconds after the trigger;
+// until then "not syncing" means "not started yet", not "finished".
+const SYNC_START_GRACE_POLLS = 10;
 
 export function LocationsContainer({
   initialLocations,
@@ -98,6 +101,7 @@ export function LocationsContainer({
   const hasTriggeredInitialSync = useRef(false); // Prevent multiple auto-sync triggers
   const hasShownCompletionToast = useRef(false); // Prevent duplicate completion toasts
   const syncPollCount = useRef(0);
+  const hasSeenSyncing = useRef(false);
 
   // Use useServerAction hook for triggerInitialSync
   const { execute: triggerInitialSyncAction, isPending: isInitialSyncPending } =
@@ -128,6 +132,7 @@ export function LocationsContainer({
     // Reset completion toast flag when starting a new sync
     hasShownCompletionToast.current = false;
     syncPollCount.current = 0;
+    hasSeenSyncing.current = false;
 
     const pollSyncStatus = async (): Promise<void> => {
       syncPollCount.current += 1;
@@ -145,7 +150,18 @@ export function LocationsContainer({
 
       try {
         const result = await checkSyncStatus();
-        if (result?.data && !result.data.isSyncing) {
+        if (result?.data?.isSyncing === true) {
+          hasSeenSyncing.current = true;
+          return;
+        }
+        if (
+          result?.data &&
+          !hasSeenSyncing.current &&
+          syncPollCount.current <= SYNC_START_GRACE_POLLS
+        ) {
+          return;
+        }
+        if (result?.data) {
           // Clear interval immediately to prevent duplicate calls
           if (pollIntervalRef.current) {
             clearInterval(pollIntervalRef.current);
@@ -158,6 +174,7 @@ export function LocationsContainer({
 
           // Show success toast only once
           if (
+            hasSeenSyncing.current &&
             result.data.locationsCount > 0 &&
             !hasShownCompletionToast.current
           ) {
@@ -268,7 +285,7 @@ export function LocationsContainer({
     try {
       const result = await triggerGlobalSync({ manual: true });
       if (result.success) {
-        toast.success(result.data?.message ?? t("sync_started"));
+        toast.success(t("sync_started"));
         // Don't set isSyncing to false here - let polling detect completion
       } else {
         toast.error(result.error ?? t("sync_failed"));

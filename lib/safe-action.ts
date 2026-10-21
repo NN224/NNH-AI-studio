@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { logError, logInfo } from "@/lib/logger";
 import { UserFacingError } from "@/lib/errors";
+import { localizeActionError } from "@/lib/i18n/localize-action-error";
 
 /**
  * Enhanced Action State
@@ -222,7 +223,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
       } else {
         logError(`[Action Error ${requestId}]:`, error);
       }
-      return handleServerError<TOutput>(error, requestId);
+      return localizeErrorState(handleServerError<TOutput>(error, requestId));
     }
   };
 }
@@ -279,9 +280,18 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
       } else {
         logError(`[Public Action Error ${requestId}]:`, error);
       }
-      return handleServerError<TOutput>(error, requestId);
+      return localizeErrorState(handleServerError<TOutput>(error, requestId));
     }
   };
+}
+
+/** Translates the user-facing error text into the request's language. */
+async function localizeErrorState<TOutput>(
+  state: ActionState<TOutput>,
+): Promise<ActionState<TOutput>> {
+  if (state.success || typeof state.error !== "string") return state;
+  const error = await localizeActionError(state.error);
+  return error === state.error ? state : { ...state, error };
 }
 
 // --- Billing error passthrough (FeatureNotAvailableError / QuotaExceededError) ---

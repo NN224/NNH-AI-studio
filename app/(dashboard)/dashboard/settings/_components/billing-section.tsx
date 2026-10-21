@@ -180,7 +180,9 @@ export function BillingSection({
 
               {isPaid && (
                 <p className="text-sm text-zinc-300 mt-3">
-                  {t("billing_feature_locations", { count: locationsAllowed === Infinity ? "∞" : locationsAllowed })}
+                  {locationsAllowed === Infinity
+                    ? t("billing_feature_locations_unlimited")
+                    : t("billing_feature_locations", { count: locationsAllowed })}
                 </p>
               )}
               {currentTotalCents > 0 && (

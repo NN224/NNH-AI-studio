@@ -378,7 +378,7 @@ export function LocationOverviewClient({
         handleRefresh();
         return;
       }
-      toast.success(t("drafts_approved"));
+      toast.success(t("drafts_approved", { count: ids.length }));
       handleRefresh();
     },
     [locationId, setOptimisticBriefData, getErrorMessage, t, handleRefresh],

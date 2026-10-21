@@ -67,6 +67,7 @@ export function SemanticSearch({
   locationId,
 }: SemanticSearchProps): React.JSX.Element {
   const t = useTranslations("semanticSearch");
+  const tCommon = useTranslations("common");
   const tPlan = useTranslations("plan");
   const router = useRouter();
 
@@ -124,14 +125,14 @@ export function SemanticSearch({
           showUpgradeToast(data);
           return;
         }
-        throw new Error(data.error ?? "Search failed");
+        throw new Error(data.error ?? tCommon("search_failed"));
       }
 
       setResults(data.data);
       setFromCache(data.fromCache);
     } catch (error) {
       logError("Search error:", error);
-      toast.error(error instanceof Error ? error.message : "Search failed");
+      toast.error(error instanceof Error ? error.message : tCommon("search_failed"));
     } finally {
       setIsLoading(false);
     }
@@ -143,6 +144,7 @@ export function SemanticSearch({
     limit,
     useCache,
     showUpgradeToast,
+    tCommon,
   ]);
 
   const fetchStats = useCallback(async () => {
@@ -150,7 +152,7 @@ export function SemanticSearch({
       const result = await getEmbeddingStatsAction({ locationId });
 
       if (!result.success) {
-        throw new Error(result.error ?? "Failed to fetch stats");
+        throw new Error(result.error ?? tCommon("load_failed"));
       }
 
       if (result.data) {
@@ -159,7 +161,7 @@ export function SemanticSearch({
     } catch (error) {
       logError("Stats error:", error);
     }
-  }, [locationId]);
+  }, [locationId, tCommon]);
 
   const generateEmbeddings = useCallback(
     async (type: "reviews" | "knowledge-base") => {
@@ -185,7 +187,7 @@ export function SemanticSearch({
             showUpgradeToast(data);
             return;
           }
-          throw new Error(data.error ?? "Failed to generate embeddings");
+          throw new Error(data.error ?? tCommon("generate_failed"));
         }
 
         toast.success(data.message);
@@ -196,13 +198,13 @@ export function SemanticSearch({
         toast.error(
           error instanceof Error
             ? error.message
-            : "Failed to generate embeddings",
+            : tCommon("generate_failed"),
         );
       } finally {
         setIsGeneratingEmbeddings(false);
       }
     },
-    [locationId, fetchStats, showUpgradeToast],
+    [locationId, fetchStats, showUpgradeToast, tCommon],
   );
 
   // Fetch stats on mount
