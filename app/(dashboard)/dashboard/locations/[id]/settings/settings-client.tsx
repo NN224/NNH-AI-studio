@@ -16,14 +16,13 @@ import {
 } from "lucide-react";
 import { BrandDNAEditor } from "@/components/locations/brand-dna-editor";
 import type { BusinessDNA } from "@/lib/db/schema";
-import type { LocationSettings as LocationSettingsType } from "@/lib/db/schema";
 import type { BusinessDnaData } from "@/app/data/settings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { SectionHeader, PageSkeleton } from "@/components/locations/shared";
+import { SectionHeader } from "@/components/locations/shared";
 import { Button } from "@/components/ui/button";
 import { deleteLocationAction } from "@/app/actions/location-settings";
-import { syncLocationAction } from "@/app/actions/sync-enhanced";
+import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,17 +34,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
-// ============================================================================
-// Types
-// ============================================================================
-
-interface LocationData {
-  id: string;
-  locationName: string;
-  lastSyncAt?: string | null;
-  settings?: LocationSettingsType | null;
-}
 
 // ============================================================================
 // Settings Section Component
@@ -75,7 +63,7 @@ function SettingsSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-orange-500 bg-zinc-900/30 overflow-hidden">
+    <div className="rounded-xl border border-border bg-zinc-900/30 overflow-hidden">
       <div
         className={cn(
           "flex items-center justify-between p-4",
@@ -132,49 +120,51 @@ function SettingsSection({
 interface SettingsClientProps {
   locationId: string;
   locationName: string;
-  initialSettings: LocationSettingsType | null;
   initialDna: BusinessDnaData;
   lastSyncAt: Date | null;
+  isGoogleExpired: boolean;
 }
 
 export function SettingsClient({
   locationId,
-  locationName: initialLocationName,
-  initialSettings,
+  locationName,
   initialDna,
-  lastSyncAt: initialLastSyncAt,
-}: SettingsClientProps): React.ReactElement | null {
+  lastSyncAt,
+  isGoogleExpired,
+}: SettingsClientProps): React.ReactElement {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("settings");
 
-  const [location, _setLocation] = useState<LocationData | null>({
-    id: locationId,
-    locationName: initialLocationName,
-    lastSyncAt: initialLastSyncAt?.toISOString() ?? null,
-    settings: initialSettings,
-  });
-  const [isLoading, _setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  // Brand DNA state - initialize from initialDna
   const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(
     initialDna as BusinessDNA | null,
   );
-  const [isBrandDNALoading, _setIsBrandDNALoading] = useState(false);
 
   // Handle sync
   const handleSync = async (): Promise<void> => {
     setIsSyncing(true);
     try {
-      const result = await syncLocationAction({ locationId });
-      if (result.success !== true)
+      const result = await triggerLocationSync({
+        locationId,
+        syncReviews: true,
+        syncMedia: true,
+      });
+      if (!result?.success) {
         throw new Error(
-          (result.error ?? "") !== "" ? (result.error ?? "") : t("sync_failed"),
+          result?.error && result.error.trim() !== ""
+            ? result.error
+            : t("sync_failed"),
         );
+      }
       toast.success(t("sync_started"));
-    } catch {
-      toast.error(t("sync_failed"));
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim() !== ""
+          ? error.message
+          : t("sync_failed");
+      toast.error(message);
     } finally {
       setIsSyncing(false);
     }
@@ -200,17 +190,53 @@ export function SettingsClient({
     }
   };
 
-  if (isLoading === true) return <PageSkeleton />;
-  if (location === null || location === undefined) return null;
-
   return (
     <div className="p-6 space-y-6 max-w-3xl mx-auto">
       {/* Header */}
       <SectionHeader
         icon={Settings}
         title={t("location_settings")}
-        description={location.locationName}
+        description={locationName}
       />
+
+      {/* Expired Google Banner */}
+      {isGoogleExpired && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+            <span dir="auto" className="truncate">
+              {t("expired_google_banner_title")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            asChild
+            className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100 ms-auto sm:ms-0"
+          >
+            <Link href="/dashboard/settings?tab=connected">
+              {t("expired_google_banner_reconnect")}
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      {/* Top Notice: AI Writing vs Google Profile */}
+      <div className="rounded-xl border border-border bg-zinc-900/30 p-4 text-xs sm:text-sm text-zinc-400">
+        <p>
+          {t("ai_settings_notice_text")}{" "}
+          <Link
+            href={`/dashboard/locations/${locationId}/profile`}
+            className="text-primary hover:underline font-medium"
+          >
+            {t("ai_settings_notice_link")}
+          </Link>
+          {t("ai_settings_notice_suffix")}
+        </p>
+      </div>
 
       {/* ═══════════════════════════════════════════════════════
           BRAND DNA SECTION
@@ -224,17 +250,11 @@ export function SettingsClient({
         collapsible
         defaultOpen={true}
       >
-        {isBrandDNALoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
-          </div>
-        ) : (
-          <BrandDNAEditor
-            locationId={locationId}
-            initialDna={brandDNA}
-            onSaved={setBrandDNA}
-          />
-        )}
+        <BrandDNAEditor
+          locationId={locationId}
+          initialDna={brandDNA}
+          onSaved={setBrandDNA}
+        />
       </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
@@ -254,35 +274,39 @@ export function SettingsClient({
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={RefreshCw}
-        title={t("sync")}
-        description={
-          location.lastSyncAt !== null &&
-          location.lastSyncAt !== undefined &&
-          (location.lastSyncAt ?? "") !== ""
-            ? t("last_sync", {
-                date: new Date(location.lastSyncAt).toLocaleDateString(locale, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
-              })
-            : t("not_synced_yet")
-        }
+        title={t("refresh_from_google")}
+        description={t("refresh_from_google_desc")}
         collapsible
-        defaultOpen={false}
+        defaultOpen={true}
       >
-        <Button
-          onClick={() => void handleSync()}
-          isLoading={isSyncing}
-          loadingText={t("saving")}
-          variant="outline"
-          className="w-full border-primary/30 text-primary hover:bg-primary/10"
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          {t("sync_now")}
-        </Button>
+        <div className="space-y-3">
+          <p className="text-xs text-zinc-400">
+            {lastSyncAt
+              ? t("last_sync", {
+                  date: new Date(lastSyncAt).toLocaleDateString(locale, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                })
+              : t("not_synced_yet")}
+          </p>
+          <Button
+            onClick={() => void handleSync()}
+            disabled={isGoogleExpired || isSyncing}
+            isLoading={isSyncing}
+            loadingText={t("refreshing")}
+            variant="outline"
+            className="w-full border-primary/30 text-primary hover:bg-primary/10"
+          >
+            <RefreshCw
+              className={cn("h-4 w-4 me-2", isSyncing && "animate-spin")}
+            />
+            {t("refresh_from_google")}
+          </Button>
+        </div>
       </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
@@ -310,7 +334,7 @@ export function SettingsClient({
               {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="bg-zinc-900 border-orange-500">
+          <AlertDialogContent className="bg-zinc-900 border-border">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-white">
                 <AlertTriangle className="h-5 w-5 text-red-400" />
@@ -318,7 +342,7 @@ export function SettingsClient({
               </AlertDialogTitle>
               <AlertDialogDescription className="text-zinc-400">
                 {t("remove_location_confirm_desc")}{" "}
-                <strong className="text-white">{location.locationName}</strong>?
+                <strong className="text-white">{locationName}</strong>?
                 <br />
                 <br />
                 {t("remove_location_warning")}
@@ -342,7 +366,7 @@ export function SettingsClient({
               >
                 {isDeleting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin me-2" />
                     {t("removing")}
                   </>
                 ) : (

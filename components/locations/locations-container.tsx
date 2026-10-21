@@ -32,6 +32,7 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import { LocationLimitNotice } from "./location-limit-notice";
+import { RemovedLocationsNotice } from "./removed-locations-notice";
 import type {
   LocationLimit,
   LocationPerformanceSummary,
@@ -549,6 +550,8 @@ export function LocationsContainer({
                   />
                 ))
               )}
+
+              <RemovedLocationsNotice />
             </div>
           ) : (
             <div className="h-[500px] rounded-2xl overflow-hidden border border-orange-500">

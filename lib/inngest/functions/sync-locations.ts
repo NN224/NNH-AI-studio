@@ -9,6 +9,7 @@ import {
   googleAccounts,
   locations,
   profiles,
+  removedLocations,
   type LocationAttribute,
 } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
@@ -394,6 +395,15 @@ export const syncLocations = inngest.createFunction(
         let insertedCount = 0;
         let skippedOverLimit = 0;
 
+        // Load removed locations for this profile once per run
+        const removedRows = await db
+          .select({ googleLocationId: removedLocations.googleLocationId })
+          .from(removedLocations)
+          .where(eq(removedLocations.profileId, account.profileId));
+        const removedLocationIds = new Set(
+          removedRows.map((r) => r.googleLocationId),
+        );
+
         do {
           try {
             logger.info(
@@ -646,6 +656,14 @@ export const syncLocations = inngest.createFunction(
                   `Updated location ${googleLocationId} with ID ${locationId}`,
                 );
               } else {
+                // Skip if this location was previously removed by the user
+                if (removedLocationIds.has(googleLocationId)) {
+                  logger.info(
+                    `Skipping previously removed location: ${googleLocationId}`,
+                  );
+                  continue;
+                }
+
                 // Check plan limit before inserting new location.
                 // currentLocationCount already includes existing rows, so
                 // only newly inserted ones are added on top.

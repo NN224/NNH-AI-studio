@@ -48,7 +48,7 @@ export function SectionHeader({
           className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors group"
         >
           {action.label}
-          <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+          <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
         </button>
       )}
     </div>
@@ -78,10 +78,10 @@ export function Card({
     <Component
       onClick={onClick}
       className={cn(
-        "rounded-xl border border-orange-500 bg-zinc-900/50 p-4",
+        "rounded-xl border border-border bg-zinc-900/50 p-4",
         hoverable &&
           "hover:border-primary/30 hover:bg-zinc-900/80 transition-all cursor-pointer",
-        onClick && "w-full text-left",
+        onClick && "w-full text-start",
         className,
       )}
     >

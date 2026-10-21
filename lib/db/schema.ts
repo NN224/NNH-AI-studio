@@ -10,6 +10,7 @@ import {
   pgEnum,
   index,
   uniqueIndex,
+  unique,
   pgPolicy,
   customType,
   numeric,
@@ -349,6 +350,7 @@ export const businessDna = pgTable(
     isActive: boolean("is_active").notNull().default(true), // For A/B testing
     version: integer("version").notNull().default(1), // DNA version number
     lastOptimizedAt: timestamp("last_optimized_at"), // When AI last optimized this DNA
+    customizedAt: timestamp("customized_at"), // When owner last customized this DNA
 
     // Metadata
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -376,6 +378,7 @@ export const knowledgeBase = pgTable(
     category: text("category"), // "hours", "contact", "services", "policies", etc.
     usageCount: integer("usage_count").notNull().default(0), // Track how often this entry is used
     confidenceScore: real("confidence_score").notNull().default(1.0), // AI confidence in this answer
+    source: text("source").$type<"auto" | "manual">().notNull().default("auto"), // "auto" (generated) or "manual" (owner written/edited)
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     // Vector embedding for semantic search (768 dimensions for Gemini text-embedding-004)
@@ -2218,3 +2221,26 @@ export const keywordPreferences = pgTable("keyword_preferences", {
     .notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// Removed Locations - tracks locations removed by user to prevent re-importing on background sync
+export const removedLocations = pgTable(
+  "removed_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    googleLocationId: text("google_location_id").notNull(),
+    locationName: text("location_name"),
+    removedAt: timestamp("removed_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    profileGoogleLocationUnique: unique(
+      "removed_locations_profile_google_location_unique",
+    ).on(table.profileId, table.googleLocationId),
+  }),
+);
+
+export type RemovedLocation = typeof removedLocations.$inferSelect;
+export type NewRemovedLocation = typeof removedLocations.$inferInsert;
+

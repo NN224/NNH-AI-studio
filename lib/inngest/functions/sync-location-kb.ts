@@ -1,15 +1,25 @@
 // lib/inngest/functions/sync-location-kb.ts
-import { eq, sql } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { locations, knowledgeBase } from "@/lib/db/schema";
+import { locations, knowledgeBase, googleAccounts } from "@/lib/db/schema";
 import { createInitialKnowledgeBase } from "@/lib/business-dna/extractors";
 import {
   generateBatchEmbeddings,
   prepareTextForEmbedding,
 } from "@/lib/ai/embeddings";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 import type { GoogleLocation } from "@/lib/google/api-client";
+
+function normalizeQuestion(question: string): string {
+  return question
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
 
 /**
  * Location Knowledge Base Sync Function
@@ -63,13 +73,20 @@ export const syncLocationKb = inngest.createFunction(
       };
     }
 
-    // Step 2: If force regenerate, delete existing entries
+    // Step 2: If force regenerate, delete existing auto-generated entries
     if (forceRegenerate === true && existingCount > 0) {
       await step.run("delete-existing-kb", async () => {
-        await db.delete(knowledgeBase).where(eq(knowledgeBase.dnaId, dnaId));
+        await db
+          .delete(knowledgeBase)
+          .where(
+            and(
+              eq(knowledgeBase.dnaId, dnaId),
+              eq(knowledgeBase.source, "auto"),
+            ),
+          );
 
         logger.info(
-          `Deleted ${existingCount} existing KB entries for regeneration`,
+          `Deleted auto-generated KB entries for regeneration for DNA ${dnaId}`,
         );
       });
     }
@@ -144,17 +161,37 @@ export const syncLocationKb = inngest.createFunction(
         return [];
       }
 
+      // Check existing entries to avoid duplicates with manual (or remaining) entries
+      const existingEntries = await db
+        .select({ question: knowledgeBase.question })
+        .from(knowledgeBase)
+        .where(eq(knowledgeBase.dnaId, dnaId));
+
+      const existingNormalized = new Set(
+        existingEntries.map((e) => normalizeQuestion(e.question)),
+      );
+
+      const entriesToInsert = kbEntries.filter(
+        (entry) => !existingNormalized.has(normalizeQuestion(entry.question)),
+      );
+
+      if (entriesToInsert.length === 0) {
+        logger.info(`All generated KB entries already exist for DNA ${dnaId}`);
+        return [];
+      }
+
       // Insert entries
       const inserted = await db
         .insert(knowledgeBase)
         .values(
-          kbEntries.map((entry) => ({
+          entriesToInsert.map((entry) => ({
             dnaId,
             question: entry.question,
             answer: entry.answer,
             category: entry.category,
             usageCount: 0,
             confidenceScore: 1.0,
+            source: "auto" as const,
           })),
         )
         .returning({
@@ -204,6 +241,48 @@ export const syncLocationKb = inngest.createFunction(
         logger.info(
           `Generated embeddings for ${embeddingCount}/${insertedEntries.length} entries`,
         );
+
+        // Record AI usage for paid embedding call
+        if (embeddingCount > 0) {
+          try {
+            const ownerResult = await db
+              .select({ profileId: googleAccounts.profileId })
+              .from(locations)
+              .innerJoin(
+                googleAccounts,
+                eq(locations.accountId, googleAccounts.id),
+              )
+              .where(eq(locations.id, locationId))
+              .limit(1);
+
+            const userId = ownerResult[0]?.profileId;
+            if (userId) {
+              const estimatedTokens = textsToEmbed.reduce(
+                (sum, text) => sum + Math.ceil(text.length / 4),
+                0,
+              );
+
+              await trackAIUsage({
+                userId,
+                locationId,
+                actionType: "embedding",
+                modelName: "gemini-embedding-001",
+                tokensInput: estimatedTokens,
+                tokensOutput: 0,
+                metadata: {
+                  dnaId,
+                  entriesCount: insertedEntries.length,
+                  embeddingsCount: embeddingCount,
+                },
+              });
+            }
+          } catch (trackingError) {
+            logger.warn(
+              `Failed to track AI usage for embeddings: ${trackingError}`,
+            );
+          }
+        }
+
         return { success: true, count: embeddingCount };
       } catch (error) {
         // Don't fail sync if embedding generation fails

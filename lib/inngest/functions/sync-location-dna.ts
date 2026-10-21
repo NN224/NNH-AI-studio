@@ -12,6 +12,123 @@ import {
 import { createSmartDefaultDNA } from "@/lib/business-dna/extractors";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
+export interface ExistingDnaRecord {
+  id?: string;
+  customizedAt?: Date | string | null;
+  businessType?: string | null;
+  keyServices?: string[] | null;
+  voiceTone?: string | null;
+  languageStyle?: string | null;
+  useEmojis?: boolean | null;
+  signature?: string | null;
+  refundPolicy?: string | null;
+  bookingPolicy?: string | null;
+  neverMention?: string[] | null;
+  allowDiscountOffers?: boolean | null;
+}
+
+export interface DnaDefaults {
+  businessType: string;
+  keyServices: string[];
+  voiceTone: string;
+  languageStyle: string;
+  useEmojis: boolean;
+  signature: string;
+  refundPolicy: string;
+  bookingPolicy: string;
+  neverMention: string[];
+  allowDiscountOffers: boolean;
+  contactPhone?: string | null;
+  knowledgeBase?: string | null;
+}
+
+export type DnaUpdate = Partial<{
+  businessType: string;
+  keyServices: string[];
+  voiceTone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
+  languageStyle: "modern" | "traditional" | "direct";
+  useEmojis: boolean;
+  signature: string;
+  refundPolicy: string;
+  bookingPolicy: string;
+  neverMention: string[];
+  allowDiscountOffers: boolean;
+}>;
+
+export function isKeyServicesEmpty(keyServices: unknown): boolean {
+  return (
+    keyServices === null ||
+    keyServices === undefined ||
+    !Array.isArray(keyServices) ||
+    keyServices.length === 0
+  );
+}
+
+export function isBusinessTypeDefault(businessType: unknown): boolean {
+  if (typeof businessType !== "string") return true;
+  const trimmed = businessType.trim();
+  return trimmed === "" || trimmed.toLowerCase() === "business";
+}
+
+/**
+ * Pure decision function for planning DNA updates.
+ *
+ * Rules:
+ * - If customizedAt is set: never overwrite owner-facing voice/policy fields.
+ *   Only fill keyServices and/or businessType when they are empty or 'business'.
+ *   forceRegenerate also respects customizedAt for voice/policy fields.
+ * - If customizedAt is NOT set: keep current behaviour (if forceRegenerate, or
+ *   keyServices empty, or businessType 'business', update with all defaults).
+ */
+export function planDnaUpdate(
+  existing: ExistingDnaRecord,
+  defaults: DnaDefaults,
+  options: { forceRegenerate?: boolean } = {},
+): DnaUpdate | null {
+  const isCustomized =
+    existing.customizedAt !== null && existing.customizedAt !== undefined;
+
+  if (isCustomized) {
+    const update: DnaUpdate = {};
+    let hasChanges = false;
+
+    if (isBusinessTypeDefault(existing.businessType)) {
+      update.businessType = defaults.businessType;
+      hasChanges = true;
+    }
+
+    if (isKeyServicesEmpty(existing.keyServices)) {
+      update.keyServices = defaults.keyServices;
+      hasChanges = true;
+    }
+
+    return hasChanges ? update : null;
+  }
+
+  // Not customized: current behaviour
+  const needsUpdate =
+    options.forceRegenerate === true ||
+    isKeyServicesEmpty(existing.keyServices) ||
+    isBusinessTypeDefault(existing.businessType);
+
+  if (!needsUpdate) {
+    return null;
+  }
+
+  return {
+    businessType: defaults.businessType,
+    keyServices: defaults.keyServices,
+    voiceTone: defaults.voiceTone as DnaUpdate["voiceTone"],
+    languageStyle: defaults.languageStyle as DnaUpdate["languageStyle"],
+    useEmojis: defaults.useEmojis,
+    signature: defaults.signature,
+    refundPolicy: defaults.refundPolicy,
+    bookingPolicy: defaults.bookingPolicy,
+    neverMention: defaults.neverMention,
+    allowDiscountOffers: defaults.allowDiscountOffers,
+  };
+}
+
 /**
  * Location DNA Sync Function
  *
@@ -98,6 +215,7 @@ export const syncLocationDna = inngest.createFunction(
           id: businessDna.id,
           keyServices: businessDna.keyServices,
           businessType: businessDna.businessType,
+          customizedAt: businessDna.customizedAt,
         })
         .from(businessDna)
         .where(eq(businessDna.locationId, locationId))
@@ -108,14 +226,19 @@ export const syncLocationDna = inngest.createFunction(
 
     // Step 3: Determine if we need to create/update DNA
     const hasExistingDna = existingDna !== undefined && existingDna !== null;
+    const isCustomized =
+      hasExistingDna &&
+      existingDna.customizedAt !== null &&
+      existingDna.customizedAt !== undefined;
     const needsCreate = !hasExistingDna;
     const needsUpdate =
       hasExistingDna &&
-      (forceRegenerate === true ||
-        existingDna!.keyServices === null ||
-        (Array.isArray(existingDna!.keyServices) &&
-          existingDna!.keyServices.length === 0) ||
-        existingDna!.businessType === "business");
+      (isCustomized
+        ? isKeyServicesEmpty(existingDna.keyServices) ||
+          isBusinessTypeDefault(existingDna.businessType)
+        : forceRegenerate === true ||
+          isKeyServicesEmpty(existingDna.keyServices) ||
+          isBusinessTypeDefault(existingDna.businessType));
 
     if (!needsCreate && !needsUpdate) {
       logger.info(
@@ -189,26 +312,28 @@ export const syncLocationDna = inngest.createFunction(
       );
 
       if (needsUpdate === true && hasExistingDna && existingDna !== null) {
-        // Update existing DNA
-        await db
-          .update(businessDna)
-          .set({
-            businessType: dnaDefaults.businessType,
-            keyServices: dnaDefaults.keyServices,
-            voiceTone: dnaDefaults.voiceTone,
-            languageStyle: dnaDefaults.languageStyle,
-            useEmojis: dnaDefaults.useEmojis,
-            signature: dnaDefaults.signature,
-            refundPolicy: dnaDefaults.refundPolicy,
-            bookingPolicy: dnaDefaults.bookingPolicy,
-            neverMention: dnaDefaults.neverMention,
-            allowDiscountOffers: dnaDefaults.allowDiscountOffers,
-            updatedAt: new Date(),
-          })
-          .where(eq(businessDna.id, existingDna.id));
+        // Plan partial or full update respecting customizedAt
+        const updatePlan = planDnaUpdate(existingDna, dnaDefaults, {
+          forceRegenerate,
+        });
 
-        logger.info(`Updated DNA ${existingDna.id} for location ${locationId}`);
-        return { id: existingDna.id, action: "updated" as const };
+        if (updatePlan !== null && Object.keys(updatePlan).length > 0) {
+          await db
+            .update(businessDna)
+            .set({
+              ...updatePlan,
+              updatedAt: new Date(),
+            })
+            .where(eq(businessDna.id, existingDna.id));
+
+          logger.info(`Updated DNA ${existingDna.id} for location ${locationId}`);
+          return { id: existingDna.id, action: "updated" as const };
+        }
+
+        logger.info(
+          `No fields to update for DNA ${existingDna.id} for location ${locationId}`,
+        );
+        return { id: existingDna.id, action: "skipped" as const };
       } else {
         // Insert new DNA
         const [inserted] = await db

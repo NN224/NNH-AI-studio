@@ -1,10 +1,12 @@
 // app/actions/sync-enhanced.ts
 "use server";
 
+import { checkSyncCooldown } from "@/lib/sync/cooldown";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
 import { logError, logInfo, logWarn } from "@/lib/logger";
@@ -163,57 +165,91 @@ export const triggerLocationSync = createSafeAction(
   triggerLocationSyncSchema,
   async (input, ctx) => {
     const { locationId, syncReviews, syncMedia } = input;
+    const { db, helpers, user } = ctx;
+
     // Verify ownership
-    if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
       throw new Error("You don't have permission to sync this location");
     }
 
-    // Get location details for the account ID
-    const location = await ctx.db
+    // Get location details and account status
+    const locationRows = await db
       .select({
         id: locations.id,
         accountId: locations.accountId,
         locationName: locations.locationName,
+        googleLocationId: locations.googleLocationId,
+        lastSyncAt: locations.lastSyncAt,
+        accountStatus: googleAccounts.status,
       })
       .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(eq(locations.id, locationId))
       .limit(1);
 
-    if (location.length === 0) {
+    if (locationRows.length === 0) {
       throw new Error("Location not found");
     }
 
-    // Trigger appropriate sync events based on options
-    const events = [];
+    const loc = locationRows[0];
 
-    if (syncReviews) {
-      events.push(
-        ctx.helpers.triggerEvent("app/sync.location_reviews", {
-          locationId,
-          accountId: location[0].accountId,
-        }),
+    // Check Google connection status
+    if (loc.accountStatus !== "connected") {
+      throw new Error(
+        "Your Google connection expired. Reconnect Google in Settings.",
       );
     }
 
-    // Future: Add media sync when implemented
-    // if (input.syncMedia) {
-    //   events.push(
-    //     ctx.helpers.triggerEvent("app/sync.location_media", {
-    //       locationId: input.locationId,
-    //       accountId: location[0].accountId,
-    //     })
-    //   );
-    // }
+    // Apply cooldown: free plan once every 6 hours, paid plans once every 10 minutes
+    const entitlements = await getEntitlementsForProfile(user.id);
+    const cooldown = checkSyncCooldown(loc.lastSyncAt, entitlements.plan);
 
-    await Promise.all(events);
+    if (!cooldown.allowed) {
+      throw new Error(
+        `Please wait ${cooldown.remainingMinutes} minute${cooldown.remainingMinutes === 1 ? "" : "s"} before syncing again.`,
+      );
+    }
+
+    // Dispatch full location sync (reviews, media, posts, location details, DNA)
+    await Promise.all([
+      helpers.triggerEvent("app/sync.location_reviews", {
+        locationId,
+        accountId: loc.accountId,
+      }),
+      helpers.triggerEvent("app/sync.location_media", {
+        locationId,
+        accountId: loc.accountId,
+      }),
+      helpers.triggerEvent("resource/posts.sync", {
+        locationId,
+      }),
+      helpers.triggerEvent("app/sync.account_locations", {
+        accountId: loc.accountId,
+      }),
+      helpers.triggerEvent("app/sync.location_dna", {
+        locationId,
+        googleLocationId: loc.googleLocationId,
+        accountId: loc.accountId,
+      }),
+    ]);
+
+    // Update lastSyncAt timestamp
+    await db
+      .update(locations)
+      .set({ lastSyncAt: new Date() })
+      .where(eq(locations.id, locationId));
 
     // Revalidate location-specific pages
+    revalidatePath("/dashboard/locations");
     revalidatePath(`/dashboard/locations/${locationId}`);
     revalidatePath(`/dashboard/locations/${locationId}/reviews`);
+    revalidatePath(`/dashboard/locations/${locationId}/settings`);
 
     return {
+      success: true,
+      message: "Sync started",
       locationId,
-      locationName: location[0].locationName,
+      locationName: loc.locationName,
       syncedFeatures: {
         reviews: syncReviews,
         media: syncMedia,
@@ -326,83 +362,6 @@ export const checkSyncStatus = createSafeAction(
         category: l.category,
       })),
     };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Location Sync Shortcut (Triggers a real background sync)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const markLocationSyncedSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-export const syncLocationAction = createSafeAction(
-  markLocationSyncedSchema,
-  async (input, ctx) => {
-    const { locationId } = input;
-    const { db, requestId, user } = ctx;
-    const startTime = Date.now();
-
-    logWarn("✏️ [Sync Location Action] Starting", {
-      requestId,
-      userId: user.id,
-      locationId,
-    });
-
-    try {
-      // Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
-      if ((isOwner ?? false) !== true) {
-        throw new Error("Location not found or access denied");
-      }
-
-      const location = await db
-        .select({
-          accountId: locations.accountId,
-          locationName: locations.locationName,
-        })
-        .from(locations)
-        .where(eq(locations.id, locationId));
-
-      if (location.length === 0) {
-        throw new Error("Location not found");
-      }
-
-      await ctx.helpers.triggerEvent("app/sync.location_reviews", {
-        locationId,
-        accountId: location[0].accountId,
-      });
-
-      revalidatePath("/dashboard/locations");
-      revalidatePath(`/dashboard/locations/${locationId}`);
-      revalidatePath(`/dashboard/locations/${locationId}/reviews`);
-      revalidatePath(`/dashboard/locations/${locationId}/settings`);
-
-      logInfo("✅ [Sync Location Action] Success", {
-        requestId,
-        userId: user.id,
-        locationId,
-        duration: `${Date.now() - startTime}ms`,
-      });
-
-      return {
-        success: true,
-        message: "Sync started",
-        locationId,
-        locationName: location[0].locationName,
-        triggeredAt: new Date().toISOString(),
-      };
-    } catch (error) {
-      logError("❌ [Sync Location Action] Failed", {
-        requestId,
-        userId: user.id,
-        locationId,
-        error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-      });
-      throw error;
-    }
   },
 );
 
