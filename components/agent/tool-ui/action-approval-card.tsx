@@ -219,11 +219,11 @@ export function ActionApprovalCard({
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      <Card className="border-brand/30 bg-zinc-950/40 backdrop-blur-xl shadow-xl">
+      <Card className="rounded-xl border border-zinc-800 bg-zinc-900/50">
         <CardHeader className="border-b border-white/5 pb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-brand/15 flex items-center justify-center">
-              <ShieldCheck className="size-4 text-brand" />
+            <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+              <ShieldCheck className="size-4 text-zinc-300" />
             </div>
             <div className="min-w-0 flex-1">
               <h4 className="truncate text-sm font-semibold text-white">
@@ -300,7 +300,7 @@ export function ActionApprovalCard({
                 size="sm"
                 onClick={() => void handleApprove()}
                 disabled={isApproving}
-                className="flex-1 bg-brand hover:bg-brand-hover text-white gap-2"
+                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
               >
                 {isApproving ? (
                   <>

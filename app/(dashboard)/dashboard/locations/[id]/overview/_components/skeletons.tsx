@@ -109,7 +109,7 @@ function MorePrioritiesSkeleton(): React.JSX.Element {
 export function OverviewLoading(): React.JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
-      <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full">
+      <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full [&>*]:shrink-0">
         <PriorityCardSkeleton />
         <NarrativeHeroSkeleton />
         <MetricsStripSkeleton />

@@ -40,7 +40,7 @@ export function ActionListCard({
       case "medium":
         return "text-amber-400 border-amber-400/40";
       default:
-        return "text-blue-400 border-blue-400/40";
+        return "text-zinc-400 border-zinc-700";
     }
   };
 
@@ -53,19 +53,19 @@ export function ActionListCard({
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500"
+      className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/50"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
-            <MessageSquare className="size-4 text-brand" />
+          <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+            <MessageSquare className="size-4 text-zinc-300" />
           </div>
           <div>
             <h4 className="text-sm font-semibold text-white">
               {t("pending_actions")}
             </h4>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-zinc-400">
               {t("reviews_need_attention", { count: totalPending })}
             </p>
           </div>
@@ -82,10 +82,10 @@ export function ActionListCard({
                 key={action.reviewId}
                 onClick={() => onActionClick?.(action)}
                 className={cn(
-                  "w-full p-3 rounded-lg border transition-all text-left",
+                  "w-full p-3 rounded-lg border transition-colors text-start",
                   "bg-zinc-900/50 border-white/10",
-                  "hover:bg-zinc-800/50 hover:border-brand/30",
-                  "focus:outline-none focus:ring-2 focus:ring-brand/50",
+                  "hover:bg-zinc-800/50 hover:border-zinc-700",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500",
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -110,26 +110,26 @@ export function ActionListCard({
                               "size-3",
                               i < action.rating
                                 ? "fill-amber-400 text-amber-400"
-                                : "text-gray-600",
+                                : "text-zinc-600",
                             )}
                           />
                         ))}
                       </div>
                     </div>
-                    <p className="text-xs text-gray-400 line-clamp-2 mb-1">
+                    <p className="text-xs text-zinc-400 line-clamp-2 mb-1">
                       {action.comment || t("no_comment")}
                     </p>
                     <div className="flex items-center gap-2">
                       <Badge
                         variant="outline"
                         className={cn(
-                          "text-[10px] px-1.5 py-0",
+                          "text-xs px-1.5 py-0 font-normal",
                           getPriorityColor(action.priority),
                         )}
                       >
                         {t(`priority_${action.priority}`)}
                       </Badge>
-                      <span className="text-[10px] text-gray-500 flex items-center gap-1">
+                      <span className="text-xs text-zinc-500 flex items-center gap-1">
                         <Clock className="size-3" />
                         {t("days_ago", { count: action.daysSinceReview })}
                       </span>
@@ -145,7 +145,7 @@ export function ActionListCard({
       {/* Footer */}
       {totalPending > 5 && (
         <div className="mt-3 pt-3 border-t border-white/5">
-          <p className="text-xs text-gray-400 text-center">
+          <p className="text-xs text-zinc-400 text-center">
             {t("more_reviews_waiting", { count: totalPending - 5 })}
           </p>
         </div>

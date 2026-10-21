@@ -53,7 +53,7 @@ export function UrgentAlertsCard({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
     >
-      <Card className="border-brand/30 bg-zinc-950/40 backdrop-blur-xl shadow-xl">
+      <Card className="rounded-xl border border-zinc-800 bg-zinc-900/50">
         <CardHeader className="border-b border-white/5 pb-3">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-lg bg-red-500/15 flex items-center justify-center">

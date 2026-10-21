@@ -71,7 +71,7 @@ export function MarkdownRenderer({
       <ReactMarkdown
         components={{
           p: ({ children }) => (
-            <p dir="auto" className="mb-2 leading-relaxed text-sm last:mb-0">
+            <p dir="auto" className="mb-3 last:mb-0">
               {children}
             </p>
           ),
@@ -81,13 +81,13 @@ export function MarkdownRenderer({
             </strong>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc ps-4 space-y-1 mb-2">{children}</ul>
+            <ul className="list-disc ps-5 space-y-1 mb-3 last:mb-0">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal ps-4 space-y-1 mb-2">{children}</ol>
+            <ol className="list-decimal ps-5 space-y-1 mb-3 last:mb-0">{children}</ol>
           ),
           li: ({ children }) => (
-            <li dir="auto" className="text-sm leading-relaxed">
+            <li dir="auto">
               {children}
             </li>
           ),
@@ -95,13 +95,13 @@ export function MarkdownRenderer({
             const isInline = className === undefined || className === "";
             if (isInline) {
               return (
-                <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-orange-300 border border-zinc-700/50">
+                <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-zinc-200">
                   {children}
                 </code>
               );
             }
             return (
-              <code className="block bg-zinc-900/80 p-3 rounded-md text-xs font-mono text-orange-200 overflow-x-auto mb-2 border border-zinc-800/50 whitespace-pre-wrap break-words">
+              <code className="block bg-zinc-900/80 p-3 rounded-md text-xs font-mono text-zinc-200 overflow-x-auto mb-2 border border-zinc-800/50 whitespace-pre-wrap break-words">
                 {children}
               </code>
             );
@@ -121,8 +121,8 @@ export function MarkdownRenderer({
                   href={resolvedLink.href}
                   className={
                     resolvedLink.isTabLink
-                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
-                      : "text-primary underline underline-offset-2 hover:text-primary/80"
+                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors text-sm font-medium"
+                      : "text-zinc-100 underline underline-offset-4 decoration-zinc-500 hover:decoration-zinc-300"
                   }
                 >
                   {children}
@@ -135,7 +135,7 @@ export function MarkdownRenderer({
                 href={resolvedLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary underline underline-offset-2 hover:text-primary/80"
+                className="text-zinc-100 underline underline-offset-4 decoration-zinc-500 hover:decoration-zinc-300"
               >
                 {children}
               </a>
@@ -168,7 +168,7 @@ export function MarkdownRenderer({
           blockquote: ({ children }) => (
             <blockquote
               dir="auto"
-              className="border-s-2 border-primary/50 ps-3 italic text-muted-foreground mb-2"
+              className="border-s-2 border-zinc-700 ps-3 text-zinc-400 mb-3"
             >
               {children}
             </blockquote>

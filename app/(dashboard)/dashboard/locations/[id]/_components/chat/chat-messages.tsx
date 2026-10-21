@@ -1,9 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 
 // ============================================================================
@@ -92,7 +89,8 @@ function getMessageText(message: UIMessage): string {
 /**
  * ChatMessages - Renders list of chat messages
  *
- * Displays user and assistant messages with proper avatars and formatting.
+ * User messages sit in a bubble on the reader's end; assistant replies are
+ * plain text with their tool cards underneath.
  * Uses ToolMessageRenderer for assistant messages to handle generative UI.
  */
 export function ChatMessages({
@@ -105,65 +103,34 @@ export function ChatMessages({
   className,
 }: ChatMessagesProps): React.JSX.Element {
   return (
-    <div role="log" aria-live="polite" className={cn("space-y-4", className)}>
-      <AnimatePresence initial={false}>
-        {messages.map((message, index) => (
-          <motion.div
-            key={message.id ?? `msg-${index}`}
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className={cn(
-              "flex gap-3",
-              message.role === "user" ? "flex-row-reverse" : "flex-row",
-            )}
-          >
-            {/* Assistant Avatar */}
-            {message.role === "assistant" && (
-              <Avatar className="size-8 shrink-0">
-                <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
-                  <Bot className="size-4 text-white" />
-                </AvatarFallback>
-              </Avatar>
-            )}
-
-            {/* Message Content Bubble (nested scroll removed, dir="auto", logical corners) */}
-            <div
+    <div className={cn("space-y-6", className)}>
+      {messages.map((message, index) =>
+        message.role === "user" ? (
+          <div key={message.id ?? `msg-${index}`} className="flex justify-end">
+            <p
               dir="auto"
-              className={cn(
-                "max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3 shadow-lg transition-all duration-300",
-                message.role === "user"
-                  ? "bg-gradient-to-br from-brand to-orange-600 text-white rounded-ee-none"
-                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-ss-none pe-1",
-              )}
+              className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-zinc-800 px-4 py-2.5 text-[15px] leading-7 text-zinc-100"
             >
-              {message.role === "assistant" ? (
-                <ToolMessageRenderer
-                  message={message}
-                  locationId={locationId}
-                  chatId={chatId ?? undefined}
-                  onApproveReply={onApproveReply}
-                  onApproveToolAction={onApproveToolAction}
-                  onActionClick={onActionClick}
-                />
-              ) : (
-                <p dir="auto" className="text-sm whitespace-pre-wrap">
-                  {getMessageText(message)}
-                </p>
-              )}
-            </div>
-
-            {/* User Avatar */}
-            {message.role === "user" && (
-              <Avatar className="size-8 shrink-0">
-                <AvatarFallback className="bg-blue-500">
-                  <User className="size-4 text-white" />
-                </AvatarFallback>
-              </Avatar>
-            )}
-          </motion.div>
-        ))}
-      </AnimatePresence>
+              {getMessageText(message)}
+            </p>
+          </div>
+        ) : (
+          <div
+            key={message.id ?? `msg-${index}`}
+            dir="auto"
+            className="w-full text-[15px] leading-7 text-zinc-200"
+          >
+            <ToolMessageRenderer
+              message={message}
+              locationId={locationId}
+              chatId={chatId ?? undefined}
+              onApproveReply={onApproveReply}
+              onApproveToolAction={onApproveToolAction}
+              onActionClick={onActionClick}
+            />
+          </div>
+        ),
+      )}
     </div>
   );
 }
