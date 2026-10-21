@@ -31,6 +31,8 @@ interface ReviewsListProps {
   isGoogleExpired: boolean;
   onReplyDeleted: (reviewId: string) => void;
   onClearFilters: () => void;
+  /** Review count Google reports for the place, even when it withholds the reviews themselves. */
+  googleReviewCount: number | null;
 }
 
 export function ReviewsList({
@@ -55,8 +57,11 @@ export function ReviewsList({
   isGoogleExpired,
   onReplyDeleted,
   onClearFilters,
+  googleReviewCount,
 }: ReviewsListProps): React.JSX.Element {
   const t = useTranslations("reviews_page");
+  const isFiltered = debouncedSearch !== "" || filter !== "all";
+  const hiddenByGoogle = !isFiltered && (googleReviewCount ?? 0) > 0;
 
   return (
     <div className="divide-y divide-border">
@@ -137,14 +142,22 @@ export function ReviewsList({
         <div className="p-8">
           <EmptyState
             icon={Search}
-            title={t("no_reviews_found")}
+            title={
+              hiddenByGoogle
+                ? t("reviews_hidden_by_google_title")
+                : t("no_reviews_found")
+            }
             description={
-              debouncedSearch !== "" || filter !== "all"
+              isFiltered
                 ? t("adjust_filters")
-                : t("reviews_appear_here")
+                : hiddenByGoogle
+                  ? t("reviews_hidden_by_google_desc", {
+                      count: googleReviewCount ?? 0,
+                    })
+                  : t("reviews_appear_here")
             }
             action={
-              debouncedSearch !== "" || filter !== "all"
+              isFiltered
                 ? {
                     label: t("clear_filters"),
                     onClick: onClearFilters,
