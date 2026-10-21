@@ -250,6 +250,7 @@ export const generatePostDraft = createSafeAction(
     }
 
     // 2. Assert quota (free accounts get 5 per month, paid unlimited)
+    // Note: aiPosts gates only AI post suggestions (overview); aiPostWritesPerMonth allows Free users 5 post writes/month.
     const entitlements = await assertQuota(user, "aiPostWritesPerMonth");
 
     // 3. Load location and Business DNA
@@ -392,6 +393,7 @@ export const improvePostDraft = createSafeAction(
     }
 
     // 2. Assert quota (free accounts get 5 per month, paid unlimited)
+    // Note: aiPosts gates only AI post suggestions (overview); aiPostWritesPerMonth allows Free users 5 post writes/month.
     const entitlements = await assertQuota(user, "aiPostWritesPerMonth");
 
     // 3. Load location and Business DNA

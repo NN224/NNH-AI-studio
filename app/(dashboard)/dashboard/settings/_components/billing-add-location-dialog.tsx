@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import type { BillingInterval } from "@/lib/config/subscription-plans";
 
 interface BillingAddLocationDialogProps {
   open: boolean;
@@ -20,7 +21,10 @@ interface BillingAddLocationDialogProps {
   paidLocations: number;
   isAddingLocation: boolean;
   onConfirm: () => void;
-  nextMonthlyTotalCents: number;
+  nextTotalCents?: number;
+  interval?: BillingInterval;
+  /** @deprecated use nextTotalCents */
+  nextMonthlyTotalCents?: number;
 }
 
 const formatUsd = (cents: number): string => {
@@ -34,11 +38,17 @@ export function BillingAddLocationDialog({
   paidLocations,
   isAddingLocation,
   onConfirm,
+  nextTotalCents,
+  interval = "month",
   nextMonthlyTotalCents,
 }: BillingAddLocationDialogProps): React.JSX.Element {
   const t = useTranslations("settings");
   const tPlan = useTranslations("plan");
   const tLocations = useTranslations("locations");
+
+  const total = nextTotalCents ?? nextMonthlyTotalCents ?? 0;
+  const intervalLabel =
+    interval === "year" ? t("billing_year") : t("billing_month");
 
   return (
     <AlertDialog
@@ -53,8 +63,8 @@ export function BillingAddLocationDialog({
           <AlertDialogDescription>
             {t("billing_feature_locations", { count: paidLocations + 1 })}
             {" · "}
-            {tPlan("calculator_total", { interval: t("billing_month") })}:{" "}
-            {formatUsd(nextMonthlyTotalCents)}
+            {tPlan("calculator_total", { interval: intervalLabel })}:{" "}
+            {formatUsd(total)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

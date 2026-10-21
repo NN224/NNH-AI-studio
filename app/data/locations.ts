@@ -76,6 +76,7 @@ export type LocationWithStats = {
   socialProfiles: SocialProfiles | null;
   isSyncing: boolean | null;
   lastSyncAt: Date | null;
+  pausedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   // Computed field
@@ -158,6 +159,7 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
       socialProfiles: locations.socialProfiles,
       isSyncing: locations.isSyncing,
       lastSyncAt: locations.lastSyncAt,
+      pausedAt: locations.pausedAt,
       createdAt: locations.createdAt,
       updatedAt: locations.updatedAt,
       // Inline subquery for pending count — eliminates a separate round-trip
@@ -436,6 +438,7 @@ export type LocationDetail = {
   settings: LocationSettings | null;
   isSyncing: boolean | null;
   lastSyncAt: Date | null;
+  pausedAt: Date | null;
   autonomousEnabled: boolean;
   autonomousSettings: AutonomousSettings | null;
   createdAt: Date;
@@ -530,6 +533,7 @@ export const getLocation = cache(
         settings: locations.settings,
         isSyncing: locations.isSyncing,
         lastSyncAt: locations.lastSyncAt,
+        pausedAt: locations.pausedAt,
         autonomousEnabled: locations.autonomousEnabled,
         autonomousSettings: locations.autonomousSettings,
         createdAt: locations.createdAt,

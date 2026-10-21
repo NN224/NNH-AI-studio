@@ -7,6 +7,10 @@ import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getPlanByStripePriceId } from "@/lib/config/subscription-plans";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { rebalancePausedLocations } from "@/lib/locations/pause";
+import { inngest } from "@/lib/inngest/client";
+import { sendEmail } from "@/lib/email/send-email";
+import { getAppUrl } from "@/lib/utils";
 
 /**
  * Stripe Webhook Handler
@@ -27,6 +31,7 @@ const HANDLED_EVENTS = [
   "customer.subscription.created",
   "customer.subscription.updated",
   "invoice.payment_succeeded",
+  "invoice.payment_failed",
   "customer.subscription.deleted",
 ] as const;
 
@@ -114,6 +119,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await handleInvoicePaymentSucceeded(event);
         break;
 
+      case "invoice.payment_failed":
+        await handleInvoicePaymentFailed(event);
+        break;
+
       case "customer.subscription.deleted":
         await handleSubscriptionDeleted(event);
         break;
@@ -152,8 +161,8 @@ type ProfileRow = typeof profiles.$inferSelect;
 interface ProfileLookupHints {
   /** profileId from checkout session metadata */
   profileId?: string | null;
-  /** Customer email; only checkout.session.completed passes this */
-  email?: string | null;
+  /** clientReferenceId from checkout session */
+  clientReferenceId?: string | null;
 }
 
 function customerIdOf(
@@ -174,8 +183,7 @@ async function findProfileById(id: string): Promise<ProfileRow | undefined> {
 
 /**
  * Find the profile for a subscription: Stripe customer id first, then
- * subscription metadata profileId (set via subscription_data.metadata), then
- * checkout metadata profileId, then (checkout only) customer email.
+ * subscription metadata profileId, then checkout metadata profileId / client_reference_id.
  */
 async function findProfileForSubscription(
   subscription: Stripe.Subscription,
@@ -194,16 +202,12 @@ async function findProfileForSubscription(
     nonEmpty(subscription.metadata?.profileId),
     nonEmpty(hints.profileId),
     nonEmpty(subscription.metadata?.userId),
+    nonEmpty(hints.clientReferenceId),
   ].filter((id): id is string => id !== null);
 
   for (const id of candidateIds) {
     const byId = await findProfileById(id);
     if (byId) return byId;
-  }
-
-  const email = nonEmpty(hints.email);
-  if (email !== null) {
-    return db.query.profiles.findFirst({ where: eq(profiles.email, email) });
   }
 
   return undefined;
@@ -222,7 +226,19 @@ const ACTIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
 async function applySubscriptionToProfile(
   subscription: Stripe.Subscription,
   hints: ProfileLookupHints = {},
-): Promise<void> {
+): Promise<string | undefined> {
+  // Ignore incomplete or incomplete_expired subscriptions (do not demote)
+  if (
+    subscription.status === "incomplete" ||
+    subscription.status === "incomplete_expired"
+  ) {
+    logWarn("[Stripe Webhook] Ignoring incomplete subscription", {
+      subscriptionId: subscription.id,
+      status: subscription.status,
+    });
+    return undefined;
+  }
+
   const item = subscription.items.data[0];
   if (item === undefined) {
     throw new Error(`No items found in subscription ${subscription.id}`);
@@ -244,6 +260,22 @@ async function applySubscriptionToProfile(
     );
   }
 
+  // If profile has a DIFFERENT subscription set, skip to avoid clobbering active subscription
+  if (
+    profile.stripeSubscriptionId &&
+    profile.stripeSubscriptionId !== subscription.id
+  ) {
+    logWarn(
+      "[Stripe Webhook] Skipping apply: profile already has a different subscription",
+      {
+        profileId: profile.id,
+        currentSubscriptionId: profile.stripeSubscriptionId,
+        eventSubscriptionId: subscription.id,
+      },
+    );
+    return undefined;
+  }
+
   if (resolved === null) {
     logWarn("[Stripe Webhook] Unknown price ID, keeping current tier", {
       profileId: profile.id,
@@ -260,6 +292,7 @@ async function applySubscriptionToProfile(
     : "free";
 
   const customerId = customerIdOf(subscription.customer);
+  const stripeCancelAtPeriodEnd = subscription.cancel_at_period_end === true;
 
   await db
     .update(profiles)
@@ -270,6 +303,7 @@ async function applySubscriptionToProfile(
       stripeSubscriptionId: subscription.id,
       stripePriceId: priceId,
       stripeCurrentPeriodEnd: currentPeriodEnd,
+      stripeCancelAtPeriodEnd,
       updatedAt: new Date(),
     })
     .where(eq(profiles.id, profile.id));
@@ -282,8 +316,12 @@ async function applySubscriptionToProfile(
     plan: nextTier,
     interval: resolved?.interval ?? null,
     quantity,
+    cancelAtPeriodEnd: stripeCancelAtPeriodEnd,
     currentPeriodEnd: currentPeriodEnd.toISOString(),
   });
+
+  await rebalancePausedLocations(profile.id);
+  return profile.id;
 }
 
 /**
@@ -316,10 +354,37 @@ async function handleCheckoutSessionCompleted(
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-  await applySubscriptionToProfile(subscription, {
+  const appliedProfileId = await applySubscriptionToProfile(subscription, {
     profileId: session.metadata?.profileId ?? session.metadata?.userId,
-    email: session.customer_email ?? session.customer_details?.email,
+    clientReferenceId: session.client_reference_id,
   });
+
+  if (appliedProfileId) {
+    try {
+      await inngest.send({
+        name: "app/sync.all",
+        data: {
+          userId: appliedProfileId,
+          manual: true,
+        },
+      });
+      logInfo(
+        "[Stripe Webhook] Dispatched app/sync.all for checkout completion",
+        {
+          userId: appliedProfileId,
+          sessionId: session.id,
+        },
+      );
+    } catch (err) {
+      logError(
+        "[Stripe Webhook] Failed to dispatch inngest sync after checkout",
+        {
+          userId: appliedProfileId,
+          error: err instanceof Error ? err.message : String(err),
+        },
+      );
+    }
+  }
 }
 
 /**
@@ -359,6 +424,86 @@ async function handleInvoicePaymentSucceeded(
 }
 
 /**
+ * Handle invoice.payment_failed event
+ * Sends notification email to user to update billing details
+ */
+async function handleInvoicePaymentFailed(event: Stripe.Event): Promise<void> {
+  const invoice = event.data.object as Stripe.Invoice;
+  const customerId = customerIdOf(invoice.customer);
+
+  logWarn("[Stripe Webhook] Processing invoice.payment_failed", {
+    invoiceId: invoice.id,
+    customerId,
+  });
+
+  if (customerId === null) {
+    logWarn(
+      "[Stripe Webhook] Invoice payment failed has no customer ID, skipping",
+      {
+        invoiceId: invoice.id,
+      },
+    );
+    return;
+  }
+
+  const profile = await db.query.profiles.findFirst({
+    where: eq(profiles.stripeCustomerId, customerId),
+  });
+
+  if (!profile || !profile.email) {
+    logWarn(
+      "[Stripe Webhook] Profile not found or has no email for failed invoice",
+      {
+        customerId,
+        invoiceId: invoice.id,
+      },
+    );
+    return;
+  }
+
+  const billingUrl = `${getAppUrl()}/dashboard/settings?tab=billing`;
+  const subject = "Payment failed for your NNH AI Studio subscription";
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111827;">
+      <h2 style="color: #111827; margin-bottom: 16px;">Payment Failed</h2>
+      <p style="font-size: 16px; line-height: 24px; color: #374151;">
+        We were unable to process your card payment for your NNH AI Studio subscription.
+      </p>
+      <p style="font-size: 16px; line-height: 24px; color: #374151;">
+        Stripe will retry the payment automatically. To prevent any interruption to your service, please update your billing details.
+      </p>
+      <p style="margin: 32px 0;">
+        <a href="${billingUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
+          Update Payment Method
+        </a>
+      </p>
+      <p style="font-size: 14px; color: #6b7280;">
+        Or copy and paste this link into your browser: <br/>
+        <a href="${billingUrl}" style="color: #2563eb;">${billingUrl}</a>
+      </p>
+    </div>
+  `;
+
+  try {
+    await sendEmail({
+      to: profile.email,
+      subject,
+      html,
+    });
+    logInfo("[Stripe Webhook] Payment failed email sent", {
+      profileId: profile.id,
+      email: profile.email,
+    });
+  } catch (error) {
+    logError("[Stripe Webhook] Failed to send payment failed email", {
+      profileId: profile.id,
+      email: profile.email,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+/**
  * Handle customer.subscription.deleted event
  * Downgrades user to free tier when subscription is canceled
  */
@@ -372,13 +517,26 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
 
   const profile = await findProfileForSubscription(subscription, {});
   if (profile === undefined) {
-    logError("[Stripe Webhook] Profile not found for deleted subscription", {
+    logWarn("[Stripe Webhook] Profile not found for deleted subscription", {
       subscriptionId: subscription.id,
       customerId: customerIdOf(subscription.customer),
     });
-    throw new Error(
-      `Profile not found for Stripe subscription: ${subscription.id}`,
+    return;
+  }
+
+  if (
+    profile.stripeSubscriptionId &&
+    profile.stripeSubscriptionId !== subscription.id
+  ) {
+    logWarn(
+      "[Stripe Webhook] Skipping deletion for different active subscription",
+      {
+        profileId: profile.id,
+        currentSubscriptionId: profile.stripeSubscriptionId,
+        deletedSubscriptionId: subscription.id,
+      },
     );
+    return;
   }
 
   await db
@@ -389,6 +547,7 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
       stripeSubscriptionId: null,
       stripePriceId: null,
       stripeCurrentPeriodEnd: null,
+      stripeCancelAtPeriodEnd: false,
       updatedAt: new Date(),
     })
     .where(eq(profiles.id, profile.id));
@@ -396,6 +555,8 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
   logWarn("[Stripe Webhook] Profile downgraded to free", {
     profileId: profile.id,
   });
+
+  await rebalancePausedLocations(profile.id);
 }
 
 /**

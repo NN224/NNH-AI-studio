@@ -4,7 +4,8 @@ import { isProviderAuthError } from "../utils/provider-errors";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { reviews } from "@/lib/db/schema";
+import { reviews, locations, googleAccounts } from "@/lib/db/schema";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { generateEmbedding as generateEmbeddingStrict } from "@/lib/ai/adapter";
 import {
   generateBatchEmbeddings,
@@ -123,6 +124,38 @@ export const generateReviewEmbeddings = inngest.createFunction(
   { event: "app/embeddings.generate_reviews" },
   async ({ event, step, logger }) => {
     const { locationId } = event.data;
+
+    const ownerId = await step.run("get-location-owner", async () => {
+      const [row] = await db
+        .select({ profileId: googleAccounts.profileId })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      return row?.profileId ?? null;
+    });
+
+    if (!ownerId) {
+      logger.warn(
+        `No owner found for location ${locationId}; skipping embeddings`,
+      );
+      return { status: "no-owner-skipped" };
+    }
+
+    const hasSemanticSearch = await step.run(
+      "check-semantic-search-entitlement",
+      async () => {
+        const entitlements = await getEntitlementsForProfile(ownerId);
+        return Boolean(entitlements.features.semanticSearch);
+      },
+    );
+
+    if (!hasSemanticSearch) {
+      logger.info(
+        `Owner ${ownerId} plan lacks semanticSearch; skipping review embeddings for location ${locationId}`,
+      );
+      return { status: "skipped-no-semantic-search" };
+    }
 
     const pendingCount = await step.run("count-pending", async () => {
       const [row] = await db

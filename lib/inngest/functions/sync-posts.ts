@@ -107,22 +107,14 @@ export const syncPosts = inngest.createFunction(
     },
   },
   { event: "resource/posts.sync" },
-  async ({ event, step }) => {
+  async ({ event, step, logger }) => {
     const { locationId } = event.data;
-
-    // Step 0: Mark sync as in progress
-    await step.run("mark-sync-in-progress", async () => {
-      await db
-        .update(locations)
-        .set({ lastSyncStatus: "in_progress" })
-        .where(eq(locations.id, locationId));
-    });
 
     // Step 1: Get location and account data
     const locationData = await step.run("fetch-location", async () => {
       const location = await db.query.locations.findFirst({
         where: eq(locations.id, locationId),
-        columns: { googleLocationId: true },
+        columns: { googleLocationId: true, pausedAt: true },
         with: {
           account: {
             columns: {
@@ -140,11 +132,24 @@ export const syncPosts = inngest.createFunction(
         throw new NonRetriableError(`Location not found: ${locationId}`);
       }
 
-      if (!location.googleLocationId) {
-        throw new NonRetriableError("Location is not synced with Google");
-      }
-
       return location;
+    });
+
+    if (locationData.pausedAt !== null) {
+      logger.info(`Location ${locationId} is paused; skipping posts sync`);
+      return { skipped: "paused" };
+    }
+
+    if (!locationData.googleLocationId) {
+      throw new NonRetriableError("Location is not synced with Google");
+    }
+
+    // Step 2: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
     });
 
     // Step 2: Get valid access token

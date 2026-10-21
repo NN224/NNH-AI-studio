@@ -163,6 +163,7 @@ export const syncReviews = inngest.createFunction(
           settings: locations.settings,
           autonomousEnabled: locations.autonomousEnabled,
           metadata: locations.metadata,
+          pausedAt: locations.pausedAt,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -174,6 +175,11 @@ export const syncReviews = inngest.createFunction(
 
       return result[0];
     });
+
+    if (location.pausedAt !== null) {
+      logger.info(`Location ${locationId} is paused; skipping review sync`);
+      return { skipped: "paused" };
+    }
 
     // Step 1b: Decide between a full pass and an incremental run
     const syncMode = await step.run("decide-sync-mode", () => {

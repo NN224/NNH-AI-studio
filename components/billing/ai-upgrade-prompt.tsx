@@ -24,8 +24,6 @@ interface AIUpgradePromptProps {
   onOpenChange?: (open: boolean) => void;
   onUpgrade?: () => void;
   onDismiss?: () => void;
-  /** @deprecated copy is plan-based now; kept for existing callers */
-  feature?: string;
   /** Server error code; QUOTA_EXCEEDED with used/limit shows the monthly quota message */
   code?: AIUpgradeCode;
   used?: number;
@@ -82,9 +80,9 @@ export function AIUpgradePrompt({
               onClick={() => void handleUpgrade()}
               className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
             >
-              <Sparkles className="h-4 w-4 mr-2" />
+              <Sparkles className="h-4 w-4 me-2" />
               {t("see_plans") || "See Plans"}
-              <ArrowRight className="h-4 w-4 ml-2" />
+              <ArrowRight className="h-4 w-4 ms-2 rtl:rotate-180" />
             </Button>
             <Button
               variant="ghost"
@@ -117,7 +115,7 @@ export function AIUpgradePrompt({
           <div className="flex-1 space-y-2">
             <AlertDescription className="text-sm">
               <span className="font-medium text-foreground">{title}</span>
-              <span className="text-muted-foreground ml-1">
+              <span className="text-muted-foreground ms-1">
                 — {description}
               </span>
             </AlertDescription>
@@ -127,7 +125,7 @@ export function AIUpgradePrompt({
                 onClick={() => void handleUpgrade()}
                 className="h-7 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
               >
-                <Sparkles className="h-3 w-3 mr-1.5" />
+                <Sparkles className="h-3 w-3 me-1.5" />
                 {t("upgrade") || "Upgrade"}
               </Button>
               {onDismiss && (
@@ -158,7 +156,7 @@ export function AIUpgradePrompt({
           className,
         )}
       >
-        <Lock className="h-3 w-3 mr-1.5" />
+        <Lock className="h-3 w-3 me-1.5" />
         {tPlan("upgrade_cta")}
       </Button>
     );

@@ -78,6 +78,12 @@ const PLAN_DESCRIPTION_KEYS: Record<LandingPlanId, string> = {
   agency: "agency_desc",
 };
 
+const COMING_SOON_FEATURE_KEYS = new Set([
+  "feature_team_3",
+  "feature_white_label",
+  "feature_api_access",
+]);
+
 function formatUsd(cents: number): string {
   return `$${(cents / 100).toLocaleString("en-US")}`;
 }
@@ -108,7 +114,11 @@ export function Pricing(): React.ReactElement {
         ? `${tPage("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationMonthly)}${t("pricing_per_month")} ${tPage("additional_location_price")}`
         : "",
       icon: displayConfig.icon,
-      features: displayConfig.featureKeys.map((key) => tPage(key)),
+      features: displayConfig.featureKeys.map((key) => ({
+        key,
+        text: tPage(key),
+        comingSoon: COMING_SOON_FEATURE_KEYS.has(key),
+      })),
       cta: isAgency
         ? t("pricing_contact_sales")
         : isPro
@@ -210,7 +220,7 @@ export function Pricing(): React.ReactElement {
               <ul className="space-y-3 mb-8 flex-grow">
                 {plan.features.map((feature) => (
                   <li
-                    key={feature}
+                    key={feature.key}
                     className="flex items-start gap-3 text-sm text-zinc-300"
                   >
                     <Check
@@ -218,7 +228,14 @@ export function Pricing(): React.ReactElement {
                         plan.highlighted ? "text-primary" : "text-zinc-600"
                       }`}
                     />
-                    {feature}
+                    <span className="flex-1 flex items-center justify-between gap-2">
+                      <span>{feature.text}</span>
+                      {feature.comingSoon && (
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700/50 shrink-0">
+                          {tPage("coming_soon")}
+                        </span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -33,6 +33,7 @@ const staggerContainer = {
 
 export function FeatureGrid(): React.ReactElement {
   const t = useTranslations("landing");
+  const tPricing = useTranslations("pricing_page");
 
   return (
     <section
@@ -82,8 +83,11 @@ export function FeatureGrid(): React.ReactElement {
               <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
                 <Zap className="w-5 h-5" />
               </div>
-              <h3 className="text-xl font-medium text-white mb-2">
-                {t("feature_rank_title")}
+              <h3 className="text-xl font-medium text-white mb-2 flex items-center">
+                <span>{t("feature_rank_title")}</span>
+                <span className="ms-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700/50">
+                  {tPricing("coming_soon")}
+                </span>
               </h3>
               <p className="text-sm text-zinc-500 leading-relaxed mb-6">
                 {t("feature_rank_desc")}

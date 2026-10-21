@@ -104,8 +104,3 @@ export async function assertQuota(
 
   return entitlements;
 }
-
-/** @deprecated use assertFeature(userId, "ai") */
-export async function checkAIAccess(userId: string): Promise<void> {
-  await assertFeature(userId, "ai");
-}

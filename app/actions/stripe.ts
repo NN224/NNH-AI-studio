@@ -2,19 +2,18 @@
 
 import { z } from "zod";
 import { count, eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { createSafeAction, type ActionContext } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { googleAccounts, locations, profiles } from "@/lib/db/schema";
 import {
   STRIPE_PRICE_IDS,
-  calculateProPrice,
   type BillingInterval,
 } from "@/lib/config/subscription-plans";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-import { sanitizeInternalPath } from "@/lib/auth/redirect-utils";
 import { getAppUrl } from "@/lib/utils";
 import { resolvePortalReturnUrl } from "@/lib/billing/portal-return";
+import { UserFacingError } from "@/lib/errors";
+import { updateSubscriptionQuantity } from "@/lib/billing/subscription-quantity";
 
 /**
  * Stripe Checkout Actions
@@ -28,14 +27,6 @@ import { resolvePortalReturnUrl } from "@/lib/billing/portal-return";
  */
 function verifyOwnership(userId: string): boolean {
   return Boolean(userId); // Auth is handled by createSafeAction
-}
-
-async function getOrigin(): Promise<string> {
-  const headersList = await headers();
-  const originHeader = headersList.get("origin") ?? "";
-  return originHeader.trim() !== ""
-    ? originHeader
-    : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
 }
 
 function resolvePriceId(interval: BillingInterval): string {
@@ -94,6 +85,7 @@ async function getOrCreateCustomerId(
 
 const createCheckoutSessionSchema = z.object({
   interval: z.enum(["month", "year"]),
+  locations: z.number().int().min(1).max(100).optional(),
 });
 
 type CreateCheckoutSessionInput = z.infer<typeof createCheckoutSessionSchema>;
@@ -117,12 +109,23 @@ export const createCheckoutSession = createSafeAction(
     const priceId = resolvePriceId(interval);
 
     try {
-      const [locationCount, customerId, origin] = await Promise.all([
+      const profile = await db.query.profiles.findFirst({
+        where: eq(profiles.id, user.id),
+        columns: { stripeSubscriptionId: true },
+      });
+
+      if ((profile?.stripeSubscriptionId ?? "").trim() !== "") {
+        throw new UserFacingError(
+          "You already have an active subscription. Manage it from Billing.",
+        );
+      }
+
+      const [locationCount, customerId] = await Promise.all([
         countUserLocations(db, user.id),
         getOrCreateCustomerId(db, user.id, user.email),
-        getOrigin(),
       ]);
-      const quantity = Math.max(1, locationCount);
+      const quantity = Math.max(input.locations ?? 1, locationCount, 1);
+      const appUrl = getAppUrl();
 
       logWarn("💳 [Stripe Checkout] Starting", {
         requestId,
@@ -137,8 +140,8 @@ export const createCheckoutSession = createSafeAction(
         payment_method_types: ["card"],
         customer: customerId,
         line_items: [{ price: priceId, quantity }],
-        success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/pricing?checkout=cancelled`,
+        success_url: `${appUrl}/dashboard/settings?tab=billing&checkout=success`,
+        cancel_url: `${appUrl}/pricing?checkout=cancelled`,
         metadata: { profileId: user.id },
         allow_promotion_codes: true,
         billing_address_collection: "auto",
@@ -189,7 +192,11 @@ export const updateSubscriptionQuantityAction = createSafeAction(
   async (
     input: UpdateSubscriptionQuantityInput,
     ctx,
-  ): Promise<{ quantity: number; monthlyTotalCents: number }> => {
+  ): Promise<{
+    quantity: number;
+    totalCents: number;
+    interval: BillingInterval;
+  }> => {
     const { quantity } = input;
     const { user, db, requestId } = ctx;
 
@@ -200,50 +207,25 @@ export const updateSubscriptionQuantityAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      const profile = await db.query.profiles.findFirst({
-        where: eq(profiles.id, user.id),
-        columns: { stripeSubscriptionId: true },
+      const result = await updateSubscriptionQuantity({
+        profileId: user.id,
+        quantity,
+        db,
       });
-
-      const subscriptionId = (profile?.stripeSubscriptionId ?? "").trim();
-      if (subscriptionId === "") {
-        throw new Error(
-          "No active subscription found. Please subscribe first.",
-        );
-      }
-
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-      const item = subscription.items.data[0];
-      if (item === undefined) {
-        throw new Error("Subscription has no items");
-      }
-
-      await stripe.subscriptions.update(subscriptionId, {
-        items: [{ id: item.id, quantity }],
-        proration_behavior: "create_prorations",
-      });
-
-      await db
-        .update(profiles)
-        .set({ paidLocations: quantity, updatedAt: new Date() })
-        .where(eq(profiles.id, user.id));
-
-      const interval: BillingInterval =
-        item.price.recurring?.interval === "year" ? "year" : "month";
 
       logInfo("✅ [Stripe Quantity] Subscription updated", {
         requestId,
         userId: user.id,
-        subscriptionId,
-        quantity,
-        interval,
+        subscriptionId: result.subscriptionId,
+        quantity: result.quantity,
+        interval: result.interval,
         duration: `${Date.now() - startTime}ms`,
       });
 
-      // Named "monthly" by contract; for yearly subscriptions this is the yearly total.
       return {
-        quantity,
-        monthlyTotalCents: calculateProPrice(quantity, interval),
+        quantity: result.quantity,
+        totalCents: result.totalCents,
+        interval: result.interval,
       };
     } catch (error) {
       logError("❌ [Stripe Quantity] Failed", {

@@ -11,8 +11,16 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { createPortalSession, updateSubscriptionQuantityAction } from "@/app/actions/stripe";
 import {
-  calculateProPrice, getMaxLocations, getPlanFeatures, normalizePlan,
-  type EffectivePlan, type PlanFeatures, type PlanId, type PlanQuotas,
+  PRO_PRICING,
+  calculateProPrice,
+  getMaxLocations,
+  getPlanFeatures,
+  normalizePlan,
+  type BillingInterval,
+  type EffectivePlan,
+  type PlanFeatures,
+  type PlanId,
+  type PlanQuotas,
 } from "@/lib/config/subscription-plans";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { BillingAddLocationDialog } from "./billing-add-location-dialog";
@@ -24,6 +32,8 @@ interface BillingSectionProps {
   stripeCurrentPeriodEnd: Date | null;
   paidLocations: number;
   onPaidLocationsChange?: (count: number) => void;
+  billingInterval?: BillingInterval;
+  stripeCancelAtPeriodEnd?: boolean;
 }
 
 const FEATURE_LABEL_KEYS: Partial<Record<keyof PlanFeatures, string>> = {
@@ -53,6 +63,8 @@ export function BillingSection({
   stripeCurrentPeriodEnd,
   paidLocations,
   onPaidLocationsChange,
+  billingInterval = "month",
+  stripeCancelAtPeriodEnd = false,
 }: BillingSectionProps): React.JSX.Element {
   const t = useTranslations("settings");
   const tPlan = useTranslations("plan");
@@ -70,6 +82,7 @@ export function BillingSection({
   const effectivePlan = normalizePlan(subscriptionTier);
   const isPaid = effectivePlan !== "free";
   const isPro = effectivePlan === "pro";
+  const isYearly = billingInterval === "year";
   const hasStripeCustomer = Boolean(stripeCustomerId && stripeCustomerId.trim());
   const hasStripeSubscription = Boolean(stripeSubscriptionId && stripeSubscriptionId.trim());
 
@@ -80,8 +93,8 @@ export function BillingSection({
 
   const locationsAllowed = getMaxLocations(subscriptionTier, paidLocations);
   const isPerLocationBilling = isPro && paidLocations > 0 && hasStripeSubscription;
-  const monthlyTotalCents = isPerLocationBilling ? calculateProPrice(paidLocations, "month") : 0;
-  const nextMonthlyTotalCents = calculateProPrice(paidLocations + 1, "month");
+  const currentTotalCents = isPerLocationBilling ? calculateProPrice(paidLocations, billingInterval) : 0;
+  const nextTotalCents = calculateProPrice(paidLocations + 1, billingInterval);
 
   const planFeatures = getPlanFeatures(subscriptionTier);
   const enabledFeatures = (Object.keys(planFeatures) as (keyof PlanFeatures)[]).filter(
@@ -116,7 +129,8 @@ export function BillingSection({
     try {
       const result = await updateSubscriptionQuantityAction({ quantity: paidLocations + 1 });
       if (result.success && result.data !== undefined) {
-        onPaidLocationsChange?.(result.data.quantity);
+        const data = result.data as { quantity: number; totalCents?: number; monthlyTotalCents?: number };
+        onPaidLocationsChange?.(data.quantity);
         setIsAddLocationOpen(false);
       } else {
         toast.error(result.error ?? tCommon("something_went_wrong"));
@@ -169,17 +183,25 @@ export function BillingSection({
                   {t("billing_feature_locations", { count: locationsAllowed === Infinity ? "∞" : locationsAllowed })}
                 </p>
               )}
-              {monthlyTotalCents > 0 && (
+              {currentTotalCents > 0 && (
                 <div className="mt-1">
-                  <span className="text-2xl font-bold text-white">{formatUsd(monthlyTotalCents)}</span>
-                  <span className="text-zinc-400 text-sm">/{t("billing_month")}</span>
+                  <span className="text-2xl font-bold text-white">{formatUsd(currentTotalCents)}</span>
+                  <span className="text-zinc-400 text-sm">/{isYearly ? t("billing_year") : t("billing_month")}</span>
                 </div>
+              )}
+              {isPerLocationBilling && (
+                <p className="text-xs text-zinc-500 mt-1">
+                  {isYearly
+                    ? `${formatUsd(PRO_PRICING.firstLocationYearly)}/${t("billing_year")} ${tPricing("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationYearly)}/${t("billing_year")} ${tPricing("additional_location_price")}`
+                    : `${formatUsd(PRO_PRICING.firstLocationMonthly)}/${t("billing_month")} ${tPricing("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationMonthly)}/${t("billing_month")} ${tPricing("additional_location_price")}`}
+                </p>
               )}
 
               {isActive && stripeCurrentPeriodEnd && (
                 <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  {t("billing_renews")} {formatDate(stripeCurrentPeriodEnd)}
+                  {stripeCancelAtPeriodEnd ? t("billing_cancels") : t("billing_renews")}{" "}
+                  {formatDate(stripeCurrentPeriodEnd)}
                 </p>
               )}
             </div>
@@ -283,7 +305,8 @@ export function BillingSection({
           paidLocations={paidLocations}
           isAddingLocation={isAddingLocation}
           onConfirm={() => void handleConfirmAddLocation()}
-          nextMonthlyTotalCents={nextMonthlyTotalCents}
+          nextTotalCents={nextTotalCents}
+          interval={billingInterval}
         />
       </div>
     </section>

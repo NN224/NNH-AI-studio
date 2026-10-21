@@ -1,4 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { PauseCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getLocation } from "@/app/data/locations";
 import {
   TabsNavigation,
@@ -62,6 +66,9 @@ export default async function LocationDetailLayout({
     logoUrl: location.logoUrl,
   };
 
+  const isPaused = location.pausedAt !== null;
+  const tPaused = isPaused ? await getTranslations("location_paused") : null;
+
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Fixed Header with Tabs */}
@@ -83,7 +90,38 @@ export default async function LocationDetailLayout({
       <div className="flex flex-1 min-h-0 overflow-hidden flex-col">
         {/* Page Content */}
         <div className="flex-1 flex flex-col min-h-0 overflow-auto">
-          {children}
+          {isPaused && tPaused ? (
+            <div className="flex-1 flex items-center justify-center p-6">
+              <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-white/10 bg-zinc-900/50 max-w-lg w-full">
+                <div className="p-4 rounded-full bg-amber-500/10 border border-amber-500/20 mb-4 text-amber-400">
+                  <PauseCircle className="h-10 w-10 text-amber-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">
+                  {tPaused("title")}
+                </h3>
+                <p className="text-sm text-zinc-400 max-w-md mb-6 leading-relaxed">
+                  {tPaused("body")}
+                </p>
+                <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                  <Button
+                    className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-black font-semibold"
+                    asChild
+                  >
+                    <Link href="/pricing">{tPaused("resume_cta")}</Link>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full sm:w-auto text-zinc-400 hover:text-white"
+                    asChild
+                  >
+                    <Link href="/dashboard/locations">{tPaused("back")}</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            children
+          )}
         </div>
         {/* Compact Footer */}
         <CompactFooter />

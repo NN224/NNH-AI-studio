@@ -283,6 +283,7 @@ export function AutoReplySettingsPanel({
       const batchResult = await triggerBatchReplyAction({
         locationId,
         reviewIds: unrepliedData.reviewIds,
+        mode: "auto_post",
       });
 
       if (batchResult.success === true) {

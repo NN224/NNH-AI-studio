@@ -4,10 +4,12 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
-import { reviews } from "@/lib/db/schema";
+import { reviews, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte, or, isNull } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
 import { generateReviewReply, type ReplyStrategy } from "../generate-reply";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
+import { assertQuota } from "@/lib/billing-gate";
 import {
   SearchReviewsSemanticallySchema,
   GetPendingActionsSchema,
@@ -150,6 +152,36 @@ export const reviewTools = {
     ): Promise<SearchReviewsSemanticallyResult> => {
       const { query, locationId, limit = 10, minSimilarity = 0.5 } = input;
       try {
+        const userId = (input as { userId?: string }).userId;
+        let ownerId = userId;
+        if (!ownerId) {
+          const [loc] = await db
+            .select({ profileId: googleAccounts.profileId })
+            .from(locations)
+            .innerJoin(
+              googleAccounts,
+              eq(locations.accountId, googleAccounts.id),
+            )
+            .where(eq(locations.id, locationId))
+            .limit(1);
+          ownerId = loc?.profileId;
+        }
+
+        if (ownerId) {
+          const entitlements = await getEntitlementsForProfile(ownerId);
+          if (!entitlements.features.semanticSearch) {
+            return {
+              success: false,
+              query,
+              locationId,
+              results: [],
+              count: 0,
+              message:
+                "Semantic search is a Pro feature. Upgrade your plan to search reviews by meaning.",
+            };
+          }
+        }
+
         const queryEmbedding = await generateEmbedding(query);
         const embeddingVector = formatEmbeddingForPgvector(queryEmbedding);
         const results = await db
@@ -449,6 +481,13 @@ export const reviewTools = {
           review.location?.account?.profileId;
         const locationId = review.locationId ?? undefined;
 
+        if (!userId) {
+          return { success: false, message: "Location owner not found" };
+        }
+
+        // Check reply quota before generating
+        await assertQuota(userId, "aiRepliesPerMonth");
+
         const strategies: ReplyStrategy[] = [
           "professional",
           "warm",
@@ -456,7 +495,7 @@ export const reviewTools = {
         ];
 
         const strategyDrafts = await Promise.all(
-          strategies.map(async (strategy) => {
+          strategies.map(async (strategy, index) => {
             const result = await generateReviewReply(
               {
                 reviewerName: review.reviewerName || "Valued Customer",
@@ -467,7 +506,7 @@ export const reviewTools = {
               dna,
               locationId,
               userId,
-              { strategy },
+              { strategy, skipUsageTracking: index > 0 },
             );
             return {
               strategy,

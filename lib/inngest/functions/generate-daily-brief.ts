@@ -77,12 +77,13 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
     .leftJoin(businessDna, eq(locations.id, businessDna.locationId))
-    // Paused accounts and dead Google links get no brief: nobody would see it.
+    // Paused accounts, paused locations and dead Google links get no brief: nobody would see it.
     .where(
       and(
         eq(profiles.isDeleted, false),
         eq(profiles.isSuspended, false),
         isNull(profiles.syncPausedAt),
+        isNull(locations.pausedAt),
         eq(googleAccounts.status, "connected"),
       ),
     );

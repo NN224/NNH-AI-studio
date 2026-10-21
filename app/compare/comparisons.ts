@@ -69,7 +69,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
       {
         name: "Pricing (Starting)",
-        nnh: "From $29/mo",
+        nnh: "From $19/mo",
         competitor: "From $29/mo",
       },
       {
@@ -89,7 +89,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
     ],
     nnhPricing:
-      "NNH AI Studio starts at $29/month with a free trial. All plans include AI review responses, GBP management, and competitor tracking. No credit card required to start.",
+      "NNH AI Studio starts at $19/month with a free trial. All plans include AI review responses, GBP management, and competitor tracking. No credit card required to start.",
     competitorPricing:
       "Localo offers plans starting at $29/month for a single location. Higher-tier plans unlock additional keywords and competitor tracking. They offer a 7-day free trial.",
     keyDifferences: [
@@ -115,7 +115,7 @@ export const comparisons: Record<string, ComparisonData> = {
       {
         question: "How does pricing compare between NNH AI Studio and Localo?",
         answer:
-          "Both tools start at $29/month, but NNH AI Studio includes unlimited locations and AI features on all plans. With Localo, you'll need higher-tier plans for multi-location support and additional features, which can make it more expensive as you scale.",
+          "NNH AI Studio starts at $19/month while Localo starts at $29/month, but NNH includes unlimited locations and AI features on all plans. With Localo, you'll need higher-tier plans for multi-location support and additional features, which can make it more expensive as you scale.",
       },
       {
         question: "Does NNH AI Studio offer a free trial?",
@@ -167,7 +167,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
       {
         name: "Pricing (Starting)",
-        nnh: "From $29/mo",
+        nnh: "From $19/mo",
         competitor: "From $39/mo",
       },
       {
@@ -187,7 +187,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
     ],
     nnhPricing:
-      "NNH AI Studio starts at $29/month with a free trial. Every plan includes AI review responses, GBP management, competitor tracking, and unlimited locations. Simple, transparent pricing with no hidden fees.",
+      "NNH AI Studio starts at $19/month with a free trial. Every plan includes AI review responses, GBP management, competitor tracking, and unlimited locations. Simple, transparent pricing with no hidden fees.",
     competitorPricing:
       "BrightLocal's plans start at $39/month (billed annually) for their Track plan. The Manage plan at $49/month adds GBP management features. Their Grow plan at $59/month includes citation building. Agency pricing is available for larger teams.",
     keyDifferences: [
@@ -208,7 +208,7 @@ export const comparisons: Record<string, ComparisonData> = {
       {
         question: "How does NNH AI Studio's pricing compare to BrightLocal?",
         answer:
-          "NNH AI Studio starts at $29/month with unlimited locations, while BrightLocal starts at $39/month with location limits. For multi-location businesses, NNH AI Studio is typically more cost-effective. Both offer free trials to test before committing.",
+          "NNH AI Studio starts at $19/month with unlimited locations, while BrightLocal starts at $39/month with location limits. For multi-location businesses, NNH AI Studio is typically more cost-effective. Both offer free trials to test before committing.",
       },
       {
         question: "Does BrightLocal have AI features?",
@@ -265,7 +265,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
       {
         name: "Pricing (Starting)",
-        nnh: "From $29/mo",
+        nnh: "From $19/mo",
         competitor: "Custom pricing (est. $299+/mo)",
       },
       {
@@ -285,12 +285,12 @@ export const comparisons: Record<string, ComparisonData> = {
       },
     ],
     nnhPricing:
-      "NNH AI Studio starts at $29/month with a free trial. All plans include unlimited locations, AI review responses, competitor tracking, and predictive analytics. Transparent, affordable pricing designed for SMBs and agencies alike.",
+      "NNH AI Studio starts at $19/month with a free trial. All plans include unlimited locations, AI review responses, competitor tracking, and predictive analytics. Transparent, affordable pricing designed for SMBs and agencies alike.",
     competitorPricing:
       "Birdeye uses custom enterprise pricing, typically starting around $299/month per location. Pricing varies based on the number of locations, features selected, and contract length. Annual contracts are usually required. This makes Birdeye significantly more expensive for most businesses.",
     keyDifferences: [
       "The fundamental difference between NNH AI Studio and Birdeye comes down to focus and pricing. NNH AI Studio is purpose-built for local SEO and Google Business Profile management with AI at its core. Birdeye is a much broader platform covering reviews, messaging, surveys, payments, and listings across multiple directories. If you need an all-in-one customer experience platform, Birdeye has more breadth. If you want deep, AI-powered local SEO specifically, NNH AI Studio is more focused and significantly more affordable.",
-      "Pricing is perhaps the starkest difference. NNH AI Studio's $29/month starting price with unlimited locations makes it accessible to small businesses and agencies managing multiple clients. Birdeye's enterprise pricing model — often $299+ per location per month — puts it out of reach for many SMBs. For a business managing 5 locations, that's the difference between ~$29/month and potentially $1,500+/month.",
+      "Pricing is perhaps the starkest difference. NNH AI Studio's $19/month starting price with unlimited locations makes it accessible to small businesses and agencies managing multiple clients. Birdeye's enterprise pricing model — often $299+ per location per month — puts it out of reach for many SMBs. For a business managing 5 locations, that's the difference between ~$19/month and potentially $1,500+/month.",
       "In terms of AI capabilities, NNH AI Studio's brand voice learning (Business DNA) and predictive analytics give it an edge in the intelligence department. While Birdeye offers AI-assisted review replies, NNH's system continuously learns your business personality and generates increasingly personalized responses over time. NNH also provides geo-grid rank tracking and competitor change alerts that Birdeye's platform doesn't focus on.",
     ],
     whoShouldChooseNnh:

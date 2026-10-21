@@ -744,9 +744,23 @@ export async function generateDailyBrief(
         });
 
         if (postSuggestion !== null && postSuggestion.content !== "") {
-          if (postSuggestion.usage) {
-            totalInputTokens += postSuggestion.usage.inputTokens;
-            totalOutputTokens += postSuggestion.usage.outputTokens;
+          if (targetUserId) {
+            try {
+              await trackAIUsage({
+                userId: targetUserId,
+                locationId,
+                actionType: "post",
+                modelName: CLAUDE_MODEL_ID,
+                tokensInput: postSuggestion.usage?.inputTokens ?? 0,
+                tokensOutput: postSuggestion.usage?.outputTokens ?? 0,
+                metadata: {
+                  source: "daily_brief",
+                  topicType: postSuggestion.topicType,
+                },
+              });
+            } catch (err) {
+              logError("[Daily Brief Service] Error tracking post usage:", err);
+            }
           }
 
           const recentlyUsedImages = await db

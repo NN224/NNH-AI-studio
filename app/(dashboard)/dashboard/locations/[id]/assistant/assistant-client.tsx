@@ -248,7 +248,6 @@ export function AssistantClient({
         open={showUpgradeDialog}
         onOpenChange={setShowUpgradeDialog}
         onDismiss={dismissUpgrade}
-        feature={tAgent("feature_ai_chat")}
         code="QUOTA_EXCEEDED"
         used={effectiveChatUsed}
         limit={effectiveChatLimit}

@@ -3,6 +3,7 @@ import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { PricingContent } from "./pricing-content";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getEntitlements } from "@/app/data/subscription";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -40,10 +41,10 @@ const pricingSchema = {
         position: 1,
         item: {
           "@type": "Offer",
-          name: "Starter",
-          price: "29",
+          name: "Free",
+          price: "0",
           priceCurrency: "USD",
-          description: "For small businesses getting started with local SEO",
+          description: "One location with review analysis and limited AI",
         },
       },
       {
@@ -51,10 +52,10 @@ const pricingSchema = {
         position: 2,
         item: {
           "@type": "Offer",
-          name: "Professional",
-          price: "79",
+          name: "Pro",
+          price: "19",
           priceCurrency: "USD",
-          description: "For growing businesses needing advanced features",
+          description: "Everything, unlimited, $19 per location per month",
         },
       },
       {
@@ -62,21 +63,24 @@ const pricingSchema = {
         position: 3,
         item: {
           "@type": "Offer",
-          name: "Enterprise",
-          price: "199",
+          name: "Agency",
+          price: "0",
           priceCurrency: "USD",
-          description: "For large organizations with multiple locations",
+          description: "10+ locations, custom pricing with white label and API",
         },
       },
     ],
   },
 };
 
-export default function PricingPage(): React.ReactElement {
+export default async function PricingPage(): Promise<React.ReactElement> {
+  const entitlements = await getEntitlements();
+  const hasPaidPlan = entitlements.plan !== "free";
+
   return (
     <>
       <JsonLd data={pricingSchema} />
-      <PricingContent />
+      <PricingContent hasPaidPlan={hasPaidPlan} />
     </>
   );
 }

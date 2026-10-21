@@ -26,6 +26,9 @@ import {
 } from "@/app/actions/knowledge-base";
 import { updateLocationAttributes } from "@/app/actions/attributes";
 import { assertFeature, assertQuota } from "@/lib/billing-gate";
+import { UserFacingError } from "@/lib/errors";
+import { checkSyncCooldown, formatCooldownWait } from "@/lib/sync/cooldown";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { UpdateProfileFieldSchema } from "@/lib/ai/tools/types";
 import { CreatePostSchema } from "@/lib/ai/tools/posts";
 import { publishLocalPost } from "@/lib/posts/publish-post";
@@ -301,6 +304,21 @@ export const executeApprovedAgentToolAction = createSafeAction(
           throw new Error("Location not found or unauthorized");
         }
 
+        const [loc] = await db
+          .select({ lastSyncAt: locations.lastSyncAt })
+          .from(locations)
+          .where(eq(locations.id, input.payload.locationId))
+          .limit(1);
+
+        const entitlements = await getEntitlementsForProfile(user.id);
+        const cooldown = checkSyncCooldown(loc?.lastSyncAt, entitlements.plan);
+
+        if (!cooldown.allowed) {
+          throw new UserFacingError(
+            formatCooldownWait(cooldown.remainingMinutes),
+          );
+        }
+
         const result = await fetchAndSyncReviews({
           locationId: input.payload.locationId,
         });
@@ -327,6 +345,8 @@ export const executeApprovedAgentToolAction = createSafeAction(
         ) {
           throw new Error("Location not found or unauthorized");
         }
+
+        await assertFeature(user.id, "aiLearning");
 
         await setPreference(
           input.payload.locationId,

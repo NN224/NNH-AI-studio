@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 
 export default function FeaturesContent(): React.ReactElement {
   const t = useTranslations("features");
+  const tPricing = useTranslations("pricing_page");
 
   const mainFeatures = [
     {
@@ -36,6 +37,7 @@ export default function FeaturesContent(): React.ReactElement {
         t("main_rank_b4"),
       ],
       color: "bg-primary/10 text-primary",
+      comingSoon: true,
     },
     {
       icon: MessageSquare,
@@ -177,8 +179,13 @@ export default function FeaturesContent(): React.ReactElement {
               >
                 <feature.icon className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-semibold text-white mb-3">
-                {feature.title}
+              <h2 className="text-xl font-semibold text-white mb-3 flex items-center">
+                <span>{feature.title}</span>
+                {feature.comingSoon && (
+                  <span className="ms-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700/50">
+                    {tPricing("coming_soon")}
+                  </span>
+                )}
               </h2>
               <p className="text-zinc-400 mb-6 leading-relaxed">
                 {feature.description}

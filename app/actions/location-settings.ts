@@ -1,11 +1,14 @@
 // app/actions/location-settings.ts
 "use server";
 
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { locations, removedLocations } from "@/lib/db/schema";
+import { googleAccounts, locations, profiles, removedLocations } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { updateSubscriptionQuantity } from "@/lib/billing/subscription-quantity";
+import { logger } from "@/lib/logger";
+import { rebalancePausedLocations } from "@/lib/locations/pause";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOCATION SETTINGS ACTIONS (With Ownership Verification)
@@ -59,6 +62,72 @@ export const deleteLocationAction = createSafeAction(
 
     // Delete the location (cascade will handle related records)
     await db.delete(locations).where(eq(locations.id, input.locationId));
+
+    // If profile is on Pro with an active Stripe subscription and paidLocations exceeds remaining count,
+    // lower the subscription quantity to max(1, remaining count) with proration.
+    try {
+      const profile = await db.query.profiles.findFirst({
+        where: eq(profiles.id, ctx.user.id),
+        columns: {
+          subscriptionTier: true,
+          stripeSubscriptionId: true,
+          paidLocations: true,
+        },
+      });
+
+      const hasSubscription =
+        (profile?.stripeSubscriptionId ?? "").trim() !== "";
+      if (profile?.subscriptionTier === "pro" && hasSubscription) {
+        const [remaining] = await db
+          .select({ value: count() })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(googleAccounts.profileId, ctx.user.id));
+
+        const remainingCount = Number(remaining?.value ?? 0);
+        const targetQuantity = Math.max(1, remainingCount);
+
+        if (profile.paidLocations > targetQuantity) {
+          await updateSubscriptionQuantity({
+            profileId: ctx.user.id,
+            quantity: targetQuantity,
+            db,
+          });
+
+          logger.info({
+            action: "deleteLocationAction:lowerSubscriptionQuantity",
+            userId: ctx.user.id,
+            previousPaidLocations: profile.paidLocations,
+            newQuantity: targetQuantity,
+            remainingLocations: remainingCount,
+          });
+        }
+      }
+    } catch (billingError) {
+      // Failures here must be logged but must not undo the location delete
+      logger.error({
+        action: "deleteLocationAction:lowerSubscriptionQuantityFailed",
+        userId: ctx.user.id,
+        error:
+          billingError instanceof Error
+            ? billingError.message
+            : String(billingError),
+      });
+    }
+
+    // A freed slot lets the oldest paused location resume.
+    try {
+      await rebalancePausedLocations(ctx.user.id);
+    } catch (rebalanceError) {
+      logger.error({
+        action: "deleteLocationAction:rebalanceFailed",
+        userId: ctx.user.id,
+        error:
+          rebalanceError instanceof Error
+            ? rebalanceError.message
+            : String(rebalanceError),
+      });
+    }
 
     revalidatePath("/dashboard/locations");
 

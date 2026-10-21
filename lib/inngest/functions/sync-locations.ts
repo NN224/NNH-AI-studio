@@ -396,8 +396,11 @@ export const syncLocations = inngest.createFunction(
 
         // Fetch all locations with pagination
         let pageToken: string | undefined;
-        const allLocations: Array<{ id: string; googleLocationId: string }> =
-          [];
+        const allLocations: Array<{
+          id: string;
+          googleLocationId: string;
+          isPaused?: boolean;
+        }> = [];
         let insertedCount = 0;
         let skippedOverLimit = 0;
         const claimConflicts: Array<{
@@ -463,6 +466,7 @@ export const syncLocations = inngest.createFunction(
                   id: locations.id,
                   metadata: locations.metadata,
                   ownerProfileId: googleAccounts.profileId,
+                  pausedAt: locations.pausedAt,
                 })
                 .from(locations)
                 .innerJoin(
@@ -737,6 +741,7 @@ export const syncLocations = inngest.createFunction(
               allLocations.push({
                 id: locationId,
                 googleLocationId,
+                isPaused: existing.length > 0 && existing[0].pausedAt !== null,
               });
             }
 
@@ -876,8 +881,11 @@ export const syncLocations = inngest.createFunction(
     }
 
     // Step 4: Fan-out - Dispatch review, media, DNA, AND posts syncs in a single batch
-    // DNA sync will subsequently dispatch KB sync
-    const childEvents = syncedLocations.flatMap((location) => [
+    // Exclude paused locations from background sync fan-out
+    const activeLocations = syncedLocations.filter(
+      (location) => !location.isPaused,
+    );
+    const childEvents = activeLocations.flatMap((location) => [
       {
         name: "app/sync.location_reviews" as const,
         data: {
@@ -908,20 +916,22 @@ export const syncLocations = inngest.createFunction(
       },
     ]);
 
-    await step.sendEvent("fan-out-child-syncs", childEvents);
+    if (childEvents.length > 0) {
+      await step.sendEvent("fan-out-child-syncs", childEvents);
+    }
 
     logger.info(
-      `Successfully dispatched ${syncedLocations.length} review + media + DNA + posts sync events for account ${accountId}`,
+      `Successfully dispatched ${activeLocations.length} review + media + DNA + posts sync events for account ${accountId} (${syncedLocations.length - activeLocations.length} paused locations skipped)`,
     );
 
     return {
       success: true,
-      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media + DNA + posts syncs`,
+      message: `Synced ${syncedLocations.length} location(s) and dispatched syncs for ${activeLocations.length} active location(s)`,
       locationsSynced: syncedLocations.length,
-      reviewEventsDispatched: syncedLocations.length,
-      mediaEventsDispatched: syncedLocations.length,
-      dnaEventsDispatched: syncedLocations.length,
-      postsEventsDispatched: syncedLocations.length,
+      reviewEventsDispatched: activeLocations.length,
+      mediaEventsDispatched: activeLocations.length,
+      dnaEventsDispatched: activeLocations.length,
+      postsEventsDispatched: activeLocations.length,
       skippedOverLimit,
       skippedOwnedElsewhere,
       account: {
