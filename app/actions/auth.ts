@@ -2,11 +2,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
-import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
+import {
+  exchangeCodeForTokens,
+  getGoogleUserInfo,
+  getOAuth2Client,
+} from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
 import { logError, logger } from "@/lib/logger";
@@ -411,24 +416,47 @@ export const disconnectGoogleAction = createSafeAction(
       userId: ctx.user.id,
     });
 
-    // Update status to disconnected (don't delete for history)
+    // Find all google accounts belonging to the user
+    const userAccounts = await ctx.db
+      .select()
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, ctx.user.id));
+
+    // Revoke tokens with Google
+    const oauth2Client = getOAuth2Client();
+    for (const account of userAccounts) {
+      const tokenToRevoke = account.refreshToken || account.accessToken;
+      if (tokenToRevoke && tokenToRevoke.trim() !== "") {
+        try {
+          await oauth2Client.revokeToken(tokenToRevoke);
+        } catch (err: unknown) {
+          // Ignore 400 'invalid_token' or other revoke errors if token already invalidated
+          logger.warn({
+            action: "disconnect_google_revoke_warning",
+            userId: ctx.user.id,
+            accountId: account.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+    }
+
+    // Update status to disconnected and clear tokens (accessToken and refreshToken are NOT NULL)
     await ctx.db
       .update(googleAccounts)
       .set({
         status: "disconnected",
+        accessToken: "",
+        refreshToken: "",
+        tokenExpiresAt: null,
         updatedAt: new Date(),
       })
       .where(eq(googleAccounts.profileId, ctx.user.id));
 
-    // Reset onboarding status so user must pass onboarding again
-    await ctx.db
-      .update(profiles)
-      .set({ onboardingCompleted: false, updatedAt: new Date() })
-      .where(eq(profiles.id, ctx.user.id));
-
-    // Revalidate root layout and settings to reflect gatekeeper changes immediately
+    // Revalidate root layout, settings, and locations
     revalidatePath("/", "layout");
     revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/locations");
 
     logger.info({
       action: "disconnect_google_success",
@@ -543,9 +571,26 @@ export const signInWithGoogleAction = createSafeAction(
       throw new Error("Unauthorized");
     }
 
-    // Import getAuthUrl here to avoid circular dependencies
+    const { sanitizeInternalPath } = await import("@/lib/auth/redirect-utils");
+    const { createOAuthState } = await import("@/lib/google/oauth-state");
     const { getAuthUrl } = await import("@/lib/google/auth");
-    const authUrl = getAuthUrl(input.nextPath);
+
+    const safeNextPath = sanitizeInternalPath(
+      input.nextPath,
+      "/onboarding?connected=1",
+    );
+    const { state, nonce } = createOAuthState(safeNextPath);
+
+    const cookieStore = await cookies();
+    cookieStore.set("gbp_oauth_nonce", nonce, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/auth/callback",
+      maxAge: 10 * 60, // 10 minutes
+    });
+
+    const authUrl = getAuthUrl(state);
 
     return { authUrl };
   },

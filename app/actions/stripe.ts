@@ -12,6 +12,9 @@ import {
   type BillingInterval,
 } from "@/lib/config/subscription-plans";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { sanitizeInternalPath } from "@/lib/auth/redirect-utils";
+import { getAppUrl } from "@/lib/utils";
+import { resolvePortalReturnUrl } from "@/lib/billing/portal-return";
 
 /**
  * Stripe Checkout Actions
@@ -257,7 +260,8 @@ export const updateSubscriptionQuantityAction = createSafeAction(
 
 // Schema for customer portal session
 const createPortalSessionSchema = z.object({
-  returnUrl: z.string().url().optional(),
+  returnUrl: z.string().optional(),
+  returnPath: z.string().optional(),
 });
 
 /**
@@ -293,11 +297,9 @@ export const createPortalSession = createSafeAction(
       }
 
       const customerId = profile.stripeCustomerId as string;
-      const origin = await getOrigin();
-      const returnUrl =
-        (input.returnUrl ?? "").trim() !== ""
-          ? (input.returnUrl as string)
-          : `${origin}/dashboard/settings`;
+      const returnUrl = resolvePortalReturnUrl(
+        input.returnPath ?? input.returnUrl,
+      );
 
       const session = await stripe.billingPortal.sessions.create({
         customer: customerId,

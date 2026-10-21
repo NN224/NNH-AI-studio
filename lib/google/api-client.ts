@@ -421,7 +421,22 @@ export async function getValidAccessToken(account: {
   accessToken: string;
   refreshToken: string;
   tokenExpiresAt: Date | null;
+  status?: string | null;
 }): Promise<string | null> {
+  let status = account.status;
+  if (status === undefined && account.id) {
+    const [acc] = await db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, account.id))
+      .limit(1);
+    status = acc?.status;
+  }
+
+  if (status === "disconnected") {
+    return null;
+  }
+
   const now = new Date();
   const bufferMs = 5 * 60 * 1000; // 5 minute buffer before expiry
 

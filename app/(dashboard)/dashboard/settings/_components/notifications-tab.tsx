@@ -26,6 +26,7 @@ export function NotificationsTab(): React.JSX.Element {
   const [urgentReviews, setUrgentReviews] = useState<string[]>([]);
   const [newReviews, setNewReviews] = useState<string[]>([]);
   const [weeklyReport, setWeeklyReport] = useState<boolean>(true);
+  const [userEmail, setUserEmail] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +40,7 @@ export function NotificationsTab(): React.JSX.Element {
         setUrgentReviews(result.data.urgentReviews ?? []);
         setNewReviews(result.data.newReviews ?? []);
         setWeeklyReport(result.data.weeklyReportEnabled ?? true);
+        setUserEmail(result.data.email ?? "");
       } else {
         throw new Error(result.error ?? "Failed to load notification settings");
       }
@@ -56,11 +58,7 @@ export function NotificationsTab(): React.JSX.Element {
 
   const handleToggleUrgentReviews = async (checked: boolean): Promise<void> => {
     const previous = urgentReviews;
-    const next = checked
-      ? previous.includes("email")
-        ? previous
-        : [...previous, "email"]
-      : previous.filter((channel) => channel !== "email");
+    const next = checked ? ["email"] : [];
 
     setUrgentReviews(next);
 
@@ -77,17 +75,17 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update urgent review settings:", err);
       setUrgentReviews(previous);
-      toast.error(t("failed_to_save"));
+      toast.error(
+        t.has("failed_to_save")
+          ? t("failed_to_save")
+          : "Could not save notification settings.",
+      );
     }
   };
 
   const handleToggleNewReviews = async (checked: boolean): Promise<void> => {
     const previous = newReviews;
-    const next = checked
-      ? previous.includes("email")
-        ? previous
-        : [...previous, "email"]
-      : previous.filter((channel) => channel !== "email");
+    const next = checked ? ["email"] : [];
 
     setNewReviews(next);
 
@@ -104,7 +102,11 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update new review settings:", err);
       setNewReviews(previous);
-      toast.error(t("failed_to_save"));
+      toast.error(
+        t.has("failed_to_save")
+          ? t("failed_to_save")
+          : "Could not save notification settings.",
+      );
     }
   };
 
@@ -125,7 +127,11 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update weekly report settings:", err);
       setWeeklyReport(previous);
-      toast.error(t("failed_to_save"));
+      toast.error(
+        t.has("failed_to_save")
+          ? t("failed_to_save")
+          : "Could not save notification settings.",
+      );
     }
   };
 
@@ -202,10 +208,14 @@ export function NotificationsTab(): React.JSX.Element {
                 htmlFor="email-urgent-reviews"
                 className="text-sm font-medium text-white cursor-pointer"
               >
-                {t("urgent_reviews_label")}
+                {t.has("urgent_reviews_title")
+                  ? t("urgent_reviews_title")
+                  : "Urgent review emails"}
               </Label>
               <p className="text-xs text-zinc-500">
-                {t("urgent_reviews_desc")}
+                {t.has("urgent_reviews_explanation")
+                  ? t("urgent_reviews_explanation")
+                  : "Email me when a customer leaves a 1-2 star review"}
               </p>
             </div>
             <Switch
@@ -223,9 +233,15 @@ export function NotificationsTab(): React.JSX.Element {
                 htmlFor="email-new-reviews"
                 className="text-sm font-medium text-white cursor-pointer"
               >
-                {t("new_reviews_label")}
+                {t.has("new_reviews_title")
+                  ? t("new_reviews_title")
+                  : "New review emails"}
               </Label>
-              <p className="text-xs text-zinc-500">{t("new_reviews_desc")}</p>
+              <p className="text-xs text-zinc-500">
+                {t.has("new_reviews_explanation")
+                  ? t("new_reviews_explanation")
+                  : "Email me about every new review"}
+              </p>
             </div>
             <Switch
               id="email-new-reviews"
@@ -260,6 +276,14 @@ export function NotificationsTab(): React.JSX.Element {
               }}
             />
           </div>
+
+          {userEmail ? (
+            <p className="text-xs text-zinc-500 pt-1">
+              {t.has("emails_go_to")
+                ? t("emails_go_to", { email: userEmail })
+                : `Emails go to ${userEmail}`}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
 

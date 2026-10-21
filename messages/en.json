@@ -4603,7 +4603,8 @@
     "first_location": "First location",
     "additional_location": "Each additional location",
     "calculator_title": "How many locations?",
-    "calculator_total": "Total per {interval}"
+    "calculator_total": "Total per {interval}",
+    "starter": "Starter"
   },
   "sync": {
     "sync_started": "Sync started successfully!",
@@ -5503,7 +5504,6 @@
     "updating": "Updating...",
     "user_fallback": "User",
     "change": "Change",
-    "company_business": "Company / Business",
     "confirm_password": "Confirm Password",
     "connected_account": "Connected Account",
     "connected_accounts": "Connected Accounts",
@@ -5511,7 +5511,6 @@
     "current_plan": "Current Plan",
     "daily_digest": "Daily Digest",
     "email_address": "Email Address",
-    "email_managed_hint": "Email is managed by your authentication provider",
     "first_name": "First Name",
     "free": "Free",
     "from": "From",
@@ -5529,8 +5528,6 @@
     "photo_format_hint": "JPG, PNG or GIF. Max 2MB.",
     "placeholder_first_name": "First Name",
     "placeholder_last_name": "Last Name",
-    "placeholder_phone": "+1 (555) 123-4567",
-    "placeholder_company": "Company Name",
     "saving": "Saving...",
     "profile": "Profile",
     "profile_desc": "Manage your personal information",
@@ -5597,7 +5594,19 @@
     "ai_settings_notice_suffix": ".",
     "refresh_from_google": "Refresh from Google",
     "refresh_from_google_desc": "Updates reviews, photos, posts and profile details.",
-    "refreshing": "Refreshing..."
+    "refreshing": "Refreshing...",
+    "email_hint": "This is the email you sign in with. Contact us to change it.",
+    "google_signin_password_hint": "You sign in with Google. You can add a password to also sign in with your email.",
+    "current_password": "Current Password",
+    "current_password_required": "Please enter your current password",
+    "profile_saved": "Profile updated successfully",
+    "profile_save_failed": "Failed to update profile",
+    "avatar_removed": "Profile photo removed",
+    "plan_managed_by_nnh": "Your plan is managed by NNH.",
+    "contact_us_to_change": "Contact us to change it.",
+    "error_title": "Something went wrong",
+    "error_description": "We encountered an error loading the settings page. Please try again.",
+    "try_again": "Try again"
   },
   "attributes": {
     "business_attributes": "Business Attributes",
@@ -6191,7 +6200,12 @@
     "connect_google": "Connect Google Account",
     "reconnect": "Reconnect",
     "disconnect": "Disconnect",
-    "disconnected_success": "Google account disconnected successfully"
+    "disconnected_success": "Google account disconnected successfully",
+    "disconnect_dialog_title": "Disconnect Google?",
+    "disconnect_dialog_desc": "Syncing and publishing stop until you reconnect. Your data in NNH stays.",
+    "disconnect_confirm": "Disconnect",
+    "cancel": "Cancel",
+    "disconnected": "Disconnected"
   },
   "businessInfo": {
     "cancel": "Cancel",
@@ -7254,7 +7268,12 @@
     "retry": "Retry",
     "failed_to_save": "Could not save notification settings.",
     "weekly_report_label": "Weekly performance email",
-    "weekly_report_desc": "Every Monday morning: your views, calls and direction requests compared with the week before."
+    "weekly_report_desc": "Every Monday morning: your views, calls and direction requests compared with the week before.",
+    "urgent_reviews_title": "Urgent review emails",
+    "urgent_reviews_explanation": "Email me when a customer leaves a 1-2 star review",
+    "new_reviews_title": "New review emails",
+    "new_reviews_explanation": "Email me about every new review",
+    "emails_go_to": "Emails go to {email}"
   },
   "location_limit": {
     "plan_covers": "Your plan covers {count, plural, one {# location} other {# locations}}. If your Google account has more, they are not imported until you add them to your plan.",
