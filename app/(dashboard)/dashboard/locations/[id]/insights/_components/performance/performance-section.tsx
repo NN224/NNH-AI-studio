@@ -82,6 +82,7 @@ export function PerformanceSection({
   onDataLoaded,
 }: PerformanceSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
+  const tCommon = useTranslations("common");
   const [data, setData] = useState<PerformanceResultWithStatus | null>(
     initialData ?? null,
   );
@@ -151,7 +152,7 @@ export function PerformanceSection({
             dailyBreakdown: result.data.dailyBreakdown,
           });
         } else {
-          setError(result.error ?? "Failed to load performance data");
+          setError(result.error ?? tCommon("load_failed"));
         }
       } catch (err) {
         if (!mounted || controller?.signal.aborted) return;
@@ -170,7 +171,7 @@ export function PerformanceSection({
       mounted = false;
       controller?.abort();
     };
-  }, [locationId, period]);
+  }, [locationId, period, tCommon]);
 
   // Loading state
   if (isLoading) {

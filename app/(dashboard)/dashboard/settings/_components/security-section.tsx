@@ -18,7 +18,7 @@ interface SecurityInfo {
 
 type MaybeActionState<T> = T | { success: boolean; data?: T; error?: string };
 
-function unwrapResult<T>(result: MaybeActionState<T>): T {
+function unwrapResult<T>(result: MaybeActionState<T>, fallbackError: string): T {
   if (result && typeof result === "object" && "success" in result) {
     const actionResult = result as {
       success: boolean;
@@ -26,7 +26,7 @@ function unwrapResult<T>(result: MaybeActionState<T>): T {
       error?: string;
     };
     if (!actionResult.success) {
-      throw new Error(actionResult.error || "Action failed");
+      throw new Error(actionResult.error || fallbackError);
     }
     return actionResult.data as T;
   }
@@ -35,6 +35,7 @@ function unwrapResult<T>(result: MaybeActionState<T>): T {
 
 export function SecuritySection(): React.JSX.Element {
   const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
 
   const [isLoading, setIsLoading] = useState(true);
   const [securityInfo, setSecurityInfo] = useState<SecurityInfo | null>(null);
@@ -50,7 +51,7 @@ export function SecuritySection(): React.JSX.Element {
     async function loadSecurityInfo(): Promise<void> {
       try {
         const result = await getAccountSecurityInfoAction();
-        const data = unwrapResult<SecurityInfo>(result);
+        const data = unwrapResult<SecurityInfo>(result, tCommon("action_failed"));
         if (!cancelled && data) {
           setSecurityInfo(data);
         }
@@ -66,7 +67,7 @@ export function SecuritySection(): React.JSX.Element {
     return (): void => {
       cancelled = true;
     };
-  }, []);
+  }, [tCommon]);
 
   const handleUpdatePassword = async (): Promise<void> => {
     setPasswordError("");
@@ -95,7 +96,7 @@ export function SecuritySection(): React.JSX.Element {
         currentPassword: hasPassword ? currentPassword : undefined,
         newPassword,
       });
-      unwrapResult(result);
+      unwrapResult(result, tCommon("action_failed"));
 
       setCurrentPassword("");
       setNewPassword("");

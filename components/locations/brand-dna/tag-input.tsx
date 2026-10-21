@@ -2,6 +2,7 @@
 
 import { useState, useRef, type KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ export function TagInput({
   badgeVariant = "secondary",
   disabled = false,
 }: TagInputProps): React.JSX.Element {
+  const tCommon = useTranslations("common");
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -71,7 +73,7 @@ export function TagInput({
           variant="outline"
           onClick={handleAdd}
           disabled={disabled || isAtMaxCount || inputValue.trim() === ""}
-          aria-label="Add item"
+          aria-label={tCommon("add_item")}
         >
           <Plus className="size-4" />
         </Button>

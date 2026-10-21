@@ -61,6 +61,7 @@ export function PhotoPickerDialog({
   onSelect: (url: string | null) => void;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
+  const tCommon = useTranslations("common");
   const [photos, setPhotos] = useState<
     { id: string; url: string; category: string | null }[]
   >([]);
@@ -137,7 +138,7 @@ export function PhotoPickerDialog({
               >
                 <Image
                   src={photo.url}
-                  alt={photo.category ?? "Business photo"}
+                  alt={photo.category ?? tCommon("business_photo_alt")}
                   fill
                   className="object-cover object-center"
                   sizes="50vw"

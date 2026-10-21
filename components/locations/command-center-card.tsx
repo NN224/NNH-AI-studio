@@ -231,6 +231,7 @@ export function CommandCenterCard({
   performance: cachedPerformance,
 }: CommandCenterCardProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
+  const tCommon = useTranslations("common");
   const tPaused = useTranslations("location_paused");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -355,7 +356,7 @@ export function CommandCenterCard({
               <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
                 <Image
                   src={(location.logoUrl ?? location.metadata?.logoUrl)!}
-                  alt="Logo"
+                  alt={tCommon("logo_alt")}
                   width={28}
                   height={28}
                   className="w-full h-full object-cover"

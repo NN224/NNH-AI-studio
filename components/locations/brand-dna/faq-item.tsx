@@ -21,6 +21,7 @@ export function FaqItem({
   onRequestDelete,
 }: FaqItemProps): React.JSX.Element {
   const t = useTranslations("brandDna");
+  const tCommon = useTranslations("common");
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState({
     question: entry.question,
@@ -91,7 +92,7 @@ export function FaqItem({
                 size="icon"
                 variant="ghost"
                 onClick={() => setIsEditing(true)}
-                aria-label="Edit FAQ"
+                aria-label={tCommon("edit_faq")}
               >
                 <Edit2 className="size-4" />
               </Button>
@@ -100,7 +101,7 @@ export function FaqItem({
                 size="icon"
                 variant="ghost"
                 onClick={() => onRequestDelete(entry.id)}
-                aria-label="Delete FAQ"
+                aria-label={tCommon("delete_faq")}
               >
                 <Trash2 className="size-4 text-destructive" />
               </Button>

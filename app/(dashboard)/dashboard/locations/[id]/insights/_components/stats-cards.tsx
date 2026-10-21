@@ -85,6 +85,7 @@ function TrendBadge({
   direction: TrendDirection;
 }): React.JSX.Element {
   const t = useTranslations("insights");
+  const tCommon = useTranslations("common");
   const isPositive = direction === "up";
   const isNegative = direction === "down";
   const isNeutral = direction === "stable";
@@ -133,11 +134,12 @@ function TrendBadge({
 }
 
 function StatCardSkeleton(): React.JSX.Element {
+  const tCommon = useTranslations("common");
   return (
     <Card
       className="relative overflow-hidden border-border"
       aria-busy="true"
-      aria-label="Loading statistic"
+      aria-label={tCommon("loading_statistic")}
     >
       <div
         className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent bg-[length:200%_100%] animate-shimmer"

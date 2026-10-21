@@ -22,10 +22,10 @@ interface ProfileData {
 
 type MaybeActionState<T> = T | { success: boolean; data?: T; error?: string };
 
-function unwrapResult<T>(result: MaybeActionState<T>): T {
+function unwrapResult<T>(result: MaybeActionState<T>, fallbackError: string): T {
   if (result && typeof result === "object" && "success" in result) {
     const actionResult = result as { success: boolean; data?: T; error?: string };
-    if (!actionResult.success) throw new Error(actionResult.error || "Action failed");
+    if (!actionResult.success) throw new Error(actionResult.error || fallbackError);
     return actionResult.data as T;
   }
   return result as T;
@@ -52,6 +52,7 @@ export function ProfileSection({
   onProfileLoaded?: (profile: ProfileData) => void;
 }): React.JSX.Element {
   const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -69,7 +70,7 @@ export function ProfileSection({
     async function loadProfile(): Promise<void> {
       try {
         const result = await getAccountProfileAction();
-        const data = unwrapResult<ProfileData>(result);
+        const data = unwrapResult<ProfileData>(result, tCommon("action_failed"));
         if (!cancelled && data) {
           setFirstName(data.firstName ?? "");
           setLastName(data.lastName ?? "");
@@ -85,14 +86,14 @@ export function ProfileSection({
     }
     void loadProfile();
     return (): void => { cancelled = true; };
-  }, [onProfileLoaded]);
+  }, [onProfileLoaded, tCommon]);
 
   const handleSaveProfile = async (): Promise<void> => {
     setIsSaving(true);
     setSaveSuccess(false);
     try {
       const result = await updateAccountProfile({ firstName, lastName });
-      unwrapResult(result);
+      unwrapResult(result, tCommon("action_failed"));
       setSaveSuccess(true);
       toast.success(t("profile_saved"));
       onProfileLoaded?.({ firstName, lastName, email, avatarUrl });
@@ -125,7 +126,7 @@ export function ProfileSection({
       const base64Data = await fileToBase64(file);
       const mimeType = file.type as "image/jpeg" | "image/png" | "image/webp";
       const result = await updateAvatarAction({ base64Data, mimeType });
-      const data = unwrapResult<{ avatarUrl: string }>(result);
+      const data = unwrapResult<{ avatarUrl: string }>(result, tCommon("action_failed"));
       const newUrl = data?.avatarUrl ?? null;
       setAvatarUrl(newUrl);
       onProfileLoaded?.({ firstName, lastName, email, avatarUrl: newUrl });
@@ -143,7 +144,7 @@ export function ProfileSection({
   const handleRemoveAvatar = async (): Promise<void> => {
     try {
       const result = await removeAvatarAction();
-      unwrapResult<{ removed: boolean }>(result);
+      unwrapResult<{ removed: boolean }>(result, tCommon("action_failed"));
       setAvatarUrl(null);
       onProfileLoaded?.({ firstName, lastName, email, avatarUrl: null });
       toast.success(t("avatar_removed"));
@@ -165,7 +166,7 @@ export function ProfileSection({
         <div className="relative group">
           <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-white font-medium border border-white/10 overflow-hidden">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={avatarUrl} alt={tCommon("avatar_alt")} className="w-full h-full object-cover" />
             ) : firstName ? (
               <span className="text-xl">{firstName.charAt(0)}{lastName.charAt(0)}</span>
             ) : (

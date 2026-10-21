@@ -22,6 +22,7 @@ import { logError } from "@/lib/logger";
 
 export function NotificationsTab(): React.JSX.Element {
   const t = useTranslations("settings_notifications");
+  const tCommon = useTranslations("common");
 
   const [urgentReviews, setUrgentReviews] = useState<string[]>([]);
   const [newReviews, setNewReviews] = useState<string[]>([]);
@@ -42,7 +43,7 @@ export function NotificationsTab(): React.JSX.Element {
         setWeeklyReport(result.data.weeklyReportEnabled ?? true);
         setUserEmail(result.data.email ?? "");
       } else {
-        throw new Error(result.error ?? "Failed to load notification settings");
+        throw new Error(result.error ?? tCommon("load_failed"));
       }
     } catch (err) {
       logError("Failed to load notification settings:", err);
@@ -50,7 +51,7 @@ export function NotificationsTab(): React.JSX.Element {
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [t, tCommon]);
 
   useEffect(() => {
     void loadSettings();
@@ -69,7 +70,7 @@ export function NotificationsTab(): React.JSX.Element {
 
       if (!result.success) {
         throw new Error(
-          result.error ?? "Failed to update notification settings",
+          result.error ?? tCommon("update_failed"),
         );
       }
     } catch (err) {
@@ -96,7 +97,7 @@ export function NotificationsTab(): React.JSX.Element {
 
       if (!result.success) {
         throw new Error(
-          result.error ?? "Failed to update notification settings",
+          result.error ?? tCommon("update_failed"),
         );
       }
     } catch (err) {
@@ -121,7 +122,7 @@ export function NotificationsTab(): React.JSX.Element {
 
       if (!result.success) {
         throw new Error(
-          result.error ?? "Failed to update notification settings",
+          result.error ?? tCommon("update_failed"),
         );
       }
     } catch (err) {

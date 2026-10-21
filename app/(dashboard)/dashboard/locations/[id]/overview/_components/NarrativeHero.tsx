@@ -87,7 +87,7 @@ function useNarrativeSegments(
     // Reviews text
     const reviewsText =
       pendingReviews > 0
-        ? `${pendingReviews} ${t("reviews_need_reply")}`
+        ? t("pending_reviews_need_reply", { count: pendingReviews })
         : t("no_pending_reviews");
 
     return {
