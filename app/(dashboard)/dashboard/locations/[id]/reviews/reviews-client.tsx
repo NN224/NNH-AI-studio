@@ -33,6 +33,7 @@ interface ReviewsClientProps {
     placeId?: string | null;
     mapsUri?: string | null;
     logoUrl?: string | null;
+    googleReviewCount?: number | null;
   };
   canDraftReplies: boolean;
   repliesUsed: number;
@@ -329,6 +330,7 @@ export function ReviewsClient({
           isGoogleExpired={isGoogleExpired}
           onReplyDeleted={handleReplyDeleted}
           onClearFilters={handleClearFilters}
+          googleReviewCount={initialLocationData.googleReviewCount ?? null}
         />
       </div>
 

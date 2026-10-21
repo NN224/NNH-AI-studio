@@ -4450,7 +4450,9 @@
     "no_ai_replies_remaining_toast": "No AI replies remaining in your plan this month.",
     "publish_summary_success": "Published {count, plural, one {# reply} other {# replies}}",
     "publish_summary_failed": "{count, plural, one {# reply} other {# replies}} couldn't be published",
-    "clear_filters": "Clear filters"
+    "clear_filters": "Clear filters",
+    "reviews_hidden_by_google_title": "Google is not sharing these reviews yet",
+    "reviews_hidden_by_google_desc": "Google lists {count} reviews for this place but returns none of them to connected apps right now. This is on Google's side: they appear here automatically once Google releases them."
   },
   "keyword_row": {
     "rank_updated": "Rank updated! Position: #{position}",

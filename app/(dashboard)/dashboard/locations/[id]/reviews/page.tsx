@@ -94,6 +94,7 @@ async function ReviewsDataFetcher({
         placeId: metadata?.placeId ?? null,
         mapsUri: metadata?.mapsUri ?? null,
         logoUrl: metadata?.logoUrl ?? null,
+        googleReviewCount: location.totalReviewCount ?? null,
       }}
       initialAutoReplyPreferences={{
         autonomousEnabled: location.autonomousEnabled ?? false,

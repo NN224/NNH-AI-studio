@@ -655,24 +655,22 @@ export const syncReviews = inngest.createFunction(
               new Set(syncResult.fetchedGoogleReviewIds),
             );
 
-            const staleReviewRows =
-              fetchedGoogleReviewIds.length > 0
-                ? await db
-                    .select({ id: reviews.id })
-                    .from(reviews)
-                    .where(
-                      and(
-                        eq(reviews.locationId, location.id),
-                        notInArray(
-                          reviews.googleReviewId,
-                          fetchedGoogleReviewIds,
-                        ),
-                      ),
-                    )
-                : await db
-                    .select({ id: reviews.id })
-                    .from(reviews)
-                    .where(eq(reviews.locationId, location.id));
+            // Google sometimes withholds every review of a place while still
+            // reporting its review count; an empty fetch must never wipe the
+            // local copy.
+            if (fetchedGoogleReviewIds.length === 0) {
+              return 0;
+            }
+
+            const staleReviewRows = await db
+              .select({ id: reviews.id })
+              .from(reviews)
+              .where(
+                and(
+                  eq(reviews.locationId, location.id),
+                  notInArray(reviews.googleReviewId, fetchedGoogleReviewIds),
+                ),
+              );
 
             if (staleReviewRows.length === 0) {
               return 0;

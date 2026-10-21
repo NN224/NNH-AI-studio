@@ -4450,7 +4450,9 @@
     "no_ai_replies_remaining_toast": "لا توجد ردود ذكاء اصطناعي متبقية في خطتك لهذا الشهر.",
     "publish_summary_success": "تم نشر {count, plural, one {رد واحد} two {ردين} few {# ردود} many {# رداً} other {# رد}}",
     "publish_summary_failed": "تعذر نشر {count, plural, one {رد واحد} two {ردين} few {# ردود} many {# رداً} other {# رد}}",
-    "clear_filters": "مسح الفلاتر"
+    "clear_filters": "مسح الفلاتر",
+    "reviews_hidden_by_google_title": "جوجل لا تشارك هذه المراجعات حاليًا",
+    "reviews_hidden_by_google_desc": "تعرض جوجل {count} مراجعة لهذا المكان، لكنها لا ترسل أيًا منها للتطبيقات المرتبطة حاليًا. السبب من جهة جوجل، وستظهر هنا تلقائيًا عندما تتيحها جوجل."
   },
   "keyword_row": {
     "rank_updated": "تم تحديث الترتيب! المركز: #{position}",
