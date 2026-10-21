@@ -41,7 +41,14 @@ export function DashboardLayoutClient({
   const isFullWidthPage = isLocationDetailPage || isSettingsPage;
 
   return (
-    <div className="dashboard-theme min-h-screen bg-zinc-950 flex flex-col">
+    <div
+      className={cn(
+        "dashboard-theme bg-zinc-950 flex flex-col",
+        // Location pages keep their header and tabs fixed and scroll inside
+        // (the assistant needs a definite height to pin its composer).
+        isLocationDetailPage ? "h-dvh overflow-hidden" : "min-h-screen",
+      )}
+    >
       {/* Beta Banner */}
       <BetaBanner />
 
@@ -53,7 +60,7 @@ export function DashboardLayoutClient({
         className={cn(
           "flex-1 flex flex-col transition-all duration-300",
           // Adjust padding based on whether header is shown
-          isLocationDetailPage ? "" : "pt-16",
+          isLocationDetailPage ? "min-h-0" : "pt-16",
         )}
       >
         {isFullWidthPage ? (

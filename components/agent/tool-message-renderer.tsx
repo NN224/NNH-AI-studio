@@ -473,15 +473,11 @@ function PendingToolCard({
     : t("tool_label_unknown", { tool: toolName.replace(/_/g, " ") });
 
   return (
-    <Card className="p-3 border-brand/20 bg-brand/5">
-      <div className="flex items-center gap-2">
-        <Loader2 className="size-4 text-brand animate-spin shrink-0" />
-        <Icon className="size-4 text-brand/60 shrink-0" />
-        <span className="text-sm text-brand/80 capitalize">
-          {t("tool_label_loading", { label })}
-        </span>
-      </div>
-    </Card>
+    <div className="flex items-center gap-2 py-0.5 text-sm text-zinc-400">
+      <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
+      <Icon className="size-3.5 shrink-0 text-zinc-500" />
+      <span>{t("tool_label_loading", { label })}</span>
+    </div>
   );
 }
 const MemoPendingToolCard = memo(PendingToolCard);

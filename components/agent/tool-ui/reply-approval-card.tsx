@@ -146,15 +146,15 @@ export function ReplyApprovalCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       className={cn(
-        "p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500",
+        "p-4 rounded-xl border border-zinc-800 bg-zinc-900/50",
         isApproved && "border-green-500/30 bg-green-950/20",
         isRejected && "border-zinc-700/40 bg-zinc-900/30",
       )}
     >
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
-        <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
-          <MessageSquare className="size-4 text-brand" />
+        <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+          <MessageSquare className="size-4 text-zinc-300" />
         </div>
         <div className="flex-1 min-w-0">
           <h4 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -169,14 +169,14 @@ export function ReplyApprovalCard({
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <Badge
               variant="outline"
-              className="text-[10px] px-1.5 py-0 border-brand/40 text-brand"
+              className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
             >
               {usedDNA.tone}
             </Badge>
             {usedDNA.emojis && (
               <Badge
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 border-blue-400/40 text-blue-400"
+                className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
               >
                 {t("emojis")}
               </Badge>
@@ -184,7 +184,7 @@ export function ReplyApprovalCard({
             {usedDNA.discount && (
               <Badge
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 border-green-400/40 text-green-400"
+                className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
               >
                 {t("discount")}
               </Badge>
@@ -215,7 +215,7 @@ export function ReplyApprovalCard({
             dir="auto"
             value={editedReply}
             onChange={(e) => setEditedReply(e.target.value)}
-            className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-brand/50 focus:ring-brand/20"
+            className="min-h-[120px] bg-zinc-900/50 border-white/10 text-zinc-300 text-sm resize-none focus:border-zinc-600 focus:ring-0"
             placeholder={t("edit_reply_placeholder")}
             aria-label={t("edit_reply_label")}
           />
@@ -223,7 +223,7 @@ export function ReplyApprovalCard({
           <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
             <p
               dir="auto"
-              className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap text-start"
+              className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap text-start"
             >
               {editedReply}
             </p>
@@ -259,7 +259,7 @@ export function ReplyApprovalCard({
             variant="outline"
             size="sm"
             onClick={() => void handleCopy()}
-            className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+            className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
             aria-label={t("copy_message")}
           >
             <Copy className="size-4" />
@@ -272,7 +272,7 @@ export function ReplyApprovalCard({
               variant="outline"
               size="sm"
               onClick={handleCancelEdit}
-              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+              className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
               aria-label={t("cancel_editing_label")}
             >
               <X className="size-4" />
@@ -283,7 +283,7 @@ export function ReplyApprovalCard({
               variant="outline"
               size="sm"
               onClick={handleEdit}
-              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+              className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
               aria-label={t("edit_reply_aria")}
             >
               <Pencil className="size-4" />
@@ -296,7 +296,7 @@ export function ReplyApprovalCard({
             size="sm"
             onClick={handleReject}
             disabled={isApproving}
-            className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+            className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
           >
             <XCircle className="size-4" />
             {t("reject")}
@@ -306,7 +306,7 @@ export function ReplyApprovalCard({
           <Button
             onClick={() => void handleApprove()}
             disabled={isApproving || (isEditing && !editedReply.trim())}
-            className="flex-1 bg-brand hover:bg-brand-hover text-white gap-2"
+            className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
             size="sm"
             aria-label={
               isEditing ? t("save_and_post_label") : t("approve_and_post_label")

@@ -121,14 +121,14 @@ export function LocationHealthCard({
     <MotionCard
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="border-brand/30 bg-zinc-950/40 backdrop-blur-xl shadow-xl"
+      className="rounded-xl border border-zinc-800 bg-zinc-900/50"
     >
       {/* Header */}
       <CardHeader className="border-b border-white/5 pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
-              <HeartPulse className="size-4 text-brand" />
+            <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+              <HeartPulse className="size-4 text-zinc-300" />
             </div>
             <h4 className="text-sm font-semibold text-white">
               {t("location_health_audit")}
@@ -136,7 +136,7 @@ export function LocationHealthCard({
           </div>
           <div
             className={cn(
-              "flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+              "flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border",
               trend.color,
               "bg-white/5",
             )}
@@ -158,7 +158,7 @@ export function LocationHealthCard({
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-2">
           <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">
+            <p className="text-xs text-zinc-500 mb-1">
               {t("score")}
             </p>
             <p className="text-lg font-bold text-white">
@@ -166,23 +166,23 @@ export function LocationHealthCard({
             </p>
           </div>
           <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">
+            <p className="text-xs text-zinc-500 mb-1">
               {t("pending")}
             </p>
             <p
               className={cn(
                 "text-lg font-bold",
-                health.unrepliedCount > 0 ? "text-red-400" : "text-gray-500",
+                health.unrepliedCount > 0 ? "text-red-400" : "text-zinc-500",
               )}
             >
               {health.unrepliedCount}
             </p>
           </div>
           <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">
+            <p className="text-xs text-zinc-500 mb-1">
               {t("recent")}
             </p>
-            <p className="text-lg font-bold text-blue-400">
+            <p className="text-lg font-semibold text-white">
               {health.recentReviews}
             </p>
           </div>
@@ -191,7 +191,7 @@ export function LocationHealthCard({
         {/* Urgent Issues */}
         {urgentIssues.length > 0 && (
           <div className="space-y-2">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider px-1">
+            <p className="text-xs text-zinc-500 px-1">
               {t("urgent_findings")}
             </p>
             <div className="space-y-1.5">
