@@ -7565,5 +7565,69 @@
         "action_approve": "مراجعة واعتماد الرد"
       }
     }
+  },
+  "landing_v2": {
+    "scene": {
+      "caption": "مثال لما يراه عملاؤك على Google",
+      "place_name": "زيتونة لاونج",
+      "rating_count": "(312)",
+      "category_line": "لاونج · $$$ · وسط مدينة دبي",
+      "photos_count": "128 صورة",
+      "action_directions": "الاتجاهات",
+      "action_call": "اتصال",
+      "action_save": "حفظ",
+      "action_share": "مشاركة",
+      "status_open": "مفتوح",
+      "hours_regular": "يغلق الساعة 2 ص",
+      "hours_ramadan": "يغلق الساعة 3 ص",
+      "section_reviews": "المراجعات",
+      "section_updates": "تحديثات من المالك",
+      "notif_title": "تقييم جديد 5 نجوم",
+      "notif_time": "الآن",
+      "author_name": "راشد ك.",
+      "author_time": "اليوم",
+      "response_from_owner": "رد من المالك",
+      "response_time": "الآن",
+      "drafting_header": "NNH AI · صياغة الرد",
+      "btn_approve": "اعتماد",
+      "btn_published": "تم النشر",
+      "chip_ramadan": "تمت مزامنة مواعيد رمضان",
+      "card_event_published": "تم نشر منشور الفعالية",
+      "venue_and_time": "زيتونة لاونج · الآن",
+      "event_title": "أمسية العود الحية",
+      "event_schedule": "كل خميس · 9 م",
+      "btn_book": "حجز"
+    },
+    "hero": {
+      "badge": "مصمم للمنشآت في الإمارات",
+      "title_line1": "ملفك التجاري على Google،",
+      "title_line2": "مُدار باحترافية.",
+      "description": "ردود باللغتين العربية والإنجليزية، عروض وفعاليات، وساعات عمل دقيقة دائمًا. صُمم للمطاعم واللاونجات وصالونات التجميل في الإمارات.",
+      "start_free": "ابدأ مجانًا",
+      "see_pricing": "عرض الأسعار"
+    },
+    "check": {
+      "placeholder": "ابحث عن منشأتك على Google…",
+      "subtext": "مجانًا · ١٠ ثوانٍ · بدون تسجيل",
+      "score_label": "تقييم الملف",
+      "reviews_count": "{count} تقييم",
+      "no_reviews": "لا توجد تقييمات بعد",
+      "no_results": "لم يتم العثور على منشآت",
+      "error_reach_google": "تعذر الاتصال بـ Google، يُرجى المحاولة مجددًا",
+      "fix_free": "أصلح هذا مجانًا",
+      "check_another": "فحص منشأة أخرى",
+      "check_hours_pass": "ساعات العمل مسجلة: يعرف العملاء متى تكون متاحًا",
+      "check_hours_fail": "ساعات العمل غير متوفرة: قد يظن العملاء أن المنشأة مغلقة",
+      "check_website_pass": "الموقع الإلكتروني مضاف: يمكن للعملاء الاطلاع على القائمة أو الحجز",
+      "check_website_fail": "الموقع الإلكتروني غير مضاف: تفقد زيارات وطلبات مباشرة",
+      "check_phone_pass": "رقم الهاتف متوفر: يسهل على العملاء الاتصال بك",
+      "check_phone_fail": "رقم الهاتف غير مضاف: لا يمكن للعملاء التواصل معك",
+      "check_photos_pass": "أكثر من ١٠ صور: تبرز تفاصيل منشأتك للزوار",
+      "check_photos_fail": "أقل من ١٠ صور: لا يستطيع العملاء معاينة المكان",
+      "check_rating_pass": "تقييم ٤.٥ أو أعلى: يعزز ثقة العملاء الجدد",
+      "check_rating_fail": "تقييم أقل من ٤.٥: يؤثر سلبًا على ظهورك مقارنة بالمنافسين",
+      "check_reviews_pass": "أكثر من ٥٠ تقييمًا: يثبت تفاعل العملاء وثقتهم بالمنشأة",
+      "check_reviews_fail": "أقل من ٥٠ تقييمًا: تحتاج إلى زيادة عدد التقييمات"
+    }
   }
 }

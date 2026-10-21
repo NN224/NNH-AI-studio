@@ -7564,5 +7564,69 @@
         "action_approve": "Review & approve reply"
       }
     }
+  },
+  "landing_v2": {
+    "scene": {
+      "caption": "Example of what your customers see on Google",
+      "place_name": "Zaytouna Lounge",
+      "rating_count": "(312)",
+      "category_line": "Lounge · $$$ · Downtown Dubai",
+      "photos_count": "Photos 128",
+      "action_directions": "Directions",
+      "action_call": "Call",
+      "action_save": "Save",
+      "action_share": "Share",
+      "status_open": "Open",
+      "hours_regular": "Closes 2 AM",
+      "hours_ramadan": "Closes 3 AM",
+      "section_reviews": "Reviews",
+      "section_updates": "Updates from the owner",
+      "notif_title": "New 5-star review",
+      "notif_time": "Just now",
+      "author_name": "Rashid K.",
+      "author_time": "Today",
+      "response_from_owner": "Response from the owner",
+      "response_time": "Just now",
+      "drafting_header": "NNH AI · drafting reply",
+      "btn_approve": "Approve",
+      "btn_published": "Published",
+      "chip_ramadan": "Ramadan hours synced",
+      "card_event_published": "Event post published",
+      "venue_and_time": "Zaytouna Lounge · Now",
+      "event_title": "Live Oud Night",
+      "event_schedule": "Every Thursday · 9 PM",
+      "btn_book": "Book"
+    },
+    "hero": {
+      "badge": "Built for UAE venues",
+      "title_line1": "Your Google profile,",
+      "title_line2": "handled.",
+      "description": "Replies in Arabic and English, events and offers, hours that are always right. Built for restaurants, lounges and salons in the UAE.",
+      "start_free": "Start free",
+      "see_pricing": "See pricing"
+    },
+    "check": {
+      "placeholder": "Search your venue on Google…",
+      "subtext": "Free · 10 seconds · no sign-up",
+      "score_label": "Profile Score",
+      "reviews_count": "{count} reviews",
+      "no_reviews": "No reviews yet",
+      "no_results": "No venues found",
+      "error_reach_google": "We could not reach Google, try again",
+      "fix_free": "Fix this for free",
+      "check_another": "Check another venue",
+      "check_hours_pass": "Opening hours listed: customers know when you are open",
+      "check_hours_fail": "Opening hours missing: customers may think you are closed",
+      "check_website_pass": "Website listed: customers can view menu or book",
+      "check_website_fail": "Website missing: losing direct traffic and orders",
+      "check_phone_pass": "Phone number available: easy for customers to call",
+      "check_phone_fail": "Phone number missing: customers cannot reach you",
+      "check_photos_pass": "At least 10 photos: showcases your venue to visitors",
+      "check_photos_fail": "Fewer than 10 photos: customers cannot preview your space",
+      "check_rating_pass": "Rating 4.5 or higher: signals trust to new customers",
+      "check_rating_fail": "Rating under 4.5: hurts your visibility against rivals",
+      "check_reviews_pass": "50+ reviews: proves strong customer social proof",
+      "check_reviews_fail": "Fewer than 50 reviews: needs more review volume"
+    }
   }
 }
