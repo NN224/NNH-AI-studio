@@ -1,14 +1,14 @@
 // app/actions/sync-enhanced.ts
 "use server";
 
-import { checkSyncCooldown } from "@/lib/sync/cooldown";
+import { checkSyncCooldown, formatCooldownWait } from "@/lib/sync/cooldown";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { createSafeAction } from "@/lib/safe-action";
-import { syncProgressCache } from "@/lib/cache";
+import { UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
 /**
@@ -127,6 +127,27 @@ export const triggerGlobalSync = createSafeAction(
       );
     }
 
+    const entitlements = await getEntitlementsForProfile(ctx.user.id);
+    const latestSyncRows = await ctx.db
+      .select({ lastSyncAt: locations.lastSyncAt })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          isNotNull(locations.lastSyncAt),
+        ),
+      )
+      .orderBy(desc(locations.lastSyncAt))
+      .limit(1);
+
+    const latestLastSyncAt = latestSyncRows[0]?.lastSyncAt ?? null;
+    const cooldown = checkSyncCooldown(latestLastSyncAt, entitlements.plan);
+
+    if (!cooldown.allowed) {
+      throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
+    }
+
     // Trigger the Inngest orchestrator
     await ctx.helpers.triggerEvent("app/sync.all", {
       userId: ctx.user.id,
@@ -195,7 +216,7 @@ export const triggerLocationSync = createSafeAction(
 
     // Check Google connection status
     if (loc.accountStatus !== "connected") {
-      throw new Error(
+      throw new UserFacingError(
         "Your Google connection expired. Reconnect Google in Settings.",
       );
     }
@@ -205,9 +226,7 @@ export const triggerLocationSync = createSafeAction(
     const cooldown = checkSyncCooldown(loc.lastSyncAt, entitlements.plan);
 
     if (!cooldown.allowed) {
-      throw new Error(
-        `Please wait ${cooldown.remainingMinutes} minute${cooldown.remainingMinutes === 1 ? "" : "s"} before syncing again.`,
-      );
+      throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
     }
 
     // Dispatch full location sync (reviews, media, posts, location details, DNA)
@@ -366,57 +385,6 @@ export const checkSyncStatus = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Sync Progress Tracking (Real-time progress)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-const getSyncProgressSchema = z.void();
-
-/**
- * Get real-time sync progress for the current user
- * Returns progress percentage, current location being synced, and any errors
- */
-export const getSyncProgress = createSafeAction(
-  getSyncProgressSchema,
-  async (_input, ctx) => {
-    const progress = await syncProgressCache.get(ctx.user.id);
-
-    if (progress === undefined || progress === null) {
-      return {
-        hasActiveSync: false,
-        progress: null,
-      };
-    }
-
-    // Calculate percentage
-    const percentage =
-      progress.totalLocations > 0
-        ? Math.round((progress.syncedLocations / progress.totalLocations) * 100)
-        : 0;
-
-    return {
-      hasActiveSync: progress.status === "syncing",
-      progress: {
-        ...progress,
-        percentage,
-      },
-    };
-  },
-);
-
-/**
- * Clear sync progress (used after user dismisses progress notification)
- */
-const clearSyncProgressSchema = z.void();
-
-export const clearSyncProgress = createSafeAction(
-  clearSyncProgressSchema,
-  async (_input, ctx) => {
-    await syncProgressCache.clear(ctx.user.id);
-    return { success: true };
-  },
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Export Types for Client Components
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -425,5 +393,3 @@ export type LocationSyncResult = Awaited<
   ReturnType<typeof triggerLocationSync>
 >;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
-export type SyncProgressResult = Awaited<ReturnType<typeof getSyncProgress>>;
-// Note: Import SyncProgress directly from "@/lib/cache" when needed

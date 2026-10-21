@@ -205,8 +205,8 @@ export async function getPerformanceComparison(
   locationId: string,
   currentStart: Date,
   currentEnd: Date,
-  previousStart?: Date,
-  previousEnd?: Date,
+  _previousStart?: Date,
+  _previousEnd?: Date,
   options?: { forceRefresh?: boolean },
 ): Promise<{ success: boolean; data?: PeriodComparison; error?: string }> {
   try {
@@ -303,13 +303,14 @@ export async function getPerformanceComparison(
         previousPeriodMetrics = prevResult.data;
       }
     } else {
-      // Fallback when all days are zero
-      const prevStart = previousStart
-        ? toDateOnlyUtc(previousStart)
-        : new Date(normStart.getTime() - days * 24 * 60 * 60 * 1000);
-      const prevEnd = previousEnd
-        ? toDateOnlyUtc(previousEnd)
-        : new Date(normStart.getTime() - 24 * 60 * 60 * 1000);
+      // Fallback when all days are zero. Derive the previous window from the
+      // current one so both always span the same number of days; caller-built
+      // previous dates can drift by a day across timezones.
+      const fallbackWindows = comparableWindows(formatDateString(normEnd), days);
+      const prevStart = new Date(
+        `${fallbackWindows.previous.start}T00:00:00.000Z`,
+      );
+      const prevEnd = new Date(`${fallbackWindows.previous.end}T00:00:00.000Z`);
       const prevResult = await getLocationPerformance(
         locationId,
         prevStart,

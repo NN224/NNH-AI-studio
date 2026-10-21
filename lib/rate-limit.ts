@@ -3,12 +3,6 @@ import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/logger";
 
-// Initialize Redis client (uses UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN env vars)
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
-
 // Check if rate limiting is enabled (has valid Redis config)
 const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
 const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -21,12 +15,21 @@ const isRateLimitEnabled = Boolean(
   redisToken !== "",
 );
 
+// Initialize Redis client only when enabled
+const redis =
+  isRateLimitEnabled && redisUrl && redisToken
+    ? new Redis({
+        url: redisUrl,
+        token: redisToken,
+      })
+    : null;
+
 /**
  * Rate limit configurations for different API types
  */
 const rateLimiters = {
   // Chat API: 30 requests per minute per user (AI calls are expensive)
-  chat: isRateLimitEnabled
+  chat: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(30, "1 m"),
@@ -36,7 +39,7 @@ const rateLimiters = {
     : null,
 
   // Semantic search: 60 requests per minute (uses embeddings)
-  search: isRateLimitEnabled
+  search: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(60, "1 m"),
@@ -46,7 +49,7 @@ const rateLimiters = {
     : null,
 
   // Public endpoints: 100 requests per minute per IP
-  public: isRateLimitEnabled
+  public: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(100, "1 m"),
@@ -56,7 +59,7 @@ const rateLimiters = {
     : null,
 
   // Strict: 10 requests per minute (for expensive operations)
-  strict: isRateLimitEnabled
+  strict: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(10, "1 m"),
@@ -67,7 +70,7 @@ const rateLimiters = {
 
   // Auth: 5 requests per 15 minutes (password reset, etc.)
   // This prevents spam attacks on password reset emails
-  auth: isRateLimitEnabled
+  auth: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(5, "15 m"),
@@ -77,7 +80,7 @@ const rateLimiters = {
     : null,
 
   // Login: 10 attempts per 15 minutes (brute force protection)
-  login: isRateLimitEnabled
+  login: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(10, "15 m"),
@@ -87,7 +90,7 @@ const rateLimiters = {
     : null,
 
   // Widget chat: 15 requests per minute per IP (public chatbot)
-  widget: isRateLimitEnabled
+  widget: redis
     ? new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(15, "1 m"),
