@@ -5,6 +5,9 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { Suspense } from "react";
 import SettingsLoading from "./loading";
+import { db } from "@/lib/db";
+import { googleAccounts, locations } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 export const metadata: Metadata = {
   title: "Location Settings | NNH AI Studio",
@@ -22,19 +25,30 @@ async function SettingsDataFetcher({
 }: {
   locationId: string;
 }): Promise<React.ReactElement> {
-  const data = await getLocationSettings(locationId);
+  const [data, accountRows] = await Promise.all([
+    getLocationSettings(locationId),
+    db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
+      .where(eq(locations.id, locationId))
+      .limit(1),
+  ]);
 
   if (!data) {
     return notFound();
   }
 
+  const googleStatus = accountRows[0]?.status ?? "disconnected";
+  const isGoogleExpired = googleStatus !== "connected";
+
   return (
     <SettingsClient
       locationId={locationId}
-      initialSettings={data.location.settings}
       initialDna={data.dna}
       locationName={data.location.locationName}
       lastSyncAt={data.location.lastSyncAt}
+      isGoogleExpired={isGoogleExpired}
     />
   );
 }

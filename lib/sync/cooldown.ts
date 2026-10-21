@@ -1,0 +1,62 @@
+// Manual "Refresh from Google" cooldown, per plan.
+
+export interface SyncCooldownDecision {
+  allowed: boolean;
+  remainingMinutes: number;
+  cooldownMinutes: number;
+}
+
+export const FREE_PLAN_COOLDOWN_MINUTES = 6 * 60; // 360 minutes (6 hours)
+export const PAID_PLAN_COOLDOWN_MINUTES = 10; // 10 minutes
+
+/**
+ * Pure function to decide if a location sync is allowed based on lastSyncAt and plan tier.
+ * Free plan: once every 6 hours (360 minutes).
+ * Paid plans: once every 10 minutes.
+ */
+export function checkSyncCooldown(
+  lastSyncAt: Date | string | null | undefined,
+  planOrIsPaid: string | boolean,
+  now: Date = new Date(),
+): SyncCooldownDecision {
+  if (!lastSyncAt) {
+    return { allowed: true, remainingMinutes: 0, cooldownMinutes: 0 };
+  }
+
+  const isPaid =
+    typeof planOrIsPaid === "boolean"
+      ? planOrIsPaid
+      : planOrIsPaid !== "free";
+
+  const cooldownMinutes = isPaid
+    ? PAID_PLAN_COOLDOWN_MINUTES
+    : FREE_PLAN_COOLDOWN_MINUTES;
+
+  const lastSyncTime =
+    lastSyncAt instanceof Date
+      ? lastSyncAt.getTime()
+      : new Date(lastSyncAt).getTime();
+
+  if (Number.isNaN(lastSyncTime)) {
+    return { allowed: true, remainingMinutes: 0, cooldownMinutes };
+  }
+
+  const elapsedMs = now.getTime() - lastSyncTime;
+  const cooldownMs = cooldownMinutes * 60 * 1000;
+
+  if (elapsedMs < cooldownMs) {
+    const remainingMs = cooldownMs - elapsedMs;
+    const remainingMinutes = Math.ceil(remainingMs / (60 * 1000));
+    return {
+      allowed: false,
+      remainingMinutes,
+      cooldownMinutes,
+    };
+  }
+
+  return {
+    allowed: true,
+    remainingMinutes: 0,
+    cooldownMinutes,
+  };
+}

@@ -46,6 +46,15 @@ const deleteKnowledgeEntrySchema = z.object({
 
 // ==================== HELPER FUNCTIONS ====================
 
+function normalizeQuestion(question: string): string {
+  return question
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
+
 /**
  * Verify user owns a DNA through ownership chain:
  * user → googleAccounts → locations → businessDna
@@ -195,6 +204,7 @@ export const addKnowledgeEntry = createSafeAction(
           category: (category ?? "").trim() !== "" ? category : null,
           usageCount: 0,
           confidenceScore: 1.0,
+          source: "manual",
         })
         .returning({
           id: knowledgeBase.id,
@@ -213,7 +223,7 @@ export const addKnowledgeEntry = createSafeAction(
       if (dnaData.length > 0) {
         revalidatePath(`/dashboard/locations/${dnaData[0].locationId}`);
         revalidatePath(
-          `/dashboard/locations/${dnaData[0].locationId}/brand-dna`,
+          `/dashboard/locations/${dnaData[0].locationId}/settings`,
         );
       }
 
@@ -262,6 +272,7 @@ export const updateKnowledgeEntry = createSafeAction(
           question,
           answer,
           category: (category ?? "").trim() !== "" ? category : null,
+          source: "manual",
           updatedAt: new Date(),
         })
         .where(eq(knowledgeBase.id, entryId))
@@ -283,7 +294,7 @@ export const updateKnowledgeEntry = createSafeAction(
       if (entryData.length > 0) {
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
         revalidatePath(
-          `/dashboard/locations/${entryData[0].locationId}/brand-dna`,
+          `/dashboard/locations/${entryData[0].locationId}/settings`,
         );
       }
 
@@ -339,7 +350,7 @@ export const deleteKnowledgeEntry = createSafeAction(
       if (entryData.length > 0) {
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
         revalidatePath(
-          `/dashboard/locations/${entryData[0].locationId}/brand-dna`,
+          `/dashboard/locations/${entryData[0].locationId}/settings`,
         );
       }
 
@@ -1368,7 +1379,7 @@ export const autoGenerateFAQ = createSafeAction(
       .where(eq(knowledgeBase.dnaId, dnaRecord.id));
 
     const existingQuestions = new Set(
-      existingEntries.map((e) => e.question.toLowerCase()),
+      existingEntries.map((e) => normalizeQuestion(e.question)),
     );
 
     // Generate entries
@@ -1381,7 +1392,7 @@ export const autoGenerateFAQ = createSafeAction(
 
     for (const template of templates) {
       // Skip if already exists
-      if (existingQuestions.has(template.question.toLowerCase())) {
+      if (existingQuestions.has(normalizeQuestion(template.question))) {
         continue;
       }
 
@@ -1427,18 +1438,20 @@ export const autoGenerateFAQ = createSafeAction(
           ...entry,
           usageCount: 0,
           confidenceScore: 0.9,
+          source: "auto" as const,
         })),
       );
     }
 
     revalidatePath(`/dashboard/locations/${locationId}`);
-    revalidatePath(`/dashboard/locations/${locationId}/brand-dna`);
+    revalidatePath(`/dashboard/locations/${locationId}/settings`);
 
     return {
-      message: `Generated ${entriesToAdd.length} FAQ entries`,
+      dnaId: dnaRecord.id,
       added: entriesToAdd.length,
       skipped: templates.length - entriesToAdd.length,
       businessType: templateKey,
+      message: `Generated ${entriesToAdd.length} FAQ entries`,
     };
   },
 );

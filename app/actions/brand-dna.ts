@@ -3,8 +3,10 @@
 
 import { z } from "zod";
 import { eq, desc } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { businessDna, dnaVersions } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { BRAND_DNA_LIMITS } from "@/lib/brand-dna/limits";
 
 // ============================================================================
 // Internal Types (moved from dna-versions.ts)
@@ -85,16 +87,86 @@ const createBrandDnaSchema = z.object({
   voiceTone: voiceToneEnum.default("friendly"),
   languageStyle: languageStyleEnum.default("modern"),
   useEmojis: z.boolean().default(true),
-  signature: z.string().optional(),
-  businessType: z.string().min(1, "Business type is required"),
-  keyServices: z.array(z.string()).default([]),
-  contactPhone: z.string().optional(),
-  contactEmail: z.string().email().optional().or(z.literal("")),
-  refundPolicy: z.string().optional(),
-  bookingPolicy: z.string().optional(),
-  neverMention: z.array(z.string()).default([]),
+  signature: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.signature,
+      `Signature cannot exceed ${BRAND_DNA_LIMITS.signature} characters`,
+    )
+    .optional(),
+  businessType: z
+    .string()
+    .min(1, "Business type is required")
+    .max(
+      BRAND_DNA_LIMITS.businessType,
+      `Business type cannot exceed ${BRAND_DNA_LIMITS.businessType} characters`,
+    ),
+  keyServices: z
+    .array(
+      z
+        .string()
+        .max(
+          BRAND_DNA_LIMITS.keyServices.maxItemLength,
+          `Key service cannot exceed ${BRAND_DNA_LIMITS.keyServices.maxItemLength} characters`,
+        ),
+    )
+    .max(
+      BRAND_DNA_LIMITS.keyServices.maxItems,
+      `Cannot exceed ${BRAND_DNA_LIMITS.keyServices.maxItems} key services`,
+    )
+    .default([]),
+  contactPhone: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.contactPhone,
+      `Phone cannot exceed ${BRAND_DNA_LIMITS.contactPhone} characters`,
+    )
+    .optional(),
+  contactEmail: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.contactEmail,
+      `Email cannot exceed ${BRAND_DNA_LIMITS.contactEmail} characters`,
+    )
+    .email()
+    .optional()
+    .or(z.literal("")),
+  refundPolicy: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.refundPolicy,
+      `Refund policy cannot exceed ${BRAND_DNA_LIMITS.refundPolicy} characters`,
+    )
+    .optional(),
+  bookingPolicy: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.bookingPolicy,
+      `Booking policy cannot exceed ${BRAND_DNA_LIMITS.bookingPolicy} characters`,
+    )
+    .optional(),
+  neverMention: z
+    .array(
+      z
+        .string()
+        .max(
+          BRAND_DNA_LIMITS.neverMention.maxItemLength,
+          `Forbidden topic cannot exceed ${BRAND_DNA_LIMITS.neverMention.maxItemLength} characters`,
+        ),
+    )
+    .max(
+      BRAND_DNA_LIMITS.neverMention.maxItems,
+      `Cannot exceed ${BRAND_DNA_LIMITS.neverMention.maxItems} forbidden topics`,
+    )
+    .default([]),
   allowDiscountOffers: z.boolean().default(false),
-  knowledgeBase: z.string().optional(),
+  knowledgeBase: z
+    .string()
+    .max(
+      BRAND_DNA_LIMITS.knowledgeBase,
+      `Knowledge base cannot exceed ${BRAND_DNA_LIMITS.knowledgeBase} characters`,
+    )
+    .optional(),
 });
 
 // ============================================================================
@@ -136,6 +208,7 @@ export const saveBrandDnaAction = createSafeAction(
 
     let dna;
     let versionNumber: number | undefined;
+    const now = new Date();
 
     if (existingDna !== undefined && existingDna !== null) {
       // Snapshot current state before updating (for version history)
@@ -183,12 +256,15 @@ export const saveBrandDnaAction = createSafeAction(
           neverMention: input.neverMention,
           allowDiscountOffers: input.allowDiscountOffers,
           knowledgeBase: input.knowledgeBase,
-          updatedAt: new Date(),
+          version: versionNumber,
+          customizedAt: now,
+          updatedAt: now,
         })
         .where(eq(businessDna.locationId, input.locationId))
         .returning();
     } else {
       // Create new (no version history needed for first creation)
+      versionNumber = 1;
       [dna] = await db
         .insert(businessDna)
         .values({
@@ -209,9 +285,15 @@ export const saveBrandDnaAction = createSafeAction(
           neverMention: input.neverMention,
           allowDiscountOffers: input.allowDiscountOffers,
           knowledgeBase: input.knowledgeBase,
+          version: 1,
+          customizedAt: now,
         })
         .returning();
     }
+
+    revalidatePath(`/dashboard/locations/${input.locationId}/settings`);
+    revalidatePath(`/dashboard/locations/${input.locationId}`);
+    revalidatePath("/overview");
 
     return {
       dna,

@@ -4,7 +4,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { locations } from "@/lib/db/schema";
+import { locations, removedLocations } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -34,6 +34,27 @@ export const deleteLocationAction = createSafeAction(
       throw new Error(
         "Location not found or you don't have permission to delete it.",
       );
+    }
+
+    // Get location details before deleting to remember removed location
+    const location = await db
+      .select({
+        googleLocationId: locations.googleLocationId,
+        locationName: locations.locationName,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (location.length > 0) {
+      await db
+        .insert(removedLocations)
+        .values({
+          profileId: ctx.user.id,
+          googleLocationId: location[0].googleLocationId,
+          locationName: location[0].locationName,
+        })
+        .onConflictDoNothing();
     }
 
     // Delete the location (cascade will handle related records)

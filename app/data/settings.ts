@@ -8,16 +8,10 @@ import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
-import type { LocationSettings } from "@/lib/db/schema";
 
 // ============================================================================
 // Types
 // ============================================================================
-
-/**
- * Location settings data (from locations.settings JSONB field)
- */
-export type LocationSettingsData = LocationSettings | null;
 
 /**
  * Business DNA data (from business_dna table)
@@ -45,29 +39,6 @@ export type BusinessDnaData = {
   updatedAt: Date;
 } | null;
 
-/**
- * Location settings result with Business DNA
- */
-export type LocationSettingsResult = {
-  location: {
-    id: string;
-    locationName: string;
-    settings: LocationSettingsData;
-    lastSyncAt: Date | null;
-    autonomousSettings: {
-      autoReplyPositive: boolean;
-      autoReplyNegative: boolean;
-      monitorRatings: boolean;
-      createTickets: boolean;
-      notifyOnAnomaly: boolean;
-      maxActionsPerDay: number;
-      requireApprovalFor: string[];
-    } | null;
-    autonomousEnabled: boolean;
-  };
-  dna: BusinessDnaData;
-};
-
 // ============================================================================
 // Data Access Layer Functions
 // ============================================================================
@@ -80,20 +51,19 @@ export type LocationSettingsResult = {
  * Uses leftJoin to fetch Business DNA if it exists (optional relationship).
  *
  * @param locationId - UUID of the location to fetch settings for
- * @returns {Promise<LocationSettingsResult | null>} Location settings with Business DNA, or null if not found/unauthorized
- *
- * @example
- * ```tsx
- * // In a Server Component
- * const settingsData = await getLocationSettings(locationId);
- * if (!settingsData) {
- *   notFound(); // Handle 404
- * }
- * // Use settingsData.location and settingsData.dna
- * ```
+ * @returns Location settings with Business DNA, or null if not found/unauthorized
  */
 export const getLocationSettings = cache(
-  async (locationId: string): Promise<LocationSettingsResult | null> => {
+  async (
+    locationId: string,
+  ): Promise<{
+    location: {
+      id: string;
+      locationName: string;
+      lastSyncAt: Date | null;
+    };
+    dna: BusinessDnaData;
+  } | null> => {
     // 0. Validate UUID format to prevent malformed queries
     if (!isValidUUID(locationId)) {
       return null;
@@ -115,10 +85,7 @@ export const getLocationSettings = cache(
         // Location fields
         locationId: locations.id,
         locationName: locations.locationName,
-        settings: locations.settings,
         lastSyncAt: locations.lastSyncAt,
-        autonomousSettings: locations.autonomousSettings,
-        autonomousEnabled: locations.autonomousEnabled,
         // Business DNA fields (nullable due to leftJoin)
         dnaId: businessDna.id,
         dnaVoiceTone: businessDna.voiceTone,
@@ -186,18 +153,7 @@ export const getLocationSettings = cache(
       location: {
         id: result.locationId,
         locationName: result.locationName,
-        settings: result.settings as LocationSettingsData,
         lastSyncAt: result.lastSyncAt,
-        autonomousSettings: result.autonomousSettings as {
-          autoReplyPositive: boolean;
-          autoReplyNegative: boolean;
-          monitorRatings: boolean;
-          createTickets: boolean;
-          notifyOnAnomaly: boolean;
-          maxActionsPerDay: number;
-          requireApprovalFor: string[];
-        } | null,
-        autonomousEnabled: result.autonomousEnabled,
       },
       dna: dnaData,
     };
