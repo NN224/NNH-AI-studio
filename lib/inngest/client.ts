@@ -209,6 +209,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
       locationId: string; // Required: Location ID
       reviewIds: string[]; // Required: Array of review IDs to generate replies for
       userId: string; // Required: User who triggered the batch
+      mode?: "draft" | "auto_post"; // Optional: Batch processing mode (default: draft)
     };
   };
 
@@ -336,6 +337,7 @@ export type InngestEvents = {
       locationId: string;
       reviewIds: string[];
       userId: string;
+      mode?: "draft" | "auto_post";
     };
   };
   // Notifications Events

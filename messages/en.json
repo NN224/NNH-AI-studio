@@ -4124,7 +4124,7 @@
     "keep_your_business_profile": "Keep your business profile always up-to-date",
     "local_seo_pricing": "Local SEO pricing",
     "manual_sync": "Manual Sync",
-    "never_miss_a_review": "Never miss a review or mention again",
+    "never_miss_a_review": "Never miss a customer review",
     "nnh_ai_studio": "NNH AI Studio",
     "nnh_ai_studio_pricing": "NNH AI Studio pricing",
     "no_contracts_all_plans": "No contracts! All plans are month-to-month. Cancel anytime with no penalties.",
@@ -4489,47 +4489,21 @@
     "faq_a3": "No contracts! All plans are month-to-month. Cancel anytime with no penalties.",
     "faq_q4": "What happens if I exceed my location limit?",
     "faq_a4": "Pro is priced per location: $19/month for the first location and $12/month for each additional one. Add locations to your subscription whenever you need, and billing is prorated.",
-    "enterprise_title": "Enterprise / Agency",
-    "enterprise_description": "Managing more than 3 locations? Need custom integrations, white-label reports, or dedicated support? Let's build a plan that fits your needs.",
     "contact_sales": "Contact Sales",
-    "schedule_demo": "Schedule a Demo",
     "all_rights_reserved": "All rights reserved.",
     "features": "Features",
     "contact": "Contact",
     "privacy": "Privacy",
     "terms": "Terms",
-    "plan_free": "Free",
-    "plan_free_description": "Perfect for single-location businesses testing the waters.",
-    "plan_starter": "Starter",
-    "plan_starter_description": "Automate your single location with powerful AI.",
-    "plan_growth": "Growth",
-    "plan_growth_description": "Best value for growing businesses. Maximize your visibility.",
-    "plan_agency": "Agency",
-    "plan_agency_description": "For agencies managing multiple clients.",
     "per_month": "/month",
     "feature_1_location": "1 Location",
-    "feature_manual_sync": "Manual Sync",
-    "feature_basic_reputation": "Basic Reputation Monitoring",
-    "feature_ai_auto_replies": "AI Auto-Replies",
-    "feature_daily_auto_sync": "Daily Auto-Sync",
-    "feature_advanced_analytics": "Advanced Analytics",
-    "feature_unlimited_ai_replies": "Unlimited AI Replies",
-    "feature_basic_analytics": "Basic Analytics",
-    "feature_email_support": "Email Support",
-    "feature_advanced_insights": "Advanced Insights",
-    "feature_up_to_3_locations": "Up to 3 Locations",
-    "feature_realtime_sync": "Real-time Sync",
-    "feature_unlimited_ai_posts": "Unlimited AI Replies & Posts",
     "feature_priority_support": "Priority Support",
     "feature_unlimited_locations": "Unlimited Locations",
-    "feature_everything_in_growth": "Everything in Growth",
     "feature_white_label": "White-label Reports",
     "feature_dedicated_manager": "Dedicated Account Manager",
     "feature_custom_integrations": "Custom Integrations",
-    "feature_sla_guarantee": "SLA Guarantee",
     "cta_get_started": "Get Started",
     "cta_subscribe": "Subscribe",
-    "cta_contact_sales": "Contact Sales",
     "most_popular": "Most Popular",
     "price_free": "Free",
     "price_custom": "Custom",
@@ -4541,7 +4515,7 @@
     "highlight_analytics_title": "Smart Analytics",
     "highlight_analytics_desc": "Track your reputation and growth metrics",
     "highlight_monitoring_title": "24/7 Monitoring",
-    "highlight_monitoring_desc": "Never miss a review or mention again",
+    "highlight_monitoring_desc": "Never miss a customer review",
     "compare_title": "Compare Plans",
     "compare_description": "See which plan is right for your business",
     "compare_feature": "Feature",
@@ -4553,8 +4527,6 @@
     "compare_api": "API Access",
     "compare_unlimited": "Unlimited",
     "compare_daily": "Daily",
-    "compare_realtime": "Real-time",
-    "compare_email": "Email",
     "compare_priority": "Priority",
     "compare_dedicated": "Dedicated",
     "pro_title": "Pro",
@@ -4570,7 +4542,7 @@
     "per_year": "/year",
     "interval_unit_month": "month",
     "interval_unit_year": "year",
-    "billing_hint": "You will be billed for the locations connected to your account",
+    "billing_hint": "You pay for the number of locations you pick. They import automatically after payment.",
     "feature_review_analysis": "AI review analysis",
     "feature_ai_drafts_limited": "15 AI reply drafts / month",
     "feature_assistant_limited": "20 assistant messages / month",
@@ -4587,7 +4559,12 @@
     "feature_api_access": "API access",
     "feature_everything_in_pro": "Everything in Pro",
     "compare_hourly": "Hourly",
-    "compare_limited": "Limited"
+    "compare_limited": "Limited",
+    "coming_soon": "Coming soon",
+    "manage_subscription": "Manage subscription",
+    "compare_manual_sync": "Manual sync",
+    "compare_manual_sync_free": "Every 6 hours",
+    "compare_manual_sync_pro": "Every 10 minutes"
   },
   "plan": {
     "free": "Free",
@@ -4600,7 +4577,6 @@
     "usage_meter": "{used} of {limit} used this month",
     "usage_unlimited": "Unlimited",
     "upgrade_cta": "Upgrade to Pro",
-    "locations_limit_reached": "Your plan allows {max} location(s). Add locations to your subscription to sync more.",
     "per_location": "per location",
     "first_location": "First location",
     "additional_location": "Each additional location",
@@ -5617,7 +5593,9 @@
     "delete_account_deleting": "Deleting...",
     "delete_account_cancel": "Cancel",
     "delete_account_success": "Your account has been deleted.",
-    "delete_account_failed": "Failed to delete account"
+    "delete_account_failed": "Failed to delete account",
+    "billing_year": "year",
+    "billing_cancels": "Cancels on"
   },
   "attributes": {
     "business_attributes": "Business Attributes",
@@ -5968,7 +5946,8 @@
     "dismiss": "Dismiss",
     "ai_assistant_title": "AI Assistant",
     "ai_sidebar_preview_desc": "AI automatically drafts review replies & suggests posts. Approve with one click.",
-    "unlock_ai": "Unlock AI Features"
+    "unlock_ai": "Unlock AI Features",
+    "checkout_success": "Payment received. Your plan is active and your locations are importing now."
   },
   "review_card": {
     "needs_reply": "Needs Reply",
@@ -7287,8 +7266,7 @@
     "emails_go_to": "Emails go to {email}"
   },
   "location_limit": {
-    "plan_covers": "Your plan covers {count, plural, one {# location} other {# locations}}. If your Google account has more, they are not imported until you add them to your plan.",
-    "add_locations": "Add locations"
+    "plan_covers": "Your plan covers {count, plural, one {# location} other {# locations}}. If your Google account has more, they are not imported until you add them to your plan."
   },
   "posts_tab": {
     "page_title": "Posts",
@@ -7532,5 +7510,12 @@
     "body": "These locations are connected to a different NNH AI Studio account, so they were not added here. If this is your business, contact support and we will move it to you.",
     "unnamed": "Unnamed location",
     "contact": "Contact support"
+  },
+  "location_paused": {
+    "badge": "Paused",
+    "title": "This location is paused",
+    "body": "Your plan no longer covers this location, so we stopped syncing it and paused its tools. Your data is safe. Add it back to your plan to resume.",
+    "resume_cta": "Resume with Pro",
+    "back": "Back to locations"
   }
 }

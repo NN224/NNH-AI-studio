@@ -19,10 +19,13 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { getLocationReviews } from "@/app/data/reviews";
-import { ERROR_CODES } from "@/lib/errors";
+import { ERROR_CODES, UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import { getPendingReplyActionIdsForReview } from "@/lib/reviews/review-agent-actions";
 import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
+import { assertFeature } from "@/lib/billing-gate";
+import { checkSyncCooldown, formatCooldownWait } from "@/lib/sync/cooldown";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -771,27 +774,36 @@ export const fetchAndSyncReviews = createSafeAction(
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
-      // Step 2: Get location account ID for the event payload
-      const location = await db
+      // Step 2: Get location account ID and lastSyncAt for the event payload
+      const [location] = await db
         .select({
           id: locations.id,
           accountId: locations.accountId,
+          lastSyncAt: locations.lastSyncAt,
         })
         .from(locations)
         .where(eq(locations.id, input.locationId))
         .limit(1);
 
-      if (location.length === 0) {
+      if (location === undefined) {
         logError("❌ [Sync Reviews] Location not found", {
           locationId: input.locationId,
         });
         throw new Error("Location not found");
       }
 
+      // Apply cooldown based on plan
+      const entitlements = await getEntitlementsForProfile(user.id);
+      const cooldown = checkSyncCooldown(location.lastSyncAt, entitlements.plan);
+
+      if (!cooldown.allowed) {
+        throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
+      }
+
       // Step 3: Trigger background sync
       await ctx.helpers.triggerEvent("app/sync.location_reviews", {
         locationId: input.locationId,
-        accountId: location[0].accountId,
+        accountId: location.accountId,
       });
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
@@ -828,6 +840,7 @@ const triggerBatchReplySchema = z.object({
   reviewIds: z
     .array(z.string().uuid("Invalid review ID"))
     .min(1, "At least one review is required"),
+  mode: z.enum(["draft", "auto_post"]).optional(),
 });
 
 /**
@@ -838,6 +851,11 @@ export const triggerBatchReplyAction = createSafeAction(
   triggerBatchReplySchema,
   async (input, ctx) => {
     const { user } = ctx;
+
+    const mode = input.mode ?? "draft";
+    if (mode === "auto_post") {
+      await assertFeature(user.id, "autoReply");
+    }
 
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
@@ -873,6 +891,7 @@ export const triggerBatchReplyAction = createSafeAction(
       locationId: input.locationId,
       reviewIds: validatedSelection.uniqueReviewIds,
       userId: user.id,
+      mode,
     });
 
     return {

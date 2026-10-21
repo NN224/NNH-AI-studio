@@ -9,6 +9,10 @@
  */
 
 import { inngest } from "../client";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { locations, googleAccounts } from "@/lib/db/schema";
+import { getEntitlementsForProfile } from "@/app/data/subscription";
 import {
   learnFromPositiveFeedback,
   recordInsight,
@@ -121,6 +125,38 @@ const processPositiveFeedback = inngest.createFunction(
       return {
         status: "skipped",
         reason: "Only positive feedback triggers learning",
+      };
+    }
+
+    const ownerId = await step.run("get-location-owner", async () => {
+      const [row] = await db
+        .select({ profileId: googleAccounts.profileId })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      return row?.profileId ?? null;
+    });
+
+    if (!ownerId) {
+      return {
+        status: "skipped",
+        reason: "Location owner not found",
+      };
+    }
+
+    const hasAiLearning = await step.run(
+      "check-ai-learning-entitlement",
+      async () => {
+        const entitlements = await getEntitlementsForProfile(ownerId);
+        return Boolean(entitlements.features.aiLearning);
+      },
+    );
+
+    if (!hasAiLearning) {
+      return {
+        status: "skipped",
+        reason: "Owner plan lacks aiLearning feature",
       };
     }
 

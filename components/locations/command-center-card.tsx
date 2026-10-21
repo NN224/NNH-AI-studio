@@ -231,16 +231,20 @@ export function CommandCenterCard({
   performance: cachedPerformance,
 }: CommandCenterCardProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
+  const tPaused = useTranslations("location_paused");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
   const [performance, setPerformance] = useState(cachedPerformance ?? null);
+  const isPaused =
+    location.pausedAt !== null && location.pausedAt !== undefined;
 
   // Cached numbers render immediately; only a missing or day-old cache is
   // refreshed from Google, in the background.
   const needsRefresh =
-    cachedPerformance === null ||
-    cachedPerformance === undefined ||
-    cachedPerformance.isStale;
+    !isPaused &&
+    (cachedPerformance === null ||
+      cachedPerformance === undefined ||
+      cachedPerformance.isStale);
   useEffect(() => {
     if (!needsRefresh) return;
     let cancelled = false;
@@ -366,14 +370,20 @@ export function CommandCenterCard({
               <h3 className="text-white font-semibold line-clamp-1">
                 {location.locationName}
               </h3>
-              <span
-                className={cn(
-                  "px-2 py-0.5 text-[10px] font-semibold rounded-full",
-                  statusBadge.color,
-                )}
-              >
-                {statusBadge.label}
-              </span>
+              {isPaused ? (
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  {tPaused("badge")}
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    "px-2 py-0.5 text-[10px] font-semibold rounded-full",
+                    statusBadge.color,
+                  )}
+                >
+                  {statusBadge.label}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-3 text-sm">
               {location.primaryCategory !== null &&
@@ -418,7 +428,7 @@ export function CommandCenterCard({
             size="icon"
             className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
             onClick={() => void handleSync()}
-            disabled={isSyncing}
+            disabled={isSyncing || isPaused}
             title={t("sync_this_location")}
           >
             <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin")} />
@@ -434,11 +444,23 @@ export function CommandCenterCard({
               <Settings className="w-5 h-5" />
             </Link>
           </Button>
-          <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
-            <Link href={`/dashboard/locations/${location.id}/overview`}>
-              {t("view_dashboard")}
-            </Link>
-          </Button>
+          {isPaused ? (
+            <Button
+              className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
+              asChild
+            >
+              <Link href="/pricing">{tPaused("resume_cta")}</Link>
+            </Button>
+          ) : (
+            <Button
+              className="bg-primary hover:bg-primary/90 text-white"
+              asChild
+            >
+              <Link href={`/dashboard/locations/${location.id}/overview`}>
+                {t("view_dashboard")}
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -529,7 +551,7 @@ export function CommandCenterCard({
 
       {/* Quick Actions Bar */}
       <div className="p-3 bg-zinc-800/30 border-t border-white/5 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center gap-2", isPaused && "invisible")}>
           <Button
             variant="ghost"
             size="sm"

@@ -173,6 +173,7 @@ export const syncLocationDna = inngest.createFunction(
           websiteUrl: locations.websiteUrl,
           address: locations.address,
           regularHours: locations.regularHours,
+          pausedAt: locations.pausedAt,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -184,6 +185,11 @@ export const syncLocationDna = inngest.createFunction(
 
       return result[0];
     });
+
+    if (locationData.pausedAt !== null) {
+      logger.info(`Location ${locationId} is paused; skipping DNA sync`);
+      return { skipped: "paused" };
+    }
 
     // Step 2: Get user's preferred business type (from onboarding)
     const preferredBusinessType = await step.run(

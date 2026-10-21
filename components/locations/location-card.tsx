@@ -18,6 +18,7 @@ export interface LocationData {
   primaryCategory: string | null;
   lastSyncAt: Date | null;
   isSyncing: boolean | null;
+  pausedAt?: Date | null;
   pendingReviewsCount?: number;
   metadata?: LocationMetadata | null;
   phone?: string | null;

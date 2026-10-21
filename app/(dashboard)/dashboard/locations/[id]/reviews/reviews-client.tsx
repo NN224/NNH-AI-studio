@@ -227,6 +227,7 @@ export function ReviewsClient({
       const result = await triggerBatchReplyAction({
         locationId,
         reviewIds: reviewIdsToDraft,
+        mode: "draft",
       });
 
       if (result.success === true && result.data) {

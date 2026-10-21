@@ -131,6 +131,7 @@ export type ReplyStrategy = "professional" | "warm" | "recovery";
 
 export interface GenerateReplyOptions {
   strategy?: ReplyStrategy;
+  skipUsageTracking?: boolean;
 }
 
 /**
@@ -351,7 +352,8 @@ Provide:
       userId !== undefined &&
       userId !== "" &&
       usage !== null &&
-      usage !== undefined
+      usage !== undefined &&
+      options?.skipUsageTracking !== true
     ) {
       const { trackAIUsage } = await import("./track-usage");
       await trackAIUsage({

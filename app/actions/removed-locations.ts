@@ -1,10 +1,17 @@
 "use server";
 
 import { z } from "zod";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { removedLocations } from "@/lib/db/schema";
+import {
+  removedLocations,
+  profiles,
+  locations,
+  googleAccounts,
+} from "@/lib/db/schema";
 import { createSafeAction, type ActionContext } from "@/lib/safe-action";
+import { canAddLocation } from "@/lib/config/subscription-plans";
+import { UserFacingError } from "@/lib/errors";
 
 export interface RemovedLocationRecord {
   googleLocationId: string;
@@ -84,6 +91,35 @@ export const restoreRemovedLocationAction = createSafeAction(
 
     if (!isOwned) {
       throw new Error("Removed location not found or access denied");
+    }
+
+    const [profile] = await db
+      .select({
+        subscriptionTier: profiles.subscriptionTier,
+        paidLocations: profiles.paidLocations,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, user.id))
+      .limit(1);
+
+    const [locationCount] = await db
+      .select({ count: count() })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, user.id));
+
+    const currentCount = locationCount?.count ?? 0;
+
+    if (
+      !canAddLocation(
+        currentCount,
+        profile?.subscriptionTier,
+        profile?.paidLocations ?? 0,
+      )
+    ) {
+      throw new UserFacingError(
+        "Your plan is full. Upgrade to restore this location.",
+      );
     }
 
     await db

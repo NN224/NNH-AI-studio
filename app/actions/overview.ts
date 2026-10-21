@@ -986,7 +986,7 @@ export const regenerateSuggestedPost = createSafeAction(
     const { user, db, requestId } = ctx;
 
     await assertFeature(user.id, "aiPosts");
-    await assertQuota(user.id, "postsPerMonth");
+    await assertQuota(user.id, "aiPostWritesPerMonth");
 
     try {
       // 1. Verify ownership

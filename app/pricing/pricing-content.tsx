@@ -95,14 +95,17 @@ interface PlanFeature {
   text: string;
   included: boolean;
   highlight?: boolean;
+  comingSoon?: boolean;
 }
 
 function FeatureList({
   features,
   accent,
+  t,
 }: {
   features: PlanFeature[];
   accent: boolean;
+  t?: Translate;
 }): React.ReactElement {
   return (
     <ul className="space-y-3">
@@ -122,6 +125,7 @@ function FeatureList({
           )}
           <span
             className={cn(
+              "flex-1 flex items-center justify-between gap-2",
               feature.included
                 ? feature.highlight === true
                   ? "text-foreground font-medium"
@@ -129,7 +133,12 @@ function FeatureList({
                 : "text-muted-foreground/60",
             )}
           >
-            {feature.text}
+            <span>{feature.text}</span>
+            {feature.comingSoon && t && (
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border shrink-0">
+                {t("coming_soon")}
+              </span>
+            )}
           </span>
         </li>
       ))}
@@ -168,6 +177,7 @@ interface SimplePlanCardProps {
   price: string;
   features: PlanFeature[];
   cta: React.ReactNode;
+  t?: Translate;
 }
 
 function SimplePlanCard({
@@ -177,6 +187,7 @@ function SimplePlanCard({
   price,
   features,
   cta,
+  t,
 }: SimplePlanCardProps): React.ReactElement {
   return (
     <motion.div variants={cardVariants} className="h-full">
@@ -191,7 +202,7 @@ function SimplePlanCard({
             <span className="text-4xl font-bold">{price}</span>
           </div>
           <Separator className="mb-6" />
-          <FeatureList features={features} accent={false} />
+          <FeatureList features={features} accent={false} t={t} />
         </CardContent>
         <CardFooter className="pt-4">{cta}</CardFooter>
       </Card>
@@ -209,6 +220,7 @@ interface ProPlanCardProps {
   onLocationsChange: (locations: number) => void;
   onSubscribe: () => void;
   isLoading: boolean;
+  hasPaidPlan?: boolean;
   t: Translate;
   tp: Translate;
 }
@@ -262,6 +274,7 @@ function ProPlanCard({
   onLocationsChange,
   onSubscribe,
   isLoading,
+  hasPaidPlan = false,
   t,
   tp,
 }: ProPlanCardProps): React.ReactElement {
@@ -287,7 +300,7 @@ function ProPlanCard({
     { text: t("feature_semantic_search"), included: true },
     { text: t("feature_description_optimizer"), included: true },
     { text: t("feature_hourly_sync"), included: true },
-    { text: t("feature_team_3"), included: true },
+    { text: t("feature_team_3"), included: true, comingSoon: true },
     { text: t("feature_priority_support"), included: true },
   ];
 
@@ -357,24 +370,36 @@ function ProPlanCard({
           </div>
 
           <Separator className="mb-6" />
-          <FeatureList features={features} accent />
+          <FeatureList features={features} accent t={t} />
         </CardContent>
 
         <CardFooter className="pt-4 flex-col gap-2">
-          <Button
-            className="w-full h-11 font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)]"
-            disabled={isLoading}
-            onClick={onSubscribe}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t("processing")}
-              </>
-            ) : (
-              t("cta_subscribe")
-            )}
-          </Button>
+          {hasPaidPlan ? (
+            <Button
+              className="w-full h-11 font-medium"
+              variant="outline"
+              asChild
+            >
+              <Link href="/dashboard/settings?tab=billing">
+                {t("manage_subscription")}
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              className="w-full h-11 font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)]"
+              disabled={isLoading}
+              onClick={onSubscribe}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 me-2 animate-spin" />
+                  {t("processing")}
+                </>
+              ) : (
+                t("cta_subscribe")
+              )}
+            </Button>
+          )}
           <p className="text-xs text-muted-foreground text-center">
             {t("billing_hint")}
           </p>
@@ -438,6 +463,14 @@ function ComparisonTable({
       cells: [t("compare_daily"), t("compare_hourly"), t("compare_hourly")],
     },
     {
+      labelKey: "compare_manual_sync",
+      cells: [
+        t("compare_manual_sync_free"),
+        t("compare_manual_sync_pro"),
+        t("compare_manual_sync_pro"),
+      ],
+    },
+    {
       labelKey: "compare_support",
       cells: [false, t("compare_priority"), t("compare_dedicated")],
     },
@@ -450,7 +483,7 @@ function ComparisonTable({
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b">
-            <th className="text-left py-4 px-4 font-medium text-muted-foreground">
+            <th className="text-start py-4 px-4 font-medium text-muted-foreground">
               {t("compare_feature")}
             </th>
             <th className="text-center py-4 px-4 font-semibold">
@@ -470,7 +503,17 @@ function ComparisonTable({
               key={row.labelKey}
               className="hover:bg-muted/50 transition-colors"
             >
-              <td className="py-4 px-4 text-sm">{t(row.labelKey)}</td>
+              <td className="py-4 px-4 text-sm">
+                <span className="inline-flex items-center gap-2">
+                  <span>{t(row.labelKey)}</span>
+                  {(row.labelKey === "compare_white_label" ||
+                    row.labelKey === "compare_api") && (
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border">
+                      {t("coming_soon")}
+                    </span>
+                  )}
+                </span>
+              </td>
               {row.cells.map((cell, index) => (
                 <td key={index} className="py-4 px-4 text-center">
                   <CompareCellView cell={cell} accent={index === 1} />
@@ -521,7 +564,11 @@ const highlights: Highlight[] = [
 // ============================================================================
 // Main Pricing Content Component
 // ============================================================================
-export function PricingContent(): React.ReactElement {
+export function PricingContent({
+  hasPaidPlan = false,
+}: {
+  hasPaidPlan?: boolean;
+} = {}): React.ReactElement {
   const t = useTranslations("pricing_page");
   const tp = useTranslations("plan");
   const router = useRouter();
@@ -537,15 +584,15 @@ export function PricingContent(): React.ReactElement {
   const requestedPlanId = searchParams.get("plan");
 
   const handleSubscribe = useCallback(
-    (checkoutInterval: BillingInterval): void => {
+    (checkoutInterval: BillingInterval, checkoutLocations?: number): void => {
       setError(null);
       setIsCheckoutLoading(true);
 
       startTransition(async () => {
         try {
-          // Quantity is computed server-side from the user's connected locations.
           const result = await createCheckoutSession({
             interval: checkoutInterval,
+            locations: checkoutLocations ?? locations,
           });
 
           const checkoutUrl = result.data?.url;
@@ -576,7 +623,7 @@ export function PricingContent(): React.ReactElement {
         }
       });
     },
-    [router, startTransition, t],
+    [locations, router, startTransition, t],
   );
 
   useEffect(() => {
@@ -591,7 +638,7 @@ export function PricingContent(): React.ReactElement {
 
     autoCheckoutTriggeredRef.current = true;
     setBillingInterval(requestedInterval);
-    handleSubscribe(requestedInterval);
+    handleSubscribe(requestedInterval, MIN_LOCATIONS);
   }, [handleSubscribe, requestedPlanId]);
 
   const freeFeatures: PlanFeature[] = [
@@ -609,8 +656,13 @@ export function PricingContent(): React.ReactElement {
   const agencyFeatures: PlanFeature[] = [
     { text: t("feature_unlimited_locations"), included: true, highlight: true },
     { text: t("feature_everything_in_pro"), included: true },
-    { text: t("feature_white_label"), included: true, highlight: true },
-    { text: t("feature_api_access"), included: true },
+    {
+      text: t("feature_white_label"),
+      included: true,
+      highlight: true,
+      comingSoon: true,
+    },
+    { text: t("feature_api_access"), included: true, comingSoon: true },
     { text: t("feature_dedicated_manager"), included: true },
     { text: t("feature_custom_integrations"), included: true },
   ];
@@ -633,7 +685,7 @@ export function PricingContent(): React.ReactElement {
             href="/"
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
             {t("back_to_home")}
           </Link>
         </div>
@@ -682,6 +734,7 @@ export function PricingContent(): React.ReactElement {
             description={t("free_desc")}
             price={t("price_free")}
             features={freeFeatures}
+            t={t}
             cta={
               <Button
                 className="w-full h-11 font-medium"
@@ -697,8 +750,9 @@ export function PricingContent(): React.ReactElement {
             onIntervalChange={setBillingInterval}
             locations={locations}
             onLocationsChange={setLocations}
-            onSubscribe={() => handleSubscribe(billingInterval)}
+            onSubscribe={() => handleSubscribe(billingInterval, locations)}
             isLoading={isPending || isCheckoutLoading}
+            hasPaidPlan={hasPaidPlan}
             t={t}
             tp={tp}
           />
@@ -708,6 +762,7 @@ export function PricingContent(): React.ReactElement {
             description={t("agency_desc")}
             price={t("price_custom")}
             features={agencyFeatures}
+            t={t}
             cta={
               <Button
                 className="w-full h-11 font-medium"
@@ -716,7 +771,7 @@ export function PricingContent(): React.ReactElement {
               >
                 <Link href="/contact?inquiry=enterprise">
                   {t("contact_sales")}
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
                 </Link>
               </Button>
             }

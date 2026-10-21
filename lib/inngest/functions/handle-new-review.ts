@@ -139,6 +139,7 @@ export const handleNewReview = inngest.createFunction(
           autonomousSettings: locations.autonomousSettings,
           // Get profileId from the related google account
           profileId: googleAccounts.profileId,
+          pausedAt: locations.pausedAt,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -162,6 +163,16 @@ export const handleNewReview = inngest.createFunction(
         dna: dnaResults[0] ?? null,
       };
     });
+
+    if (locationData.location.pausedAt !== null) {
+      logger.info({
+        action: "auto-reply",
+        message: "Location is paused; skipping auto-reply",
+        reviewId,
+        locationId,
+      });
+      return { skipped: "paused" };
+    }
 
     // Plans without autoReply still get a reply generated, but only as a
     // draft for approval; nothing is posted automatically.

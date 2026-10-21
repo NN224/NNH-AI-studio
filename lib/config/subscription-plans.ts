@@ -94,7 +94,6 @@ const AGENCY_PRICE_ID: string = envValue(
 export const LEGACY_STRIPE_PRICE_IDS: string[] = [
   envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER),
   envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH),
-  AGENCY_PRICE_ID,
 ].filter((id) => id !== "");
 
 /** Total Pro price in cents for a number of locations; locations < 1 → 0 */
@@ -250,6 +249,8 @@ export function getPlanByStripePriceId(
   return null;
 }
 
+export const resolvePlanFromPriceId = getPlanByStripePriceId;
+
 export function getPlanConfig(tier: string | null | undefined): PlanConfig {
   return SUBSCRIPTION_PLANS[normalizePlan(tier)];
 }
@@ -283,9 +284,4 @@ export function canAddLocation(
   paidLocations: number,
 ): boolean {
   return currentCount < getMaxLocations(tier, paidLocations);
-}
-
-/** Kept for compatibility; AI (analysis + manual drafts) is on every plan */
-export function canUseAI(tier: string | null | undefined): boolean {
-  return getPlanFeatures(tier).ai;
 }

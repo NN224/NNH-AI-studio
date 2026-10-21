@@ -104,14 +104,6 @@ export const syncLocationMedia = inngest.createFunction(
 
     logger.info(`Starting media sync for location: ${locationId}`);
 
-    // Step 0: Mark sync as in progress
-    await step.run("mark-sync-in-progress", async () => {
-      await db
-        .update(locations)
-        .set({ lastSyncStatus: "in_progress" })
-        .where(eq(locations.id, locationId));
-    });
-
     // Step 1: Fetch location and account details
     const data = await step.run("fetch-credentials", async () => {
       const location = await db
@@ -124,6 +116,7 @@ export const syncLocationMedia = inngest.createFunction(
           coverUrl: locations.coverUrl,
           supabaseLogoUrl: locations.supabaseLogoUrl,
           supabaseCoverUrl: locations.supabaseCoverUrl,
+          pausedAt: locations.pausedAt,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -157,6 +150,19 @@ export const syncLocationMedia = inngest.createFunction(
       }
 
       return { location: location[0], account: account[0] };
+    });
+
+    if (data.location.pausedAt !== null) {
+      logger.info(`Location ${locationId} is paused; skipping media sync`);
+      return { skipped: "paused" };
+    }
+
+    // Step 2: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
     });
 
     // Step 2: Get valid access token

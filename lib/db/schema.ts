@@ -280,6 +280,9 @@ export const profiles = pgTable(
     stripeSubscriptionId: text("stripe_subscription_id"),
     stripePriceId: text("stripe_price_id"),
     stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
+    stripeCancelAtPeriodEnd: boolean("stripe_cancel_at_period_end")
+      .default(false)
+      .notNull(),
     paidLocations: integer("paid_locations").default(0).notNull(),
     syncPausedAt: timestamp("sync_paused_at"),
     // Suspension fields
@@ -502,6 +505,7 @@ export const locations = pgTable(
     // Sync status tracking for Dead Letter handling
     lastSyncStatus: syncStatusEnum("last_sync_status"),
     lastSyncError: text("last_sync_error"),
+    pausedAt: timestamp("paused_at"),
     // Phase 3: Autonomous Agent Settings
     autonomousEnabled: boolean("autonomous_enabled").default(false).notNull(),
     autonomousSettings: jsonb("autonomous_settings").$type<{
@@ -530,6 +534,7 @@ export const locations = pgTable(
       autonomousEnabledIdx: index("locations_autonomous_enabled_idx").on(
         table.autonomousEnabled,
       ),
+      pausedAtIdx: index("locations_paused_at_idx").on(table.pausedAt),
     };
   },
 );

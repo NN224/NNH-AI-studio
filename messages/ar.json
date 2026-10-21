@@ -4124,7 +4124,7 @@
     "keep_your_business_profile": "حافظ على تحديث ملفك التجاري دائمًا",
     "local_seo_pricing": "أسعار تحسين محركات البحث المحلية",
     "manual_sync": "مزامنة يدوية",
-    "never_miss_a_review": "لا تفوت أي مراجعة أو إشارة بعد الآن",
+    "never_miss_a_review": "لا تفوت أي مراجعة من العملاء",
     "nnh_ai_studio": "NNH AI Studio",
     "nnh_ai_studio_pricing": "أسعار NNH AI Studio",
     "no_contracts_all_plans": "لا توجد عقود! جميع الخطط شهرية. يمكنك الإلغاء في أي وقت دون أي غرامات.",
@@ -4489,47 +4489,21 @@
     "faq_a3": "لا عقود! جميع الخطط شهرية. قم بالإلغاء في أي وقت بدون غرامات.",
     "faq_q4": "ماذا يحدث إذا تجاوزت حد المواقع الخاص بي؟",
     "faq_a4": "خطة برو تُحسب حسب عدد المواقع: 19$ شهرياً للموقع الأول و12$ شهرياً لكل موقع إضافي. أضف مواقع إلى اشتراكك متى احتجت، والفاتورة تُحسب بالتناسب.",
-    "enterprise_title": "المؤسسات / الوكالات",
-    "enterprise_description": "تدير أكثر من 3 مواقع؟ تحتاج تكاملات مخصصة، تقارير بالعلامة البيضاء، أو دعم مخصص؟ دعنا نبني خطة تناسب احتياجاتك.",
     "contact_sales": "تواصل مع المبيعات",
-    "schedule_demo": "حجز عرض توضيحي",
     "all_rights_reserved": "جميع الحقوق محفوظة.",
     "features": "الميزات",
     "contact": "تواصل",
     "privacy": "الخصوصية",
     "terms": "الشروط",
-    "plan_free": "مجاني",
-    "plan_free_description": "مثالي للأعمال ذات الموقع الواحد التي تختبر المياه.",
-    "plan_starter": "المبتدئ",
-    "plan_starter_description": "أتمت موقعك الواحد بقوة الذكاء الاصطناعي.",
-    "plan_growth": "النمو",
-    "plan_growth_description": "أفضل قيمة للأعمال النامية. عزز ظهورك.",
-    "plan_agency": "الوكالات",
-    "plan_agency_description": "للوكالات التي تدير عملاء متعددين.",
     "per_month": "/شهرياً",
     "feature_1_location": "موقع واحد",
-    "feature_manual_sync": "مزامنة يدوية",
-    "feature_basic_reputation": "مراقبة السمعة الأساسية",
-    "feature_ai_auto_replies": "ردود AI تلقائية",
-    "feature_daily_auto_sync": "مزامنة يومية تلقائية",
-    "feature_advanced_analytics": "تحليلات متقدمة",
-    "feature_unlimited_ai_replies": "ردود AI غير محدودة",
-    "feature_basic_analytics": "تحليلات أساسية",
-    "feature_email_support": "دعم بالبريد الإلكتروني",
-    "feature_advanced_insights": "رؤى متقدمة",
-    "feature_up_to_3_locations": "حتى 3 مواقع",
-    "feature_realtime_sync": "مزامنة فورية",
-    "feature_unlimited_ai_posts": "ردود ومنشورات AI غير محدودة",
     "feature_priority_support": "دعم ذو أولوية",
     "feature_unlimited_locations": "مواقع غير محدودة",
-    "feature_everything_in_growth": "كل ميزات النمو",
     "feature_white_label": "تقارير بعلامتك التجارية",
     "feature_dedicated_manager": "مدير حساب مخصص",
     "feature_custom_integrations": "تكاملات مخصصة",
-    "feature_sla_guarantee": "ضمان SLA",
     "cta_get_started": "ابدأ الآن",
     "cta_subscribe": "اشترك",
-    "cta_contact_sales": "تواصل مع المبيعات",
     "most_popular": "الأكثر شعبية",
     "price_free": "مجاني",
     "price_custom": "حسب الطلب",
@@ -4541,7 +4515,7 @@
     "highlight_analytics_title": "تحليلات ذكية",
     "highlight_analytics_desc": "تتبع سمعتك ومقاييس النمو",
     "highlight_monitoring_title": "مراقبة على مدار الساعة",
-    "highlight_monitoring_desc": "لا تفوت أي مراجعة أو إشارة مجدداً",
+    "highlight_monitoring_desc": "لا تفوت أي مراجعة من العملاء",
     "compare_title": "قارن الخطط",
     "compare_description": "اكتشف الخطة المناسبة لعملك",
     "compare_feature": "الميزة",
@@ -4553,8 +4527,6 @@
     "compare_api": "الوصول لـ API",
     "compare_unlimited": "غير محدود",
     "compare_daily": "يومي",
-    "compare_realtime": "فوري",
-    "compare_email": "بريد إلكتروني",
     "compare_priority": "أولوية",
     "compare_dedicated": "مخصص",
     "pro_title": "برو",
@@ -4570,7 +4542,7 @@
     "per_year": "/سنوياً",
     "interval_unit_month": "شهر",
     "interval_unit_year": "سنة",
-    "billing_hint": "سيتم احتساب الفاتورة حسب عدد المواقع المربوطة بحسابك",
+    "billing_hint": "تدفع حسب عدد المواقع الذي تختاره، وتُستورد تلقائياً بعد الدفع.",
     "feature_review_analysis": "تحليل المراجعات بالذكاء الاصطناعي",
     "feature_ai_drafts_limited": "15 مسودة رد بالذكاء الاصطناعي شهرياً",
     "feature_assistant_limited": "20 رسالة للمساعد شهرياً",
@@ -4587,7 +4559,12 @@
     "feature_api_access": "الوصول إلى API",
     "feature_everything_in_pro": "كل ميزات برو",
     "compare_hourly": "كل ساعة",
-    "compare_limited": "محدود"
+    "compare_limited": "محدود",
+    "coming_soon": "قريباً",
+    "manage_subscription": "إدارة الاشتراك",
+    "compare_manual_sync": "مزامنة يدوية",
+    "compare_manual_sync_free": "كل 6 ساعات",
+    "compare_manual_sync_pro": "كل 10 دقائق"
   },
   "plan": {
     "free": "مجاني",
@@ -4600,7 +4577,6 @@
     "usage_meter": "{used} من {limit} مستخدمة هذا الشهر",
     "usage_unlimited": "بلا حدود",
     "upgrade_cta": "الترقية إلى برو",
-    "locations_limit_reached": "خطتك تسمح بعدد {max} من المواقع. أضف مواقع إلى اشتراكك لمزامنة المزيد.",
     "per_location": "لكل موقع",
     "first_location": "الموقع الأول",
     "additional_location": "كل موقع إضافي",
@@ -5617,7 +5593,9 @@
     "delete_account_deleting": "جارٍ الحذف...",
     "delete_account_cancel": "إلغاء",
     "delete_account_success": "تم حذف حسابك بنجاح.",
-    "delete_account_failed": "فشل حذف الحساب"
+    "delete_account_failed": "فشل حذف الحساب",
+    "billing_year": "سنة",
+    "billing_cancels": "يُلغى في"
   },
   "attributes": {
     "business_attributes": "سمات النشاط التجاري",
@@ -5968,7 +5946,8 @@
     "dismiss": "إغلاق",
     "ai_assistant_title": "مساعد الذكاء الاصطناعي",
     "ai_sidebar_preview_desc": "الذكاء الاصطناعي يكتب ردود التقييمات ويقترح منشورات تلقائياً. وافق بنقرة واحدة.",
-    "unlock_ai": "افتح ميزات الذكاء الاصطناعي"
+    "unlock_ai": "افتح ميزات الذكاء الاصطناعي",
+    "checkout_success": "تم الدفع. خطتك فعّالة ومواقعك يتم استيرادها الآن."
   },
   "review_card": {
     "needs_reply": "يحتاج رد",
@@ -7288,8 +7267,7 @@
     "emails_go_to": "تُرسل الرسائل إلى {email}"
   },
   "location_limit": {
-    "plan_covers": "خطتك تشمل {count, plural, one {موقعاً واحداً} two {موقعين} few {# مواقع} many {# موقعاً} other {# موقع}}. إن كان في حساب Google مواقع أخرى فلن تُستورد حتى تضيفها إلى خطتك.",
-    "add_locations": "أضف مواقع"
+    "plan_covers": "خطتك تشمل {count, plural, one {موقعاً واحداً} two {موقعين} few {# مواقع} many {# موقعاً} other {# موقع}}. إن كان في حساب Google مواقع أخرى فلن تُستورد حتى تضيفها إلى خطتك."
   },
   "posts_tab": {
     "page_title": "المنشورات",
@@ -7533,5 +7511,12 @@
     "body": "هذه المواقع مربوطة بحساب آخر في NNH AI Studio، لذلك لم تُضف هنا. إذا كان هذا نشاطك التجاري، تواصل مع الدعم وسننقله إليك.",
     "unnamed": "موقع بدون اسم",
     "contact": "تواصل مع الدعم"
+  },
+  "location_paused": {
+    "badge": "متوقف مؤقتاً",
+    "title": "هذا الموقع متوقف مؤقتاً",
+    "body": "خطتك الحالية لا تشمل هذا الموقع، لذلك أوقفنا مزامنته وأدواته مؤقتاً. بياناتك محفوظة. أضفه إلى خطتك ليعود للعمل.",
+    "resume_cta": "استئناف مع Pro",
+    "back": "العودة إلى المواقع"
   }
 }

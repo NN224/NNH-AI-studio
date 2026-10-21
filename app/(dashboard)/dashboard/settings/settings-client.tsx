@@ -7,7 +7,12 @@ import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getGoogleConnectionStatusAction } from "@/app/actions/auth";
-import type { PlanId } from "@/lib/config/subscription-plans";
+import {
+  type BillingInterval,
+  type PlanId,
+  resolvePlanFromPriceId,
+} from "@/lib/config/subscription-plans";
+import { toast } from "sonner";
 import { NotificationsTab } from "./_components/notifications-tab";
 import { ProfileSection } from "./_components/profile-section";
 import { SecuritySection } from "./_components/security-section";
@@ -52,13 +57,27 @@ export function SettingsClient(): React.JSX.Element {
     avatarUrl: null,
   });
 
+  const tBilling = useTranslations("billing");
   const [subscriptionTier, setSubscriptionTier] = useState<PlanId>("free");
   const [stripeCustomerId, setStripeCustomerId] = useState<string | null>(null);
   const [stripeSubscriptionId, setStripeSubscriptionId] = useState<string | null>(null);
   const [stripeCurrentPeriodEnd, setStripeCurrentPeriodEnd] = useState<Date | null>(null);
   const [paidLocations, setPaidLocations] = useState(0);
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("month");
+  const [stripeCancelAtPeriodEnd, setStripeCancelAtPeriodEnd] = useState(false);
 
   const isUserScrollingRef = useRef(false);
+  const checkoutToastShownRef = useRef(false);
+
+  useEffect(() => {
+    if (searchParams.get("checkout") === "success" && !checkoutToastShownRef.current) {
+      checkoutToastShownRef.current = true;
+      toast.success(tBilling("checkout_success"));
+      const url = new URL(window.location.href);
+      url.searchParams.delete("checkout");
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, [searchParams, tBilling]);
 
   useEffect(() => {
     async function loadUserData(): Promise<void> {
@@ -75,7 +94,7 @@ export function SettingsClient(): React.JSX.Element {
         const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
         const { data: profileData, error: profileError } = await supabase
           .from("profiles")
-          .select("full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_current_period_end, paid_locations")
+          .select("full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_price_id, stripe_cancel_at_period_end, stripe_current_period_end, paid_locations")
           .eq("id", user.id)
           .single();
 
@@ -96,6 +115,12 @@ export function SettingsClient(): React.JSX.Element {
           setSubscriptionTier(isPlanId(tierVal) ? tierVal : "free");
           setStripeCustomerId(typeof rec.stripe_customer_id === "string" ? rec.stripe_customer_id : null);
           setStripeSubscriptionId(typeof rec.stripe_subscription_id === "string" ? rec.stripe_subscription_id : null);
+          const priceId = typeof rec.stripe_price_id === "string" ? rec.stripe_price_id : "";
+          const resolvedPlan = resolvePlanFromPriceId(priceId);
+          if (resolvedPlan) {
+            setBillingInterval(resolvedPlan.interval);
+          }
+          setStripeCancelAtPeriodEnd(rec.stripe_cancel_at_period_end === true);
           if (rec.stripe_current_period_end) {
             const parsed = new Date(rec.stripe_current_period_end as string | number);
             setStripeCurrentPeriodEnd(Number.isNaN(parsed.getTime()) ? null : parsed);
@@ -226,6 +251,8 @@ export function SettingsClient(): React.JSX.Element {
               stripeCurrentPeriodEnd={stripeCurrentPeriodEnd}
               paidLocations={paidLocations}
               onPaidLocationsChange={setPaidLocations}
+              billingInterval={billingInterval}
+              stripeCancelAtPeriodEnd={stripeCancelAtPeriodEnd}
             />
             <ConnectedSection />
             <DeleteAccountSection email={profile.email} />

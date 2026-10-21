@@ -56,7 +56,7 @@ export const batchGenerateReplies = inngest.createFunction(
   },
   { event: "app/review.batch_reply" },
   async ({ event, step }) => {
-    const { locationId, reviewIds, userId } = event.data;
+    const { locationId, reviewIds, userId, mode = "draft" } = event.data;
     const reviewSelection = validateReviewBatchSelection(reviewIds, []);
     const requestedReviewIds = reviewSelection.uniqueReviewIds;
 
@@ -176,6 +176,7 @@ export const batchGenerateReplies = inngest.createFunction(
           ? Math.max(0, Math.floor(remaining))
           : reviewsToProcess.length,
         limit: entitlements.quotas.aiRepliesPerMonth,
+        autoReplyAllowed: Boolean(entitlements.features.autoReply),
       };
     });
     const skippedForQuota = Math.max(
@@ -284,6 +285,46 @@ export const batchGenerateReplies = inngest.createFunction(
               logger.info({
                 action: "batch-reply",
                 message: `Draft saved for ${review.starRating}-star review (needs approval)`,
+                reviewId: review.id,
+                locationId,
+              });
+
+              return {
+                reviewId: review.id,
+                success: true,
+                draftReply: generatedReply,
+                posted: false,
+                usedFallback: aiResult.usedFallbackTemplate,
+              };
+            }
+
+            // In draft mode or when auto-reply feature is not entitled, save as draft and never post
+            if (mode !== "auto_post" || !replyAllowance.autoReplyAllowed) {
+              await saveReviewReplyDraftForApproval({
+                database: db,
+                locationId,
+                reviewId: review.id,
+                reviewerName: review.reviewerName,
+                starRating: review.starRating,
+                comment: review.comment,
+                draftReply: generatedReply,
+                reasoning:
+                  mode !== "auto_post"
+                    ? `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Saved as draft per draft mode.`
+                    : `Batch-generated reply for ${review.starRating}-star review from ${review.reviewerName}. Saved as draft because auto-reply is not enabled on your plan.`,
+                confidenceScore: 0.7,
+                priority: "medium",
+                metadata: {
+                  autoPostFailureReason:
+                    mode !== "auto_post"
+                      ? "draft_mode"
+                      : "auto_reply_not_entitled",
+                },
+              });
+
+              logger.info({
+                action: "batch-reply",
+                message: `Draft saved for ${review.starRating}-star review (${mode !== "auto_post" ? "draft mode" : "autoReply not enabled"})`,
                 reviewId: review.id,
                 locationId,
               });
