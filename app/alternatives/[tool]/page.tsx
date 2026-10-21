@@ -28,7 +28,7 @@ export async function generateMetadata({
   const { tool } = await params;
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("seo");
-  const data = getAlternativeBySlug(tool);
+  const data = getAlternativeBySlug(tool, locale === "ar" ? "ar" : "en");
   if (!data) return {};
 
   const title = t("alternatives_slug_title", { tool: data.tool });
@@ -66,7 +66,7 @@ export default async function AlternativePage({
   const t = await getTranslations("seo");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getAlternativesUiCopy(contentLocale);
-  const data = getAlternativeBySlug(tool);
+  const data = getAlternativeBySlug(tool, contentLocale);
 
   if (!data) {
     notFound();

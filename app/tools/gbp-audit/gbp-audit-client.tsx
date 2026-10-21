@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   BusinessAutocomplete,
   type BusinessDetails,
@@ -35,7 +35,15 @@ import {
 import { ExternalLink } from "lucide-react";
 import { formatLocaleDate, sanitizeUrl, toSafeFilename } from "@/lib/utils";
 import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
-import { calculateScore, inspectBusiness } from "@/lib/gbp-audit/scoring";
+import {
+  AUDIT_ITEM_WEIGHTS,
+  calculateScore,
+  inspectBusiness,
+} from "@/lib/gbp-audit/scoring";
+import {
+  getAuditContent,
+  type AuditSectionId,
+} from "@/lib/tools-data/gbp-audit-criteria";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -70,192 +78,30 @@ type Step = "input" | "audit" | "results";
 // AUDIT DATA — 20 items across 5 categories
 // ═══════════════════════════════════════════════════════════════
 
-const AUDIT_SECTIONS: AuditSection[] = [
-  {
-    id: "profile-basics",
-    title: "Profile Basics",
-    icon: Building2,
-    items: [
-      {
-        id: "business-name",
-        label: "Business name matches your real-world business name",
-        weight: 5,
-        recommendation:
-          "Your Google Business Profile name should exactly match your real-world business name. Avoid keyword stuffing — it violates Google's guidelines and can get your profile suspended.",
-      },
-      {
-        id: "primary-category",
-        label: "Primary business category is set and accurate",
-        weight: 5,
-        recommendation:
-          "Choose the most specific category that describes your core business. This is the #1 ranking factor for local search. For example, use 'Italian Restaurant' instead of just 'Restaurant'.",
-      },
-      {
-        id: "secondary-categories",
-        label: "2–5 additional categories are set",
-        weight: 3,
-        recommendation:
-          "Add 2–5 secondary categories for additional services you offer. Don't add irrelevant categories — only ones that accurately describe what you do.",
-      },
-      {
-        id: "business-description",
-        label: "Business description is complete (750 characters)",
-        weight: 4,
-        recommendation:
-          "Write a compelling 750-character description that includes your main services, location, and unique selling points. Include relevant keywords naturally — avoid keyword stuffing.",
-      },
-      {
-        id: "nap-consistency",
-        label: "Name, Address & Phone match other listings (NAP consistency)",
-        weight: 5,
-        recommendation:
-          "Ensure your Name, Address, and Phone (NAP) are identical across all online directories — Google, Yelp, Facebook, Apple Maps, etc. Even small differences (St. vs Street) can hurt rankings.",
-      },
-    ],
-  },
-  {
-    id: "visual-content",
-    title: "Visual Content",
-    icon: ImageIcon,
-    items: [
-      {
-        id: "profile-photo",
-        label: "Profile photo (logo) is uploaded and high quality",
-        weight: 4,
-        recommendation:
-          "Upload a clear, high-quality logo (250×250px minimum) as your profile photo. This appears in search results and Google Maps — make it recognizable.",
-      },
-      {
-        id: "cover-photo",
-        label: "Cover photo is set and represents your business",
-        weight: 3,
-        recommendation:
-          "Add an attractive cover photo showing your storefront, team, or best product. This is the first visual impression customers get — make it count.",
-      },
-      {
-        id: "photo-count",
-        label: "At least 10+ business photos are uploaded",
-        weight: 4,
-        recommendation:
-          "Businesses with 100+ photos get 520% more calls than average. Start with at least 10 quality photos and keep adding new ones regularly.",
-      },
-      {
-        id: "photo-variety",
-        label: "Photos include exterior, interior, team & products",
-        weight: 3,
-        recommendation:
-          "Google categorizes photos automatically. Include a variety: exterior (at least 3), interior (at least 3), team photos, and product/service images for comprehensive coverage.",
-      },
-    ],
-  },
-  {
-    id: "reviews-engagement",
-    title: "Reviews & Engagement",
-    icon: Star,
-    items: [
-      {
-        id: "review-count",
-        label: "You have 20+ Google reviews",
-        weight: 4,
-        recommendation:
-          "Reviews are a major ranking factor. Actively ask happy customers for reviews — businesses with 40+ reviews rank significantly higher in local search results.",
-      },
-      {
-        id: "review-rating",
-        label: "Average rating is 4.0 stars or higher",
-        weight: 4,
-        recommendation:
-          "A rating above 4.0 stars builds trust and improves click-through rates. Focus on delivering consistently great experiences and address any service issues promptly.",
-      },
-      {
-        id: "review-responses",
-        label: "You respond to ALL reviews (positive and negative)",
-        weight: 5,
-        recommendation:
-          "Responding to every review signals an active business to Google and builds trust with potential customers. Thank positive reviewers and professionally address negative ones.",
-      },
-      {
-        id: "qa-section",
-        label: "Q&A section has pre-populated answers",
-        weight: 2,
-        recommendation:
-          "Pre-populate your Q&A section with 5–10 common questions and detailed answers. This provides valuable info to customers and adds keyword-rich content to your profile.",
-      },
-    ],
-  },
-  {
-    id: "activity-updates",
-    title: "Activity & Updates",
-    icon: CalendarDays,
-    items: [
-      {
-        id: "google-posts",
-        label: "You publish Google Posts at least weekly",
-        weight: 4,
-        recommendation:
-          "Regular Google Posts signal an active business. Post updates, offers, events, and news at least once a week. Posts expire after 7 days, so consistency is key.",
-      },
-      {
-        id: "hours-accurate",
-        label: "Business hours are accurate and up to date",
-        weight: 5,
-        recommendation:
-          "Incorrect hours frustrate customers and lead to negative reviews. Keep regular hours updated, and promptly adjust if your schedule changes.",
-      },
-      {
-        id: "special-hours",
-        label: "Special hours are set for holidays",
-        weight: 3,
-        recommendation:
-          "Set special hours for all upcoming holidays and events. Google proactively asks for holiday hours — confirming them improves your profile completeness and trust signals.",
-      },
-      {
-        id: "products-services",
-        label: "Products or services are listed with descriptions",
-        weight: 3,
-        recommendation:
-          "List your products and services with detailed descriptions and prices. This gives Google more context about your business and helps customers make informed decisions.",
-      },
-    ],
-  },
-  {
-    id: "advanced-optimization",
-    title: "Advanced Optimization",
-    icon: Rocket,
-    items: [
-      {
-        id: "attributes",
-        label: "Business attributes are filled in (accessibility, amenities)",
-        weight: 3,
-        recommendation:
-          "Complete all available attributes: accessibility features, payment methods, amenities, health & safety measures, etc. These help you appear in filtered searches.",
-      },
-      {
-        id: "website-link",
-        label: "Website link is correct and uses UTM tracking",
-        weight: 4,
-        recommendation:
-          "Ensure your website link works and add UTM parameters (e.g., ?utm_source=google&utm_medium=gbp) to track traffic from your Google Business Profile in analytics.",
-      },
-      {
-        id: "messaging",
-        label: "Messaging feature is enabled",
-        weight: 2,
-        recommendation:
-          "Enable messaging to let customers contact you directly from your profile. Google tracks response times — aim to respond within 24 hours to maintain the feature.",
-      },
-      {
-        id: "booking-link",
-        label: "Booking or appointment link is set up",
-        weight: 2,
-        recommendation:
-          "If you accept appointments or reservations, add a booking link. This reduces friction and makes it easy for customers to convert directly from your profile.",
-      },
-    ],
-  },
-];
+const SECTION_ICONS: Record<
+  AuditSectionId,
+  React.ComponentType<{ className?: string }>
+> = {
+  "profile-basics": Building2,
+  "visual-content": ImageIcon,
+  "reviews-engagement": Star,
+  "activity-updates": CalendarDays,
+  "advanced-optimization": Rocket,
+};
 
-const TOTAL_ITEMS = AUDIT_SECTIONS.reduce(
+function getAuditSections(locale: string): AuditSection[] {
+  return getAuditContent(locale).sections.map((section) => ({
+    id: section.id,
+    title: section.title,
+    icon: SECTION_ICONS[section.id],
+    items: section.items.map((item) => ({
+      ...item,
+      weight: AUDIT_ITEM_WEIGHTS[item.id] ?? 1,
+    })),
+  }));
+}
+
+const TOTAL_ITEMS = getAuditContent("en").sections.reduce(
   (sum, section) => sum + section.items.length,
   0,
 );
@@ -264,45 +110,42 @@ const TOTAL_ITEMS = AUDIT_SECTIONS.reduce(
 // HELPERS
 // ═══════════════════════════════════════════════════════════════
 
-function getGradeInfo(percentage: number): GradeInfo {
+function getGradeInfo(percentage: number, locale: string): GradeInfo {
+  const grades = getAuditContent(locale).grades;
   if (percentage >= 90)
     return {
       grade: "A+",
-      label: "Excellent",
+      label: grades.excellent.label,
       color: "text-emerald-400",
       bg: "bg-emerald-400",
       ringColor: "stroke-emerald-400",
-      message:
-        "Your Google Business Profile is highly optimized! Keep up the great work and maintain your regular activity.",
+      message: grades.excellent.message,
     };
   if (percentage >= 75)
     return {
       grade: "B+",
-      label: "Good",
+      label: grades.good.label,
       color: "text-blue-400",
       bg: "bg-blue-400",
       ringColor: "stroke-blue-400",
-      message:
-        "Your profile is performing well but has room for improvement. Focus on the recommendations below to boost your rankings.",
+      message: grades.good.message,
     };
   if (percentage >= 60)
     return {
       grade: "C",
-      label: "Fair",
+      label: grades.fair.label,
       color: "text-yellow-400",
       bg: "bg-yellow-400",
       ringColor: "stroke-yellow-400",
-      message:
-        "Your profile needs attention. Several key areas are missing optimization. Addressing the recommendations below could significantly improve your visibility.",
+      message: grades.fair.message,
     };
   return {
     grade: "D",
-    label: "Needs Work",
+    label: grades.needs_work.label,
     color: "text-red-400",
     bg: "bg-red-400",
     ringColor: "stroke-red-400",
-    message:
-      "Your profile has significant gaps that are likely hurting your local search visibility. Start with the high-priority recommendations below.",
+    message: grades.needs_work.message,
   };
 }
 
@@ -473,7 +316,7 @@ async function generatePdfReport(
 
   // Sections
   y = 120;
-  for (const section of AUDIT_SECTIONS) {
+  for (const section of getAuditSections(contentLocale)) {
     if (y > 250) {
       doc.addPage();
       y = 20;
@@ -566,6 +409,7 @@ const pageVariants = {
 
 export function GbpAuditClient(): React.ReactElement {
   const locale = useLocale();
+  const tCommon = useTranslations("common");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getGbpAuditUiCopy(contentLocale);
   const [step, setStep] = useState<Step>("input");
@@ -599,7 +443,14 @@ export function GbpAuditClient(): React.ReactElement {
   const hasScore = score !== null;
   const displayScore = score ?? 0;
 
-  const gradeInfo = useMemo(() => getGradeInfo(displayScore), [displayScore]);
+  const gradeInfo = useMemo(
+    () => getGradeInfo(displayScore, contentLocale),
+    [displayScore, contentLocale],
+  );
+  const auditSections = useMemo(
+    () => getAuditSections(contentLocale),
+    [contentLocale],
+  );
 
   // Two very different piles: things we checked and found lacking, and things
   // nobody has checked yet. Only the first pile is a criticism.
@@ -607,7 +458,7 @@ export function GbpAuditClient(): React.ReactElement {
     const missing: Array<AuditItem & { sectionTitle: string }> = [];
     const unchecked: Array<AuditItem & { sectionTitle: string }> = [];
 
-    for (const section of AUDIT_SECTIONS) {
+    for (const section of auditSections) {
       for (const item of section.items) {
         if (checkedItems.has(item.id)) continue;
         const withSection = { ...item, sectionTitle: section.title };
@@ -625,7 +476,7 @@ export function GbpAuditClient(): React.ReactElement {
       missingItems: missing.sort(byWeight),
       uncheckedItems: unchecked.sort(byWeight),
     };
-  }, [checkedItems, inspectedItems]);
+  }, [checkedItems, inspectedItems, auditSections]);
 
   // What we looked at — passes and misses both count as "checked".
   const autoInspectedCount = inspectedItems.size;
@@ -719,6 +570,11 @@ export function GbpAuditClient(): React.ReactElement {
         // For now, we just proceed with the download
       }
       setShowEmailModal(false);
+      // jsPDF's built-in fonts cannot shape Arabic; the browser's print-to-PDF can.
+      if (contentLocale === "ar") {
+        window.print();
+        return;
+      }
       await generatePdfReport(
         businessName,
         city,
@@ -731,6 +587,7 @@ export function GbpAuditClient(): React.ReactElement {
       );
     },
     [
+      contentLocale,
       businessName,
       city,
       checkedItems,
@@ -989,7 +846,7 @@ export function GbpAuditClient(): React.ReactElement {
 
           {/* Checklist Sections */}
           <div className="space-y-4">
-            {AUDIT_SECTIONS.map((section) => {
+            {auditSections.map((section) => {
               const Icon = section.icon;
               const sectionScore = getSectionScore(
                 section,
@@ -1123,7 +980,7 @@ export function GbpAuditClient(): React.ReactElement {
             className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
-            Start Over
+            {tCommon("start_over")}
           </button>
         </div>
 
@@ -1206,7 +1063,7 @@ export function GbpAuditClient(): React.ReactElement {
 
         {/* Section Breakdown */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
-          {AUDIT_SECTIONS.map((section, index) => {
+          {auditSections.map((section, index) => {
             const Icon = section.icon;
             const sectionScore = getSectionScore(
               section,

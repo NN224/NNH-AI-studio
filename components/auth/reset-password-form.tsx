@@ -74,10 +74,7 @@ export function ResetPasswordForm(): React.JSX.Element {
 
         if (error || !session) {
           logError("Failed to establish session from recovery token:", error);
-          setVerificationError(
-            t("reset_link_expired") ||
-              "This reset link has expired or is invalid. Please request a new one.",
-          );
+          setVerificationError(t("reset_link_expired"));
           setIsVerifying(false);
           return;
         }
@@ -93,10 +90,7 @@ export function ResetPasswordForm(): React.JSX.Element {
 
         if (!session) {
           // No session and no recovery token - redirect to forgot password
-          setVerificationError(
-            t("reset_link_invalid") ||
-              "Invalid reset link. Please request a new password reset.",
-          );
+          setVerificationError(t("reset_link_invalid"));
           setIsVerifying(false);
           return;
         }
@@ -346,10 +340,10 @@ function VerifyingToken({ t }: { t: TranslateFn }): React.JSX.Element {
         <Loader2 className="h-8 w-8 text-primary animate-spin" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-white">
-        {t("verifying_link") || "Verifying your reset link..."}
+        {t("verifying_link")}
       </h2>
       <p className="text-sm text-zinc-400">
-        {t("please_wait") || "Please wait a moment"}
+        {t("please_wait")}
       </p>
     </motion.div>
   );
@@ -373,14 +367,14 @@ function VerificationErrorState({
         <Lock className="h-8 w-8 text-red-500" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-white">
-        {t("reset_failed") || "Reset Link Invalid"}
+        {t("reset_failed")}
       </h2>
       <p className="mb-6 text-sm text-zinc-400">{error}</p>
       <Link
         href="/forgot-password"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
       >
-        {t("request_new_link") || "Request a new reset link"}
+        {t("request_new_link")}
         <ArrowRight className="h-4 w-4" />
       </Link>
     </motion.div>

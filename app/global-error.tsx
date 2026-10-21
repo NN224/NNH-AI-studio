@@ -1,7 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { logError } from "@/lib/logger";
+import { getBestLocale, type Locale } from "@/lib/i18n/locale";
+
+const STRINGS: Record<
+  Locale,
+  {
+    title: string;
+    unexpected: string;
+    errorIdPrefix: string;
+    tryAgain: string;
+    goHome: string;
+    devInfo: string;
+  }
+> = {
+  en: {
+    title: "Something went wrong!",
+    unexpected: "An unexpected error occurred. Please try again.",
+    errorIdPrefix: "Error ID: ",
+    tryAgain: "Try Again",
+    goHome: "Go to Homepage",
+    devInfo: "Developer Info",
+  },
+  ar: {
+    title: "حدث خطأ ما!",
+    unexpected: "حدث خطأ غير متوقع. يُرجى المحاولة مرة أخرى.",
+    errorIdPrefix: "معرّف الخطأ: ",
+    tryAgain: "إعادة المحاولة",
+    goHome: "الانتقال إلى الصفحة الرئيسية",
+    devInfo: "معلومات المطوّر",
+  },
+};
 
 /**
  * Global Error Boundary
@@ -18,6 +48,12 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }): React.ReactElement {
+  const [locale, setLocale] = useState<Locale>("ar");
+
+  useEffect(() => {
+    setLocale(getBestLocale());
+  }, []);
+
   useEffect(() => {
     logError("Global error:", error, {
       errorBoundary: "global",
@@ -25,14 +61,16 @@ export default function GlobalError({
     });
   }, [error]);
 
+  const t = STRINGS[locale] ?? STRINGS.ar;
+
   // Get safe message (sanitized in production)
   const safeMessage =
     process.env.NODE_ENV === "production"
-      ? "An unexpected error occurred. Please try again."
-      : (error.message ?? "An unexpected error occurred.");
+      ? t.unexpected
+      : (error.message ?? t.unexpected);
 
   return (
-    <html lang="en">
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body className="min-h-screen bg-gray-900 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-gray-800 rounded-xl shadow-2xl p-8 text-center">
           {/* Error Icon */}
@@ -54,7 +92,7 @@ export default function GlobalError({
           </div>
 
           <h1 className="text-2xl font-bold text-white mb-3">
-            Something went wrong!
+            {t.title}
           </h1>
 
           {/* Safe error message (sanitized in production) */}
@@ -63,7 +101,7 @@ export default function GlobalError({
           {/* Error digest for support reference (safe to show) */}
           {(error.digest ?? "").trim() !== "" && (
             <p className="text-xs text-gray-500 mb-6">
-              Error ID: {error.digest}
+              {t.errorIdPrefix}{error.digest}
             </p>
           )}
 
@@ -72,22 +110,22 @@ export default function GlobalError({
               onClick={reset}
               className="w-full px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors"
             >
-              Try Again
+              {t.tryAgain}
             </button>
 
             <a
               href="/"
               className="block w-full px-6 py-3 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700 transition-colors"
             >
-              Go to Homepage
+              {t.goHome}
             </a>
           </div>
 
           {/* Development only: show full error details */}
           {process.env.NODE_ENV === "development" && (
-            <details className="mt-6 text-left">
+            <details className="mt-6 text-left rtl:text-right">
               <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-400">
-                Developer Info
+                {t.devInfo}
               </summary>
               <pre className="mt-2 p-4 bg-gray-900 rounded-lg text-xs text-red-400 overflow-auto max-h-64">
                 {error.stack ?? error.message}

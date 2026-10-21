@@ -519,7 +519,7 @@ export function VenueCheck(): React.JSX.Element {
                 <ul
                   id="venue-autocomplete-list"
                   role="listbox"
-                  aria-label="Venue suggestions"
+                  aria-label={t("venue_suggestions")}
                   className="absolute top-full start-0 end-0 mt-2 z-50 rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-xl shadow-2xl overflow-hidden py-1 max-h-80 overflow-y-auto"
                 >
                   {predictions.map((p, idx) => (

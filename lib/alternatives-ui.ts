@@ -23,25 +23,26 @@ const ALTERNATIVES_UI_COPY = {
     schemaDescriptionSuffix: "alternative for local SEO and GBP management",
   },
   ar: {
-    metaTitleSuffix: "أفضل بديل في 2026 | NNH AI Studio",
-    metaDescriptionPrefix: "قارن بين NNH AI Studio و",
+    metaTitleSuffix: "أفضل أداة بديلة في عام 2026 | NNH AI Studio",
+    metaDescriptionPrefix: "قارِن بين NNH AI Studio و",
     metaDescriptionSuffix:
-      "واكتشف المنصة الأنسب لأتمتة الرد على المراجعات وإدارة Google Business Profile ونمو الفروع المتعددة.",
-    home: "الرئيسية",
+      "لمعرفة المنصة الأنسب لمؤسستك في أتمتة الردّ على المراجعات، وإدارة \"الملف التجاري على Google\"، وتنمية المؤسسات المتعددة.",
+    home: "الصفحة الرئيسية",
     compare: "المقارنة",
     alternative: "بديل",
-    ctaPrimary: "جرّب NNH AI Studio مجانًا",
+    ctaPrimary: "جرِّب NNH AI Studio مجانًا",
     whySwitch: "لماذا الانتقال من {tool}؟",
-    topFeaturesTitle: "ما الذي ستحصل عليه مع NNH AI Studio",
+    topFeaturesTitle: "الميزات التي تحصل عليها مع NNH AI Studio",
     topFeaturesDescription:
-      "ميزات تجعل NNH AI Studio خيارًا أقوى للشركات المحلية والوكالات.",
-    pricingComparison: "الأسعار: NNH AI Studio مقابل {tool}",
+      "ميزات تجعل NNH AI Studio الخيار الأنسب للمؤسسات المحلية والوكالات.",
+    pricingComparison: "مقارنة الأسعار: NNH AI Studio مقابل {tool}",
     ctaDescriptionPrefix:
-      "ابدأ مجانًا اليوم بفرع واحد و15 ردًا ذكيًا شهريًا على المراجعات. اكتشف كيف يدير أصحاب المنشآت ملفهم التجاري مع NNH AI Studio بدل",
+      "ابدأ مجانًا اليوم مع مؤسسة واحدة و15 ردًا شهريًا بالذكاء الاصطناعي على المراجعات. تعرّف على سبب استخدام أصحاب المؤسسات لـ NNH AI Studio بديلًا عن",
     ctaDescriptionSuffix: ".",
     viewAllComparisons: "عرض جميع المقارنات",
     schemaDescriptionPrefix: "أفضل بديل لـ",
-    schemaDescriptionSuffix: "للسيو المحلي وإدارة الملف التجاري على Google",
+    schemaDescriptionSuffix:
+      "لتحسين محركات البحث المحلية وإدارة \"الملف التجاري على Google\"",
   },
 } as const;
 
