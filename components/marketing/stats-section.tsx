@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { motion } from "framer-motion";
-import { TrendingUp, MapPin, MessageSquare, Star } from "lucide-react";
+import { Languages, CheckCircle2, Sparkles, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 const fadeInUp = {
@@ -24,56 +24,54 @@ const staggerContainer = {
 export function StatsSection(): React.ReactElement {
   const t = useTranslations("landing");
 
-  const stats = [
+  const facts = [
     {
-      icon: MapPin,
-      value: "10,000+",
-      label: t("stats_locations_managed"),
-      color: "text-blue-400",
+      icon: Languages,
+      title: t("fact_replies_title"),
+      description: t("fact_replies_desc"),
     },
     {
-      icon: MessageSquare,
-      value: "2M+",
-      label: t("stats_reviews_responded"),
-      color: "text-green-400",
+      icon: CheckCircle2,
+      title: t("fact_sync_title"),
+      description: t("fact_sync_desc"),
     },
     {
-      icon: TrendingUp,
-      value: "340%",
-      label: t("stats_ranking_boost"),
-      color: "text-primary",
+      icon: Sparkles,
+      title: t("fact_free_title"),
+      description: t("fact_free_desc"),
     },
     {
-      icon: Star,
-      value: "4.9/5",
-      label: t("stats_customer_rating"),
-      color: "text-orange-400",
+      icon: Clock,
+      title: t("fact_setup_title"),
+      description: t("fact_setup_desc"),
     },
   ];
 
   return (
-    <section className="relative z-10 py-16 border-y border-zinc-900 bg-zinc-950/50">
+    <section className="relative z-10 py-12 border-y border-border bg-zinc-950/40">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           variants={staggerContainer}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-8"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {stats.map((stat) => (
+          {facts.map((fact) => (
             <motion.div
-              key={stat.label}
+              key={fact.title}
               variants={fadeInUp}
-              className="text-center"
+              className="p-5 rounded-xl bg-zinc-900/30 border border-border text-start"
             >
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 mb-4">
-                <stat.icon className={`w-5 h-5 ${stat.color}`} />
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-zinc-900 border border-border mb-3 text-primary">
+                <fact.icon className="w-5 h-5" />
               </div>
-              <div className="text-3xl md:text-4xl font-bold text-white mb-1">
-                {stat.value}
-              </div>
-              <div className="text-sm text-zinc-500">{stat.label}</div>
+              <h3 className="text-base font-semibold text-white mb-1">
+                {fact.title}
+              </h3>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                {fact.description}
+              </p>
             </motion.div>
           ))}
         </motion.div>

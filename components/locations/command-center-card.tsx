@@ -326,7 +326,7 @@ export function CommandCenterCard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-zinc-900/50 border border-orange-500 rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
+      className="bg-zinc-900/50 border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
     >
       {/* Card Header */}
       <div className="flex items-center justify-between p-4 border-b border-white/5">

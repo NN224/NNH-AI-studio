@@ -187,7 +187,7 @@ export function TabsNavigation({
               href={tab.href}
               prefetch={true}
               className={cn(
-                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 snap-start uppercase tracking-wider",
+                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 snap-start normal-case",
                 isActive
                   ? "text-brand"
                   : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5",

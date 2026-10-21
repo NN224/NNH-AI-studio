@@ -81,7 +81,7 @@ export function QuickActions({
             onClick={() => void onActionClick(action.prompt[locale])}
             className={cn(
               "flex items-center gap-2 p-3 rounded-xl",
-              "bg-zinc-800/50 hover:bg-zinc-800 border border-orange-500",
+              "bg-zinc-800/50 hover:bg-zinc-800 border border-border hover:border-primary/40",
               "transition-colors text-left",
               isRTL && "text-right",
             )}

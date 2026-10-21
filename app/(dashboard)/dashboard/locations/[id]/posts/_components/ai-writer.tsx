@@ -138,7 +138,7 @@ export function AiWriter({
   };
 
   return (
-    <div className="space-y-3.5 rounded-lg border border-primary/20 bg-primary/5 p-3.5 transition-all">
+    <div className="space-y-3.5 rounded-lg border border-border bg-primary/5 p-3.5 transition-all">
       {/* Header with Title and Language / Quota */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">

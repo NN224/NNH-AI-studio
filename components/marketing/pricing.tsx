@@ -145,7 +145,7 @@ export function Pricing(): React.ReactElement {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-border text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
             {t("pricing_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
@@ -174,7 +174,7 @@ export function Pricing(): React.ReactElement {
               className={`relative rounded-2xl p-6 lg:p-8 flex flex-col ${
                 plan.highlighted
                   ? "bg-gradient-to-b from-primary/10 to-zinc-900/50 border-2 border-primary/30 shadow-[0_0_40px_rgba(255,107,0,0.15)]"
-                  : "bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700"
+                  : "bg-zinc-900/30 border border-border hover:border-zinc-700"
               } transition-all duration-300`}
             >
               {/* Badge */}
@@ -269,7 +269,7 @@ export function Pricing(): React.ReactElement {
             className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-primary transition-colors group"
           >
             {t("pricing_compare_plans")}
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-4 h-4 rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
           </Link>
         </motion.div>
       </div>

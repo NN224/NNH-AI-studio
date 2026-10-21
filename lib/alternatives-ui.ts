@@ -16,7 +16,7 @@ const ALTERNATIVES_UI_COPY = {
       "Features that make NNH AI Studio a stronger fit for local businesses and agencies.",
     pricingComparison: "Pricing: NNH AI Studio vs {tool}",
     ctaDescriptionPrefix:
-      "Start your free trial today. No credit card required. See why businesses are choosing NNH AI Studio over",
+      "Get started free today with 1 location and 15 AI review replies per month. See how venue owners use NNH AI Studio instead of",
     ctaDescriptionSuffix: ".",
     viewAllComparisons: "View All Comparisons",
     schemaDescriptionPrefix: "Best",
@@ -37,7 +37,7 @@ const ALTERNATIVES_UI_COPY = {
       "ميزات تجعل NNH AI Studio خيارًا أقوى للشركات المحلية والوكالات.",
     pricingComparison: "الأسعار: NNH AI Studio مقابل {tool}",
     ctaDescriptionPrefix:
-      "ابدأ تجربتك المجانية اليوم. لا حاجة لبطاقة ائتمان. اكتشف لماذا تختار الشركات NNH AI Studio بدل",
+      "ابدأ مجانًا اليوم بفرع واحد و15 ردًا ذكيًا شهريًا على المراجعات. اكتشف كيف يدير أصحاب المنشآت ملفهم التجاري مع NNH AI Studio بدل",
     ctaDescriptionSuffix: ".",
     viewAllComparisons: "عرض جميع المقارنات",
     schemaDescriptionPrefix: "أفضل بديل لـ",

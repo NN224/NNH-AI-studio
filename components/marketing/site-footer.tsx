@@ -16,7 +16,6 @@ export function SiteFooter(): React.ReactElement {
       { label: t("nav_features"), href: "/features" },
       { label: t("nav_pricing"), href: "/pricing" },
       { label: t("nav_how_it_works"), href: "/#how-it-works" },
-      { label: t("nav_testimonials"), href: "/#testimonials" },
     ],
     resources: [
       { label: t("footer_blog"), href: "/blog" },

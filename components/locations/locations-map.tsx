@@ -384,7 +384,7 @@ export function LocationsMap({
 
   if (error !== null && error !== undefined && error !== "") {
     return (
-      <div className="h-full w-full rounded-xl border border-orange-500 bg-zinc-900 flex items-center justify-center">
+      <div className="h-full w-full rounded-xl border border-border bg-zinc-900 flex items-center justify-center">
         <div className="text-center p-6">
           <p className="text-red-400 font-medium mb-2">{error}</p>
           <p className="text-sm text-zinc-500">{t("map_check_config")}</p>
@@ -394,7 +394,7 @@ export function LocationsMap({
   }
 
   return (
-    <div className="relative h-full w-full rounded-xl overflow-hidden border border-orange-500">
+    <div className="relative h-full w-full rounded-xl overflow-hidden border border-border">
       {isLoading === true ? (
         <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
           <div className="flex flex-col items-center gap-3">

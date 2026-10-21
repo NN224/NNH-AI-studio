@@ -112,13 +112,13 @@ function SearchCommand({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-orange-500">
+      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-border">
         <DialogHeader className="sr-only">
           <DialogTitle>{t("search")}</DialogTitle>
         </DialogHeader>
 
         {/* Search Input */}
-        <div className="flex items-center border-b border-orange-500/30 px-4">
+        <div className="flex items-center border-b border-border px-4">
           <Search className="h-4 w-4 text-zinc-500" />
           <input
             type="text"
@@ -409,7 +409,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
       <header
         className={cn(
           "fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between",
-          "border-b border-orange-500/35 bg-zinc-950/80 backdrop-blur-xl",
+          "border-b border-border bg-zinc-950/80 backdrop-blur-xl",
           "shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)]",
           "px-4 md:px-6",
         )}
@@ -472,14 +472,14 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
             onClick={() => setSearchOpen(true)}
             className={cn(
               "hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg",
-              "bg-orange-500/5 border border-orange-500/35 hover:border-orange-500 hover:bg-orange-500/10",
+              "bg-zinc-900/50 border border-border hover:border-primary/40 hover:bg-zinc-900",
               "text-zinc-400 hover:text-white transition-all",
               "min-w-[200px] md:min-w-[280px]",
             )}
           >
             <Search className="h-4 w-4" />
             <span className="text-sm">{t("search_placeholder")}</span>
-            <kbd className="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-zinc-900/80 rounded border border-orange-500/35">
+            <kbd className="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-zinc-900/80 rounded border border-border">
               ⌘K
             </kbd>
           </button>

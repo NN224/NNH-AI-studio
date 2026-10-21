@@ -21,51 +21,51 @@ export const alternatives: Record<string, AlternativeData> = {
     tool: "Localo",
     toolUrl: "https://localo.com",
     metaTitle:
-      "Best Localo Alternative in 2026 — NNH AI Studio | AI-Powered Local SEO",
+      "Best Localo Alternative in 2026 — NNH AI Studio | Bilingual GBP Management",
     metaDescription:
-      "Looking for a Localo alternative? NNH AI Studio offers AI review responses, brand voice learning, geo-grid tracking, and unlimited locations. Try free — no credit card required.",
-    heroTitle: "The Best Localo Alternative for Local SEO in 2026",
+      "Looking for a Localo alternative? NNH AI Studio offers bilingual Arabic & English AI review responses, Google post scheduling, and GBP management starting at $19/mo.",
+    heroTitle: "The Best Localo Alternative for UAE Venue Owners",
     heroSubtitle:
-      "NNH AI Studio gives you everything Localo offers — plus AI-powered review responses, brand voice learning, competitor alerts, and predictive analytics. All starting at $19/month.",
+      "Manage your Google Business Profile with bilingual AI review responses in Arabic and English, post scheduling for events and offers, and profile updates. All starting at $19/month with a free tier available.",
     whySwitch: [
-      "If you've been using Localo and feel limited by its keyword-focused approach, NNH AI Studio is built to go further. While Localo helps you track local rankings and optimize your GBP listing, NNH AI Studio wraps those capabilities in an AI-first layer that automates the most time-consuming parts of local SEO management.",
-      "The biggest advantage of switching is NNH AI Studio's AI review response system. Instead of manually responding to every review or using templates, the AI learns your brand voice and generates personalized replies in seconds. Combined with AI-generated GBP posts and predictive analytics, you get a tool that doesn't just track your local SEO — it actively improves it.",
-      "NNH AI Studio also includes unlimited locations on all plans, geo-grid rank tracking, and real-time competitor monitoring with change alerts. These features either cost extra or aren't available at all with Localo, making NNH a more complete solution at a similar price point.",
+      "If you run a restaurant, cafe, lounge, salon, or shop and need focused Google Business Profile management rather than keyword tracking tools, NNH AI Studio is purpose-built for venue owners.",
+      "The main difference is NNH AI Studio's bilingual AI review response system. It generates personalized review replies in Arabic and English that you review and approve before publishing, with automatic replies available for 4-5 star reviews on the Pro plan.",
+      "NNH AI Studio provides straightforward pricing: a Free plan for 1 location with 15 AI replies per month, and a Pro plan at $19/month for the first location and $12/month for each additional location.",
     ],
     topFeatures: [
       {
-        name: "AI Review Responses",
+        name: "Bilingual AI Review Responses",
         description:
-          "Generate personalized review replies that match your brand voice. The AI learns from your business DNA and improves over time.",
+          "Generate personalized review replies in Arabic and English with owner approval workflows and auto-reply on Pro.",
       },
       {
-        name: "Geo-Grid Rank Tracking",
+        name: "Google Business Profile Sync",
         description:
-          "Track your local rankings across a geographic grid to understand exactly where you rank in your service area — not just for a single point.",
+          "Edit business hours, profile details, and photos directly from your dashboard and save them to Google.",
       },
       {
-        name: "Competitor Change Alerts",
+        name: "Google Posts & Offers",
         description:
-          "Get notified when competitors update their GBP listings, change hours, add new photos, or receive important reviews.",
+          "Schedule posts with events, offers, and updates to keep your Google listing engaging.",
       },
       {
-        name: "AI-Powered Post Generation",
+        name: "Profile Audit",
         description:
-          "Create and schedule optimized Google Business Profile posts with AI assistance. Keep your profile active without the manual effort.",
+          "Audit your Google profile to identify missing details, hours discrepancies, and improvement areas.",
       },
       {
-        name: "Predictive Analytics",
+        name: "Performance Insights",
         description:
-          "See where your local rankings are heading with AI-powered predictions and actionable recommendations.",
+          "View search keywords, customer actions, and profile views directly from Google Business Profile data.",
       },
       {
-        name: "Unlimited Locations",
+        name: "Affordable Location Scaling",
         description:
-          "Manage all your business locations from one dashboard without per-location fees. Perfect for agencies and multi-location businesses.",
+          "Start free with 1 location, or upgrade to Pro for $19/month and add extra locations for $12/month each.",
       },
     ],
     pricingComparison:
-      "NNH AI Studio starts at $19/month while Localo starts at $29/month, but NNH includes unlimited locations and AI features on every plan. With Localo, multi-location support and advanced features require upgrading to higher-priced plans.",
+      "NNH AI Studio offers a Free tier (1 location, 15 AI replies/month) and Pro at $19/month ($12/month each additional location). Localo starts at $29/month.",
     ctaText: "Switch from Localo to NNH AI Studio",
   },
 
@@ -73,51 +73,51 @@ export const alternatives: Record<string, AlternativeData> = {
     tool: "BrightLocal",
     toolUrl: "https://www.brightlocal.com",
     metaTitle:
-      "Best BrightLocal Alternative in 2026 — NNH AI Studio | AI Local SEO",
+      "Best BrightLocal Alternative in 2026 — NNH AI Studio | Bilingual GBP Management",
     metaDescription:
-      "Looking for a BrightLocal alternative? NNH AI Studio offers AI review responses, unlimited locations, brand voice learning, and predictive analytics from $19/mo. Try free today.",
-    heroTitle: "The Best BrightLocal Alternative for 2026",
+      "Looking for a BrightLocal alternative? NNH AI Studio offers bilingual Arabic & English AI review responses, Google profile management, and post scheduling from $19/mo.",
+    heroTitle: "The Best BrightLocal Alternative for Venue Owners",
     heroSubtitle:
-      "Get AI-powered review responses, predictive analytics, and unlimited locations — all at a lower price than BrightLocal. No citation tracking, but smarter local SEO.",
+      "Get bilingual Arabic and English AI review responses, Google post scheduling, and profile sync — tailored for UAE venue owners starting at $19/month.",
     whySwitch: [
-      "BrightLocal is one of the most established names in local SEO, and for good reason — their citation management, white-label reporting, and local search audits have served agencies well for years. But if you're finding that you spend more time configuring reports than actually improving your local presence, NNH AI Studio offers a more intelligent, automated approach.",
-      "NNH AI Studio replaces manual workflows with AI automation. Instead of crafting review responses one by one, AI generates them in your brand voice. Instead of manually creating GBP posts, AI suggests and schedules optimized content. Instead of reading through analytics dashboards, AI surfaces insights and predictions proactively. The result is less time managing tools and more time growing your business.",
-      "The pricing advantage is also worth noting: NNH AI Studio starts at $19/month with unlimited locations, while BrightLocal's comparable features start at $39/month with per-location limits. However, if citation management and white-label reporting are essential to your workflow, you may want to keep BrightLocal for those specific needs alongside NNH AI Studio.",
+      "BrightLocal is an established multi-platform local SEO suite with citation management and agency reporting. If you run a venue and find complex citation tools unnecessary, NNH AI Studio offers a focused, direct approach for Google Business Profile.",
+      "NNH AI Studio provides AI-assisted review replies in Arabic and English that you approve before posting, plus auto-reply for 4-5 star reviews on Pro. BrightLocal does not offer AI-generated review responses.",
+      "Pricing is accessible: start free with 1 location and 15 AI replies a month, or choose Pro at $19/month for your first location and $12/month for additional locations.",
     ],
     topFeatures: [
       {
-        name: "AI Review Responses",
+        name: "Bilingual AI Review Responses",
         description:
-          "BrightLocal doesn't offer AI review replies. NNH AI Studio generates brand-voice-matched responses for every review automatically.",
+          "Arabic and English AI replies tailored to your brand voice, with owner approval workflows and auto-reply on Pro.",
       },
       {
-        name: "Business DNA (Brand Voice)",
+        name: "Google Profile & Hours Sync",
         description:
-          "A unique feature that teaches the AI your business personality, tone, and values — making all AI-generated content feel authentically yours.",
+          "Update your business hours, holiday schedules, photos, and attributes directly to Google.",
       },
       {
-        name: "Predictive Analytics",
+        name: "Events & Offers Posts",
         description:
-          "Go beyond historical reports. NNH AI Studio predicts where your local rankings are heading and recommends actions to improve.",
+          "Create and schedule Google Posts for upcoming events, promotions, and specials.",
       },
       {
-        name: "Unlimited Locations",
+        name: "Built-In Profile Audit",
         description:
-          "No per-location fees. Manage 1 or 100 locations on any plan. BrightLocal charges more as you add locations.",
+          "Identify gaps and missing attributes on your Google Business Profile to keep it complete.",
       },
       {
-        name: "Geo-Grid Tracking",
+        name: "Search Keywords & Insights",
         description:
-          "Visualize your rankings across a geographic grid instead of a single search point. Understand your true local visibility.",
+          "Understand how customers discover your venue on Google Search and Maps.",
       },
       {
-        name: "Competitor Monitoring",
+        name: "Simple, Predictable Pricing",
         description:
-          "Real-time alerts when competitors change their GBP listings. BrightLocal offers competitor audits but not ongoing monitoring.",
+          "Free tier available. Pro is $19/month for the first location and $12/month for each additional location.",
       },
     ],
     pricingComparison:
-      "NNH AI Studio starts at $19/month with unlimited locations. BrightLocal starts at $39/month for their Track plan, with Manage at $49/month and Grow at $59/month. For comparable features across multiple locations, NNH is typically 30-50% less expensive.",
+      "NNH AI Studio offers a Free tier (1 location, 15 AI replies/month) and Pro at $19/month ($12/month each additional location). BrightLocal starts at $39/month (billed annually) for Track, with Manage at $49/month and Grow at $59/month.",
     ctaText: "Switch from BrightLocal to NNH AI Studio",
   },
 
@@ -125,51 +125,51 @@ export const alternatives: Record<string, AlternativeData> = {
     tool: "Birdeye",
     toolUrl: "https://birdeye.com",
     metaTitle:
-      "Best Birdeye Alternative in 2026 — NNH AI Studio | Affordable Local SEO",
+      "Best Birdeye Alternative in 2026 — NNH AI Studio | Affordable GBP Management",
     metaDescription:
-      "Looking for an affordable Birdeye alternative? NNH AI Studio delivers AI review responses, GBP management, and local SEO from $19/mo — not $299/mo. Try free today.",
-    heroTitle: "The Best Birdeye Alternative That Won't Break the Bank",
+      "Looking for an affordable Birdeye alternative? NNH AI Studio delivers bilingual Arabic & English AI review responses and GBP management from $19/mo — not $299/mo.",
+    heroTitle: "The Best Birdeye Alternative for UAE Venue Owners",
     heroSubtitle:
-      "Get powerful AI-driven local SEO and review management starting at $19/month — not $299+/month. NNH AI Studio delivers the local SEO features you need without the enterprise price tag.",
+      "Focused Google Business Profile management and bilingual AI review replies starting at $19/month — without enterprise contracts or complex CX features.",
     whySwitch: [
-      "Birdeye is a powerful customer experience platform, but for many local businesses, it's overkill. If you're paying $299+ per month primarily for review management and local SEO features, you're likely subsidizing messaging, survey, and payment tools you don't use. NNH AI Studio gives you focused local SEO power at a tenth of the price.",
-      "NNH AI Studio's AI capabilities actually surpass Birdeye in the local SEO space. While Birdeye offers AI-assisted review suggestions, NNH AI Studio's Business DNA feature learns your brand personality over time and generates increasingly personalized responses. Add geo-grid rank tracking, competitor change alerts, and predictive analytics, and you get a more intelligent local SEO platform.",
-      "The cost savings are substantial. A business managing 5 locations could save $1,000+ per month by switching from Birdeye to NNH AI Studio — while gaining access to AI features Birdeye doesn't offer. For SMBs and agencies watching their budget, this makes NNH AI Studio the clear choice for local SEO specifically.",
+      "Birdeye is an enterprise customer experience platform covering messaging, webchat, surveys, and multi-platform reviews. For venue owners who primarily need Google Business Profile management, it often means paying for tools they don't use.",
+      "NNH AI Studio focuses specifically on Google Business Profile with bilingual AI review responses in Arabic and English, post scheduling for events and offers, and direct profile sync.",
+      "The price difference is substantial: NNH AI Studio offers a Free tier and Pro at $19/month ($12/month each additional location), compared to Birdeye's custom pricing that typically starts around $299+/month per location.",
     ],
     topFeatures: [
       {
-        name: "90% Lower Starting Price",
+        name: "Transparent $19/mo Pricing",
         description:
-          "NNH AI Studio starts at $19/month with unlimited locations. Birdeye's custom pricing typically starts at $299+/month per location.",
+          "Start free, or choose Pro at $19/month for your first location and $12/month for each additional location — no annual contracts.",
       },
       {
-        name: "AI Brand Voice Learning",
+        name: "Arabic & English AI Replies",
         description:
-          "NNH AI Studio's Business DNA learns your unique brand personality, generating review responses and posts that sound authentically you.",
+          "Craft natural review responses in Arabic and English with owner approval or auto-reply for 4-5 stars on Pro.",
       },
       {
-        name: "Geo-Grid Rank Tracking",
+        name: "Google Business Profile Sync",
         description:
-          "Track local rankings across a geographic grid — a feature Birdeye doesn't offer. See exactly where you rank in every part of your service area.",
+          "Directly edit hours, photos, and profile details and save changes to Google.",
       },
       {
-        name: "Competitor Change Alerts",
+        name: "Events & Offers Posts",
         description:
-          "Real-time notifications when competitors update their profiles. Stay ahead without constant manual monitoring.",
+          "Keep your Google profile active with scheduled event updates and special offers.",
       },
       {
-        name: "AI-Powered Post Scheduling",
+        name: "Profile Audit",
         description:
-          "Generate and schedule optimized GBP posts with AI. Keep your profile fresh and engaging without the manual effort.",
+          "Quickly review your Google listing for completeness, missing hours, and optimization areas.",
       },
       {
-        name: "Predictive Analytics",
+        name: "Google Performance Insights",
         description:
-          "AI-driven predictions about your local ranking trajectory with actionable recommendations to improve performance.",
+          "Track views, search queries, calls, and direction requests from Google data.",
       },
     ],
     pricingComparison:
-      "NNH AI Studio starts at $19/month with unlimited locations and all AI features included. Birdeye uses custom enterprise pricing that typically starts at $299+/month per location with annual contract requirements. For local SEO specifically, NNH AI Studio delivers more at a fraction of the cost.",
+      "NNH AI Studio offers a Free tier (1 location, 15 AI replies/month) and Pro at $19/month ($12/month each additional location). Birdeye uses custom enterprise pricing starting around $299+/month per location with annual contract requirements.",
     ctaText: "Switch from Birdeye to NNH AI Studio",
   },
 };
