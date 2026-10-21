@@ -13,6 +13,7 @@ import { ProfileSection } from "./_components/profile-section";
 import { SecuritySection } from "./_components/security-section";
 import { BillingSection } from "./_components/billing-section";
 import { ConnectedSection } from "./_components/connected-section";
+import { DeleteAccountSection } from "./_components/delete-account-section";
 import {
   SettingsMobileNav,
   SettingsDesktopSidebar,
@@ -227,6 +228,7 @@ export function SettingsClient(): React.JSX.Element {
               onPaidLocationsChange={setPaidLocations}
             />
             <ConnectedSection />
+            <DeleteAccountSection email={profile.email} />
             <div className="pb-20" />
           </div>
         </div>

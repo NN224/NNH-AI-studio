@@ -19,6 +19,7 @@ import {
   time,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
+import { encryptToken, decryptToken } from "../crypto/token-cipher";
 
 // --- Custom Types for pgvector ---
 /**
@@ -75,6 +76,25 @@ const tsvector = customType<{
   },
   fromDriver(value: string): string {
     return value;
+  },
+});
+
+/**
+ * Encrypted text type for sensitive OAuth tokens.
+ * Transparently encrypts on write and decrypts on read with legacy plaintext fallback.
+ */
+export const encryptedText = customType<{
+  data: string;
+  driverData: string;
+}>({
+  dataType() {
+    return "text";
+  },
+  toDriver(value: string): string {
+    return encryptToken(value);
+  },
+  fromDriver(value: string): string {
+    return decryptToken(value);
   },
 });
 
@@ -292,8 +312,8 @@ export const googleAccounts = pgTable(
       .notNull(),
     googleAccountId: text("google_account_id").notNull(),
     googleEmail: text("google_email").notNull(),
-    accessToken: text("access_token").notNull(),
-    refreshToken: text("refresh_token").notNull(),
+    accessToken: encryptedText("access_token").notNull(),
+    refreshToken: encryptedText("refresh_token").notNull(),
     tokenExpiresAt: timestamp("token_expires_at"),
     status: connectionStatusEnum("status").default("connected").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

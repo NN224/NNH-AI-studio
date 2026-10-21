@@ -5606,7 +5606,20 @@
     "contact_us_to_change": "Contact us to change it.",
     "error_title": "Something went wrong",
     "error_description": "We encountered an error loading the settings page. Please try again.",
-    "try_again": "Try again"
+    "try_again": "Try again",
+    "delete_account_title": "Delete account",
+    "delete_account_desc": "Permanently delete your account and all associated data.",
+    "delete_account_explanation": "This permanently deletes your account, your locations' data in NNH, AI drafts and settings. Your Google Business Profile itself is not affected. Any paid subscription is cancelled immediately and is not refunded.",
+    "delete_account_button": "Delete account",
+    "delete_account_dialog_title": "Delete account",
+    "delete_account_dialog_desc": "This action cannot be undone. This permanently deletes your account, your locations' data in NNH, AI drafts and settings. Your Google Business Profile itself is not affected. Any paid subscription is cancelled immediately and is not refunded.",
+    "delete_account_confirm_label": "To confirm deletion, please enter your email address:",
+    "delete_account_placeholder": "Type your email to confirm",
+    "delete_account_action_button": "Delete my account",
+    "delete_account_deleting": "Deleting...",
+    "delete_account_cancel": "Cancel",
+    "delete_account_success": "Your account has been deleted.",
+    "delete_account_failed": "Failed to delete account"
   },
   "attributes": {
     "business_attributes": "Business Attributes",
