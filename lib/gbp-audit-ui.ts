@@ -6,330 +6,80 @@ interface GbpAuditFaq {
 }
 
 interface GbpAuditUiCopy {
-  metadata: {
-    title: string;
-    description: string;
-    keywords: string[];
-    openGraphTitle: string;
-    openGraphDescription: string;
-    twitterTitle: string;
-    twitterDescription: string;
-    schemaName: string;
-    schemaDescription: string;
-  };
   faqTitle: string;
   faqs: GbpAuditFaq[];
   heroBadge: string;
   heroTitle: string;
-  heroHighlight: string;
   heroDescription: string;
-  businessNameLabel: string;
-  cityLabel: string;
-  searchBusinessLabel: string;
-  businessNamePlaceholder: string;
-  cityPlaceholder: string;
-  searchBusinessPlaceholder: string;
-  searchInstead: string;
-  manualInstead: string;
-  startFreeAudit: string;
-  noSignup: string;
-  free: string;
-  pdfIncluded: string;
-  back: string;
-  auditProfileTitle: string;
-  auditProfileDescription: string;
-  itemsChecked: string;
-  scoreLabel: string;
-  highImpact: string;
-  autoDetected: string;
-  autoDetectedTitle: string;
-  viewResults: string;
-  editAnswers: string;
-  reviewCountSuffix: string;
-  photoCountSuffix: string;
-  viewOnGoogleMaps: string;
-  resultsTitlePrefix: string;
-  topRecommendations: string;
-  nothingCheckedYet: string;
-  partialResultMessage: string;
-  notCheckedTitle: string;
-  notCheckedBody: string;
-  answerYourself: string;
-  categoryLabel: string;
-  highPriority: string;
-  mediumPriority: string;
-  lowPriority: string;
-  downloadPdf: string;
-  ctaTitle: string;
-  ctaDescription: string;
-  ctaPrimary: string;
-  ctaSecondary: string;
-  downloadReport: string;
-  downloadReportDescription: string;
-  emailPlaceholder: string;
-  submitAndDownload: string;
-  skip: string;
-  pdf: {
-    reportTitle: string;
-    businessLabel: string;
-    locationLabel: string;
-    dateLabel: string;
-    ratingLabel: string;
-    overallScoreLabel: string;
-    gradeLabel: string;
-    automateTitle: string;
-    automateDescription: string;
-    visitLink: string;
-  };
 }
 
 const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
   en: {
-    metadata: {
-      title: "Free Google Business Profile Audit Tool | NNH AI Studio",
-      description:
-        "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO and rank higher on Google Maps.",
-      keywords: [
-        "google business profile audit",
-        "gbp audit tool",
-        "google my business audit",
-        "local SEO audit",
-        "GBP optimization",
-        "google maps ranking",
-        "business profile checker",
-        "local search optimization",
-      ],
-      openGraphTitle: "Free Google Business Profile Audit Tool | NNH AI Studio",
-      openGraphDescription:
-        "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO and rank higher on Google Maps.",
-      twitterTitle: "Free Google Business Profile Audit Tool",
-      twitterDescription:
-        "Audit your Google Business Profile for free. Get actionable recommendations to improve your local SEO.",
-      schemaName: "Google Business Profile Audit Tool",
-      schemaDescription:
-        "Free tool to audit your Google Business Profile and get actionable recommendations to improve your local SEO rankings.",
-    },
     faqTitle: "Frequently Asked Questions",
     faqs: [
       {
-        question: "What is a Google Business Profile audit?",
+        question: "What does this check look at?",
         answer:
-          "A Google Business Profile audit is a structured review of your listing on Google, including completeness, categories, photos, reviews, activity, and other local SEO signals.",
+          "We compare your Google Business Profile with venues of the same type within 2 km: where you rank by review count, the top three nearby, your rating against the area average, and how recent your newest review is. We also check the basics customers look for: opening hours, website, phone number and photos.",
       },
       {
-        question: "How do I audit my Google Business Profile?",
+        question: "Where does the data come from?",
         answer:
-          "Use the tool to search for your business or enter it manually, then complete the 20-point checklist. You will receive a score and prioritized recommendations.",
+          "Only from what Google shows publicly on Google Maps. We do not guess or estimate anything. If Google has too few similar venues near you, we say so instead of showing a rank.",
       },
       {
-        question: "Is this audit tool free?",
+        question: "Is it free?",
         answer:
-          "Yes. The audit tool is completely free to use, with no signup required, and includes a downloadable PDF report.",
+          "Yes. The check is free and needs no sign-up. It takes about 10 seconds.",
       },
       {
-        question: "How often should I audit my Google Business Profile?",
+        question: "Why are some items checked only after I connect?",
         answer:
-          "At least once every quarter, and immediately after major profile changes, a noticeable ranking drop, or a wave of negative reviews.",
+          "Google does not show review replies, recent posts, services or your business description publicly in a way we can read. Once you connect your profile, we check them in about two minutes.",
       },
       {
-        question: "What affects my Google Business Profile ranking?",
+        question: "What affects my ranking on Google Maps?",
         answer:
-          "The biggest factors include relevance, distance, prominence, category accuracy, review volume and quality, posting activity, photo freshness, and NAP consistency.",
+          "Google ranks local results by relevance, distance and prominence. Review count, rating, review freshness, accurate categories and a complete profile all feed into prominence.",
       },
     ],
-    heroBadge: "Free Audit Tool - 20-Point Checklist",
-    heroTitle: "Google Business Profile",
-    heroHighlight: "Audit Tool",
+    heroBadge: "Free check · no sign-up",
+    heroTitle: "How does your venue compare with the ones near you?",
     heroDescription:
-      "Get a free, comprehensive audit of your Google Business Profile with actionable recommendations to rank higher on Google Maps.",
-    businessNameLabel: "Business Name",
-    cityLabel: "City / Location",
-    searchBusinessLabel: "Find Your Business",
-    businessNamePlaceholder: "e.g., Joe's Coffee Shop",
-    cityPlaceholder: "e.g., Dubai, UAE",
-    searchBusinessPlaceholder: "Search for your business name...",
-    searchInstead: "Search for your business instead",
-    manualInstead: "Enter manually instead",
-    startFreeAudit: "Start Free Audit",
-    noSignup: "No sign-up required",
-    free: "100% free",
-    pdfIncluded: "PDF report included",
-    back: "Back",
-    auditProfileTitle: "Audit Your Profile",
-    auditProfileDescription:
-      "Check each item that applies to your Google Business Profile for the most accurate results.",
-    itemsChecked: "items checked",
-    scoreLabel: "Score",
-    highImpact: "HIGH IMPACT",
-    autoDetected: "AUTO-DETECTED",
-    autoDetectedTitle: "Auto-detected from your Google Business Profile",
-    viewResults: "View My Results",
-    editAnswers: "Edit Answers",
-    reviewCountSuffix: "reviews",
-    photoCountSuffix: "photos",
-    viewOnGoogleMaps: "View on Google Maps",
-    resultsTitlePrefix: "Audit Results for",
-    topRecommendations: "Top Recommendations",
-    nothingCheckedYet:
-      "Nothing has been checked yet — answer the items below and your score appears here.",
-    partialResultMessage:
-      "Scored on the {done} of {total} points we could check from public Google data. The rest are only visible to the profile owner.",
-    notCheckedTitle: "Not checked yet ({count})",
-    notCheckedBody:
-      "Google only shows these to the profile owner. Connect your profile and NNH AI Studio checks them for you — or answer them yourself below.",
-    answerYourself: "Answer these myself",
-    categoryLabel: "Category",
-    highPriority: "High Priority",
-    mediumPriority: "Medium Priority",
-    lowPriority: "Low Priority",
-    downloadPdf: "Download PDF Report",
-    ctaTitle: "Want to Automate All This?",
-    ctaDescription:
-      "NNH AI Studio automatically manages your Google Business Profile with AI-powered review responses, scheduled posts, performance tracking, and more.",
-    ctaPrimary: "Try NNH AI Studio Free",
-    ctaSecondary: "Learn More",
-    downloadReport: "Download Your Report",
-    downloadReportDescription:
-      "Optionally enter your email to receive SEO tips and updates, or skip and download immediately.",
-    emailPlaceholder: "your@email.com (optional)",
-    submitAndDownload: "Submit & Download",
-    skip: "Skip",
-    pdf: {
-      reportTitle: "Google Business Profile Audit Report",
-      businessLabel: "Business",
-      locationLabel: "Location",
-      dateLabel: "Date",
-      ratingLabel: "Rating",
-      overallScoreLabel: "Overall Score",
-      gradeLabel: "Grade",
-      automateTitle: "Want to automate your GBP management?",
-      automateDescription:
-        "Try NNH AI Studio - AI-powered review responses, automated posting, and more.",
-      visitLink: "Visit https://nnh.ae",
-    },
+      "Search your venue and see where it stands on Google Maps against similar venues within 2 km, plus what is missing from your profile.",
   },
   ar: {
-    metadata: {
-      title: "أداة مجانية لتدقيق \"الملف التجاري على Google\" | NNH AI Studio",
-      description:
-        "دقِّق ملفك التجاري على Google مجانًا، واحصل على توصيات عملية لتحسين ظهورك في نتائج البحث المحلية والارتقاء بترتيبك في \"خرائط Google\".",
-      keywords: [
-        "تدقيق \"الملف التجاري على Google\"",
-        "أداة تدقيق الملف التجاري",
-        "تدقيق نتائج البحث المحلية",
-        "تحسين \"الملف التجاري على Google\"",
-        "الترتيب في \"خرائط Google\"",
-        "تحسين نتائج البحث المحلية",
-      ],
-      openGraphTitle:
-        "أداة مجانية لتدقيق \"الملف التجاري على Google\" | NNH AI Studio",
-      openGraphDescription:
-        "دقِّق ملفك التجاري على Google مجانًا، واحصل على توصيات عملية لتحسين ظهورك في نتائج البحث المحلية والارتقاء بترتيبك في \"خرائط Google\".",
-      twitterTitle: "أداة مجانية لتدقيق \"الملف التجاري على Google\"",
-      twitterDescription:
-        "دقِّق ملفك التجاري على Google مجانًا، واحصل على توصيات عملية لتحسين ظهورك في نتائج البحث المحلية.",
-      schemaName: "أداة تدقيق \"الملف التجاري على Google\"",
-      schemaDescription:
-        "أداة مجانية لتدقيق ملفك التجاري على Google والحصول على توصيات عملية لتحسين ترتيبك في نتائج البحث المحلية.",
-    },
     faqTitle: "الأسئلة الشائعة",
     faqs: [
       {
-        question: "ما المقصود بتدقيق \"الملف التجاري على Google\"؟",
+        question: "ما الذي يتحقّق منه هذا الفحص؟",
         answer:
-          "تدقيق \"الملف التجاري على Google\" هو مراجعة منظّمة لبيانات مؤسستك على Google، بما في ذلك مدى اكتمال البيانات، والفئات، والصور، والمراجعات، ومستوى النشاط، وعوامل تحسين نتائج البحث المحلية الأخرى.",
+          "نقارن ملفك التجاري على Google بالمؤسسات المماثلة لمؤسستك ضمن نطاق 2 كم: ترتيبك حسب عدد المراجعات، وأعلى ثلاث مؤسسات قريبة، وتقييمك مقارنةً بمتوسط المنطقة، ومدى حداثة أحدث مراجعة لديك. ونتحقّق أيضًا من البيانات الأساسية التي يبحث عنها العملاء: ساعات العمل، والموقع الإلكتروني، ورقم الهاتف، والصور.",
       },
       {
-        question: "كيف يمكنني تدقيق ملفي التجاري على Google؟",
+        question: "من أين تأتي البيانات؟",
         answer:
-          "استخدِم الأداة للبحث عن مؤسستك أو أدخِل بياناتها يدويًا، ثمّ أكمِل قائمة التحقق المكوّنة من 20 نقطة لتصلك نتيجة التدقيق مع توصيات مرتبة حسب الأولوية.",
+          "من البيانات التي تعرضها Google للعموم على \"خرائط Google\" فقط، دون أي تخمين أو تقدير. وإذا كان عدد المؤسسات المماثلة القريبة منك غير كافٍ، نوضّح ذلك بدلًا من عرض ترتيب.",
       },
       {
-        question: "هل أداة التدقيق هذه مجانية؟",
-        answer:
-          "نعم، يمكنك استخدام أداة التدقيق مجانًا بالكامل دون الحاجة إلى الاشتراك، وتتضمّن الأداة تقرير PDF متاحًا للتنزيل.",
+        question: "هل الفحص مجاني؟",
+        answer: "نعم، الفحص مجاني بالكامل ولا يتطلّب التسجيل، ويستغرق نحو 10 ثوانٍ.",
       },
       {
-        question: "كم مرة ينبغي لي تدقيق ملفي التجاري على Google؟",
+        question: "لماذا لا يتم التحقّق من بعض البنود إلا بعد ربط ملفي التجاري؟",
         answer:
-          "مرة واحدة على الأقل كل ثلاثة أشهر، ومباشرةً بعد إجراء تغييرات كبيرة على الملف التجاري، أو عند حدوث انخفاض ملحوظ في الترتيب، أو تلقّي عدد من المراجعات السلبية.",
+          "لا تعرض Google للعموم الردود على المراجعات، والمشاركات الحديثة، والخدمات، ووصف المؤسسة بطريقة يمكننا قراءتها. وبعد ربط ملفك التجاري، نتحقّق منها خلال دقيقتين تقريبًا.",
       },
       {
-        question: "ما العوامل التي تؤثر في ترتيب \"الملف التجاري على Google\"؟",
+        question: "ما العوامل التي تؤثر في ترتيبي على \"خرائط Google\"؟",
         answer:
-          "تشمل أهم العوامل مدى الصلة، والمسافة، والشهرة، ودقة الفئة، وعدد المراجعات وجودتها، ومعدل نشر المشاركات، وحداثة الصور، وتطابق الاسم والعنوان ورقم الهاتف.",
+          "ترتّب Google النتائج المحلية حسب مدى الصلة، والمسافة، والشهرة. ويسهم في الشهرة عدد المراجعات، والتقييم، وحداثة المراجعات، ودقة الفئات، واكتمال الملف التجاري.",
       },
     ],
-    heroBadge: "أداة تدقيق مجانية - قائمة تحقق من 20 نقطة",
-    heroTitle: "أداة تدقيق",
-    heroHighlight: "\"الملف التجاري على Google\"",
+    heroBadge: "فحص مجاني · بدون تسجيل",
+    heroTitle: "كيف تبدو مؤسستك مقارنةً بالمؤسسات القريبة منها؟",
     heroDescription:
-      "احصل على تدقيق شامل ومجاني لملفك التجاري على Google، يتضمّن توصيات عملية للارتقاء بترتيبك في \"خرائط Google\".",
-    businessNameLabel: "اسم المؤسسة",
-    cityLabel: "المدينة / الموقع الجغرافي",
-    searchBusinessLabel: "ابحث عن مؤسستك",
-    businessNamePlaceholder: "مثال: مقهى Joe",
-    cityPlaceholder: "مثال: دبي، الإمارات",
-    searchBusinessPlaceholder: "ابحث عن اسم مؤسستك...",
-    searchInstead: "ابحث عن مؤسستك بدلًا من ذلك",
-    manualInstead: "أدخِل البيانات يدويًا بدلًا من ذلك",
-    startFreeAudit: "بدء التدقيق مجانًا",
-    noSignup: "لا يلزم الاشتراك",
-    free: "مجانًا 100%",
-    pdfIncluded: "يتضمّن تقرير PDF",
-    back: "رجوع",
-    auditProfileTitle: "دقِّق ملفك التجاري",
-    auditProfileDescription:
-      "حدِّد كل عنصر ينطبق على ملفك التجاري على Google للحصول على نتائج دقيقة.",
-    itemsChecked: "عنصر تمّ تحديده",
-    scoreLabel: "النتيجة",
-    highImpact: "تأثير كبير",
-    autoDetected: "تمّ رصده تلقائيًا",
-    autoDetectedTitle: "تمّ رصده تلقائيًا من ملفك التجاري على Google",
-    viewResults: "عرض النتائج",
-    editAnswers: "تعديل الإجابات",
-    reviewCountSuffix: "مراجعة",
-    photoCountSuffix: "صورة",
-    viewOnGoogleMaps: "عرض في \"خرائط Google\"",
-    resultsTitlePrefix: "نتائج تدقيق",
-    topRecommendations: "أهم التوصيات",
-    nothingCheckedYet:
-      "لم يتمّ تحديد أي عنصر بعد. أجِب عن البنود أدناه لتظهر نتيجتك هنا.",
-    partialResultMessage:
-      "تمّ احتساب النتيجة بالاستناد إلى {done} من أصل {total} نقطة تمكّنا من فحصها عبر بيانات Google العلنية. أمّا بقية النقاط، فلا تظهر إلا لمالك الملف التجاري.",
-    notCheckedTitle: "لم يتمّ فحصها بعد ({count})",
-    notCheckedBody:
-      "لا يعرض Google هذه البيانات إلا لمالك الملف التجاري. اربط ملفك التجاري ليفحصها NNH AI Studio نيابةً عنك، أو أجِب عنها بنفسك أدناه.",
-    answerYourself: "سأجيب عنها بنفسي",
-    categoryLabel: "الفئة",
-    highPriority: "أولوية عالية",
-    mediumPriority: "أولوية متوسطة",
-    lowPriority: "أولوية منخفضة",
-    downloadPdf: "تنزيل تقرير PDF",
-    ctaTitle: "هل ترغب في أتمتة هذه المهام بالكامل؟",
-    ctaDescription:
-      "يتولى NNH AI Studio إدارة ملفك التجاري على Google تلقائيًا، مع توفير ردود مدعومة بالذكاء الاصطناعي على المراجعات، وجدولة المشاركات، ومتابعة الأداء، وغير ذلك الكثير.",
-    ctaPrimary: "جرِّب NNH AI Studio مجانًا",
-    ctaSecondary: "مزيد من المعلومات",
-    downloadReport: "تنزيل التقرير",
-    downloadReportDescription:
-      "يمكنك إدخال بريدك الإلكتروني اختياريًا لتصلك نصائح وتحديثات لتحسين محركات البحث، أو تخطِّ ذلك والتنزيل مباشرةً.",
-    emailPlaceholder: "your@email.com (اختياري)",
-    submitAndDownload: "إرسال وتنزيل",
-    skip: "تخطٍّ",
-    pdf: {
-      reportTitle: "تقرير تدقيق \"الملف التجاري على Google\"",
-      businessLabel: "المؤسسة",
-      locationLabel: "الموقع الجغرافي",
-      dateLabel: "التاريخ",
-      ratingLabel: "التقييم",
-      overallScoreLabel: "النتيجة الإجمالية",
-      gradeLabel: "التقدير",
-      automateTitle: "هل تريد أتمتة إدارة ملفك التجاري؟",
-      automateDescription:
-        "جرِّب NNH AI Studio: ردود على المراجعات مدعومة بالذكاء الاصطناعي، ونشر تلقائي للمشاركات، وغير ذلك الكثير.",
-      visitLink: "انتقِل إلى https://nnh.ae",
-    },
+      "ابحث عن مؤسستك واعرف موقعها على \"خرائط Google\" مقارنةً بالمؤسسات المماثلة ضمن نطاق 2 كم، وما الذي ينقص ملفك التجاري.",
   },
 };
 
