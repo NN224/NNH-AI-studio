@@ -427,7 +427,7 @@ export function LocationsContainer({
             {t("connection_expired_desc")}
           </p>
           <Button
-            className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
+            className="gap-2 bg-primary text-primary-foreground shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
             asChild
           >
             <Link href="/dashboard/settings?tab=connected">

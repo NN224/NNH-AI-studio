@@ -23,7 +23,7 @@
 
   /* Primary Orange - Electric Orange */
   --primary: 255 107 0; /* #FF6B00 - Electric Orange */
-  --primary-foreground: 255 255 255;
+  --primary-foreground: 10 10 10; /* black on orange: 7.4:1, white was 2.9:1 */
 
   /* Secondary - Space Dark */
   --secondary: 9 9 11; /* #09090b - Zinc 950 */
@@ -88,7 +88,7 @@
   --popover: 24 24 27;
   --popover-foreground: 255 255 255;
   --primary: 255 107 0;
-  --primary-foreground: 255 255 255;
+  --primary-foreground: 10 10 10; /* black on orange: 7.4:1, white was 2.9:1 */
   --secondary: 9 9 11;
   --secondary-foreground: 226 232 240;
   --muted: 24 24 27;

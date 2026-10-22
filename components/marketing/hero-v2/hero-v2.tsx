@@ -23,7 +23,7 @@ export function HeroV2(): React.JSX.Element {
         <div className="lg:col-span-6 flex flex-col items-start gap-6 text-start">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] ring-1 ring-white/10 text-xs font-medium text-zinc-300">
-            <span className="h-2 w-2 rounded-full bg-[#FF6B00]" />
+            <span className="h-2 w-2 rounded-full bg-zinc-500" />
             <span>{t("badge")}</span>
           </div>
 
@@ -41,7 +41,7 @@ export function HeroV2(): React.JSX.Element {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.08 }}
-              className="block text-[#FF6B00]"
+              className="block"
             >
               {t("title_line2")}
             </motion.span>

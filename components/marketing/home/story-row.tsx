@@ -14,6 +14,7 @@ export function StoryRow({
   visual,
   flip = false,
   footer,
+  raised = false,
 }: {
   id?: string;
   title: string;
@@ -22,9 +23,14 @@ export function StoryRow({
   visual: React.ReactNode;
   flip?: boolean;
   footer?: React.ReactNode;
+  /** A slightly lighter band, so consecutive sections read as separate panels. */
+  raised?: boolean;
 }): React.JSX.Element {
   return (
-    <section id={id} className="relative z-10 scroll-mt-24 py-16 md:py-24">
+    <section
+      id={id}
+      className={cn("relative z-10 scroll-mt-24 py-16 md:py-24", raised && "border-y border-white/5 bg-[#0A0A0C]")}
+    >
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-2 lg:gap-20">
         <div className={cn("max-w-xl", flip && "lg:order-2")}>
           <h2 className="text-3xl font-semibold leading-tight text-white text-balance md:text-4xl">{title}</h2>

@@ -417,7 +417,7 @@ export function SuggestedPostCard({
           <Button
             size="sm"
             asChild
-            className="bg-brand hover:bg-brand/90 text-white"
+            className="bg-brand hover:bg-brand/90 text-zinc-950"
           >
             <Link
               href={`/dashboard/locations/${locationId}/posts?suggestion=${post.id}`}
