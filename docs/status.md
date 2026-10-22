@@ -1,0 +1,59 @@
+# Status: where we are
+
+Last updated: 2026-10-23. Keep this file current and under 150 lines.
+History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
+
+## Working setup
+- Branches: work happens on `DEV`. The owner tests on `localhost:5050` and merges `DEV` into
+  `main` when everything is right (`docs/decisions/2026-10-23-dev-branch-workflow.md`).
+- Any change on `main` deploys to nnh.ae on Railway. After a deploy that touches
+  `lib/inngest/`, run `curl -X PUT https://nnh.ae/api/inngest` so new job settings register.
+- Agents never commit, push or merge. Droppy Code or the owner does that.
+
+## How to verify
+- Dev server: `pnpm dev` (port 5050). Google sign-in works locally; the owner added
+  `GOOGLE_TOKEN_ENCRYPTION_KEY` to `.env.local` on 2026-10-23.
+- Production build: `npx next build`, then `npx next start -p 5055`.
+- Gates: `npx tsc --noEmit -p .`, `npx eslint . --quiet`, `npx jest`,
+  `bash scripts/ultimate-check.sh`. ESLint errors and server actions without
+  `verify*Ownership` block the push.
+- Dependencies: Railway uses pnpm 9. After dependency changes run
+  `CI=true npx pnpm@9 install --frozen-lockfile` (local pnpm 12 drops `pnpm.overrides`).
+- Test account: `wooclubdubai@gmail.com`, venue XlO Night club Dubai, free plan.
+  Session minting script and older verify notes: `.context/2026-10-20-handoff.md` (local only).
+
+## Live now (as of 2026-10-23)
+- Homepage: HeroV2 with the venue check, then FactsStrip, ReviewsStory, FeaturePair,
+  SeasonsSection, Pricing, FAQ, CTA. Preview route removed.
+- `/tools/gbp-audit` uses the same venue check (neighbour comparison within 2 km).
+- 22 Oct audit fixes (security, billing, Inngest) are on `main`; Inngest re-registered
+  2026-10-23 03:42 (`modified: true`). Detail: `.context/2026-10-22-handoff.md`.
+- Not verified at runtime: Stripe webhook paths with real events, Inngest throttle queuing,
+  public chat widget end to end.
+
+## In progress
+- Design system: `.scratch/design-system/plan.md`. Waiting for the owner's go.
+
+## Waiting on the owner
+1. Go for the design system work.
+2. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
+   Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.
+3. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
+4. Light (white) look: the owner is leaning to it but has not decided.
+
+## Next steps, in order
+1. Design system (after the owner's go).
+2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
+   weekly performance email.
+3. Language leftovers: customer emails in the recipient's language; actions that return
+   `{error}` without throwing; owner admin pages (about 119 strings); unused message keys of
+   the deleted homepage sections.
+4. Dashboard design pass, one tab at a time: two Offer buttons in Posts; `dir="auto"` for
+   English reviews in RTL; auth pages; `text-white` on orange.
+5. Backlog: Google services and menus (`.scratch/google-services/spec.md`); reviews widget
+   (`.scratch/reviews-widget/spec.md`); WhatsApp "send report" from the venue check; real
+   dashboard screenshots on the homepage.
+6. Stale docs: `README.md` and `lib/ai/README.md` still mention removed scripts and
+   dependencies.
+7. Oversized code files: 90 files over 400 lines, 20 over 800. Split a file when doing real
+   work in it (`docs/decisions/2026-10-23-project-records-and-file-rules.md`).

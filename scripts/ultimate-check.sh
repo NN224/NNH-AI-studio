@@ -64,13 +64,13 @@ fi
 
 # 5. Check Project Hygiene
 echo -e "\n${YELLOW}🔍 Checking Project Hygiene...${NC}"
-# Allow README.md and AGENTS.md in root (standard locations); all other docs in .ai-docs/
+# Allow README.md and AGENTS.md in root (standard locations); all other docs in docs/
 MD_ROOT=$(find . -maxdepth 1 -name "*.md" -not -name "README.md" -not -name "AGENTS.md" -not -name "CLAUDE.md" | wc -l)
 if [ "$MD_ROOT" -gt 0 ]; then
     echo -e "${RED}Found $MD_ROOT documentation files in root!${NC}"
     CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 else
-    echo -e "${GREEN}✅ Hygiene: All documentation must be in .ai-docs/${NC}"
+    echo -e "${GREEN}✅ Hygiene: No stray docs in the root (records live in docs/)${NC}"
 fi
 
 EMPTY_DIRS=$(find . -type d -empty -not -path "./.git/*" -not -path "./node_modules/*" -not -path "./.next/*" | wc -l)
