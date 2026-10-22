@@ -13,8 +13,8 @@ export const config = {
      * - /api/webhooks (External webhooks)
      * - /monitoring (Sentry tunnel route - must bypass to avoid infinite loops)
      * - ملفات الثابتة (_next/static, _next/image, favicon.ico)
-     * - الصور (svg, png, jpg, jpeg, gif, webp)
+     * - الصور والملفات النصية (svg, png, jpg, jpeg, gif, webp, txt) — يشمل مفتاح IndexNow وrobots.txt
      */
-    "/((?!api/inngest|api/webhooks|monitoring|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/inngest|api/webhooks|monitoring|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|txt)$).*)",
   ],
 };
