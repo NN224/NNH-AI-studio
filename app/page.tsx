@@ -3,9 +3,6 @@ import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   SiteHeader,
-  StatsSection,
-  HowItWorks,
-  FeatureGrid,
   Pricing,
   FAQ,
   CTASection,
@@ -13,6 +10,10 @@ import {
 } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HeroV2 } from "@/components/marketing/hero-v2/hero-v2";
+import { FactsStrip } from "@/components/marketing/home/facts-strip";
+import { ReviewsStory } from "@/components/marketing/home/reviews-story";
+import { FeaturePair } from "@/components/marketing/home/feature-pair";
+import { SeasonsSection } from "@/components/marketing/home/seasons-section";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -83,20 +84,17 @@ export default async function HomePage(): Promise<React.ReactElement> {
       {/* Ambient Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] bg-blue-900/5 blur-[120px] rounded-full opacity-20" />
       </div>
-
-      {/* Grid Overlay */}
-      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
 
       {/* Navigation */}
       <SiteHeader />
 
       {/* Main Content */}
       <HeroV2 />
-      <StatsSection />
-      <HowItWorks />
-      <FeatureGrid />
+      <FactsStrip />
+      <ReviewsStory />
+      <FeaturePair />
+      <SeasonsSection />
       <Pricing />
       <FAQ />
       <CTASection />
