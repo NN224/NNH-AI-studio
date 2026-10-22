@@ -151,7 +151,7 @@ export function VenueCheck(): React.JSX.Element {
   }, []);
 
   return (
-    <div ref={containerRef} className="w-full max-w-xl relative">
+    <div ref={containerRef} id="venue-check" className="w-full max-w-xl relative scroll-mt-32">
       <AnimatePresence mode="wait">
         {status === "loading" && (
           <motion.div

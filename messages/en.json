@@ -3498,5 +3498,86 @@
     "p_google_rejected": "Google didn't accept: {detail}",
     "p_avatar_upload_failed": "Failed to upload avatar: {detail}",
     "p_database_error": "Database error: {detail}"
+  },
+  "home_story": {
+    "reviews": {
+      "title": "Every review gets a reply, in the reviewer's language.",
+      "body": "NNH drafts a reply in your venue's tone. You read it, change it if you like, and publish it to Google in one tap.",
+      "point_1": "Replies in Arabic and English",
+      "point_2": "Nothing is published without your approval",
+      "point_3": "On Pro, 4 and 5-star reviews can be answered automatically",
+      "caption": "Example",
+      "owner_reply": "Reply from the owner",
+      "published": "Published",
+      "draft": "Draft ready",
+      "edit": "Edit",
+      "approve": "Approve",
+      "items": {
+        "a": {
+          "name": "حصة م.",
+          "when": "2 days ago",
+          "text": "الخدمة ممتازة والجلسة الخارجية رائعة في المساء.",
+          "reply": "شكرًا حصة! يسعدنا أنّ الجلسة الخارجية أعجبتك، وننتظرك مجددًا."
+        },
+        "b": {
+          "name": "James R.",
+          "when": "Today",
+          "text": "Good food, but we waited a while for a table on Friday.",
+          "reply": "Thanks James. Fridays get busy, so we've added staff for the evening rush. Hope to see you again soon."
+        }
+      }
+    },
+    "posts": {
+      "title": "Offers and events, right where customers search.",
+      "body": "Post an offer, an event or an update to your Google profile. AI writes the first draft, you add the details, and it shows on Google Search and Maps.",
+      "point_1": "Offers with coupon codes",
+      "point_2": "Events with dates and a Book button",
+      "point_3": "Written in Arabic or English",
+      "caption": "Example",
+      "section_label": "Updates from the owner",
+      "kind_offer": "Offer",
+      "kind_event": "Event",
+      "kind_update": "Update"
+    },
+    "hours": {
+      "title": "Holiday hours that are always right.",
+      "body": "Set Ramadan, Eid and National Day hours once. They are saved to Google directly, so nobody drives to a closed door.",
+      "point_1": "Regular and special hours",
+      "point_2": "Phone, website and links",
+      "point_3": "Saved straight to Google",
+      "caption": "Example",
+      "open": "Open",
+      "closes": "Closes 2 AM",
+      "special_name": "Eid Al Fitr",
+      "special_hours": "3 days · 4 PM – 3 AM",
+      "saved": "Saved to Google",
+      "week_hours": "6 PM – 2 AM",
+      "weekend_hours": "6 PM – 3 AM",
+      "days": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "compare": {
+      "title": "See how you compare with venues near you.",
+      "body": "We compare your reviews, your rating and how recent your reviews are with similar venues within 2 km, using Google's public data.",
+      "point_1": "Your rank by number of reviews",
+      "point_2": "Your rating against the area average",
+      "point_3": "Free, in seconds, no sign-up",
+      "cta": "Check your venue",
+      "caption": "Example",
+      "rank_line": "By reviews, among night clubs within 2 km",
+      "rows": {
+        "first": "1st nearby",
+        "second": "2nd nearby",
+        "third": "3rd nearby",
+        "you": "You"
+      }
+    }
   }
 }
