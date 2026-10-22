@@ -40,7 +40,7 @@ export function FAQ(): React.ReactElement {
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
             {t("faq_title")}{" "}
-            <span className="text-primary">{t("faq_title_highlight")}</span>
+            <span>{t("faq_title_highlight")}</span>
           </h2>
           <p className="text-zinc-400 text-sm md:text-base">
             {t("faq_description")}

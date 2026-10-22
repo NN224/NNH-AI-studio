@@ -3506,7 +3506,6 @@
       "point_1": "Replies in Arabic and English",
       "point_2": "Nothing is published without your approval",
       "point_3": "On Pro, 4 and 5-star reviews can be answered automatically",
-      "caption": "Example",
       "owner_reply": "Reply from the owner",
       "published": "Published",
       "draft": "Draft ready",
@@ -3530,53 +3529,42 @@
     "posts": {
       "title": "Offers and events, right where customers search.",
       "body": "Post an offer, an event or an update to your Google profile. AI writes the first draft, you add the details, and it shows on Google Search and Maps.",
-      "point_1": "Offers with coupon codes",
-      "point_2": "Events with dates and a Book button",
-      "point_3": "Written in Arabic or English",
-      "caption": "Example",
-      "section_label": "Updates from the owner",
       "kind_offer": "Offer",
       "kind_event": "Event",
       "kind_update": "Update"
     },
-    "hours": {
-      "title": "Holiday hours that are always right.",
-      "body": "Set Ramadan, Eid and National Day hours once. They are saved to Google directly, so nobody drives to a closed door.",
-      "point_1": "Regular and special hours",
-      "point_2": "Phone, website and links",
-      "point_3": "Saved straight to Google",
-      "caption": "Example",
-      "open": "Open",
-      "closes": "Closes 2 AM",
-      "special_name": "Eid Al Fitr",
-      "special_hours": "3 days · 4 PM – 3 AM",
-      "saved": "Saved to Google",
-      "week_hours": "6 PM – 2 AM",
-      "weekend_hours": "6 PM – 3 AM",
-      "days": {
-        "mon": "Monday",
-        "tue": "Tuesday",
-        "wed": "Wednesday",
-        "thu": "Thursday",
-        "fri": "Friday",
-        "sat": "Saturday",
-        "sun": "Sunday"
-      }
-    },
     "compare": {
       "title": "See how you compare with venues near you.",
       "body": "We compare your reviews, your rating and how recent your reviews are with similar venues within 2 km, using Google's public data.",
-      "point_1": "Your rank by number of reviews",
-      "point_2": "Your rating against the area average",
-      "point_3": "Free, in seconds, no sign-up",
       "cta": "Check your venue",
-      "caption": "Example",
       "rank_line": "By reviews, among night clubs within 2 km",
       "rows": {
         "first": "1st nearby",
         "second": "2nd nearby",
         "third": "3rd nearby",
         "you": "You"
+      }
+    },
+    "seasons": {
+      "title": "Correct hours in Ramadan, on Eid and on National Day.",
+      "body": "Set special hours for each occasion in a minute. They are saved to Google directly, so customers know when you are open.",
+      "saved": "Saved to Google",
+      "items": {
+        "ramadan": {
+          "name": "Ramadan",
+          "when": "The whole month",
+          "hours": "8 PM – 3 AM"
+        },
+        "eid": {
+          "name": "Eid Al Fitr",
+          "when": "3 days",
+          "hours": "4 PM – 3 AM"
+        },
+        "national_day": {
+          "name": "National Day",
+          "when": "2 December",
+          "hours": "6 PM – 4 AM"
+        }
       }
     }
   }

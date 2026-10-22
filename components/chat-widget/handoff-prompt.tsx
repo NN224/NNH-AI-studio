@@ -162,7 +162,7 @@ export function HandoffPrompt({
                 className={cn(
                   "w-full py-2 rounded-lg text-sm font-medium",
                   "flex items-center justify-center gap-2",
-                  "bg-primary text-white hover:bg-primary/90",
+                  "bg-primary text-primary-foreground hover:bg-primary/90",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
                   "transition-colors",
                 )}

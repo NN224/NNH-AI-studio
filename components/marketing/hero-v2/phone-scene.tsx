@@ -277,7 +277,7 @@ export function PhoneScene(): React.JSX.Element {
                       <motion.div
                         animate={{ scale: isButtonPressed ? 0.92 : 1 }}
                         transition={{ duration: 0.15 }}
-                        className="px-2.5 py-1 rounded-lg bg-[#FF6B00] text-white text-[10px] font-medium flex items-center gap-1 shadow-sm cursor-default"
+                        className="px-2.5 py-1 rounded-lg bg-[#FF6B00] text-zinc-950 text-[10px] font-medium flex items-center gap-1 shadow-sm cursor-default"
                       >
                         <span>{t("btn_approve")}</span>
                       </motion.div>
@@ -397,7 +397,7 @@ export function PhoneScene(): React.JSX.Element {
                     className="absolute top-9 inset-x-2 z-30 rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-white/10 p-2.5 shadow-2xl shadow-black/80"
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-[5px] bg-[#FF6B00] text-white font-bold text-[9px] flex items-center justify-center shrink-0 shadow-sm">
+                      <div className="w-5 h-5 rounded-[5px] bg-[#FF6B00] text-zinc-950 font-bold text-[9px] flex items-center justify-center shrink-0 shadow-sm">
                         N
                       </div>
                       <div className="flex-1 min-w-0 flex items-center justify-between">

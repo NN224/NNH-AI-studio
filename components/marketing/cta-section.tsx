@@ -33,7 +33,7 @@ export function CTASection(): React.ReactElement {
           {/* Headline */}
           <h2 className="text-3xl md:text-5xl font-semibold text-white tracking-tight mb-4">
             {t("cta_title_line1")}{" "}
-            <span className="text-primary">{t("cta_title_line2")}</span>
+            <span>{t("cta_title_line2")}</span>
           </h2>
 
           {/* Subheadline */}
@@ -71,7 +71,7 @@ export function CTASection(): React.ReactElement {
                 key={benefit.text}
                 className="flex items-center gap-2 text-xs md:text-sm text-zinc-400"
               >
-                <benefit.icon className="w-4 h-4 text-primary shrink-0" />
+                <benefit.icon className="w-4 h-4 text-zinc-500 shrink-0" />
                 <span>{benefit.text}</span>
               </div>
             ))}

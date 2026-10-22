@@ -69,7 +69,7 @@ function MessageBubble({
         className={cn(
           "max-w-[80%] px-3 py-2 rounded-2xl text-sm",
           isUser
-            ? "bg-primary text-white rounded-tr-sm"
+            ? "bg-primary text-primary-foreground rounded-tr-sm"
             : "bg-zinc-800 text-zinc-100 rounded-tl-sm",
         )}
       >

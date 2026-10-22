@@ -86,7 +86,7 @@ export function ChatInput({
             "p-2 rounded-lg transition-colors shrink-0",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             value.trim() && !isLoading
-              ? "bg-primary text-white hover:bg-primary/90"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "bg-zinc-700 text-zinc-400",
           )}
           aria-label={t("send")}

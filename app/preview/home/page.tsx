@@ -4,9 +4,8 @@ import { SiteHeader, Pricing, FAQ, CTASection, SiteFooter } from "@/components/m
 import { HeroV2 } from "@/components/marketing/hero-v2/hero-v2";
 import { FactsStrip } from "@/components/marketing/home/facts-strip";
 import { ReviewsStory } from "@/components/marketing/home/reviews-story";
-import { PostsStory } from "@/components/marketing/home/posts-story";
-import { HoursStory } from "@/components/marketing/home/hours-story";
-import { CompareStory } from "@/components/marketing/home/compare-story";
+import { FeaturePair } from "@/components/marketing/home/feature-pair";
+import { SeasonsSection } from "@/components/marketing/home/seasons-section";
 
 // Hidden preview of the homepage sections below the hero, for the owner to approve.
 export const metadata: Metadata = {
@@ -24,9 +23,8 @@ export default function PreviewHomePage(): React.ReactElement {
       <HeroV2 />
       <FactsStrip />
       <ReviewsStory />
-      <PostsStory />
-      <HoursStory />
-      <CompareStory />
+      <FeaturePair />
+      <SeasonsSection />
       <Pricing />
       <FAQ />
       <CTASection />

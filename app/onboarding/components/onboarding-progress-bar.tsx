@@ -106,7 +106,7 @@ export function OnboardingProgressBar({
                       }}
                       className={cn(
                         "w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300",
-                        isComplete && "bg-primary text-white",
+                        isComplete && "bg-primary text-primary-foreground",
                         isActive &&
                           "bg-primary/20 text-primary border border-primary",
                         !isComplete && !isActive && "bg-zinc-800 text-zinc-500",

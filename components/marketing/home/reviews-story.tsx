@@ -17,11 +17,12 @@ export function ReviewsStory(): React.JSX.Element {
   return (
     <StoryRow
       id="how-it-works"
+      raised
       title={t("title")}
       body={t("body")}
       points={[t("point_1"), t("point_2"), t("point_3")]}
       visual={
-        <VisualFrame caption={t("caption")}>
+        <VisualFrame>
           <div className="space-y-3">
             {REVIEWS.map((review) => (
               <article key={review.key} className="rounded-2xl bg-[#18191b] p-4 text-start">

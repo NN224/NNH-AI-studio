@@ -47,7 +47,7 @@ export default function LocationsError({
         <div className="flex gap-3">
           <Button
             onClick={reset}
-            className="gap-2 bg-primary text-white hover:bg-primary/90"
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <RefreshCw className="h-4 w-4" />
             Try Again

@@ -183,7 +183,7 @@ export function Pricing(): React.ReactElement {
               plan.badge !== undefined &&
               plan.badge !== "" ? (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="px-3 py-1 rounded-full bg-primary text-white text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-wider">
                     {plan.badge}
                   </span>
                 </div>
