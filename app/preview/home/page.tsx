@@ -13,7 +13,7 @@ import {
 import { HeroV2 } from "@/components/marketing/hero-v2/hero-v2";
 
 export const metadata: Metadata = {
-  title: "Preview | NNH AI Studio",
+  title: "Preview",
   robots: {
     index: false,
     follow: false,

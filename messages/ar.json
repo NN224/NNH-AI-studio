@@ -1,16 +1,16 @@
 {
   "metadata": {
-    "login_title": "تسجيل الدخول - NNH AI Studio",
+    "login_title": "تسجيل الدخول",
     "login_description": "الوصول إلى لوحة تحكم تحسين محركات البحث المحلي مع إحصاءات مدعومة بالذكاء الاصطناعي",
-    "signup_title": "إنشاء حساب - NNH AI Studio",
+    "signup_title": "إنشاء حساب",
     "signup_description": "أنشئ حسابك وابدأ بتحسين نتائج محركات البحث المحلي لمؤسستك باستخدام الذكاء الاصطناعي",
-    "forgot_password_title": "نسيان كلمة المرور - NNH AI Studio",
+    "forgot_password_title": "نسيان كلمة المرور",
     "forgot_password_description": "إعادة ضبط كلمة المرور للوصول مجددًا إلى حسابك",
-    "reset_password_title": "تعيين كلمة مرور جديدة - NNH AI Studio",
+    "reset_password_title": "تعيين كلمة مرور جديدة",
     "reset_password_description": "إنشاء كلمة مرور جديدة لحسابك",
-    "pricing_title": "الأسعار - باقات بسيطة وواضحة | NNH AI Studio",
+    "pricing_title": "الأسعار - باقات بسيطة وواضحة",
     "pricing_description": "اختَر الباقة المناسبة لمؤسستك المحلية. ابدأ مجانًا ورَقِّ باقتك في أي وقت. إدارة المراجعات ومتابعة السمعة بالذكاء الاصطناعي.",
-    "changelog_title": "سجل التغييرات | NNH AI Studio",
+    "changelog_title": "سجل التغييرات",
     "changelog_description": "اطّلع على الميزات والتحسينات والإصلاحات الجديدة في NNH AI Studio."
   },
   "about": {
