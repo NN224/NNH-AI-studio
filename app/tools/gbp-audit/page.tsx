@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getGbpAuditUiCopy } from "@/lib/gbp-audit-ui";
-import { GbpAuditClient } from "./gbp-audit-client";
+import { VenueCheck } from "@/components/marketing/hero-v2/venue-check";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -85,10 +85,22 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
 
       <SiteHeader />
 
-      {/* Interactive Audit Tool */}
-      <div className="relative z-10">
-        <GbpAuditClient />
-      </div>
+      <section className="relative z-10 pt-32 pb-20 px-6">
+        <div className="max-w-xl mx-auto flex flex-col items-center gap-6 text-center">
+          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/[0.04] ring-1 ring-white/10 text-xs font-medium text-zinc-300">
+            {copy.heroBadge}
+          </span>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-white">
+            {copy.heroTitle}
+          </h1>
+          <p className="text-lg text-zinc-400 leading-relaxed">
+            {copy.heroDescription}
+          </p>
+          <div className="w-full text-start">
+            <VenueCheck />
+          </div>
+        </div>
+      </section>
 
       {/* FAQ Section */}
       <section className="relative z-10 py-20 px-6 border-t border-zinc-800/50">
