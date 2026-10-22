@@ -130,7 +130,8 @@ export function Pricing(): React.ReactElement {
           ? "/signup?plan=pro"
           : "/signup",
       highlighted: displayConfig.highlighted,
-      badge: isPro ? t("pricing_most_popular") : undefined,
+      // No "most popular" badge: we have no numbers to back the claim.
+      badge: undefined,
     };
   });
 
