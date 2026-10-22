@@ -121,3 +121,7 @@ output/
 Icon?
 TODO
 agent_workspace/
+
+# Tool state and macOS folder icons
+_skillgen.json
+Icon?

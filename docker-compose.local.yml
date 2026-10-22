@@ -1,5 +1,5 @@
 # Local Postgres 17 + pgvector, so local runs stop spending the production
-# Supabase egress quota. See docs/local-database.md.
+# Supabase egress quota. See docs/guides/local-database.md.
 services:
   db:
     image: pgvector/pgvector:pg17
