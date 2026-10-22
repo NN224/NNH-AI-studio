@@ -3,7 +3,6 @@ import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   SiteHeader,
-  HeroSection,
   StatsSection,
   HowItWorks,
   FeatureGrid,
@@ -13,6 +12,7 @@ import {
   SiteFooter,
 } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
+import { HeroV2 } from "@/components/marketing/hero-v2/hero-v2";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -93,7 +93,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
       <SiteHeader />
 
       {/* Main Content */}
-      <HeroSection />
+      <HeroV2 />
       <StatsSection />
       <HowItWorks />
       <FeatureGrid />
