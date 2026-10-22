@@ -1,5 +1,4 @@
 export { SiteHeader } from "./site-header";
-export { HeroSection } from "./hero-section";
 export { StatsSection } from "./stats-section";
 export { HowItWorks } from "./how-it-works";
 export { FeatureGrid } from "./feature-grid";
