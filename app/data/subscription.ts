@@ -80,7 +80,7 @@ function buildEntitlements(
 /**
  * Plain async (no React cache) so Inngest jobs and webhooks can call it.
  * Tier, paid locations and the three monthly counters come back in one round
- * trip; months are calendar months in the database's timezone (UTC).
+ * trip; months are calendar months in Asia/Dubai.
  */
 export async function getEntitlementsForProfile(
   profileId: string,
@@ -89,7 +89,8 @@ export async function getEntitlementsForProfile(
     return buildEntitlements("", DEFAULT_TIER, 0, ZERO_USAGE);
   }
 
-  const monthStart = sql`date_trunc('month', now())`;
+  // Quotas reset on the 1st in Dubai (UTC+4), not at UTC midnight.
+  const monthStart = sql`date_trunc('month', now() AT TIME ZONE 'Asia/Dubai') AT TIME ZONE 'Asia/Dubai'`;
 
   const rows = await db
     .select({

@@ -124,6 +124,19 @@ export const createCheckoutSession = createSafeAction(
         countUserLocations(db, user.id),
         getOrCreateCustomerId(db, user.id, user.email),
       ]);
+
+      // The profile column is only set by the webhook; ask Stripe directly so a
+      // paid-but-not-yet-synced subscription also blocks a second checkout.
+      const live = await stripe.subscriptions.list({
+        customer: customerId,
+        status: "active",
+        limit: 1,
+      });
+      if (live.data.length > 0) {
+        throw new UserFacingError(
+          "You already have an active subscription. Manage it from Billing.",
+        );
+      }
       const quantity = Math.max(input.locations ?? 1, locationCount, 1);
       const appUrl = getAppUrl();
 

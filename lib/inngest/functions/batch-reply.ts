@@ -19,10 +19,10 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
 import {
-  getValidAccessToken,
   createMyBusinessClient,
   buildResourceName,
 } from "@/lib/google/api-client";
+import { loadAccessToken } from "../utils/access-token";
 import { logger, logError } from "@/lib/logger";
 import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
 import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-drafts";
@@ -90,9 +90,7 @@ export const batchGenerateReplies = inngest.createFunction(
           id: googleAccounts.id,
           profileId: googleAccounts.profileId,
           googleAccountId: googleAccounts.googleAccountId,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          // No tokens: step results are persisted in Inngest state.
           status: googleAccounts.status,
         })
         .from(googleAccounts)
@@ -103,9 +101,7 @@ export const batchGenerateReplies = inngest.createFunction(
     });
 
     const effectiveUserId =
-      (userId ?? "").trim() !== ""
-        ? userId
-        : locationData.account?.profileId;
+      (userId ?? "").trim() !== "" ? userId : locationData.account?.profileId;
 
     // Step 2: Fetch the reviews to reply to
     const reviewsToProcess = await step.run("fetch-reviews", async () => {
@@ -370,14 +366,7 @@ export const batchGenerateReplies = inngest.createFunction(
             }
 
             // Get fresh access token
-            const accessToken = await getValidAccessToken({
-              ...locationData.account,
-              tokenExpiresAt:
-                locationData.account.tokenExpiresAt !== null &&
-                locationData.account.tokenExpiresAt !== undefined
-                  ? new Date(locationData.account.tokenExpiresAt)
-                  : null,
-            });
+            const accessToken = await loadAccessToken(locationData.account.id);
             if (accessToken === undefined || accessToken === null) {
               await saveReviewReplyDraftForApproval({
                 database: db,

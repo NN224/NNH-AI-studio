@@ -11,6 +11,11 @@ import { rebalancePausedLocations } from "@/lib/locations/pause";
 import { inngest } from "@/lib/inngest/client";
 import { sendEmail } from "@/lib/email/send-email";
 import { getAppUrl } from "@/lib/utils";
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  isDuplicateSubscription,
+  subscriptionSyncAction,
+} from "@/lib/billing/subscription-sync";
 
 /**
  * Stripe Webhook Handler
@@ -110,9 +115,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       case "customer.subscription.created":
       case "customer.subscription.updated":
-        await applySubscriptionToProfile(
-          event.data.object as Stripe.Subscription,
-        );
+        // Re-fetch: retried events can carry a stale subscription snapshot
+        await syncSubscription((event.data.object as Stripe.Subscription).id);
         break;
 
       case "invoice.payment_succeeded":
@@ -124,7 +128,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
 
       case "customer.subscription.deleted":
-        await handleSubscriptionDeleted(event);
+        await downgradeProfileForSubscription(
+          event.data.object as Stripe.Subscription,
+        );
         break;
     }
 
@@ -214,15 +220,42 @@ async function findProfileForSubscription(
 }
 
 /**
+ * Retrieve the subscription's current state from Stripe and sync it: ended
+ * subscriptions take the deleted path, everything else is applied.
+ */
+async function syncSubscription(
+  subscriptionId: string,
+  hints: ProfileLookupHints = {},
+): Promise<string | undefined> {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  if (subscriptionSyncAction(subscription.status) === "downgrade") {
+    await downgradeProfileForSubscription(subscription);
+    return undefined;
+  }
+  return applySubscriptionToProfile(subscription, hints);
+}
+
+/** Current Stripe status of a subscription, or null if Stripe no longer has it. */
+async function currentStatusOf(
+  subscriptionId: string,
+): Promise<Stripe.Subscription.Status | null> {
+  try {
+    return (await stripe.subscriptions.retrieve(subscriptionId)).status;
+  } catch (err) {
+    if (
+      err instanceof Stripe.errors.StripeInvalidRequestError &&
+      err.code === "resource_missing"
+    ) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
  * Mirror a Stripe subscription onto the owning profile: tier, paid locations
  * and stripe_* columns. Unknown price ids keep the current tier.
  */
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
-  "active",
-  "trialing",
-  "past_due",
-]);
-
 async function applySubscriptionToProfile(
   subscription: Stripe.Subscription,
   hints: ProfileLookupHints = {},
@@ -260,20 +293,44 @@ async function applySubscriptionToProfile(
     );
   }
 
-  // If profile has a DIFFERENT subscription set, skip to avoid clobbering active subscription
+  // Profile already has a DIFFERENT subscription: never clobber one that is
+  // still live. A second paid one is a duplicate checkout and gets cancelled;
+  // a replacement for an ended subscription is applied normally.
   if (
     profile.stripeSubscriptionId &&
     profile.stripeSubscriptionId !== subscription.id
   ) {
-    logWarn(
-      "[Stripe Webhook] Skipping apply: profile already has a different subscription",
-      {
-        profileId: profile.id,
-        currentSubscriptionId: profile.stripeSubscriptionId,
-        eventSubscriptionId: subscription.id,
-      },
-    );
-    return undefined;
+    const currentStatus = await currentStatusOf(profile.stripeSubscriptionId);
+    if (
+      currentStatus !== null &&
+      isDuplicateSubscription(subscription.status, currentStatus)
+    ) {
+      logError(
+        "[Stripe Webhook] Duplicate subscription cancelled; refund the customer manually if charged",
+        {
+          profileId: profile.id,
+          currentSubscriptionId: profile.stripeSubscriptionId,
+          duplicateSubscriptionId: subscription.id,
+          customerId: customerIdOf(subscription.customer),
+        },
+      );
+      await stripe.subscriptions.cancel(subscription.id);
+      return undefined;
+    }
+    if (
+      currentStatus !== null &&
+      ACTIVE_SUBSCRIPTION_STATUSES.has(currentStatus)
+    ) {
+      logWarn(
+        "[Stripe Webhook] Skipping apply: profile already has a different subscription",
+        {
+          profileId: profile.id,
+          currentSubscriptionId: profile.stripeSubscriptionId,
+          eventSubscriptionId: subscription.id,
+        },
+      );
+      return undefined;
+    }
   }
 
   if (resolved === null) {
@@ -352,9 +409,7 @@ async function handleCheckoutSessionCompleted(
     return;
   }
 
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-
-  const appliedProfileId = await applySubscriptionToProfile(subscription, {
+  const appliedProfileId = await syncSubscription(subscriptionId, {
     profileId: session.metadata?.profileId ?? session.metadata?.userId,
     clientReferenceId: session.client_reference_id,
   });
@@ -417,10 +472,7 @@ async function handleInvoicePaymentSucceeded(
     return;
   }
 
-  const subscription = await stripe.subscriptions.retrieve(
-    subscriptionId as string,
-  );
-  await applySubscriptionToProfile(subscription);
+  await syncSubscription(subscriptionId as string);
 }
 
 /**
@@ -504,13 +556,13 @@ async function handleInvoicePaymentFailed(event: Stripe.Event): Promise<void> {
 }
 
 /**
- * Handle customer.subscription.deleted event
- * Downgrades user to free tier when subscription is canceled
+ * Downgrade the owning profile to free when its subscription has ended
+ * (customer.subscription.deleted, or any event whose re-fetched status ended).
  */
-async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
-  const subscription = event.data.object as Stripe.Subscription;
-
-  logWarn("[Stripe Webhook] Processing customer.subscription.deleted", {
+async function downgradeProfileForSubscription(
+  subscription: Stripe.Subscription,
+): Promise<void> {
+  logWarn("[Stripe Webhook] Processing ended subscription", {
     subscriptionId: subscription.id,
     customerId: subscription.customer,
   });

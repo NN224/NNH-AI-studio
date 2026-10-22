@@ -8,19 +8,24 @@ import {
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { headers } from "next/headers";
 import { sendEmail } from "@/lib/email/send-email";
+import { escapeHtml } from "@/lib/email/layout";
 import { createPublicAction } from "@/lib/safe-action";
-import { checkRateLimitByKey } from "@/lib/rate-limit";
+import { checkRateLimitByKey, getClientIp } from "@/lib/rate-limit";
 
 // ==================== VALIDATION SCHEMAS ====================
 
 const handoffSchema = z.object({
-  sessionId: z.string().min(1, "Session ID is required"),
-  email: z.string().email("Valid email is required"),
-  name: z.string().optional(),
-  message: z.string().min(10, "Message must be at least 10 characters"),
-  conversationSummary: z.string().optional(),
-  unresolvedQuery: z.string().optional(),
+  sessionId: z.string().min(1, "Session ID is required").max(100),
+  email: z.string().email("Valid email is required").max(254),
+  name: z.string().max(100).optional(),
+  message: z
+    .string()
+    .min(10, "Message must be at least 10 characters")
+    .max(4000),
+  conversationSummary: z.string().max(10000).optional(),
+  unresolvedQuery: z.string().max(2000).optional(),
 });
 
 const conversationSummarySchema = z.object({
@@ -36,11 +41,15 @@ const conversationSummarySchema = z.object({
 export const submitHandoffRequestAction = createPublicAction(
   handoffSchema,
   async (input, _ctx) => {
-    const rateLimit = await checkRateLimitByKey(
-      "widget",
-      input.sessionId !== "" ? input.sessionId : "anonymous",
+    // Key on the client IP too: sessionId is chosen by the caller
+    const clientIp = getClientIp(
+      new Request("http://internal", { headers: await headers() }),
     );
-    if (!rateLimit.success) {
+    const [ipLimit, sessionLimit] = await Promise.all([
+      checkRateLimitByKey("auth", `handoff:ip:${clientIp}`),
+      checkRateLimitByKey("widget", input.sessionId),
+    ]);
+    if (!ipLimit.success || !sessionLimit.success) {
       throw new Error("RATE_LIMITED");
     }
 
@@ -86,6 +95,9 @@ export const submitHandoffRequestAction = createPublicAction(
       })
       .returning();
 
+    const safeName = escapeHtml((name ?? "").trim());
+    const safeEmail = escapeHtml(email);
+
     // Send email notification to support team
     await sendEmail({
       to: "support@nnh.ae",
@@ -95,14 +107,14 @@ export const submitHandoffRequestAction = createPublicAction(
           <h2 style="color: #F97316;">New Support Request</h2>
 
           <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
-            <p><strong>From:</strong> ${(name ?? "").trim() !== "" ? name : "Not provided"}</p>
-            <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
+            <p><strong>From:</strong> ${safeName !== "" ? safeName : "Not provided"}</p>
+            <p><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
             <p><strong>Ticket ID:</strong> ${request.id}</p>
           </div>
 
           <h3>Message:</h3>
           <div style="background: #fff; border: 1px solid #ddd; padding: 16px; border-radius: 8px;">
-            <p>${message}</p>
+            <p>${escapeHtml(message)}</p>
           </div>
 
           ${
@@ -110,7 +122,7 @@ export const submitHandoffRequestAction = createPublicAction(
               ? `
           <h3>Conversation Summary:</h3>
           <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
-            <pre style="white-space: pre-wrap; font-family: inherit;">${conversationSummary}</pre>
+            <pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(conversationSummary ?? "")}</pre>
           </div>
           `
               : ""
@@ -121,7 +133,7 @@ export const submitHandoffRequestAction = createPublicAction(
               ? `
           <h3>Last Question:</h3>
           <div style="background: #fff3e0; padding: 16px; border-radius: 8px;">
-            <p>${unresolvedQuery}</p>
+            <p>${escapeHtml(unresolvedQuery ?? "")}</p>
           </div>
           `
               : ""

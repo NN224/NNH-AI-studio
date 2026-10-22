@@ -274,21 +274,22 @@ export async function applyRateLimit(
 }
 
 /**
- * Get client IP from request headers
+ * Get client IP from request headers.
+ * The leftmost x-forwarded-for entry is client-controlled, so prefer x-real-ip,
+ * then the rightmost x-forwarded-for entry (appended by our edge proxy).
  */
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp !== undefined && realIp !== "") return realIp;
 
-  if (forwarded !== undefined && forwarded !== null && forwarded !== "") {
-    return forwarded.split(",")[0].trim();
-  }
+  const rightmost = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .pop();
 
-  if (realIp !== undefined && realIp !== null && realIp !== "") {
-    return realIp;
-  }
-
-  return "anonymous";
+  return rightmost ?? "anonymous";
 }
 
 /**

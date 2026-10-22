@@ -58,5 +58,3 @@ export function SettingsSkeleton(): React.ReactElement {
     </div>
   );
 }
-
-export default SettingsSkeleton;

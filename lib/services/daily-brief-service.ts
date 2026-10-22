@@ -749,7 +749,7 @@ export async function generateDailyBrief(
               await trackAIUsage({
                 userId: targetUserId,
                 locationId,
-                actionType: "post",
+                actionType: "daily_brief",
                 modelName: CLAUDE_MODEL_ID,
                 tokensInput: postSuggestion.usage?.inputTokens ?? 0,
                 tokensOutput: postSuggestion.usage?.outputTokens ?? 0,

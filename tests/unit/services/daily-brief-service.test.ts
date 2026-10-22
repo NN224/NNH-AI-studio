@@ -545,6 +545,49 @@ describe("Daily Brief Service", () => {
         }),
       );
     });
+
+    it("should log the unrequested post suggestion as daily_brief, not the post quota", async () => {
+      mockDb.limit.mockResolvedValueOnce([
+        {
+          id: "loc-123",
+          locationName: "Test Location",
+          profileId: "user-free-1",
+          dna: {
+            voiceTone: "Professional",
+            languageStyle: "Formal",
+            useEmojis: false,
+            keyServices: null,
+          },
+        },
+      ]);
+      mockDb.limit.mockResolvedValueOnce([]); // no unreplied reviews
+
+      mockGenerateText.mockResolvedValueOnce({
+        text: "TYPE: STANDARD\nCONTENT: Fresh coffee every morning.\nIMAGE_PROMPT: Coffee cup",
+        usage: { inputTokens: 70, outputTokens: 30 },
+      });
+
+      const result = await generateDailyBrief({
+        locationId: "loc-123",
+        userId: "user-free-1",
+        countDraftsAsReplies: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.postsCreated).toBe(1);
+      expect(trackAIUsage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-free-1",
+          actionType: "daily_brief",
+          tokensInput: 70,
+          tokensOutput: 30,
+          metadata: expect.objectContaining({ source: "daily_brief" }),
+        }),
+      );
+      expect(trackAIUsage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ actionType: "post" }),
+      );
+    });
   });
 
   describe("generateReplyDraft", () => {

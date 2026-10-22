@@ -8,11 +8,8 @@ import { db } from "@/lib/db";
 import { posts, locations } from "@/lib/db/schema";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import {
-  getValidAccessToken,
-  GoogleApiError,
-  isGoogleApiError,
-} from "@/lib/google/api-client";
+import { GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import { loadAccessToken } from "../utils/access-token";
 import {
   listPosts,
   buildParentResourceName,
@@ -97,7 +94,7 @@ export const syncPosts = inngest.createFunction(
     name: "Sync Posts from Google",
     retries: 2,
     concurrency: {
-      limit: 3,
+      limit: 1,
       key: "event.data.locationId",
     },
     onFailure: async ({ event, error, logger }) => {
@@ -117,11 +114,9 @@ export const syncPosts = inngest.createFunction(
         columns: { googleLocationId: true, pausedAt: true },
         with: {
           account: {
+            // No tokens: step results are persisted in Inngest state.
             columns: {
               id: true,
-              accessToken: true,
-              refreshToken: true,
-              tokenExpiresAt: true,
               googleAccountId: true,
             },
           },
@@ -152,49 +147,15 @@ export const syncPosts = inngest.createFunction(
         .where(eq(locations.id, locationId));
     });
 
-    // Step 2: Get valid access token
-    const accessToken = await step.run("get-access-token", async () => {
-      const account = locationData.account;
-
-      if (
-        account.refreshToken === null ||
-        account.refreshToken === undefined ||
-        account.refreshToken === ""
-      ) {
-        throw new NonRetriableError("No refresh token available");
-      }
-
-      // Convert tokenExpiresAt to Date if it's a string
-      const tokenExpiresAt =
-        account.tokenExpiresAt !== null && account.tokenExpiresAt !== undefined
-          ? typeof account.tokenExpiresAt === "string"
-            ? new Date(account.tokenExpiresAt)
-            : account.tokenExpiresAt
-          : null;
-
-      const token = await getValidAccessToken({
-        id: account.id,
-        accessToken:
-          (account.accessToken ?? "") !== "" ? (account.accessToken ?? "") : "",
-        refreshToken: account.refreshToken,
-        tokenExpiresAt,
-      });
-
-      if (
-        token === null ||
-        token === undefined ||
-        (typeof token === "string" && token === "")
-      ) {
-        throw new NonRetriableError("Failed to get valid access token");
-      }
-
-      return token;
-    });
-
     // Step 3: Fetch all posts from Google (with pagination)
     const { posts: googlePosts, fetchComplete } = await step.run(
       "fetch-google-posts",
       async () => {
+        const accessToken = await loadAccessToken(locationData.account.id);
+        if (accessToken === null) {
+          throw new NonRetriableError("Failed to get valid access token");
+        }
+
         const parentResourceName = buildParentResourceName(
           locationData.googleLocationId!,
           (locationData.account.googleAccountId ?? "") !== ""
@@ -241,52 +202,53 @@ export const syncPosts = inngest.createFunction(
 
           return { posts: allPosts, fetchComplete };
         } catch (error) {
-        // Handle GoogleApiError with intelligent retry logic
-        if (isGoogleApiError(error)) {
-          const apiError = error as GoogleApiError;
+          // Handle GoogleApiError with intelligent retry logic
+          if (isGoogleApiError(error)) {
+            const apiError = error as GoogleApiError;
 
-          // Rate limit / quota errors - retryable
-          if (
-            apiError.code === "RATE_LIMITED" ||
-            apiError.code === "QUOTA_EXCEEDED"
-          ) {
-            // Throw to let Inngest retry with exponential backoff
+            // Rate limit / quota errors - retryable
+            if (
+              apiError.code === "RATE_LIMITED" ||
+              apiError.code === "QUOTA_EXCEEDED"
+            ) {
+              // Throw to let Inngest retry with exponential backoff
+              throw apiError;
+            }
+
+            // Auth errors - non-retryable
+            if (
+              apiError.code === "UNAUTHORIZED" ||
+              apiError.code === "FORBIDDEN"
+            ) {
+              throw new NonRetriableError(
+                `Google rejected the request (${apiError.code}) for account ${locationData.account.id}; status left unchanged, the next token refresh decides`,
+              );
+            }
+
+            // Server errors (5xx) - retryable
+            if (
+              apiError.code === "SERVER_ERROR" ||
+              apiError.code === "NETWORK_ERROR"
+            ) {
+              throw apiError;
+            }
+
+            // Other errors (400, 404, etc.) - non-retryable
+            if (!apiError.isRetryable) {
+              throw new NonRetriableError(
+                `Google API error: ${apiError.toUserMessage()}`,
+              );
+            }
+
+            // Default: let it retry
             throw apiError;
           }
 
-          // Auth errors - non-retryable
-          if (
-            apiError.code === "UNAUTHORIZED" ||
-            apiError.code === "FORBIDDEN"
-          ) {
-            throw new NonRetriableError(
-              `Google rejected the request (${apiError.code}) for account ${locationData.account.id}; status left unchanged, the next token refresh decides`,
-            );
-          }
-
-          // Server errors (5xx) - retryable
-          if (
-            apiError.code === "SERVER_ERROR" ||
-            apiError.code === "NETWORK_ERROR"
-          ) {
-            throw apiError;
-          }
-
-          // Other errors (400, 404, etc.) - non-retryable
-          if (!apiError.isRetryable) {
-            throw new NonRetriableError(
-              `Google API error: ${apiError.toUserMessage()}`,
-            );
-          }
-
-          // Default: let it retry
-          throw apiError;
+          // Non-GoogleApiError - rethrow
+          throw error;
         }
-
-        // Non-GoogleApiError - rethrow
-        throw error;
-      }
-    });
+      },
+    );
 
     // Step 4: Upsert posts to database
     const syncResult = await step.run("upsert-posts", async () => {

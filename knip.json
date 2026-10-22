@@ -20,13 +20,8 @@
     "coverage/**"
   ],
   "ignoreDependencies": [
-    "@anthropic-ai/sdk",
-    "@vercel/analytics",
-    "@vercel/speed-insights",
-    "autoprefixer",
     "tailwindcss-animate",
     "sharp",
-    "@supabase/postgrest-js",
     "postcss",
     "eslint-config-next"
   ],

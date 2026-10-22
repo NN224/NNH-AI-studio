@@ -4,7 +4,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { generateObject } from "ai";
-import { AI_CONFIG } from "@/lib/ai/config";
+import { AI_CONFIG, CLAUDE_MODEL_ID } from "@/lib/ai/config";
+import { trackAIUsage } from "@/lib/ai/track-usage";
+import { assertQuota } from "@/lib/billing-gate";
 import { profiles, reviewTemplates } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
@@ -15,7 +17,10 @@ import { createSafeAction } from "@/lib/safe-action";
 const optimizeTemplateSchema = z.object({
   templateId: z.string().uuid("Invalid template ID").optional(),
   locationId: z.string().uuid("Invalid location ID").optional(),
-  content: z.string().min(10, "Content must be at least 10 characters"),
+  content: z
+    .string()
+    .min(10, "Content must be at least 10 characters")
+    .max(4000),
   language: z.enum(["en", "ar", "ru"]).default("en"),
   sentiment: z.enum(["positive", "negative", "neutral", "all"]).default("all"),
 });
@@ -92,6 +97,9 @@ export const optimizeTemplateAction = createSafeAction(
       }
     }
 
+    // Same monthly AI reply quota as reply drafts; tracked as "reply" below so it counts
+    await assertQuota(user.id, "aiRepliesPerMonth");
+
     const languageInstructions = {
       en: "English",
       ar: "Arabic (العربية)",
@@ -105,7 +113,7 @@ export const optimizeTemplateAction = createSafeAction(
       all: "general review responses",
     };
 
-    const { object } = await generateObject({
+    const { object, usage } = await generateObject({
       model: AI_CONFIG.chatModel,
       providerOptions: AI_CONFIG.providerOptions,
       maxOutputTokens: AI_CONFIG.maxOutputTokens.analysis,
@@ -139,6 +147,16 @@ OUTPUT FORMAT:
 - optimizedContent: The improved template with Spintax
 - spintaxCount: Number of Spintax patterns added
 - suggestions: 2-3 tips for further improvement`,
+    });
+
+    await trackAIUsage({
+      userId: user.id,
+      locationId: input.locationId,
+      actionType: "reply",
+      modelName: CLAUDE_MODEL_ID,
+      tokensInput: usage.inputTokens ?? 0,
+      tokensOutput: usage.outputTokens ?? 0,
+      metadata: { source: "optimize_template", templateId: input.templateId },
     });
 
     return {

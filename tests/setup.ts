@@ -11,8 +11,6 @@ import {
   createMockQueryBuilder,
 } from "./mocks/supabase";
 
-// NOTE: MSW v2 has ESM compatibility issues with Jest
-// For integration tests (Playwright/Vitest), use tests/mocks/server.ts
 // For Jest unit tests, we rely on Jest mocks below
 
 // Re-export mock data for tests

@@ -40,6 +40,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
   "app/sync.account_locations": {
     data: {
       accountId: string; // Required: Specific Google Account ID to sync
+      // Optional: refresh only this location's details (no child fan-out)
+      googleLocationId?: string;
     };
   };
 
@@ -249,6 +251,7 @@ export type InngestEvents = {
   "app/sync.account_locations": {
     data: {
       accountId: string;
+      googleLocationId?: string;
     };
   };
   "app/sync.location_reviews": {

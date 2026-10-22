@@ -7,6 +7,11 @@ import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { timingSafeEqual } from "crypto";
 import { logError } from "@/lib/logger";
+import { isOwnerEmail } from "@/lib/config/owner";
+
+// Category names are shared across every tenant, so only known locales may be synced
+const ALLOWED_LANGUAGE_CODES = new Set(["en", "ar"]);
+const ALLOWED_REGION_CODES = new Set(["AE"]);
 
 interface Category {
   name: string;
@@ -54,6 +59,14 @@ export async function POST(
         );
       }
 
+      // Synced names overwrite global categories for all tenants: owner only
+      if (!isOwnerEmail(user.email)) {
+        return NextResponse.json(
+          { error: "Forbidden", code: "AUTH_FORBIDDEN" },
+          { status: 403 },
+        );
+      }
+
       const googleAccount = await db
         .select()
         .from(googleAccounts)
@@ -74,8 +87,19 @@ export async function POST(
 
     // Get params
     const body = await request.json().catch(() => ({}));
-    const regionCode = body.regionCode ?? "AE";
-    const languageCode = body.languageCode ?? "en";
+    const regionCode: unknown = body.regionCode ?? "AE";
+    const languageCode: unknown = body.languageCode ?? "en";
+    if (
+      typeof regionCode !== "string" ||
+      typeof languageCode !== "string" ||
+      !ALLOWED_REGION_CODES.has(regionCode) ||
+      !ALLOWED_LANGUAGE_CODES.has(languageCode)
+    ) {
+      return NextResponse.json(
+        { error: "Unsupported regionCode or languageCode" },
+        { status: 400 },
+      );
+    }
 
     // Fetch all categories from Google v1 API (no filter, get all)
     const allCategories: Category[] = [];

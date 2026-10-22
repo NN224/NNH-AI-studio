@@ -5,7 +5,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
 import { ilike, and, eq, or, sql } from "drizzle-orm";
-import { createPublicAction } from "@/lib/safe-action";
+import { createPublicAction, createSafeAction } from "@/lib/safe-action";
+import { checkRateLimitOrThrow } from "@/lib/rate-limit";
 
 // =============================================================================
 // CATEGORY SEARCH (Public - no auth required)
@@ -209,7 +210,7 @@ export const suggestRelatedCategoriesAction = createPublicAction(
 // =============================================================================
 
 const searchPlacesSchema = z.object({
-  query: z.string().min(1, "Query is required"),
+  query: z.string().min(1, "Query is required").max(200),
   region: z.string().default("AE"),
 });
 
@@ -340,12 +341,13 @@ function getFallbackSuggestions(
 
 /**
  * Search places using Google Places API with fallback
- * Public action - no authentication required
+ * Requires a signed-in user (spends a paid Places key)
  */
-export const searchPlacesAction = createPublicAction(
+export const searchPlacesAction = createSafeAction(
   searchPlacesSchema,
-  async (input) => {
+  async (input, ctx) => {
     const { query, region } = input;
+    await checkRateLimitOrThrow(ctx.user.id, "search");
 
     if ((query ?? "").trim() === "") {
       return { predictions: [] };

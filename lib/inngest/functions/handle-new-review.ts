@@ -581,45 +581,6 @@ export const handleNewReview = inngest.createFunction(
             requestBody: { comment: generatedReply },
           });
 
-          // Update DB
-          await db
-            .update(reviews)
-            .set({ reply: generatedReply, isReplied: true })
-            .where(eq(reviews.id, reviewId));
-
-          // Log as executed agent action
-          await db.insert(agentActions).values({
-            locationId,
-            actionType: "reply_to_review",
-            actionData: {
-              reviewId,
-              reviewerName,
-              starRating,
-              comment,
-              postedReply: generatedReply,
-              // Enhanced metadata
-              replySource,
-              templateId: templateResult.template?.id,
-              reviewLanguage: reviewAnalysis.language,
-              reviewSentiment: reviewAnalysis.sentiment,
-              staffMentioned: reviewAnalysis.staffNames,
-            },
-            reasoning: `Automatically replied to ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}) using ${replySource === "template" ? "template" : "AI"}. Positive review — auto-posted.`,
-            confidenceScore: replySource === "template" ? 0.9 : 0.85,
-            priority: "low",
-            status: "executed",
-            requiresApproval: false,
-            executedAt: new Date(),
-            outcomeSuccess: true,
-          });
-
-          logger.info({
-            action: "auto-reply",
-            message: "Reply posted to Google",
-            reviewId,
-            locationId,
-          });
-
           return { success: true as const };
         } catch (error) {
           logError("[AutoReply] Failed to post reply to Google:", error);
@@ -654,6 +615,53 @@ export const handleNewReview = inngest.createFunction(
         }
       },
     );
+
+    // ─── Step 6c: Record the posted reply ───────────────────────────
+    // Separate step: once Google accepted the reply, a DB failure here must
+    // retry only these writes (the post step is memoized, so no double post)
+    // and must never fall back to a "posting failed" draft.
+    if (postResult.success) {
+      await step.run("record-posted-reply", async () => {
+        // Update DB
+        await db
+          .update(reviews)
+          .set({ reply: generatedReply, isReplied: true })
+          .where(eq(reviews.id, reviewId));
+
+        // Log as executed agent action
+        await db.insert(agentActions).values({
+          locationId,
+          actionType: "reply_to_review",
+          actionData: {
+            reviewId,
+            reviewerName,
+            starRating,
+            comment,
+            postedReply: generatedReply,
+            // Enhanced metadata
+            replySource,
+            templateId: templateResult.template?.id,
+            reviewLanguage: reviewAnalysis.language,
+            reviewSentiment: reviewAnalysis.sentiment,
+            staffMentioned: reviewAnalysis.staffNames,
+          },
+          reasoning: `Automatically replied to ${starRating}-star ${reviewAnalysis.sentiment} review from ${reviewerName} (${reviewAnalysis.language.toUpperCase()}) using ${replySource === "template" ? "template" : "AI"}. Positive review — auto-posted.`,
+          confidenceScore: replySource === "template" ? 0.9 : 0.85,
+          priority: "low",
+          status: "executed",
+          requiresApproval: false,
+          executedAt: new Date(),
+          outcomeSuccess: true,
+        });
+
+        logger.info({
+          action: "auto-reply",
+          message: "Reply posted to Google",
+          reviewId,
+          locationId,
+        });
+      });
+    }
 
     if (!postResult.success) {
       if (postResult.savedAsDraft !== true) {

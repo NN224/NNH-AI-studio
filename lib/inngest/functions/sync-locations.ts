@@ -14,7 +14,7 @@ import {
   type LocationAttribute,
 } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
-import { getValidAccessToken } from "../utils/auth";
+import { loadAccessToken } from "../utils/access-token";
 import {
   fetchLocationMedia,
   fetchCoordinatesFromPlaceId,
@@ -165,12 +165,20 @@ type AccountRecord = {
   id: string;
   googleAccountId: string;
   email: string;
-  accessToken: string;
-  refreshToken: string;
-  tokenExpiresAt: Date | null;
   status: "connected" | "disconnected" | "expired";
   profileId: string;
 };
+
+/**
+ * socialProfiles is only written when the attributes fetch succeeded, so a
+ * failed fetch (429/500/throw) keeps the links already saved.
+ */
+export function socialProfilesUpdate(
+  fetchedAttributes: LocationAttribute[] | null,
+  socialProfiles: Record<string, string> | null,
+): { socialProfiles?: Record<string, string> | null } {
+  return fetchedAttributes !== null ? { socialProfiles } : {};
+}
 
 type UserPlanInfo = {
   planId: PlanId;
@@ -244,6 +252,9 @@ export const syncLocations = inngest.createFunction(
   { event: "app/sync.account_locations" },
   async ({ event, step, logger }) => {
     const { accountId } = event.data;
+    // Set by a single-location manual sync: refresh only that location and
+    // skip the child fan-out (the caller dispatches that location's syncs).
+    const onlyGoogleLocationId = event.data.googleLocationId;
 
     logger.info(`Starting location sync for account: ${accountId}`);
 
@@ -254,9 +265,6 @@ export const syncLocations = inngest.createFunction(
           id: googleAccounts.id,
           googleAccountId: googleAccounts.googleAccountId,
           googleEmail: googleAccounts.googleEmail,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
           status: googleAccounts.status,
           profileId: googleAccounts.profileId,
         })
@@ -280,9 +288,6 @@ export const syncLocations = inngest.createFunction(
         id: record.id,
         googleAccountId: record.googleAccountId,
         email: record.googleEmail,
-        accessToken: record.accessToken,
-        refreshToken: record.refreshToken,
-        tokenExpiresAt: record.tokenExpiresAt,
         status: record.status,
         profileId: record.profileId,
       } as AccountRecord;
@@ -297,27 +302,18 @@ export const syncLocations = inngest.createFunction(
       `User plan info: ${userPlanInfo.planName}, locations: ${userPlanInfo.currentLocationCount}/${userPlanInfo.maxLocations ?? "unlimited"}`,
     );
 
-    // Step 2: Get valid access token
-    const accessToken = await step.run("get-valid-token", async () => {
-      const token = await getValidAccessToken(account);
-
-      if (
-        token === null ||
-        token === undefined ||
-        (typeof token === "string" && token === "")
-      ) {
-        throw new NonRetriableError(
-          `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
-        );
-      }
-
-      return token;
-    });
-
     // Step 3: Fetch and upsert locations from Google API
     const syncResult = await step.run(
       "fetch-and-upsert-locations",
       async () => {
+        // Token is loaded here, never returned from a step (step state is persisted).
+        const accessToken = await loadAccessToken(accountId);
+        if (accessToken === null) {
+          throw new NonRetriableError(
+            `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
+          );
+        }
+
         // Initialize Google My Business API
         const oauth2Client = getOAuth2Client();
         oauth2Client.setCredentials({ access_token: accessToken });
@@ -454,6 +450,12 @@ export const syncLocations = inngest.createFunction(
               }
 
               const googleLocationId = loc.name;
+              if (
+                onlyGoogleLocationId !== undefined &&
+                googleLocationId !== onlyGoogleLocationId
+              ) {
+                continue;
+              }
               seenGoogleLocationIds.add(googleLocationId);
 
               logger.info(
@@ -677,7 +679,7 @@ export const syncLocations = inngest.createFunction(
                     ?.specialHourPeriods ?? null,
                 description:
                   (loc as GoogleLocationFromAPI).profile?.description ?? null,
-                socialProfiles,
+                ...socialProfilesUpdate(fetchedAttributes, socialProfiles),
                 ...(fetchedAttributes !== null
                   ? { attributes: fetchedAttributes, attributesSyncedAt }
                   : {}),
@@ -915,6 +917,16 @@ export const syncLocations = inngest.createFunction(
         },
       },
     ]);
+
+    if (onlyGoogleLocationId !== undefined) {
+      return {
+        success: true,
+        message: `Refreshed details for location ${onlyGoogleLocationId}`,
+        locationsSynced: syncedLocations.length,
+        skippedOverLimit,
+        skippedOwnedElsewhere,
+      };
+    }
 
     if (childEvents.length > 0) {
       await step.sendEvent("fan-out-child-syncs", childEvents);

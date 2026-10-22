@@ -7,7 +7,9 @@ import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
-import { createSafeAction } from "@/lib/safe-action";
+import { createSafeAction, type ActionContext } from "@/lib/safe-action";
+
+type SyncDb = ActionContext["db"];
 import { UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
@@ -38,6 +40,36 @@ const triggerLocationSyncSchema = z.object({
   syncReviews: z.boolean().default(true),
   syncMedia: z.boolean().default(false),
 });
+
+/**
+ * Throws a user-facing error while the account-wide sync cooldown is active.
+ * Based on the most recent lastSyncAt across the user's locations.
+ */
+async function assertGlobalSyncCooldown(
+  database: SyncDb,
+  userId: string,
+): Promise<void> {
+  const entitlements = await getEntitlementsForProfile(userId);
+  const latestSyncRows = await database
+    .select({ lastSyncAt: locations.lastSyncAt })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(
+        eq(googleAccounts.profileId, userId),
+        isNotNull(locations.lastSyncAt),
+      ),
+    )
+    .orderBy(desc(locations.lastSyncAt))
+    .limit(1);
+
+  const latestLastSyncAt = latestSyncRows[0]?.lastSyncAt ?? null;
+  const cooldown = checkSyncCooldown(latestLastSyncAt, entitlements.plan);
+
+  if (!cooldown.allowed) {
+    throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
+  }
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Initial Sync Action (Simple trigger for empty state)
@@ -73,6 +105,10 @@ export const triggerInitialSync = createSafeAction(
           "No Google Business Profile account connected. Please connect your account first.",
         );
       }
+
+      // Same cooldown as triggerGlobalSync. A user who never synced has no
+      // lastSyncAt, so onboarding's first sync always passes.
+      await assertGlobalSyncCooldown(ctx.db, user.id);
 
       // Trigger the Inngest orchestrator to sync all user's accounts
       await ctx.helpers.triggerEvent("app/sync.all", {
@@ -127,26 +163,7 @@ export const triggerGlobalSync = createSafeAction(
       );
     }
 
-    const entitlements = await getEntitlementsForProfile(ctx.user.id);
-    const latestSyncRows = await ctx.db
-      .select({ lastSyncAt: locations.lastSyncAt })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(googleAccounts.profileId, ctx.user.id),
-          isNotNull(locations.lastSyncAt),
-        ),
-      )
-      .orderBy(desc(locations.lastSyncAt))
-      .limit(1);
-
-    const latestLastSyncAt = latestSyncRows[0]?.lastSyncAt ?? null;
-    const cooldown = checkSyncCooldown(latestLastSyncAt, entitlements.plan);
-
-    if (!cooldown.allowed) {
-      throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
-    }
+    await assertGlobalSyncCooldown(ctx.db, ctx.user.id);
 
     // Trigger the Inngest orchestrator
     await ctx.helpers.triggerEvent("app/sync.all", {
@@ -242,9 +259,16 @@ export const triggerLocationSync = createSafeAction(
       helpers.triggerEvent("resource/posts.sync", {
         locationId,
       }),
-      helpers.triggerEvent("app/sync.account_locations", {
-        accountId: loc.accountId,
-      }),
+      // Refresh only this location's details (name, hours, attributes);
+      // without googleLocationId this would re-sync every location in the account.
+      ...(loc.googleLocationId
+        ? [
+            helpers.triggerEvent("app/sync.account_locations", {
+              accountId: loc.accountId,
+              googleLocationId: loc.googleLocationId,
+            }),
+          ]
+        : []),
       helpers.triggerEvent("app/sync.location_dna", {
         locationId,
         googleLocationId: loc.googleLocationId,

@@ -249,8 +249,6 @@ export function getPlanByStripePriceId(
   return null;
 }
 
-export const resolvePlanFromPriceId = getPlanByStripePriceId;
-
 export function getPlanConfig(tier: string | null | undefined): PlanConfig {
   return SUBSCRIPTION_PLANS[normalizePlan(tier)];
 }

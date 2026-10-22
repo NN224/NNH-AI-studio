@@ -846,6 +846,10 @@ async function generateResponseWithFallback(
         },
       });
 
+      // Drain the stream server-side so onFinish (usage tracking) still runs
+      // when the client stops or disconnects mid-response.
+      void result.consumeStream();
+
       return { response, providerName: provider.name };
     } catch (error) {
       const errorMessage =

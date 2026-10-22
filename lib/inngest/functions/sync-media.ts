@@ -14,7 +14,7 @@ import {
   type MediaItem,
 } from "@/lib/google/api-client";
 import { findOrphanedMediaIds } from "@/lib/media/orphaned-media";
-import { getValidAccessToken } from "../utils/auth";
+import { loadAccessToken } from "../utils/access-token";
 import {
   uploadLogoToStorage,
   uploadCoverToStorage,
@@ -86,7 +86,8 @@ export const syncLocationMedia = inngest.createFunction(
         key: "event.data.accountId",
       },
     ],
-    rateLimit: {
+    // throttle queues runs over the limit; rateLimit would drop them.
+    throttle: {
       // Max 5 media syncs per minute per account
       limit: 5,
       period: "1m",
@@ -130,9 +131,6 @@ export const syncLocationMedia = inngest.createFunction(
         .select({
           id: googleAccounts.id,
           googleAccountId: googleAccounts.googleAccountId,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
           status: googleAccounts.status,
         })
         .from(googleAccounts)
@@ -165,33 +163,6 @@ export const syncLocationMedia = inngest.createFunction(
         .where(eq(locations.id, locationId));
     });
 
-    // Step 2: Get valid access token
-    const accessToken = await step.run("get-valid-token", async () => {
-      const accountWithDate = {
-        ...data.account,
-        tokenExpiresAt:
-          data.account.tokenExpiresAt !== null &&
-          data.account.tokenExpiresAt !== undefined &&
-          data.account.tokenExpiresAt !== ""
-            ? new Date(data.account.tokenExpiresAt)
-            : null,
-      };
-
-      const token = await getValidAccessToken(accountWithDate);
-
-      if (
-        token === null ||
-        token === undefined ||
-        (typeof token === "string" && token === "")
-      ) {
-        throw new NonRetriableError(
-          `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
-        );
-      }
-
-      return token;
-    });
-
     // Step 3: Fetch media from Google
     const mediaData = await step.run("fetch-from-google", async () => {
       // Build full resource name: accounts/{accountId}/locations/{locationId}
@@ -205,6 +176,14 @@ export const syncLocationMedia = inngest.createFunction(
       }
 
       const resourceName = buildResourceName(googleAccountId, googleLocationId);
+
+      // Token is loaded here, never returned from a step (step state is persisted).
+      const accessToken = await loadAccessToken(data.account.id);
+      if (accessToken === null) {
+        throw new NonRetriableError(
+          `Could not get a valid Google token for account ${accountId}; status left unchanged, next sync will retry`,
+        );
+      }
 
       logger.info(`Fetching media for resource: ${resourceName}`);
 

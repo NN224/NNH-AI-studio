@@ -9,7 +9,7 @@ import {
   GoogleApiError,
   isGoogleApiError,
 } from "@/lib/google/api-client";
-import { getValidAccessToken } from "../utils/auth";
+import { loadAccessToken } from "../utils/access-token";
 import {
   LAST_FULL_SYNC_KEY,
   hasReviewChanged,
@@ -32,7 +32,20 @@ interface ReviewsSyncPageResult {
   fetchedGoogleReviewIds: string[];
   reviewIds: string[];
   newReviewIds: string[];
+  reviewCreatedEvents: ReviewCreatedEvent[];
   nextPageToken?: string;
+}
+
+interface ReviewCreatedEvent {
+  name: "app/review.created";
+  id: string;
+  data: {
+    reviewId: string;
+    locationId: string;
+    starRating: number;
+    reviewerName: string;
+    comment: string | null;
+  };
 }
 
 // ============================================================================
@@ -97,7 +110,7 @@ function parseStarRating(rating: string | null | undefined): number {
  * Fan-out: None (leaf node in the architecture)
  *
  * Concurrency: Limited to 1 run per locationId
- * Rate Limiting: Strict key-based rate limiting per location
+ * Throttling: max 10 runs per minute per account (excess runs are queued)
  *
  * Sync Modes (decided in the `decide-sync-mode` step):
  * - full: runs when `event.data.fullSync === true`, when no full pass is
@@ -134,8 +147,9 @@ export const syncReviews = inngest.createFunction(
         key: "event.data.locationId",
       },
     ],
-    rateLimit: {
-      // Global rate limit: Max 10 review syncs per minute
+    // throttle queues runs over the limit; rateLimit would drop them.
+    throttle: {
+      // Max 10 review syncs per minute per account
       limit: 10,
       period: "1m",
       key: "event.data.accountId", // Rate limit per account
@@ -198,12 +212,10 @@ export const syncReviews = inngest.createFunction(
     // Step 2: Fetch account details
     const account = await step.run("fetch-account-details", async () => {
       const result = await db
+        // No tokens here: step results are persisted in Inngest state.
         .select({
           id: googleAccounts.id,
           googleAccountId: googleAccounts.googleAccountId,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
           status: googleAccounts.status,
         })
         .from(googleAccounts)
@@ -267,29 +279,7 @@ export const syncReviews = inngest.createFunction(
         const pageResult = (await step.run(
           `fetch-and-upsert-reviews-page-${currentPage}`,
           async () => {
-            const accountForToken = await db
-              .select({
-                id: googleAccounts.id,
-                accessToken: googleAccounts.accessToken,
-                refreshToken: googleAccounts.refreshToken,
-                tokenExpiresAt: googleAccounts.tokenExpiresAt,
-              })
-              .from(googleAccounts)
-              .where(eq(googleAccounts.id, accountId))
-              .limit(1);
-
-            if (accountForToken.length === 0) {
-              throw new Error(`Account not found: ${accountId}`);
-            }
-
-            const accountWithDate = {
-              ...accountForToken[0],
-              tokenExpiresAt: accountForToken[0].tokenExpiresAt
-                ? new Date(accountForToken[0].tokenExpiresAt)
-                : null,
-            };
-
-            const accessToken = await getValidAccessToken(accountWithDate);
+            const accessToken = await loadAccessToken(accountId);
 
             if (
               accessToken === null ||
@@ -470,6 +460,7 @@ export const syncReviews = inngest.createFunction(
               // ========================================
               // For locations with autonomous mode enabled, trigger the autonomous agent
               // This will use the new autonomousSettings instead of the old settings.autoReply
+              let reviewCreatedEvents: ReviewCreatedEvent[] = [];
               if (newReviewIds.length > 0 && location.autonomousEnabled) {
                 const newReviewsForAutonomous = await db
                   .select({
@@ -486,48 +477,19 @@ export const syncReviews = inngest.createFunction(
                     ),
                   );
 
-                // Dispatch events for each new review to trigger autonomous agent
-                if (newReviewsForAutonomous.length > 0) {
-                  const reviewEvents = newReviewsForAutonomous.map(
-                    (review) => ({
-                      name: "app/review.created" as const,
-                      data: {
-                        reviewId: review.id,
-                        locationId: location.id,
-                        starRating: review.starRating ?? 0,
-                        reviewerName: review.reviewerName || "Anonymous",
-                        comment: review.comment,
-                      },
-                    }),
-                  );
-
-                  // inngest.send, not step.sendEvent: step tools cannot be
-                  // nested inside this step.run. Event ids dedupe retries.
-                  await inngest.send(
-                    reviewEvents.map((e) => ({
-                      ...e,
-                      id: `review-created-${e.data.reviewId}`,
-                    })),
-                  );
-                  logger.info(
-                    `Dispatched ${reviewEvents.length} new review events to autonomous agent for location ${locationId}`,
-                  );
-                }
-              }
-
-              // Send notification event for new reviews (independent of autonomousEnabled)
-              if (newReviewIds.length > 0) {
-                await inngest.send({
-                  name: "app/reviews.notify",
-                  id: `reviews-notify-${newReviewIds[0]}`,
+                // Built here, sent with step.sendEvent after this step so a
+                // send failure can't be lost behind an already-committed upsert.
+                reviewCreatedEvents = newReviewsForAutonomous.map((review) => ({
+                  name: "app/review.created" as const,
+                  id: `review-created-${review.id}`,
                   data: {
+                    reviewId: review.id,
                     locationId: location.id,
-                    reviewIds: newReviewIds,
+                    starRating: review.starRating ?? 0,
+                    reviewerName: review.reviewerName || "Anonymous",
+                    comment: review.comment,
                   },
-                });
-                logger.info(
-                  `Dispatched review notification event for ${newReviewIds.length} new reviews for location ${locationId}`,
-                );
+                }));
               }
 
               return {
@@ -541,6 +503,7 @@ export const syncReviews = inngest.createFunction(
                 ),
                 reviewIds: processedReviewIds,
                 newReviewIds,
+                reviewCreatedEvents,
                 nextPageToken,
               };
             } catch (error) {
@@ -611,6 +574,31 @@ export const syncReviews = inngest.createFunction(
             }
           },
         )) as ReviewsSyncPageResult;
+
+        // Sent outside the upsert step: a failed send is retried on its own
+        // instead of being lost once the upsert has committed.
+        if (pageResult.reviewCreatedEvents.length > 0) {
+          await step.sendEvent(
+            `dispatch-review-created-page-${currentPage}`,
+            pageResult.reviewCreatedEvents,
+          );
+          logger.info(
+            `Dispatched ${pageResult.reviewCreatedEvents.length} new review events to autonomous agent for location ${locationId}`,
+          );
+        }
+        if (pageResult.newReviewIds.length > 0) {
+          await step.sendEvent(`dispatch-reviews-notify-page-${currentPage}`, {
+            name: "app/reviews.notify",
+            id: `reviews-notify-${pageResult.newReviewIds[0]}`,
+            data: {
+              locationId: location.id,
+              reviewIds: pageResult.newReviewIds,
+            },
+          });
+          logger.info(
+            `Dispatched review notification event for ${pageResult.newReviewIds.length} new reviews for location ${locationId}`,
+          );
+        }
 
         pagesFetched += 1;
         syncResult.syncedCount += pageResult.syncedCount;

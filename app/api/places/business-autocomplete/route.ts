@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const query = searchParams.get("query");
     const location = searchParams.get("location");
 
-    if ((query ?? "").trim() === "") {
+    if ((query ?? "").trim() === "" || (query ?? "").length > 200) {
       return NextResponse.json({ predictions: [] });
     }
 

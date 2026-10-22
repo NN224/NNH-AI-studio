@@ -1,11 +1,12 @@
 // lib/google/api-client.ts
 import { mybusinessbusinessinformation_v1 } from "googleapis";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
 import { getOAuth2Client } from "./auth";
-import { logError } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
+import { decryptToken } from "@/lib/crypto/token-cipher";
 
 const hasValue = (value: string | null | undefined): value is string =>
   typeof value === "string" && value.trim().length > 0;
@@ -355,6 +356,70 @@ export interface TokenRefreshResult {
 }
 
 /**
+ * True when Google says the OAuth grant is revoked or expired for good.
+ */
+export function isRevokedGrantError(error: unknown): boolean {
+  return (
+    (error as { response?: { data?: { error?: unknown } } })?.response?.data
+      ?.error === "invalid_grant" ||
+    (error instanceof Error && error.message.includes("invalid_grant"))
+  );
+}
+
+/**
+ * Mark an account expired, but only while it still holds the refresh token
+ * that failed. A stale queued job using a revoked token must not expire an
+ * account the user has since reconnected with a new token.
+ *
+ * refresh_token is encrypted with a random IV, so the same token never
+ * encrypts to the same value: read the stored ciphertext, compare its
+ * decrypted value, then compare-and-set on that exact ciphertext.
+ */
+export async function markAccountExpired(
+  accountId: string,
+  failedRefreshToken: string,
+): Promise<boolean> {
+  try {
+    const [row] = await db
+      .select({
+        storedRefreshToken: sql<string>`${googleAccounts.refreshToken}`,
+      })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, accountId))
+      .limit(1);
+
+    if (
+      row === undefined ||
+      decryptToken(row.storedRefreshToken) !== failedRefreshToken
+    ) {
+      logWarn(
+        `[Auth] Refresh token for account ${accountId} was revoked but the account has a newer token; not marking expired`,
+      );
+      return false;
+    }
+
+    const updated = await db
+      .update(googleAccounts)
+      .set({ status: "expired", updatedAt: new Date() })
+      .where(
+        and(
+          eq(googleAccounts.id, accountId),
+          sql`${googleAccounts.refreshToken} = ${row.storedRefreshToken}`,
+        ),
+      )
+      .returning({ id: googleAccounts.id });
+
+    if (updated.length > 0) {
+      logWarn(`[Auth] Marked account ${accountId} as expired (invalid_grant)`);
+    }
+    return updated.length > 0;
+  } catch (dbError) {
+    logError("Failed to mark account as expired:", dbError);
+    return false;
+  }
+}
+
+/**
  * Refresh an expired access token using the refresh token
  */
 async function refreshAccessToken(
@@ -386,23 +451,8 @@ async function refreshAccessToken(
 
     return { success: true, accessToken };
   } catch (error) {
-    const isInvalidGrant =
-      (error as { response?: { data?: { error?: unknown } } })?.response?.data
-        ?.error === "invalid_grant" ||
-      (error instanceof Error && error.message.includes("invalid_grant"));
-
-    if (isInvalidGrant) {
-      try {
-        await db
-          .update(googleAccounts)
-          .set({
-            status: "expired",
-            updatedAt: new Date(),
-          })
-          .where(eq(googleAccounts.id, accountId));
-      } catch (dbError) {
-        logError("Failed to mark account as expired:", dbError);
-      }
+    if (isRevokedGrantError(error)) {
+      await markAccountExpired(accountId, refreshToken);
     }
 
     logError("Token refresh error:", error);
@@ -420,7 +470,7 @@ export async function getValidAccessToken(account: {
   id: string;
   accessToken: string;
   refreshToken: string;
-  tokenExpiresAt: Date | null;
+  tokenExpiresAt: Date | string | null;
   status?: string | null;
 }): Promise<string | null> {
   let status = account.status;
@@ -440,11 +490,14 @@ export async function getValidAccessToken(account: {
   const now = new Date();
   const bufferMs = 5 * 60 * 1000; // 5 minute buffer before expiry
 
+  // Step state and raw rows can carry the expiry as an ISO string.
+  const expiresAt =
+    account.tokenExpiresAt === null || account.tokenExpiresAt === ""
+      ? null
+      : new Date(account.tokenExpiresAt);
+
   // Check if token is expired or about to expire
-  if (
-    account.tokenExpiresAt &&
-    account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
-  ) {
+  if (expiresAt && expiresAt.getTime() - bufferMs < now.getTime()) {
     const result = await refreshAccessToken(account.id, account.refreshToken);
     return result.success ? (result.accessToken ?? null) : null;
   }
@@ -941,57 +994,57 @@ export async function fetchLocationMedia(
 
   const mediaItems: MediaItem[] = allMediaItems;
 
-    // Extract logo and cover URLs
-    let logoUrl: string | null = null;
-    let coverUrl: string | null = null;
-    let fallbackUrl: string | null = null;
+  // Extract logo and cover URLs
+  let logoUrl: string | null = null;
+  let coverUrl: string | null = null;
+  let fallbackUrl: string | null = null;
 
-    mediaItems.forEach((item) => {
-      const category = item.locationAssociation?.category;
-      const url = item.googleUrl ?? item.thumbnailUrl ?? null;
+  mediaItems.forEach((item) => {
+    const category = item.locationAssociation?.category;
+    const url = item.googleUrl ?? item.thumbnailUrl ?? null;
 
-      if (!hasValue(url)) return;
+    if (!hasValue(url)) return;
 
-      if (category === "PROFILE" || category === "LOGO") {
-        logoUrl = url;
-      } else if (category === "COVER") {
-        coverUrl = url;
-      } else if (!hasValue(fallbackUrl)) {
-        fallbackUrl = url;
-      }
-    });
-
-    // Use fallback if no specific images found
-    if (!hasValue(logoUrl) && hasValue(fallbackUrl)) {
-      logoUrl = fallbackUrl;
+    if (category === "PROFILE" || category === "LOGO") {
+      logoUrl = url;
+    } else if (category === "COVER") {
+      coverUrl = url;
+    } else if (!hasValue(fallbackUrl)) {
+      fallbackUrl = url;
     }
-    if (!hasValue(coverUrl) && hasValue(fallbackUrl)) {
-      coverUrl = fallbackUrl;
+  });
+
+  // Use fallback if no specific images found
+  if (!hasValue(logoUrl) && hasValue(fallbackUrl)) {
+    logoUrl = fallbackUrl;
+  }
+  if (!hasValue(coverUrl) && hasValue(fallbackUrl)) {
+    coverUrl = fallbackUrl;
+  }
+
+  const formatGoogleImageUrl = (url: string, size: string): string => {
+    let normalized = url
+      .replace(/=s\d+$/, `=${size}`)
+      .replace(/=s0$/, `=${size}`);
+    if (!normalized.includes("=s")) {
+      normalized = `${normalized}=${size}`;
     }
+    return normalized;
+  };
 
-    const formatGoogleImageUrl = (url: string, size: string): string => {
-      let normalized = url
-        .replace(/=s\d+$/, `=${size}`)
-        .replace(/=s0$/, `=${size}`);
-      if (!normalized.includes("=s")) {
-        normalized = `${normalized}=${size}`;
-      }
-      return normalized;
-    };
+  if (hasValue(logoUrl)) {
+    logoUrl = formatGoogleImageUrl(logoUrl, "s200");
+  } else {
+    logoUrl = null;
+  }
 
-    if (hasValue(logoUrl)) {
-      logoUrl = formatGoogleImageUrl(logoUrl, "s200");
-    } else {
-      logoUrl = null;
-    }
+  if (hasValue(coverUrl)) {
+    coverUrl = formatGoogleImageUrl(coverUrl, "s800");
+  } else {
+    coverUrl = null;
+  }
 
-    if (hasValue(coverUrl)) {
-      coverUrl = formatGoogleImageUrl(coverUrl, "s800");
-    } else {
-      coverUrl = null;
-    }
-
-    return { logoUrl, coverUrl, mediaItems, complete };
+  return { logoUrl, coverUrl, mediaItems, complete };
 }
 
 /**
@@ -1147,5 +1200,3 @@ export interface PerformanceClient {
     }) => Promise<{ data: PerformanceMetricsResponse }>;
   };
 }
-
-

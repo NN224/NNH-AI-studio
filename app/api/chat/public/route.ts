@@ -26,6 +26,7 @@ import {
   getUserModePrompt,
 } from "@/lib/ai/prompts/widget-mode";
 import { createHash } from "crypto";
+import { z } from "zod";
 import { logError, logWarn } from "@/lib/logger";
 
 // Allow streaming responses up to 30 seconds
@@ -71,32 +72,40 @@ function getAvailableProviders(): ProviderConfig[] {
 
 // ==================== TYPE DEFINITIONS ====================
 
-// AI SDK message format (uses parts array)
-interface AISDKMessagePart {
-  type: "text";
-  text: string;
-}
-
-interface AISDKMessage {
-  role: "user" | "assistant" | "system";
-  content?: string;
-  parts?: AISDKMessagePart[];
-}
-
 interface WidgetMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-interface RequestBody {
-  messages: AISDKMessage[];
-  sessionId: string;
-  locale?: "en" | "ar";
-  pageUrl?: string;
-}
+const MAX_BODY_CHARS = 200_000;
+const MAX_MESSAGE_CHARS = 2000;
+const HISTORY_LIMIT = 10;
+
+// Only the latest user message is trusted from the client; history comes from the DB.
+// The array cap is loose because useChat sends the whole transcript every turn.
+const requestBodySchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant", "system"]),
+        content: z.string().optional(),
+        parts: z
+          .array(z.object({ type: z.string(), text: z.string().optional() }))
+          .optional(),
+      }),
+    )
+    .min(1)
+    .max(200),
+  sessionId: z.string().trim().min(1).max(100),
+  locale: z.enum(["en", "ar"]).optional(),
+  pageUrl: z.string().max(500).optional(),
+});
 
 // Helper to extract text content from AI SDK message format
-function getMessageContent(message: AISDKMessage): string {
+function getMessageContent(message: {
+  content?: string;
+  parts?: { type: string; text?: string }[];
+}): string {
   // If content is directly available, use it
   if (hasValue(message.content)) {
     return message.content;
@@ -105,7 +114,7 @@ function getMessageContent(message: AISDKMessage): string {
   if (Array.isArray(message.parts) && message.parts.length > 0) {
     return message.parts
       .filter((part) => part.type === "text")
-      .map((part) => part.text)
+      .map((part) => part.text ?? "")
       .join("");
   }
   return "";
@@ -231,28 +240,27 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (rateLimitResponse !== null && rateLimitResponse !== undefined)
       return rateLimitResponse;
 
-    // 3. Parse request body
-    const body = await request.json();
-    const { messages, sessionId, locale = "en", pageUrl } = body as RequestBody;
-
-    if (
-      !hasValue(sessionId) ||
-      !Array.isArray(messages) ||
-      messages.length === 0
-    ) {
+    // 3. Parse and validate request body
+    const rawBody = await request.text();
+    const parsed =
+      rawBody.length <= MAX_BODY_CHARS
+        ? requestBodySchema.safeParse(JSON.parse(rawBody || "null"))
+        : null;
+    if (parsed === null || !parsed.success) {
       return NextResponse.json(
-        { error: "Missing required fields: sessionId and messages" },
+        { error: "Missing or invalid fields: sessionId and messages" },
         { status: 400 },
       );
     }
+    const { messages, sessionId, locale = "en", pageUrl } = parsed.data;
 
     // Validate last message (handle both content and parts format)
     const lastMessage = messages[messages.length - 1];
     const lastMessageContent = getMessageContent(lastMessage);
     if (
-      lastMessage === undefined ||
       lastMessage.role !== "user" ||
-      !hasValue(lastMessageContent)
+      !hasValue(lastMessageContent) ||
+      lastMessageContent.length > MAX_MESSAGE_CHARS
     ) {
       return NextResponse.json(
         { error: "Last message must be a user message with content" },
@@ -317,12 +325,8 @@ export async function POST(request: NextRequest): Promise<Response> {
       );
     }
 
-    // 9. Prepare messages for AI (limit history, convert to content format)
-    const historyMessages = messages.slice(-10); // Keep last 10 messages for context
-    const aiMessages = historyMessages.map((m) => ({
-      role: m.role,
-      content: getMessageContent(m),
-    }));
+    // 9. Build history from the DB (includes the user message saved above)
+    const aiMessages = await loadChatHistory(session.id, HISTORY_LIMIT);
 
     // 10. Try providers with fallback
     for (const provider of providers) {

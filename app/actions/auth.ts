@@ -3,7 +3,7 @@
 
 import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
@@ -14,7 +14,7 @@ import {
   getOAuth2Client,
 } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
-import { checkRateLimitOrThrow } from "@/lib/rate-limit";
+import { checkRateLimitOrThrow, getClientIp } from "@/lib/rate-limit";
 import { logError, logger } from "@/lib/logger";
 import { selectPreferredGoogleAccount } from "@/lib/auth/google-account-utils";
 
@@ -47,13 +47,19 @@ const loginSchema = z.object({
  * Login Action (Public - No Auth Required)
  *
  * Returns success state - client handles redirect
- * Rate limited: 10 attempts per 15 minutes per email to prevent brute force
+ * Rate limited: 10 attempts per 15 minutes per email + client IP to prevent brute force
  */
 export const loginAction = createPublicAction(
   loginSchema,
   async (input, ctx) => {
-    // Rate limit by email to prevent brute force attacks
-    await checkRateLimitOrThrow(input.email.toLowerCase(), "login");
+    // Rate limit by email + IP: keying on email alone lets anyone lock out a real user
+    const clientIp = getClientIp(
+      new Request("http://internal", { headers: await headers() }),
+    );
+    await checkRateLimitOrThrow(
+      `${input.email.toLowerCase()}:${clientIp}`,
+      "login",
+    );
 
     const { error } = await ctx.supabase.auth.signInWithPassword({
       email: input.email,

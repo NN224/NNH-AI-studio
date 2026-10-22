@@ -112,6 +112,8 @@ export const syncOrchestrator = inngest.createFunction(
     id: "sync-orchestrator",
     name: "Sync Orchestrator: Global User Sync",
     retries: 2,
+    // One global sync per user at a time; repeat triggers queue behind it.
+    concurrency: { key: "event.data.userId", limit: 1 },
     onFailure: async ({ event, error, logger }) => {
       // Dead Letter Handler - called after all retries are exhausted
       const userId = event.data.event.data.userId;

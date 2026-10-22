@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { getCurrentHoursStatus } from "@/lib/profile/hours-status";
+import { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 
 describe("getCurrentHoursStatus", () => {
   it("treats a special closed day as closed today", () => {
@@ -21,7 +21,8 @@ describe("getCurrentHoursStatus", () => {
             isClosed: true,
           },
         ],
-        new Date(2026, 2, 16, 10, 30),
+        new Date(Date.UTC(2026, 2, 16, 10, 30)),
+        "UTC",
       ),
     ).toEqual({
       isOpen: false,
@@ -49,7 +50,8 @@ describe("getCurrentHoursStatus", () => {
             closeTime: { hours: 20, minutes: 0 },
           },
         ],
-        new Date(2026, 2, 16, 13, 15),
+        new Date(Date.UTC(2026, 2, 16, 13, 15)),
+        "UTC",
       ),
     ).toEqual({
       isOpen: true,
@@ -72,7 +74,8 @@ describe("getCurrentHoursStatus", () => {
           ],
         },
         null,
-        new Date(2026, 2, 16, 8, 0),
+        new Date(Date.UTC(2026, 2, 16, 8, 0)),
+        "UTC",
       ),
     ).toEqual({
       isOpen: true,

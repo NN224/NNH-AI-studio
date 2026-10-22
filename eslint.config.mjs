@@ -1,5 +1,3 @@
-// For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-//
 // PRODUCTION MODE: Strict rules enforced - NO suppressions allowed
 // POLICY: Never use default exports — always use named exports.
 //
@@ -14,7 +12,6 @@
 //
 // Temporary mitigation: Manual code reviews to enforce named exports policy.
 //
-import storybook from "eslint-plugin-storybook";
 import js from "@eslint/js";
 import reactPlugin from "eslint-plugin-react";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
@@ -217,5 +214,4 @@ export default tseslint.config(
       "no-console": "warn", // Warn instead of error
     },
   },
-  storybook.configs["flat/recommended"],
 );
