@@ -85,3 +85,4 @@ not its code. Key files there:
 - Plan limits: is this free for all plans, or is AI service writing Pro-only?
 
 ## Comments
+- 2026-10-22: no content change. This line exists so a fresh commit reaches main and triggers a Railway build (the live site was still on an older build).
