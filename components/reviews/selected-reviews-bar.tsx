@@ -26,11 +26,11 @@ export function SelectedReviewsBar({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 p-2 bg-zinc-900/50 border border-border rounded-xl",
+        "flex items-center gap-2 p-2 bg-ui-2/50 border border-border rounded-xl",
         className,
       )}
     >
-      <div className="flex items-center gap-1 text-xs text-zinc-400 shrink-0">
+      <div className="flex items-center gap-1 text-xs text-ui-7 shrink-0">
         <MessageSquare className="w-3.5 h-3.5" />
         <span>{t("n_selected", { count: selectedReviews.length })}</span>
       </div>
@@ -41,7 +41,7 @@ export function SelectedReviewsBar({
             key={review.id}
             className={cn(
               "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
-              "bg-zinc-800 border border-white/10",
+              "bg-ui-3 border border-ui-12/10",
               review.starRating <= 3 && "border-red-500/30 bg-red-500/10",
               review.starRating >= 4 &&
                 "border-emerald-500/30 bg-emerald-500/10",
@@ -58,16 +58,16 @@ export function SelectedReviewsBar({
             </div>
 
             {/* Reviewer name (truncated) */}
-            <span className="text-white font-medium truncate max-w-[80px]">
+            <span className="text-ui-12 font-medium truncate max-w-[80px]">
               {review.reviewerName.split(" ")[0]}
             </span>
 
             {/* Remove button */}
             <button
               onClick={() => void onRemove(review.id)}
-              className="p-0.5 hover:bg-white/10 rounded transition-colors"
+              className="p-0.5 hover:bg-ui-12/10 rounded transition-colors"
             >
-              <X className="w-3 h-3 text-zinc-400 hover:text-white" />
+              <X className="w-3 h-3 text-ui-7 hover:text-ui-12" />
             </button>
           </div>
         ))}
@@ -78,7 +78,7 @@ export function SelectedReviewsBar({
           variant="ghost"
           size="sm"
           onClick={onClearAll}
-          className="text-xs text-zinc-400 hover:text-white shrink-0"
+          className="text-xs text-ui-7 hover:text-ui-12 shrink-0"
         >
           {t("clear_all")}
         </Button>

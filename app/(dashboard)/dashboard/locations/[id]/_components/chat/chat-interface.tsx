@@ -203,7 +203,7 @@ export function ChatInterface({
     if (isLoadingHistory) {
       return (
         <div className="flex flex-1 items-center justify-center p-6">
-          <div className="flex items-center gap-2 text-sm text-zinc-500">
+          <div className="flex items-center gap-2 text-sm text-ui-6">
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
             <span>{tOverview("loading_chat_history")}</span>
           </div>
@@ -214,12 +214,12 @@ export function ChatInterface({
     if (hasValue(historyError)) {
       return (
         <div className="flex flex-1 items-center justify-center p-6">
-          <div className="flex flex-col items-center gap-3 text-sm text-zinc-400">
+          <div className="flex flex-col items-center gap-3 text-sm text-ui-7">
             <span>{historyError}</span>
             <Button
               variant="outline"
               size="sm"
-              className="border-zinc-700 bg-transparent"
+              className="border-ui-4 bg-transparent"
               onClick={() => {
                 void loadChatHistory();
               }}
@@ -263,7 +263,7 @@ export function ChatInterface({
 
   return (
     <div className={cn("flex min-h-0 flex-1 overflow-hidden", className)}>
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-white/5 lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-ui-12/5 lg:flex">
         <ChatHistoryList {...historyProps} />
       </aside>
 
@@ -282,7 +282,7 @@ export function ChatInterface({
           {renderChatBody()}
         </div>
 
-        <div className="shrink-0 border-t border-white/5">
+        <div className="shrink-0 border-t border-ui-12/5">
           <div className="mx-auto w-full max-w-3xl space-y-2 px-4 py-3">
             {!isGoogleConnected && (
               <div
@@ -308,7 +308,7 @@ export function ChatInterface({
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-2xl border border-zinc-800 bg-zinc-900 px-3 py-2 transition-colors focus-within:border-zinc-600">
+            <div className="flex items-end gap-2 rounded-2xl border border-ui-3 bg-ui-2 px-3 py-2 transition-colors focus-within:border-ui-5">
               <Textarea
                 ref={textareaRef}
                 dir="auto"
@@ -317,7 +317,7 @@ export function ChatInterface({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={tOverview("chat_placeholder")}
-                className="max-h-[200px] min-h-[40px] resize-none border-0 bg-transparent px-1 py-2 text-[15px] leading-6 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                className="max-h-[200px] min-h-[40px] resize-none border-0 bg-transparent px-1 py-2 text-md leading-6 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                 disabled={isInputDisabled}
                 aria-label={tOverview("chat_placeholder")}
               />
@@ -327,7 +327,7 @@ export function ChatInterface({
                   void onSend();
                 }}
                 disabled={trimmedInput === "" || isInputDisabled}
-                className="mb-0.5 size-9 shrink-0 rounded-xl bg-primary p-0 text-primary-foreground hover:bg-primary/90 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:opacity-100"
+                className="mb-0.5 size-9 shrink-0 rounded-xl bg-primary p-0 text-primary-foreground hover:bg-primary/90 disabled:bg-ui-3 disabled:text-ui-6 disabled:opacity-100"
                 aria-label={
                   isLoading
                     ? tOverview("sending_message")
@@ -343,13 +343,13 @@ export function ChatInterface({
             </div>
 
             {isFiniteQuota && (
-              <p dir="auto" className="px-1 text-xs text-zinc-500">
+              <p dir="auto" className="px-1 text-xs text-ui-6">
                 {quotaExhausted ? (
                   <>
                     {tAgent("quota_used_limit", { limit: chatLimit })}{" "}
                     <Link
                       href="/pricing"
-                      className="font-medium text-zinc-300 underline-offset-4 hover:underline"
+                      className="font-medium text-ui-8 underline-offset-4 hover:underline"
                     >
                       {tAgent("upgrade_for_unlimited")}
                     </Link>

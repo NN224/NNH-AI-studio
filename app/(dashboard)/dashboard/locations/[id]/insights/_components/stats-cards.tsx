@@ -95,7 +95,7 @@ function TrendBadge({
     return (
       <Badge
         variant="outline"
-        className="gap-1 bg-zinc-500/10 text-zinc-400 border-zinc-500/20 text-xs px-1.5 py-0.5"
+        className="gap-1 bg-ui-6/10 text-ui-7 border-ui-6/20 text-xs px-1.5 py-0.5"
       >
         <Minus className="h-3 w-3" aria-hidden="true" />
       </Badge>
@@ -117,7 +117,7 @@ function TrendBadge({
         isPositive &&
           "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
         isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
-        isNeutral && "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
+        isNeutral && "bg-ui-6/10 text-ui-7 border-ui-6/20",
       )}
       aria-label={t("trend_aria_label", {
         trend: trendLabel,
@@ -142,7 +142,7 @@ function StatCardSkeleton(): React.JSX.Element {
       aria-label={tCommon("loading_statistic")}
     >
       <div
-        className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent bg-[length:200%_100%] animate-shimmer"
+        className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-ui-5 to-transparent bg-[length:200%_100%] animate-shimmer"
         aria-hidden="true"
       />
       <CardContent className="p-4 sm:p-5">
@@ -170,13 +170,13 @@ function StatCardPlaceholder({
   hint: string;
 }): React.JSX.Element {
   return (
-    <Card className="relative overflow-hidden border-dashed border-border bg-white/5">
+    <Card className="relative overflow-hidden border-dashed border-border bg-ui-12/5">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between mb-3">
-          <div className="p-2 rounded-lg bg-white/5">
+          <div className="p-2 rounded-lg bg-ui-12/5">
             <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           </div>
-          <Badge variant="outline" className="text-[11px] px-1.5 py-0.5">
+          <Badge variant="outline" className="text-caption px-1.5 py-0.5">
             {hint}
           </Badge>
         </div>
@@ -321,7 +321,7 @@ export function StatsCards({
   if (isLoading || (stats === null && !performanceData)) {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-caption sm:text-xs text-muted-foreground print:hidden">
           <span>{isLoading ? t("loading") : t("stats_unavailable")}</span>
           {formattedUpdatedAt !== null && (
             <span className="shrink-0">
@@ -374,7 +374,7 @@ export function StatsCards({
 
   return (
     <div className="space-y-3 print:break-inside-avoid">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption sm:text-xs text-muted-foreground print:hidden">
         <div className="flex items-center gap-2">
           <span>{t("stats_snapshot")}</span>
           {isRefreshing && (

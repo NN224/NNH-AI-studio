@@ -82,17 +82,17 @@ export function AttributesClient({
       {isFetching ? (
         <div className="flex flex-col items-center justify-center py-20">
           <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-          <p className="text-sm text-zinc-400">{t("loading_attributes")}</p>
+          <p className="text-sm text-ui-7">{t("loading_attributes")}</p>
         </div>
       ) : hasFetchError ? (
         /* Proper Error State with Retry when loading attributes fails */
         <Card className="border-border">
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
             <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
-            <h3 className="text-base font-semibold text-white mb-2">
+            <h3 className="text-base font-semibold text-ui-12 mb-2">
               {t("failed_to_load_attributes")}
             </h3>
-            <p className="text-sm text-zinc-400 mb-6 max-w-md">
+            <p className="text-sm text-ui-7 mb-6 max-w-md">
               {fetchError || t("failed_to_load_attributes")}
             </p>
             <Button
@@ -100,7 +100,7 @@ export function AttributesClient({
               onClick={() => {
                 void loadAttributes();
               }}
-              className="border-zinc-700 gap-2"
+              className="border-ui-4 gap-2"
             >
               <RefreshCw className="h-4 w-4" />
               <span>{t("retry")}</span>
@@ -169,10 +169,10 @@ export function AttributesClient({
             <Tags className="h-5 w-5 text-blue-400" />
           </div>
           <div>
-            <h4 className="font-medium text-white">
+            <h4 className="font-medium text-ui-12">
               {t("why_attributes_matter")}
             </h4>
-            <p className="text-xs text-zinc-400 mt-1">
+            <p className="text-xs text-ui-7 mt-1">
               {t("why_attributes_matter_desc")}
             </p>
           </div>

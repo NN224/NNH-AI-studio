@@ -39,7 +39,7 @@ export function ExpiredGoogleBanner({
         asChild
         size="sm"
         variant="outline"
-        className="border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 hover:text-white text-xs shrink-0 ms-auto sm:ms-0"
+        className="border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 hover:text-ui-12 text-xs shrink-0 ms-auto sm:ms-0"
       >
         <Link
           href="/dashboard/settings?tab=connected"

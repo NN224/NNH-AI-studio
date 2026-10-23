@@ -125,17 +125,17 @@ export function GoogleSuggestionsCard({
           <Sparkles className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold text-white">
+          <h3 className="text-base font-semibold text-ui-12">
             {t("google_suggestions_title", { count: suggestions.length })}
           </h3>
-          <p className="text-sm text-zinc-400 mt-0.5">
+          <p className="text-sm text-ui-7 mt-0.5">
             {t("google_suggestions_desc")}
           </p>
         </div>
       </div>
 
       {/* Suggestion Rows */}
-      <div className="divide-y divide-zinc-800/80 rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+      <div className="divide-y divide-ui-3/80 rounded-xl border border-ui-3 bg-ui-2/60 overflow-hidden">
         {suggestions.map((suggestion) => {
           const isRowBusy =
             activeAction?.attributeId === suggestion.attributeId;
@@ -161,25 +161,25 @@ export function GoogleSuggestionsCard({
             >
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium text-sm text-white">
+                  <span className="font-medium text-sm text-ui-12">
                     {suggestion.displayName || suggestion.attributeId}
                   </span>
                   {suggestion.groupDisplayName && (
-                    <span className="text-[11px] text-zinc-400 px-2 py-0.5 rounded-md bg-zinc-800/80 border border-zinc-700/50">
+                    <span className="text-caption text-ui-7 px-2 py-0.5 rounded-md bg-ui-3/80 border border-ui-4/50">
                       {suggestion.groupDisplayName}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs">
                   <div>
-                    <span className="text-zinc-500">{t("your_value")}: </span>
-                    <span className="text-zinc-300 font-medium">
+                    <span className="text-ui-6">{t("your_value")}: </span>
+                    <span className="text-ui-8 font-medium">
                       {yourValueText}
                     </span>
                   </div>
-                  <span className="hidden sm:inline text-zinc-600">•</span>
+                  <span className="hidden sm:inline text-ui-5">•</span>
                   <div>
-                    <span className="text-zinc-500">{t("google_shows")}: </span>
+                    <span className="text-ui-6">{t("google_shows")}: </span>
                     <span className="text-blue-400 font-medium">
                       {googleValueText}
                     </span>

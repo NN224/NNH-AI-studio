@@ -57,7 +57,7 @@ function ConfettiParticle({
 function Confetti(): React.ReactElement {
   const colors = [
     "bg-primary",
-    "bg-orange-500",
+    "bg-brand-500",
     "bg-yellow-500",
     "bg-emerald-500",
     "bg-purple-500",
@@ -203,7 +203,7 @@ export function SuccessCelebration({
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.5, type: "spring" as const }}
               >
-                <PartyPopper className="w-12 h-12 text-white" />
+                <PartyPopper className="w-12 h-12 text-ui-12" />
               </motion.div>
             </div>
           </motion.div>
@@ -225,10 +225,10 @@ export function SuccessCelebration({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
         >
-          <h2 className="text-3xl lg:text-4xl font-bold text-white mb-3">
+          <h2 className="text-3xl lg:text-4xl font-bold text-ui-12 mb-3">
             {t("success_title") || "You're all set!"}
           </h2>
-          <p className="text-zinc-400 text-lg max-w-md mx-auto">
+          <p className="text-ui-7 text-lg max-w-md mx-auto">
             {t("success_subtitle") ||
               "Your business profile is connected and ready to go."}
           </p>
@@ -246,7 +246,7 @@ export function SuccessCelebration({
             label={t("step_locations")}
             delay={0.9}
           />
-          <div className="h-8 w-px bg-zinc-800" />
+          <div className="h-8 w-px bg-ui-3" />
           <StatBadge
             value={reviewsCount}
             label={t("step_reviews")}
@@ -254,7 +254,7 @@ export function SuccessCelebration({
           />
           {mediaCount > 0 && (
             <>
-              <div className="h-8 w-px bg-zinc-800" />
+              <div className="h-8 w-px bg-ui-3" />
               <StatBadge
                 value={mediaCount}
                 label={t("step_media")}
@@ -274,7 +274,7 @@ export function SuccessCelebration({
             onClick={onContinue}
             size="lg"
             disabled={isRedirecting}
-            className="bg-white hover:bg-zinc-100 text-black font-semibold h-14 px-10 text-base shadow-xl shadow-white/10"
+            className="bg-ui-12 hover:bg-ui-10 text-black font-semibold h-14 px-10 text-base shadow-xl shadow-ui-12/10"
           >
             {isRedirecting ? (
               <>
@@ -316,11 +316,11 @@ function StatBadge({
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ delay: delay + 0.1, type: "spring" as const }}
-        className="text-3xl font-bold text-white"
+        className="text-3xl font-bold text-ui-12"
       >
         {value}
       </motion.div>
-      <div className="text-xs text-zinc-500 mt-1">{label}</div>
+      <div className="text-xs text-ui-6 mt-1">{label}</div>
     </motion.div>
   );
 }

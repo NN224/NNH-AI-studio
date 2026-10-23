@@ -55,8 +55,8 @@ const STATUS_CONFIG: Record<
     labelKey: "status_down",
   },
   unknown: {
-    color: "bg-zinc-500",
-    pulseColor: "bg-zinc-500",
+    color: "bg-ui-6",
+    pulseColor: "bg-ui-6",
     labelKey: "system_status",
   },
 };
@@ -89,7 +89,7 @@ export function SystemStatus(): React.JSX.Element {
   return (
     <Link
       href="/status"
-      className="flex items-center gap-1.5 hover:text-zinc-300 transition-colors"
+      className="flex items-center gap-1.5 hover:text-ui-8 transition-colors"
     >
       <span className="relative flex h-1.5 w-1.5">
         {status.level === "operational" && (

@@ -51,13 +51,13 @@ export function MediaGrid({
                 onSelectPhoto(item, index);
               }
             }}
-            className="group relative aspect-square rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-black transition-all hover:border-zinc-700"
+            className="group relative aspect-square rounded-xl overflow-hidden bg-ui-2 border border-ui-3/80 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-black transition-all hover:border-ui-4"
           >
             {/* Image or fallback tile */}
             {hasFailed ? (
-              <div className="flex flex-col items-center justify-center h-full w-full bg-zinc-900/90 text-zinc-500 p-3 text-center">
-                <ImageOff className="h-7 w-7 mb-1.5 text-zinc-600" />
-                <span className="text-[11px] text-zinc-400 font-medium">
+              <div className="flex flex-col items-center justify-center h-full w-full bg-ui-2/90 text-ui-6 p-3 text-center">
+                <ImageOff className="h-7 w-7 mb-1.5 text-ui-5" />
+                <span className="text-caption text-ui-7 font-medium">
                   {t("image_load_failed")}
                 </span>
               </div>
@@ -88,7 +88,7 @@ export function MediaGrid({
                       e.stopPropagation();
                       onDeleteRequest(item);
                     }}
-                    className="p-1.5 rounded-lg bg-black/60 hover:bg-red-600 text-zinc-300 hover:text-white transition-colors"
+                    className="p-1.5 rounded-lg bg-black/60 hover:bg-red-600 text-ui-8 hover:text-ui-12 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -96,18 +96,18 @@ export function MediaGrid({
               </div>
 
               {/* Bottom bar with category and zoom icon */}
-              <div className="flex items-center justify-between text-white">
+              <div className="flex items-center justify-between text-ui-12">
                 {item.category ? (
                   <Badge
                     variant="secondary"
-                    className="bg-black/60 text-zinc-200 border-none text-[10px] px-2 py-0.5 truncate max-w-[80%]"
+                    className="bg-black/60 text-ui-9 border-none text-2xs px-2 py-0.5 truncate max-w-[80%]"
                   >
                     {categoryLabel(item.category)}
                   </Badge>
                 ) : (
                   <div />
                 )}
-                <ZoomIn className="h-4 w-4 text-zinc-300 shrink-0" />
+                <ZoomIn className="h-4 w-4 text-ui-8 shrink-0" />
               </div>
             </div>
           </div>

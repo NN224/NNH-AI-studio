@@ -43,22 +43,22 @@ import { logError } from "@/lib/logger";
 const severityConfig = {
   critical: {
     icon: <AlertOctagon className="h-4 w-4" />,
-    color: "bg-red-600 text-white",
+    color: "bg-red-600 text-ui-12",
     textColor: "text-red-600",
   },
   high: {
     icon: <AlertTriangle className="h-4 w-4" />,
-    color: "bg-orange-500 text-white",
-    textColor: "text-orange-500",
+    color: "bg-brand-500 text-ui-12",
+    textColor: "text-brand-500",
   },
   medium: {
     icon: <AlertCircle className="h-4 w-4" />,
-    color: "bg-yellow-500 text-white",
+    color: "bg-yellow-500 text-ui-12",
     textColor: "text-yellow-500",
   },
   low: {
     icon: <Database className="h-4 w-4" />,
-    color: "bg-blue-500 text-white",
+    color: "bg-blue-500 text-ui-12",
     textColor: "text-blue-500",
   },
 };
@@ -357,17 +357,17 @@ export default function DataIntegrityPage(): React.ReactElement {
 
         <Card
           className={
-            (bySeverity["high"]?.length ?? 0) > 0 ? "border-orange-500/50" : ""
+            (bySeverity["high"]?.length ?? 0) > 0 ? "border-brand-500/50" : ""
           }
         >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-orange-500" />
+              <AlertTriangle className="h-4 w-4 text-brand-500" />
               High
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-orange-500">
+            <div className="text-3xl font-bold text-brand-500">
               {bySeverity["high"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
             </div>
           </CardContent>

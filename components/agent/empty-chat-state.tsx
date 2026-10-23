@@ -128,14 +128,14 @@ export function EmptyChatState({
       <div className="w-full max-w-2xl">
         <h2
           dir="auto"
-          className="text-center text-2xl font-semibold text-white text-balance"
+          className="text-center text-2xl font-semibold text-ui-12 text-balance"
         >
           {name !== ""
             ? tAgent("empty_title", { name })
             : tAgent("empty_title_no_name")}
         </h2>
         {summary !== null && (
-          <p dir="auto" className="mt-2 text-center text-sm text-zinc-400">
+          <p dir="auto" className="mt-2 text-center text-sm text-ui-7">
             {summary}
           </p>
         )}
@@ -147,14 +147,14 @@ export function EmptyChatState({
               type="button"
               disabled={upgradeRequired}
               onClick={() => onSuggestedPrompt?.(prompt)}
-              className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-start transition-colors hover:border-zinc-700 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:pointer-events-none disabled:opacity-50"
+              className="flex items-start gap-3 rounded-xl border border-ui-3 bg-ui-2/40 px-4 py-3 text-start transition-colors hover:border-ui-4 hover:bg-ui-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-6 disabled:pointer-events-none disabled:opacity-50"
             >
-              <Icon className="mt-0.5 size-4 shrink-0 text-zinc-400" />
+              <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
               <span className="min-w-0">
-                <span dir="auto" className="block text-sm font-medium text-zinc-200">
+                <span dir="auto" className="block text-sm font-medium text-ui-9">
                   {title}
                 </span>
-                <span dir="auto" className="mt-0.5 block text-xs text-zinc-500">
+                <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
                   {description}
                 </span>
               </span>
@@ -163,11 +163,11 @@ export function EmptyChatState({
         </div>
 
         {upgradeRequired && (
-          <p dir="auto" className="mt-4 text-center text-sm text-zinc-400">
+          <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
             {tAgent("quota_reached_short")}{" "}
             <Link
               href="/pricing"
-              className="font-medium text-zinc-200 underline-offset-4 hover:underline"
+              className="font-medium text-ui-9 underline-offset-4 hover:underline"
             >
               {tAgent("upgrade_for_unlimited")}
             </Link>

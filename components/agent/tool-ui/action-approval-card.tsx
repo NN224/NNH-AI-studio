@@ -219,14 +219,14 @@ export function ActionApprovalCard({
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      <Card className="rounded-xl border border-zinc-800 bg-zinc-900/50">
-        <CardHeader className="border-b border-white/5 pb-3">
+      <Card className="rounded-xl border border-ui-3 bg-ui-2/50">
+        <CardHeader className="border-b border-ui-12/5 pb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
-              <ShieldCheck className="size-4 text-zinc-300" />
+            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
+              <ShieldCheck className="size-4 text-ui-8" />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="truncate text-sm font-semibold text-white">
+              <h4 className="truncate text-sm font-semibold text-ui-12">
                 {title}
               </h4>
               <p className="text-xs text-muted-foreground">{description}</p>
@@ -236,7 +236,7 @@ export function ActionApprovalCard({
 
         <CardContent className="space-y-3 pt-4">
           {previewEntries.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-white/8 bg-white/5 p-3">
+            <div className="space-y-2 rounded-lg border border-ui-12/8 bg-ui-12/5 p-3">
               {previewEntries.map((entry) => {
                 const isImage =
                   entry.rawKey.toLowerCase().includes("image") &&
@@ -257,13 +257,13 @@ export function ActionApprovalCard({
                           alt="Attachment"
                           width={288}
                           height={144}
-                          className="max-h-36 w-auto max-w-full rounded-md object-cover border border-white/10"
+                          className="max-h-36 w-auto max-w-full rounded-md object-cover border border-ui-12/10"
                         />
                       </div>
                     ) : (
                       <span
                         dir="auto"
-                        className="max-w-[70%] break-words text-start text-zinc-200 whitespace-pre-wrap"
+                        className="max-w-[70%] break-words text-start text-ui-9 whitespace-pre-wrap"
                       >
                         {entry.value}
                       </span>
@@ -336,11 +336,11 @@ export function ActionApprovalCard({
               </Badge>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-zinc-400 text-sm">
+            <div className="flex items-center gap-2 text-ui-7 text-sm">
               <XCircle className="size-4 shrink-0" />
               <Badge
                 variant="outline"
-                className="border-zinc-600 text-zinc-400 bg-zinc-800/40"
+                className="border-ui-5 text-ui-7 bg-ui-3/40"
               >
                 {t("rejected")}
               </Badge>

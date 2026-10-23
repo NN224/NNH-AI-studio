@@ -133,7 +133,7 @@ export function OwnerDashboardClient({
       titleKey: "ai_tests",
       href: "/dashboard/owner/diagnostics/ai",
       icon: Zap,
-      color: "text-orange-500",
+      color: "text-brand-500",
     },
   ];
 

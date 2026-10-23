@@ -55,7 +55,7 @@ export function QuickActions({
         <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
           <Sparkles className="w-6 h-6 text-primary" />
         </div>
-        <p className="text-sm text-zinc-300">{welcomeMessage}</p>
+        <p className="text-sm text-ui-8">{welcomeMessage}</p>
       </div>
 
       {/* Quick Action Buttons */}
@@ -66,13 +66,13 @@ export function QuickActions({
             onClick={() => void onActionClick(t(action.promptKey as never))}
             className={cn(
               "flex items-center gap-2 p-3 rounded-xl",
-              "bg-zinc-800/50 hover:bg-zinc-800 border border-border hover:border-primary/40",
+              "bg-ui-3/50 hover:bg-ui-3 border border-border hover:border-primary/40",
               "transition-colors text-left",
               isRTL && "text-right",
             )}
           >
             <action.icon className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-xs text-zinc-300 line-clamp-2">
+            <span className="text-xs text-ui-8 line-clamp-2">
               {t(action.translationKey)}
             </span>
           </button>

@@ -140,13 +140,13 @@ export function NotificationsTab(): React.JSX.Element {
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-lg font-medium text-white tracking-tight">
+          <h2 className="text-lg font-medium text-ui-12 tracking-tight">
             {t("title")}
           </h2>
-          <p className="text-sm text-zinc-500 mt-0.5">{t("description")}</p>
+          <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
         </div>
-        <Card className="bg-zinc-900/30 border-white/5 p-6">
-          <div className="flex items-center justify-center py-6 gap-2 text-zinc-400">
+        <Card className="bg-ui-2/30 border-ui-12/5 p-6">
+          <div className="flex items-center justify-center py-6 gap-2 text-ui-7">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span className="text-sm">{t("loading")}</span>
           </div>
@@ -159,12 +159,12 @@ export function NotificationsTab(): React.JSX.Element {
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-lg font-medium text-white tracking-tight">
+          <h2 className="text-lg font-medium text-ui-12 tracking-tight">
             {t("title")}
           </h2>
-          <p className="text-sm text-zinc-500 mt-0.5">{t("description")}</p>
+          <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
         </div>
-        <Card className="bg-zinc-900/30 border-white/5 p-6 space-y-4">
+        <Card className="bg-ui-2/30 border-ui-12/5 p-6 space-y-4">
           <div className="flex items-center gap-2 text-red-400 text-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
@@ -175,7 +175,7 @@ export function NotificationsTab(): React.JSX.Element {
             onClick={() => {
               void loadSettings();
             }}
-            className="border-white/10 hover:bg-white/5"
+            className="border-ui-12/10 hover:bg-ui-12/5"
           >
             {t("retry")}
           </Button>
@@ -187,33 +187,33 @@ export function NotificationsTab(): React.JSX.Element {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-medium text-white tracking-tight">
+        <h2 className="text-lg font-medium text-ui-12 tracking-tight">
           {t("title")}
         </h2>
-        <p className="text-sm text-zinc-500 mt-0.5">{t("description")}</p>
+        <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
       </div>
 
-      <Card className="bg-zinc-900/30 border-white/5">
+      <Card className="bg-ui-2/30 border-ui-12/5">
         <CardHeader className="p-5 pb-3">
-          <CardTitle className="text-sm font-medium text-white">
+          <CardTitle className="text-sm font-medium text-ui-12">
             {t("card_title")}
           </CardTitle>
-          <CardDescription className="text-xs text-zinc-500">
+          <CardDescription className="text-xs text-ui-6">
             {t("card_description")}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-0 space-y-3">
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-zinc-900/50 border border-white/5 gap-4">
+          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-urgent-reviews"
-                className="text-sm font-medium text-white cursor-pointer"
+                className="text-sm font-medium text-ui-12 cursor-pointer"
               >
                 {t.has("urgent_reviews_title")
                   ? t("urgent_reviews_title")
                   : "Urgent review emails"}
               </Label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ui-6">
                 {t.has("urgent_reviews_explanation")
                   ? t("urgent_reviews_explanation")
                   : "Email me when a customer leaves a 1-2 star review"}
@@ -228,17 +228,17 @@ export function NotificationsTab(): React.JSX.Element {
             />
           </div>
 
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-zinc-900/50 border border-white/5 gap-4">
+          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-new-reviews"
-                className="text-sm font-medium text-white cursor-pointer"
+                className="text-sm font-medium text-ui-12 cursor-pointer"
               >
                 {t.has("new_reviews_title")
                   ? t("new_reviews_title")
                   : "New review emails"}
               </Label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ui-6">
                 {t.has("new_reviews_explanation")
                   ? t("new_reviews_explanation")
                   : "Email me about every new review"}
@@ -253,17 +253,17 @@ export function NotificationsTab(): React.JSX.Element {
             />
           </div>
 
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-zinc-900/50 border border-white/5 gap-4">
+          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-weekly-report"
-                className="text-sm font-medium text-white cursor-pointer"
+                className="text-sm font-medium text-ui-12 cursor-pointer"
               >
                 {t.has("weekly_report_label")
                   ? t("weekly_report_label")
                   : "Weekly performance email"}
               </Label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ui-6">
                 {t.has("weekly_report_desc")
                   ? t("weekly_report_desc")
                   : "Every Monday morning: your views, calls and direction requests compared with the week before."}
@@ -279,7 +279,7 @@ export function NotificationsTab(): React.JSX.Element {
           </div>
 
           {userEmail ? (
-            <p className="text-xs text-zinc-500 pt-1">
+            <p className="text-xs text-ui-6 pt-1">
               {t.has("emails_go_to")
                 ? t("emails_go_to", { email: userEmail })
                 : `Emails go to ${userEmail}`}
@@ -288,7 +288,7 @@ export function NotificationsTab(): React.JSX.Element {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-zinc-500">{t("alerts_disclaimer")}</p>
+      <p className="text-xs text-ui-6">{t("alerts_disclaimer")}</p>
     </div>
   );
 }

@@ -88,8 +88,8 @@ export function SearchKeywordsCard({
     return (
       <Wrapper className={cn(isEmbedded ? "" : "", className)}>
         <Content className={cn("py-8 text-center", isEmbedded ? "px-0" : "")}>
-          <Search className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
-          <p className="text-sm text-zinc-400">{error}</p>
+          <Search className="w-10 h-10 text-ui-5 mx-auto mb-3" />
+          <p className="text-sm text-ui-7">{error}</p>
           <Button
             variant="outline"
             size="sm"
@@ -110,18 +110,18 @@ export function SearchKeywordsCard({
     <Wrapper className={cn(isEmbedded ? "" : "overflow-hidden", className)}>
       <Header
         className={cn(
-          "border-b border-zinc-800",
-          isEmbedded ? "px-0 pb-4 border-zinc-800/50" : "",
+          "border-b border-ui-3",
+          isEmbedded ? "px-0 pb-4 border-ui-3/50" : "",
         )}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600">
-              <Search className="w-5 h-5 text-white" />
+              <Search className="w-5 h-5 text-ui-12" />
             </div>
             <div>
               <CardTitle className="text-base">{t("search_keywords")}</CardTitle>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className="text-xs text-ui-6 mt-0.5">
                 {t("search_keywords_calendar_month_note")}
               </p>
             </div>
@@ -138,30 +138,30 @@ export function SearchKeywordsCard({
       {hasData && data !== null && data.keywordCount > 0 && (
         <div
           className={cn(
-            "py-5 border-b border-zinc-800/60",
+            "py-5 border-b border-ui-3/60",
             isEmbedded ? "px-0" : "px-6",
           )}
         >
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-border">
+            <div className="bg-ui-3/40 rounded-xl p-3.5 border border-border">
               <div className="flex items-center gap-2 mb-1">
                 <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
+                <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
                   {t("total_impressions")}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-white tabular-nums">
+              <div className="text-2xl font-bold text-ui-12 tabular-nums">
                 {data.totalImpressions.toLocaleString()}
               </div>
             </div>
-            <div className="bg-zinc-800/40 rounded-xl p-3.5 border border-border">
+            <div className="bg-ui-3/40 rounded-xl p-3.5 border border-border">
               <div className="flex items-center gap-2 mb-1">
                 <Search className="w-3.5 h-3.5 text-purple-400" />
-                <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
+                <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
                   {t("unique_keywords")}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-white tabular-nums">
+              <div className="text-2xl font-bold text-ui-12 tabular-nums">
                 {data.keywordCount}
               </div>
             </div>

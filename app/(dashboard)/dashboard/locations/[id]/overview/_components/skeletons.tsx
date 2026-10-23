@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Matches target layout: PriorityCard → NarrativeHero → MetricsStrip → TodayAction → MorePriorities
  */
 
-const CARD = "border border-white/5 bg-zinc-900/40 rounded-2xl";
+const CARD = "border border-ui-12/5 bg-ui-2/40 rounded-2xl";
 
 function NarrativeHeroSkeleton(): React.JSX.Element {
   return (
@@ -32,7 +32,7 @@ function PriorityCardSkeleton(): React.JSX.Element {
     <div className={cn(CARD, "px-4 py-3 flex items-center gap-3")}>
       <Skeleton className="h-4 w-4 flex-shrink-0" />
       <Skeleton className="h-4 w-28" />
-      <div className="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+      <div className="flex-1 h-1.5 bg-ui-3 rounded-full overflow-hidden">
         <Skeleton className="h-full w-3/4 rounded-full" />
       </div>
       <Skeleton className="h-4 w-10" />
@@ -49,7 +49,7 @@ function MetricsStripSkeleton(): React.JSX.Element {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={`metric-${i}`}
-            className="bg-zinc-800/40 border border-white/5 rounded-xl p-3 lg:p-4 space-y-2"
+            className="bg-ui-3/40 border border-ui-12/5 rounded-xl p-3 lg:p-4 space-y-2"
           >
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-7 w-14" />
@@ -92,7 +92,7 @@ function MorePrioritiesSkeleton(): React.JSX.Element {
         {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={`suggestion-${i}`}
-            className="flex items-center gap-3 p-3 rounded-xl bg-zinc-800/30"
+            className="flex items-center gap-3 p-3 rounded-xl bg-ui-3/30"
           >
             <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
             <div className="flex-1 space-y-1">

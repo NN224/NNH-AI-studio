@@ -17,8 +17,8 @@ export function ContactOptions({
   const t = useTranslations("chatWidget");
 
   return (
-    <div className="flex flex-col gap-3 p-4 bg-zinc-900/50 rounded-xl border border-border mx-4 my-2">
-      <p className="text-sm text-zinc-300 text-center">
+    <div className="flex flex-col gap-3 p-4 bg-ui-2/50 rounded-xl border border-border mx-4 my-2">
+      <p className="text-sm text-ui-8 text-center">
         {t("contact_options_title")}
       </p>
 
@@ -28,9 +28,9 @@ export function ContactOptions({
           onClick={onWhatsAppClick}
           className={cn(
             "flex items-center gap-2 px-4 py-2.5 rounded-full",
-            "bg-[#25D366] hover:bg-[#20BD5A] transition-colors",
-            "text-white font-medium text-sm",
-            "shadow-lg shadow-[#25D366]/20",
+            "bg-social-whatsapp hover:bg-social-whatsapp-hover transition-colors",
+            "text-ui-12 font-medium text-sm",
+            "shadow-lg shadow-social-whatsapp/20",
           )}
         >
           <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
@@ -45,7 +45,7 @@ export function ContactOptions({
           className={cn(
             "flex items-center gap-2 px-4 py-2.5 rounded-full",
             "bg-primary hover:bg-primary/90 transition-colors",
-            "text-white font-medium text-sm",
+            "text-ui-12 font-medium text-sm",
             "shadow-lg shadow-primary/20",
           )}
         >

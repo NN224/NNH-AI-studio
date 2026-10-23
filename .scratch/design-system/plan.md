@@ -1,6 +1,6 @@
 # Design system: one place for every colour, font, size, radius and shadow
 
-Status: needs-info (waiting for the owner's go, asked 2026-10-23)
+Status: ready-for-human (conversion done 2026-10-23; next step is the owner's choice of look)
 
 Decision: `docs/decisions/2026-10-23-design-system.md`.
 
@@ -25,5 +25,46 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
 4. Verify: screenshots of the main pages before and after each batch, compared side by side.
 5. Only then: the owner chooses the new look, changed in the token files.
 
+## Class mapping (no visible change)
+- Greys: `zinc-950` to `ui-1`, `900` to `ui-2`, `800` to `ui-3`, `700` to `ui-4`, `600` to `ui-5`,
+  `500` to `ui-6`, `400` to `ui-7`, `300` to `ui-8`, `200` to `ui-9`, `100` to `ui-10`, `50` to `ui-11`.
+  `white` to `ui-12`. Hex `#020202` to `ui-0`. `black` stays (overlays).
+- Orange: `orange-200..600` to `brand-200..600` (same OKLCH values as Tailwind 4's orange); `#ff6b00` to `primary`, `#ff8c00` to `accent`.
+- Text: `text-[9px]` to `text-3xs`, `[10px]` to `text-2xs`, `[11px]` to `text-caption`,
+  `[15px]` to `text-md`.
+- Not converted on purpose: `components/marketing/hero-v2/phone-scene.tsx` (a drawing of
+  Google's own app, keeps Google's colours); email HTML, OG images, PDFs and canvas code (they
+  render outside the site CSS); brand logos (Google G).
+- Later, for a light look: places where white must stay white whatever the theme (text on
+  photos) need a fixed colour instead of `ui-12`.
+
 ## Progress
-- 2026-10-23: plan agreed with the owner, not started.
+- 2026-10-23: plan agreed; owner said go.
+- 2026-10-23: phase 1 done. `app/globals.css` (893 lines) split into `styles/tokens/*` and
+  `styles/*.css`; scales `ui-0..12` and `brand-200..600` added; dashboard border overrides
+  mirrored for the new names. Verified: 12 public pages, desktop and mobile, pixel-identical
+  before and after (ImageMagick compare, 0 changed pixels). Dashboard not compared yet.
+- 2026-10-23: phase 2 batch 1 done: public pages, marketing components, chat widget, changelog
+  (about 960 replacements in 42 files). Off-scale near-blacks (#0a0a0c, #18191b, #050505,
+  #0a0a0a) moved to the nearest `ui` step; the changelog's own greys (#0c0c0c, #222, #333,
+  #666, #a0a0a0, #1a1a1a) moved to `ui` steps, a slight shade shift on /changelog only.
+  Verified: 19 public pages, desktop and mobile, compared with live nnh.ae: identical except
+  /changelog (the shade shift above) and /status (live incident data, not styling).
+- 2026-10-23: phase 3 started early: `scripts/check-design-tokens.sh` (run by
+  `scripts/ultimate-check.sh`) blocks hardcoded colours in converted folders.
+- 2026-10-23: phase 2 batch 2 done (dashboard, onboarding, auth, blog, shared components):
+  about 2,110 uses in 152 files. New tokens: `brand-950`, `social-*` (other companies' logo
+  colours). `cn()` in `lib/utils.ts` now knows the new text sizes (without it, `text-caption`
+  was read as a colour and badges lost their colour; test `tests/unit/cn-design-tokens.test.ts`).
+  Guard widened to `app/`, `components/`, `hooks/`. Verified against live nnh.ae with a test
+  session: 12 dashboard pages identical except inside photos (image compression), plus the
+  19 public pages again.
+
+## Still open
+- 74 uses of `gray-*`, `neutral-*`, `slate-*`, `stone-*` in 12 files (different hues from the
+  site greys; mapping them is a small visible change). Do with the new look.
+- 54 files build raw `<button>` elements instead of `components/ui/button`. Changing them
+  changes how buttons look, so do it together with the new look.
+- `components/reviews/live-mobile-preview.tsx` (a drawing of Google's review page) now uses
+  `ui-*` tokens; with a light look it must use fixed colours like `phone-scene.tsx`.
+- Status colours (green, red, amber, blue) are still Tailwind names, not tokens.

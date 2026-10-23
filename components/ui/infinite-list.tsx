@@ -81,7 +81,7 @@ export function InfiniteList({
           {loadingIndicator !== undefined && loadingIndicator !== null ? (
             loadingIndicator
           ) : (
-            <div className="flex items-center gap-2 text-zinc-400">
+            <div className="flex items-center gap-2 text-ui-7">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm">{t("loading_more")}</span>
             </div>
@@ -94,7 +94,7 @@ export function InfiniteList({
         !isFetching &&
         endMessage !== undefined &&
         endMessage !== null && (
-          <div className="flex justify-center py-4 text-zinc-500 text-sm">
+          <div className="flex justify-center py-4 text-ui-6 text-sm">
             {endMessage}
           </div>
         )}

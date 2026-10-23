@@ -238,13 +238,13 @@ export function AIReplyDialog({
     cn(
       "flex h-full flex-col items-start gap-2 rounded-2xl border p-4 text-start transition-all",
       composerMode === mode
-        ? "border-border bg-orange-500/10 shadow-sm shadow-orange-500/10"
-        : "border-border bg-zinc-900/60 hover:border-border hover:bg-orange-500/5",
+        ? "border-border bg-brand-500/10 shadow-sm shadow-brand-500/10"
+        : "border-border bg-ui-2/60 hover:border-border hover:bg-brand-500/5",
     );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto bg-zinc-900 border-border">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto bg-ui-2 border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-amber-500" />
@@ -256,7 +256,7 @@ export function AIReplyDialog({
         </DialogHeader>
 
         <div className="space-y-5 py-4">
-          <div className="rounded-xl border border-border bg-zinc-900/60 p-4">
+          <div className="rounded-xl border border-border bg-ui-2/60 p-4">
             <div className="mb-2 flex items-start justify-between gap-4">
               <div>
                 <p className="font-semibold">{review.reviewerName}</p>
@@ -339,7 +339,7 @@ export function AIReplyDialog({
             ref={templatePanelRef}
             className={cn(
               "rounded-2xl transition-all",
-              composerMode === "template" && "ring-1 ring-orange-500/40",
+              composerMode === "template" && "ring-1 ring-brand-500/40",
             )}
           >
             <TemplateSelector
@@ -403,7 +403,7 @@ export function AIReplyDialog({
               value={replyText}
               onChange={(event) => setReplyText(event.target.value)}
               placeholder={t("reply_editor_placeholder")}
-              className="min-h-[170px] resize-none bg-zinc-900/50 border-border text-white placeholder:text-zinc-500"
+              className="min-h-[170px] resize-none bg-ui-2/50 border-border text-ui-12 placeholder:text-ui-6"
               maxLength={4096}
               disabled={isGenerating || isSubmitting}
               ref={replyTextareaRef}
@@ -446,7 +446,7 @@ export function AIReplyDialog({
           )}
 
           {isGenerating && (
-            <div className="rounded-xl border border-border bg-gradient-to-r from-blue-500/10 via-background to-orange-500/10 p-4">
+            <div className="rounded-xl border border-border bg-gradient-to-r from-blue-500/10 via-background to-brand-500/10 p-4">
               <div className="flex items-center gap-3">
                 <div className="flex gap-1">
                   <div

@@ -13,7 +13,7 @@ function slugify(text: string): string {
 export const mdxComponents: MDXComponents = {
   h1: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1
-      className="mt-10 mb-4 text-3xl font-bold tracking-tight text-white md:text-4xl"
+      className="mt-10 mb-4 text-3xl font-bold tracking-tight text-ui-12 md:text-4xl"
       {...props}
     >
       {children}
@@ -26,10 +26,10 @@ export const mdxComponents: MDXComponents = {
     return (
       <h2
         id={id}
-        className="mt-10 mb-4 scroll-mt-24 text-2xl font-semibold tracking-tight text-white md:text-3xl"
+        className="mt-10 mb-4 scroll-mt-24 text-2xl font-semibold tracking-tight text-ui-12 md:text-3xl"
         {...props}
       >
-        <a href={`#${id}`} className="no-underline hover:text-orange-400">
+        <a href={`#${id}`} className="no-underline hover:text-brand-400">
           {children}
         </a>
       </h2>
@@ -38,7 +38,7 @@ export const mdxComponents: MDXComponents = {
 
   h3: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h3
-      className="mt-8 mb-3 text-xl font-semibold tracking-tight text-white"
+      className="mt-8 mb-3 text-xl font-semibold tracking-tight text-ui-12"
       {...props}
     >
       {children}
@@ -47,7 +47,7 @@ export const mdxComponents: MDXComponents = {
 
   p: ({ children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
     <p
-      className="mb-5 leading-7 text-zinc-300 [&:not(:first-child)]:mt-4"
+      className="mb-5 leading-7 text-ui-8 [&:not(:first-child)]:mt-4"
       {...props}
     >
       {children}
@@ -66,7 +66,7 @@ export const mdxComponents: MDXComponents = {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-orange-400 underline underline-offset-4 transition-colors hover:text-orange-300"
+          className="font-medium text-brand-400 underline underline-offset-4 transition-colors hover:text-brand-300"
           {...props}
         >
           {children}
@@ -76,7 +76,7 @@ export const mdxComponents: MDXComponents = {
     return (
       <Link
         href={href ?? "#"}
-        className="font-medium text-orange-400 underline underline-offset-4 transition-colors hover:text-orange-300"
+        className="font-medium text-brand-400 underline underline-offset-4 transition-colors hover:text-brand-300"
         {...props}
       >
         {children}
@@ -85,13 +85,13 @@ export const mdxComponents: MDXComponents = {
   },
 
   ul: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (
-    <ul className="my-5 ml-6 list-disc space-y-2 text-zinc-300" {...props}>
+    <ul className="my-5 ml-6 list-disc space-y-2 text-ui-8" {...props}>
       {children}
     </ul>
   ),
 
   ol: ({ children, ...props }: React.HTMLAttributes<HTMLOListElement>) => (
-    <ol className="my-5 ml-6 list-decimal space-y-2 text-zinc-300" {...props}>
+    <ol className="my-5 ml-6 list-decimal space-y-2 text-ui-8" {...props}>
       {children}
     </ol>
   ),
@@ -107,7 +107,7 @@ export const mdxComponents: MDXComponents = {
     ...props
   }: React.HTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
-      className="my-6 border-l-4 border-orange-500/50 bg-zinc-900/50 py-3 pl-6 pr-4 italic text-zinc-300"
+      className="my-6 border-l-4 border-brand-500/50 bg-ui-2/50 py-3 pl-6 pr-4 italic text-ui-8"
       {...props}
     >
       {children}
@@ -129,7 +129,7 @@ export const mdxComponents: MDXComponents = {
     }
     return (
       <code
-        className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-sm font-medium text-orange-300"
+        className="rounded-md bg-ui-3 px-1.5 py-0.5 text-sm font-medium text-brand-300"
         {...props}
       >
         {children}
@@ -139,7 +139,7 @@ export const mdxComponents: MDXComponents = {
 
   pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
     <pre
-      className="my-6 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm"
+      className="my-6 overflow-x-auto rounded-lg border border-ui-3 bg-ui-1 p-4 text-sm"
       {...props}
     >
       {children}
@@ -152,16 +152,16 @@ export const mdxComponents: MDXComponents = {
       alt={props.alt ?? ""}
       width={800}
       height={450}
-      className="my-6 rounded-lg border border-zinc-800"
+      className="my-6 rounded-lg border border-ui-3"
       unoptimized
     />
   ),
 
-  hr: () => <hr className="my-8 border-zinc-800" />,
+  hr: () => <hr className="my-8 border-ui-3" />,
 
   table: ({ children, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
-    <div className="my-6 overflow-x-auto rounded-lg border border-zinc-800">
-      <table className="w-full text-sm text-zinc-300" {...props}>
+    <div className="my-6 overflow-x-auto rounded-lg border border-ui-3">
+      <table className="w-full text-sm text-ui-8" {...props}>
         {children}
       </table>
     </div>
@@ -169,7 +169,7 @@ export const mdxComponents: MDXComponents = {
 
   th: ({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
     <th
-      className="border-b border-zinc-800 bg-zinc-900 px-4 py-3 text-left font-semibold text-white"
+      className="border-b border-ui-3 bg-ui-2 px-4 py-3 text-left font-semibold text-ui-12"
       {...props}
     >
       {children}
@@ -177,13 +177,13 @@ export const mdxComponents: MDXComponents = {
   ),
 
   td: ({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
-    <td className="border-b border-zinc-800/50 px-4 py-3" {...props}>
+    <td className="border-b border-ui-3/50 px-4 py-3" {...props}>
       {children}
     </td>
   ),
 
   strong: ({ children, ...props }: React.HTMLAttributes<HTMLElement>) => (
-    <strong className="font-semibold text-white" {...props}>
+    <strong className="font-semibold text-ui-12" {...props}>
       {children}
     </strong>
   ),

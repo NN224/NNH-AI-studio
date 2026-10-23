@@ -95,13 +95,13 @@ export function MarkdownRenderer({
             const isInline = className === undefined || className === "";
             if (isInline) {
               return (
-                <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-zinc-200">
+                <code className="bg-ui-3/60 px-1.5 py-0.5 rounded text-xs font-mono text-ui-9">
                   {children}
                 </code>
               );
             }
             return (
-              <code className="block bg-zinc-900/80 p-3 rounded-md text-xs font-mono text-zinc-200 overflow-x-auto mb-2 border border-zinc-800/50 whitespace-pre-wrap break-words">
+              <code className="block bg-ui-2/80 p-3 rounded-md text-xs font-mono text-ui-9 overflow-x-auto mb-2 border border-ui-3/50 whitespace-pre-wrap break-words">
                 {children}
               </code>
             );
@@ -121,8 +121,8 @@ export function MarkdownRenderer({
                   href={resolvedLink.href}
                   className={
                     resolvedLink.isTabLink
-                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors text-sm font-medium"
-                      : "text-zinc-100 underline underline-offset-4 decoration-zinc-500 hover:decoration-zinc-300"
+                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ui-3 text-ui-10 hover:bg-ui-4 transition-colors text-sm font-medium"
+                      : "text-ui-10 underline underline-offset-4 decoration-ui-6 hover:decoration-ui-8"
                   }
                 >
                   {children}
@@ -135,7 +135,7 @@ export function MarkdownRenderer({
                 href={resolvedLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-zinc-100 underline underline-offset-4 decoration-zinc-500 hover:decoration-zinc-300"
+                className="text-ui-10 underline underline-offset-4 decoration-ui-6 hover:decoration-ui-8"
               >
                 {children}
               </a>
@@ -168,7 +168,7 @@ export function MarkdownRenderer({
           blockquote: ({ children }) => (
             <blockquote
               dir="auto"
-              className="border-s-2 border-zinc-700 ps-3 text-zinc-400 mb-3"
+              className="border-s-2 border-ui-4 ps-3 text-ui-7 mb-3"
             >
               {children}
             </blockquote>

@@ -135,7 +135,7 @@ function FeatureList({
           >
             <span>{feature.text}</span>
             {feature.comingSoon && t && (
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border shrink-0">
+              <span className="text-2xs font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border shrink-0">
                 {t("coming_soon")}
               </span>
             )}
@@ -508,7 +508,7 @@ function ComparisonTable({
                   <span>{t(row.labelKey)}</span>
                   {(row.labelKey === "compare_white_label" ||
                     row.labelKey === "compare_api") && (
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border">
+                    <span className="text-2xs font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border">
                       {t("coming_soon")}
                     </span>
                   )}

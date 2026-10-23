@@ -64,22 +64,22 @@ export function AttributeGroupCard({
     totalAttributes > 0 ? Math.round((setCount / totalAttributes) * 100) : 0;
 
   return (
-    <div className="rounded-2xl border border-border bg-zinc-900/50 overflow-hidden">
+    <div className="rounded-2xl border border-border bg-ui-2/50 overflow-hidden">
       {/* Header button */}
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors text-start"
+        className="w-full flex items-center justify-between p-4 hover:bg-ui-12/5 transition-colors text-start"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className={cn("p-2.5 rounded-xl shrink-0", colorClass)}>
             <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-ui-12 truncate">
               {group.groupName}
             </h3>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-ui-6 mt-0.5">
               <span>
                 {t("configured_count", {
                   set: setCount,
@@ -98,20 +98,20 @@ export function AttributeGroupCard({
         <div className="flex items-center gap-3 shrink-0 ms-2">
           {/* Progress Indicator */}
           <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="w-24 h-1.5 bg-ui-3 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <span className="text-xs text-zinc-500 w-9 text-end">
+            <span className="text-xs text-ui-6 w-9 text-end">
               {progressPercent}%
             </span>
           </div>
 
           <ChevronDown
             className={cn(
-              "h-5 w-5 text-zinc-400 transition-transform duration-200",
+              "h-5 w-5 text-ui-7 transition-transform duration-200",
               isExpanded && "rotate-180",
             )}
           />

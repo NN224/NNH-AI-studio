@@ -146,37 +146,37 @@ export function ReplyApprovalCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       className={cn(
-        "p-4 rounded-xl border border-zinc-800 bg-zinc-900/50",
+        "p-4 rounded-xl border border-ui-3 bg-ui-2/50",
         isApproved && "border-green-500/30 bg-green-950/20",
-        isRejected && "border-zinc-700/40 bg-zinc-900/30",
+        isRejected && "border-ui-4/40 bg-ui-2/30",
       )}
     >
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
-        <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
-          <MessageSquare className="size-4 text-zinc-300" />
+        <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
+          <MessageSquare className="size-4 text-ui-8" />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+          <h4 className="text-sm font-semibold text-ui-12 flex items-center gap-2">
             <span>{t("generated_reply")}</span>
             {isApproved && (
               <CheckCircle2 className="size-4 text-green-400 shrink-0" />
             )}
             {isRejected && (
-              <XCircle className="size-4 text-zinc-400 shrink-0" />
+              <XCircle className="size-4 text-ui-7 shrink-0" />
             )}
           </h4>
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <Badge
               variant="outline"
-              className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
+              className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
             >
               {usedDNA.tone}
             </Badge>
             {usedDNA.emojis && (
               <Badge
                 variant="outline"
-                className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
+                className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
               >
                 {t("emojis")}
               </Badge>
@@ -184,7 +184,7 @@ export function ReplyApprovalCard({
             {usedDNA.discount && (
               <Badge
                 variant="outline"
-                className="text-xs px-1.5 py-0 font-normal border-zinc-700 text-zinc-300"
+                className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
               >
                 {t("discount")}
               </Badge>
@@ -199,11 +199,11 @@ export function ReplyApprovalCard({
           <span className="font-medium text-amber-300 block mb-1">
             {t("replacing_existing_reply")}
           </span>
-          <p dir="auto" className="text-zinc-400 line-clamp-3 italic">
+          <p dir="auto" className="text-ui-7 line-clamp-3 italic">
             &ldquo;{existingReply}&rdquo;
           </p>
           {note ? (
-            <p className="text-[11px] text-amber-200/80 mt-1">{note}</p>
+            <p className="text-caption text-amber-200/80 mt-1">{note}</p>
           ) : null}
         </div>
       ) : null}
@@ -215,15 +215,15 @@ export function ReplyApprovalCard({
             dir="auto"
             value={editedReply}
             onChange={(e) => setEditedReply(e.target.value)}
-            className="min-h-[120px] bg-zinc-900/50 border-white/10 text-zinc-300 text-sm resize-none focus:border-zinc-600 focus:ring-0"
+            className="min-h-[120px] bg-ui-2/50 border-ui-12/10 text-ui-8 text-sm resize-none focus:border-ui-5 focus:ring-0"
             placeholder={t("edit_reply_placeholder")}
             aria-label={t("edit_reply_label")}
           />
         ) : (
-          <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
+          <div className="p-3 rounded-lg bg-ui-2/50 border border-ui-12/5">
             <p
               dir="auto"
-              className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap text-start"
+              className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap text-start"
             >
               {editedReply}
             </p>
@@ -259,7 +259,7 @@ export function ReplyApprovalCard({
             variant="outline"
             size="sm"
             onClick={() => void handleCopy()}
-            className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
+            className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
             aria-label={t("copy_message")}
           >
             <Copy className="size-4" />
@@ -272,7 +272,7 @@ export function ReplyApprovalCard({
               variant="outline"
               size="sm"
               onClick={handleCancelEdit}
-              className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
+              className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
               aria-label={t("cancel_editing_label")}
             >
               <X className="size-4" />
@@ -283,7 +283,7 @@ export function ReplyApprovalCard({
               variant="outline"
               size="sm"
               onClick={handleEdit}
-              className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
+              className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
               aria-label={t("edit_reply_aria")}
             >
               <Pencil className="size-4" />
@@ -296,7 +296,7 @@ export function ReplyApprovalCard({
             size="sm"
             onClick={handleReject}
             disabled={isApproving}
-            className="border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 gap-1"
+            className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
           >
             <XCircle className="size-4" />
             {t("reject")}
@@ -337,18 +337,18 @@ export function ReplyApprovalCard({
           >
             {t("approved")}
           </Badge>
-          <span className="text-xs text-zinc-400">
+          <span className="text-xs text-ui-7">
             {t("reply_posted_to_gbp")}
           </span>
         </div>
       )}
 
       {isRejected && (
-        <div className="flex items-center gap-2 text-zinc-400 text-sm">
+        <div className="flex items-center gap-2 text-ui-7 text-sm">
           <XCircle className="size-4 shrink-0" />
           <Badge
             variant="outline"
-            className="border-zinc-600 text-zinc-400 bg-zinc-800/40"
+            className="border-ui-5 text-ui-7 bg-ui-3/40"
           >
             {t("rejected")}
           </Badge>

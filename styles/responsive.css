@@ -1,0 +1,142 @@
+/* ===================================
+   Phase 2: Responsive Utilities
+   =================================== */
+
+/* Mobile-first responsive spacing */
+@media (max-width: 640px) {
+  /* Reduce padding on mobile */
+  .mobile-compact {
+    padding: 0.75rem !important;
+  }
+
+  /* Stack elements on mobile */
+  .mobile-stack {
+    flex-direction: column !important;
+    gap: 1rem !important;
+  }
+
+  /* Full width buttons on mobile */
+  .mobile-full-button {
+    width: 100% !important;
+  }
+
+  /* Hide on mobile */
+  .hide-mobile {
+    display: none !important;
+  }
+
+  /* Smaller text on mobile */
+  .mobile-text-sm {
+    font-size: 0.875rem !important;
+  }
+}
+
+/* Tablet adjustments */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .tablet-cols-2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .tablet-padding {
+    padding: 1.5rem !important;
+  }
+}
+
+/* Desktop enhancements */
+@media (min-width: 1024px) {
+  /* Sticky sidebars on desktop */
+  .desktop-sticky {
+    position: sticky;
+    top: 5rem;
+  }
+
+  /* Larger spacing on desktop */
+  .desktop-spacing {
+    gap: 2rem !important;
+  }
+
+  /* Show only on desktop */
+  .desktop-only {
+    display: block !important;
+  }
+}
+
+/* Ultra-wide adjustments */
+@media (min-width: 1536px) {
+  /* Max width for content */
+  .max-content-width {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+}
+
+/* Responsive card adjustments */
+.responsive-card {
+  padding: 1rem;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .responsive-card {
+    padding: 1.5rem;
+    border-radius: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .responsive-card {
+    padding: 2rem;
+    border-radius: 1.25rem;
+  }
+}
+
+/* Touch-friendly tap targets */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  button,
+  a {
+    min-height: 44px;
+  }
+}
+
+/* Responsive animations - reduce on mobile */
+@media (max-width: 640px) {
+  .animate-float,
+  .animate-gradient,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+
+  /* Simpler transitions on mobile */
+  * {
+    transition-duration: 0.2s !important;
+  }
+}
+
+/* Landscape mobile adjustments */
+@media (max-height: 500px) and (orientation: landscape) {
+  .landscape-compact {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  .landscape-hide {
+    display: none !important;
+  }
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  * {
+    background: white !important;
+    color: black !important;
+  }
+}

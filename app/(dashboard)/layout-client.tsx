@@ -43,7 +43,7 @@ export function DashboardLayoutClient({
   return (
     <div
       className={cn(
-        "dashboard-theme bg-zinc-950 flex flex-col",
+        "dashboard-theme bg-ui-1 flex flex-col",
         // Location pages keep their header and tabs fixed and scroll inside
         // (the assistant needs a definite height to pin its composer).
         isLocationDetailPage ? "h-dvh overflow-hidden" : "min-h-screen",

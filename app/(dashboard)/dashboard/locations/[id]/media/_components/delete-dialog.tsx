@@ -33,12 +33,12 @@ export function DeleteDialog({
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="bg-zinc-950 border-zinc-800 text-white max-w-md">
+      <AlertDialogContent className="bg-ui-1 border-ui-3 text-ui-12 max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-lg font-semibold text-white">
+          <AlertDialogTitle className="text-lg font-semibold text-ui-12">
             {t("delete_confirm_title")}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-zinc-400">
+          <AlertDialogDescription className="text-sm text-ui-7">
             {t("delete_confirm_desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -47,7 +47,7 @@ export function DeleteDialog({
           <AlertDialogCancel
             disabled={isDeleting}
             onClick={onClose}
-            className="border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            className="border-ui-3 bg-ui-2 text-ui-8 hover:bg-ui-3 hover:text-ui-12"
           >
             {t("cancel")}
           </AlertDialogCancel>
@@ -58,7 +58,7 @@ export function DeleteDialog({
               e.preventDefault();
               onConfirm();
             }}
-            className="bg-red-600 hover:bg-red-700 text-white font-medium gap-2"
+            className="bg-red-600 hover:bg-red-700 text-ui-12 font-medium gap-2"
           >
             {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{isDeleting ? t("deleting") : t("delete_button")}</span>

@@ -1,7 +1,12 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import DOMPurify from "dompurify";
 import { logger } from "@/lib/logger";
+
+// Text sizes added in styles/tokens/typography.css; without this, cn() reads them as colours.
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: ["3xs", "2xs", "caption", "md"] } },
+});
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));

@@ -207,7 +207,7 @@ export function ReviewCardNew({
                   "h-4 w-4 border-2",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-zinc-600 bg-zinc-900",
+                    : "border-ui-5 bg-ui-2",
                 )}
               />
             </div>
@@ -222,7 +222,7 @@ export function ReviewCardNew({
                 e.currentTarget.style.display = "none";
               }}
             />
-            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs font-semibold">
+            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-ui-12 text-xs font-semibold">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -232,7 +232,7 @@ export function ReviewCardNew({
             {/* Header Row */}
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-white font-medium text-sm truncate">
+                <span className="text-ui-12 font-medium text-sm truncate">
                   {review.reviewerName}
                 </span>
                 <div className="flex gap-0.5 flex-shrink-0">
@@ -243,35 +243,35 @@ export function ReviewCardNew({
                         "w-3 h-3",
                         i < review.starRating
                           ? "fill-amber-400 text-amber-400"
-                          : "fill-zinc-700 text-zinc-700",
+                          : "fill-ui-4 text-ui-4",
                       )}
                     />
                   ))}
                 </div>
-                <span className="text-zinc-500 text-[10px] flex-shrink-0">
+                <span className="text-ui-6 text-2xs flex-shrink-0">
                   {formatRelativeTime(review.reviewDate, t)}
                 </span>
               </div>
 
               {/* Status Badge */}
               {review.isReplied ? (
-                <span className="flex items-center gap-0.5 text-emerald-400 text-[9px] flex-shrink-0">
+                <span className="flex items-center gap-0.5 text-emerald-400 text-3xs flex-shrink-0">
                   <Check className="w-2.5 h-2.5" />
                   {t("replied")}
                 </span>
               ) : hasDraftReply ? (
-                <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 text-[9px] font-medium rounded flex-shrink-0">
+                <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 text-3xs font-medium rounded flex-shrink-0">
                   {t("pending_approval")}
                 </span>
               ) : (
-                <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-medium rounded flex-shrink-0">
+                <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-3xs font-medium rounded flex-shrink-0">
                   {t("needs_reply")}
                 </span>
               )}
             </div>
 
             {/* Comment (truncated) */}
-            <p className="text-zinc-300 text-xs line-clamp-2 mb-2">
+            <p className="text-ui-8 text-xs line-clamp-2 mb-2">
               {review.comment ?? t("no_comment")}
             </p>
 
@@ -282,7 +282,7 @@ export function ReviewCardNew({
                   e.stopPropagation();
                   setShowReply(!showReply);
                 }}
-                className="flex items-center gap-1 text-zinc-500 text-[10px] hover:text-zinc-300 transition-colors mb-2"
+                className="flex items-center gap-1 text-ui-6 text-2xs hover:text-ui-8 transition-colors mb-2"
               >
                 {showReply ? (
                   <ChevronUp className="w-3 h-3" />
@@ -295,7 +295,7 @@ export function ReviewCardNew({
 
             {showReply && hasReplyText && (
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
-                <p className="text-zinc-300 text-xs">{review.reply}</p>
+                <p className="text-ui-8 text-xs">{review.reply}</p>
               </div>
             )}
 
@@ -309,7 +309,7 @@ export function ReviewCardNew({
                     e.stopPropagation();
                     onEditReply?.(review);
                   }}
-                  className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+                  className="h-7 px-2.5 text-2xs border-ui-12/10 text-ui-8"
                 >
                   <Edit3 className="w-3 h-3 me-1" />
                   {t("edit_reply")}
@@ -321,7 +321,7 @@ export function ReviewCardNew({
                     e.stopPropagation();
                     setShowDeleteConfirm(true);
                   }}
-                  className="h-7 px-2 text-[10px] text-muted-foreground hover:text-destructive"
+                  className="h-7 px-2 text-2xs text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="w-3 h-3 me-1" />
                   {t("delete_reply")}
@@ -335,7 +335,7 @@ export function ReviewCardNew({
                   e.stopPropagation();
                   onEditReply?.(review);
                 }}
-                className="h-7 px-2.5 text-[10px] border-amber-500/40 text-amber-300"
+                className="h-7 px-2.5 text-2xs border-amber-500/40 text-amber-300"
               >
                 <Edit3 className="w-3 h-3 me-1" />
                 {t("edit_draft")}
@@ -349,7 +349,7 @@ export function ReviewCardNew({
                       e.stopPropagation();
                       onGenerateAIReply?.(review);
                     }}
-                    className="h-7 px-2.5 text-[10px] bg-primary hover:bg-primary/80 text-white"
+                    className="h-7 px-2.5 text-2xs bg-primary hover:bg-primary/80 text-ui-12"
                   >
                     <Sparkles className="w-3 h-3 me-1" />
                     {t("ai_reply")}
@@ -359,7 +359,7 @@ export function ReviewCardNew({
                     asChild
                     size="sm"
                     variant="outline"
-                    className="h-7 px-2.5 text-[10px] border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                    className="h-7 px-2.5 text-2xs border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
                   >
                     <Link
                       href="/pricing"
@@ -380,7 +380,7 @@ export function ReviewCardNew({
                     e.stopPropagation();
                     onWriteReply?.(review);
                   }}
-                  className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+                  className="h-7 px-2.5 text-2xs border-ui-12/10 text-ui-8"
                 >
                   {t("manual")}
                 </Button>
@@ -425,7 +425,7 @@ export function ReviewCardNew({
                   "h-5 w-5 border-2",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-zinc-600 bg-zinc-900",
+                    : "border-ui-5 bg-ui-2",
                 )}
               />
             </div>
@@ -458,7 +458,7 @@ export function ReviewCardNew({
                   e.currentTarget.style.display = "none";
                 }}
               />
-              <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
+              <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-ui-12 font-semibold">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -576,7 +576,7 @@ export function ReviewCardNew({
               {canDraftAIReply ? (
                 <Button
                   onClick={() => onGenerateAIReply?.(review)}
-                  className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md hover:shadow-lg transition-all gap-2"
+                  className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-ui-12 shadow-md hover:shadow-lg transition-all gap-2"
                 >
                   <Sparkles className="h-4 w-4" />
                   {t("generate_ai_reply")}

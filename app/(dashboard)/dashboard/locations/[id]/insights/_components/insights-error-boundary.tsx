@@ -148,12 +148,12 @@ class InsightsErrorBoundaryClass extends Component<
           </div>
 
           {/* Error Title */}
-          <h3 className="text-lg font-semibold mb-2 text-zinc-100">
+          <h3 className="text-lg font-semibold mb-2 text-ui-10">
             {translations.somethingWentWrong}
           </h3>
 
           {/* Error Description */}
-          <p className="text-sm text-zinc-400 mb-6 max-w-md">
+          <p className="text-sm text-ui-7 mb-6 max-w-md">
             {displayMessage}
           </p>
 
@@ -175,7 +175,7 @@ class InsightsErrorBoundaryClass extends Component<
                 variant="ghost"
                 size="sm"
                 onClick={this.handleReload}
-                className="gap-2 text-zinc-500"
+                className="gap-2 text-ui-6"
               >
                 <Home className="size-4" />
                 {translations.goBack}
@@ -186,10 +186,10 @@ class InsightsErrorBoundaryClass extends Component<
           {/* Debug Info (only in development) */}
           {process.env.NODE_ENV === "development" && error !== null && (
             <details className="mt-6 w-full max-w-lg text-start">
-              <summary className="text-xs text-zinc-600 cursor-pointer hover:text-zinc-400">
+              <summary className="text-xs text-ui-5 cursor-pointer hover:text-ui-7">
                 Technical Details
               </summary>
-              <pre className="mt-2 p-3 bg-zinc-900 rounded-lg text-xs text-red-400 overflow-auto max-h-40">
+              <pre className="mt-2 p-3 bg-ui-2 rounded-lg text-xs text-red-400 overflow-auto max-h-40">
                 {error.stack ?? error.message}
               </pre>
             </details>
@@ -276,8 +276,8 @@ function _ErrorDisplay({
       <div className="size-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
         <AlertCircle className="size-6 text-red-500" />
       </div>
-      <h4 className="text-sm font-medium text-zinc-300 mb-1">{title}</h4>
-      <p className="text-xs text-zinc-500 mb-4 max-w-xs">{message}</p>
+      <h4 className="text-sm font-medium text-ui-8 mb-1">{title}</h4>
+      <p className="text-xs text-ui-6 mb-4 max-w-xs">{message}</p>
       {onRetry !== undefined && (
         <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
           <RefreshCw className="size-3.5" />
@@ -322,7 +322,7 @@ function _LoadingSpinner({
         className={`${sizeClasses[size]} text-indigo-500 animate-spin`}
       />
       {label !== undefined && (
-        <p className="text-xs text-zinc-500 mt-3">{label}</p>
+        <p className="text-xs text-ui-6 mt-3">{label}</p>
       )}
     </div>
   );
@@ -358,13 +358,13 @@ function _EmptyState({
       className={`flex flex-col items-center justify-center py-12 text-center ${className ?? ""}`}
     >
       {icon !== undefined && (
-        <div className="size-14 rounded-full bg-zinc-800/50 flex items-center justify-center mb-4">
+        <div className="size-14 rounded-full bg-ui-3/50 flex items-center justify-center mb-4">
           {icon}
         </div>
       )}
-      <h4 className="text-base font-medium text-zinc-300 mb-1.5">{title}</h4>
+      <h4 className="text-base font-medium text-ui-8 mb-1.5">{title}</h4>
       {description !== undefined && (
-        <p className="text-sm text-zinc-500 mb-5 max-w-md">{description}</p>
+        <p className="text-sm text-ui-6 mb-5 max-w-md">{description}</p>
       )}
       {action !== undefined && (
         <Button onClick={action.onClick} size="sm">

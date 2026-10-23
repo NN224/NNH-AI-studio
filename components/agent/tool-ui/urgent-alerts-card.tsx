@@ -53,14 +53,14 @@ export function UrgentAlertsCard({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
     >
-      <Card className="rounded-xl border border-zinc-800 bg-zinc-900/50">
-        <CardHeader className="border-b border-white/5 pb-3">
+      <Card className="rounded-xl border border-ui-3 bg-ui-2/50">
+        <CardHeader className="border-b border-ui-12/5 pb-3">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-lg bg-red-500/15 flex items-center justify-center">
               <AlertCircle className="size-4 text-red-400" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-white">
+              <h4 className="text-sm font-semibold text-ui-12">
                 {t("urgent_findings")}
               </h4>
               <p className="text-xs text-muted-foreground">
@@ -89,7 +89,7 @@ export function UrgentAlertsCard({
                     ) : (
                       <Clock className="size-4 shrink-0 text-amber-400" />
                     )}
-                    <span className="font-medium text-white truncate">
+                    <span className="font-medium text-ui-12 truncate">
                       {alert.reviewerName?.trim() !== ""
                         ? alert.reviewerName
                         : t("anonymous_reviewer")}
@@ -101,7 +101,7 @@ export function UrgentAlertsCard({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
+                  <p className="text-xs text-ui-8 leading-relaxed">
                     {getAlertMessage(alert)}
                   </p>
                 </div>

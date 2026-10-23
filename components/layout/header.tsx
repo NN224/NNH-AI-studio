@@ -112,20 +112,20 @@ function SearchCommand({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-border">
+      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-ui-2 border-border">
         <DialogHeader className="sr-only">
           <DialogTitle>{t("search")}</DialogTitle>
         </DialogHeader>
 
         {/* Search Input */}
         <div className="flex items-center border-b border-border px-4">
-          <Search className="h-4 w-4 text-zinc-500" />
+          <Search className="h-4 w-4 text-ui-6" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("search_locations")}
-            className="flex-1 bg-transparent px-3 py-4 text-sm text-white placeholder-zinc-500 focus:outline-none"
+            className="flex-1 bg-transparent px-3 py-4 text-sm text-ui-12 placeholder-ui-6 focus:outline-none"
             autoFocus
           />
           {query && (
@@ -133,7 +133,7 @@ function SearchCommand({
               onClick={() => {
                 setQuery("");
               }}
-              className="text-zinc-500 hover:text-white"
+              className="text-ui-6 hover:text-ui-12"
             >
               <X className="h-4 w-4" />
             </button>
@@ -143,16 +143,16 @@ function SearchCommand({
         {/* Results */}
         <div className="max-h-[300px] overflow-y-auto p-2">
           {isSearching ? (
-            <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
+            <div className="flex items-center justify-center py-8 text-ui-6 text-sm">
               {t("searching")}
             </div>
           ) : query && results.locations.length === 0 ? (
-            <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
+            <div className="flex items-center justify-center py-8 text-ui-6 text-sm">
               {t("no_results")}
             </div>
           ) : results.locations.length > 0 ? (
             <div className="space-y-1">
-              <p className="px-2 py-1.5 text-[10px] font-medium text-zinc-500 uppercase tracking-wider">
+              <p className="px-2 py-1.5 text-2xs font-medium text-ui-6 uppercase tracking-wider">
                 {t("locations")}
               </p>
               {results.locations.map((location) => (
@@ -162,13 +162,13 @@ function SearchCommand({
                   onClick={() => {
                     onOpenChange(false);
                   }}
-                  className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group"
+                  className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-ui-12/5 transition-colors group"
                 >
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                     <Star className="w-4 h-4 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white truncate group-hover:text-primary transition-colors">
+                    <p className="text-sm text-ui-12 truncate group-hover:text-primary transition-colors">
                       {location.name}
                     </p>
                   </div>
@@ -177,10 +177,10 @@ function SearchCommand({
             </div>
           ) : !query ? (
             <div className="py-8 text-center">
-              <p className="text-sm text-zinc-500">{t("start_typing")}</p>
-              <p className="text-xs text-zinc-600 mt-1">
+              <p className="text-sm text-ui-6">{t("start_typing")}</p>
+              <p className="text-xs text-ui-5 mt-1">
                 {t("press_shortcut")}{" "}
-                <kbd className="px-1.5 py-0.5 bg-zinc-800 rounded text-[10px] font-mono">
+                <kbd className="px-1.5 py-0.5 bg-ui-3 rounded text-2xs font-mono">
                   ⌘K
                 </kbd>{" "}
                 {t("anytime")}
@@ -272,11 +272,11 @@ function NotificationsDropdown(): React.JSX.Element {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-10 w-10 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
+          className="relative h-10 w-10 rounded-full text-ui-7 hover:text-ui-12 hover:bg-ui-12/10 transition-all"
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary text-[10px] font-bold text-white flex items-center justify-center shadow-lg shadow-primary/50">
+            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary text-2xs font-bold text-ui-12 flex items-center justify-center shadow-lg shadow-primary/50">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -286,7 +286,7 @@ function NotificationsDropdown(): React.JSX.Element {
         <DropdownMenuLabel className="flex items-center justify-between">
           <span>{t("notifications")}</span>
           {unreadCount > 0 && (
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-ui-6">
               {t("new_this_week", { count: unreadCount })}
             </span>
           )}
@@ -295,8 +295,8 @@ function NotificationsDropdown(): React.JSX.Element {
 
         {recentReviews.length === 0 ? (
           <div className="py-6 text-center">
-            <Bell className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
-            <p className="text-sm text-zinc-500">{t("no_notifications")}</p>
+            <Bell className="h-8 w-8 text-ui-5 mx-auto mb-2" />
+            <p className="text-sm text-ui-6">{t("no_notifications")}</p>
           </div>
         ) : (
           <div className="max-h-[300px] overflow-y-auto">
@@ -319,20 +319,20 @@ function NotificationsDropdown(): React.JSX.Element {
                     {review.rating}★
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white truncate">
+                    <p className="text-sm text-ui-12 truncate">
                       {(review.reviewerName ?? "").trim() !== ""
                         ? review.reviewerName
                         : "Anonymous"}
                     </p>
                     {review.locationName && (
-                      <p className="text-xs text-zinc-500 truncate">
+                      <p className="text-xs text-ui-6 truncate">
                         {review.locationName}
                       </p>
                     )}
                     {review.comment !== null &&
                       review.comment !== undefined &&
                       review.comment !== "" && (
-                        <p className="text-xs text-zinc-400 truncate mt-0.5">
+                        <p className="text-xs text-ui-7 truncate mt-0.5">
                           &quot;{review.comment.slice(0, 50)}...&quot;
                         </p>
                       )}
@@ -409,7 +409,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
       <header
         className={cn(
           "fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between",
-          "border-b border-border bg-zinc-950/80 backdrop-blur-xl",
+          "border-b border-border bg-ui-1/80 backdrop-blur-xl",
           "shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)]",
           "px-4 md:px-6",
         )}
@@ -428,7 +428,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
               className="w-7 h-7"
               priority
             />
-            <span className="text-lg font-semibold text-white">
+            <span className="text-lg font-semibold text-ui-12">
               {tCommon("app_name")}
             </span>
           </Link>
@@ -472,14 +472,14 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
             onClick={() => setSearchOpen(true)}
             className={cn(
               "hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg",
-              "bg-zinc-900/50 border border-border hover:border-primary/40 hover:bg-zinc-900",
-              "text-zinc-400 hover:text-white transition-all",
+              "bg-ui-2/50 border border-border hover:border-primary/40 hover:bg-ui-2",
+              "text-ui-7 hover:text-ui-12 transition-all",
               "min-w-[200px] md:min-w-[280px]",
             )}
           >
             <Search className="h-4 w-4" />
             <span className="text-sm">{t("search_placeholder")}</span>
-            <kbd className="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-zinc-900/80 rounded border border-border">
+            <kbd className="ml-auto px-1.5 py-0.5 text-2xs font-mono bg-ui-2/80 rounded border border-border">
               ⌘K
             </kbd>
           </button>
@@ -489,7 +489,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
             variant="ghost"
             size="icon"
             onClick={() => setSearchOpen(true)}
-            className="sm:hidden h-9 w-9 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+            className="sm:hidden h-9 w-9 rounded-lg text-ui-7 hover:text-ui-12 hover:bg-ui-12/10"
           >
             <Search className="h-5 w-5" />
           </Button>
@@ -508,7 +508,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="relative h-9 w-9 rounded-lg hover:bg-white/10 transition-all"
+                className="relative h-9 w-9 rounded-lg hover:bg-ui-12/10 transition-all"
               >
                 <Avatar className="h-8 w-8">
                   <AvatarImage

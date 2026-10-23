@@ -235,12 +235,12 @@ export function GetReviewLinkDialog({
   if (safeReviewLink === null) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-border">
+        <DialogContent className="sm:max-w-md bg-ui-2 border-border">
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className="text-ui-12">
               {t("link_unavailable")}
             </DialogTitle>
-            <DialogDescription className="text-zinc-400">
+            <DialogDescription className="text-ui-7">
               {t("link_unavailable_desc")}
             </DialogDescription>
           </DialogHeader>
@@ -256,29 +256,29 @@ export function GetReviewLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl bg-zinc-900 border-border max-h-[95vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl bg-ui-2 border-border max-h-[95vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-orange-400" />
+          <DialogTitle className="text-ui-12 flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-brand-400" />
             {t("title")}
           </DialogTitle>
-          <DialogDescription className="text-zinc-400">
+          <DialogDescription className="text-ui-7">
             {t("description")}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="poster" className="mt-4">
-          <TabsList className="grid w-full grid-cols-2 bg-zinc-800/50">
+          <TabsList className="grid w-full grid-cols-2 bg-ui-3/50">
             <TabsTrigger
               value="poster"
-              className="data-[state=active]:bg-orange-500/20"
+              className="data-[state=active]:bg-brand-500/20"
             >
               <Image className="w-4 h-4 mr-2" />
               {t("tab_poster")}
             </TabsTrigger>
             <TabsTrigger
               value="share"
-              className="data-[state=active]:bg-orange-500/20"
+              className="data-[state=active]:bg-brand-500/20"
             >
               <MessageCircle className="w-4 h-4 mr-2" />
               {t("tab_share")}
@@ -549,7 +549,7 @@ export function GetReviewLinkDialog({
               <div className="space-y-4">
                 {/* Style Selection */}
                 <fieldset className="border-0 p-0 m-0">
-                  <legend className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
+                  <legend className="text-xs text-ui-6 font-medium uppercase tracking-wide">
                     {t("poster_style")}
                   </legend>
                   <div className="mt-2 space-y-2">
@@ -562,8 +562,8 @@ export function GetReviewLinkDialog({
                         className={cn(
                           "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
                           selectedStyle === key
-                            ? "bg-orange-500/20 border border-border text-white"
-                            : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20",
+                            ? "bg-brand-500/20 border border-border text-ui-12"
+                            : "bg-ui-3 border border-ui-12/10 text-ui-7 hover:border-ui-12/20",
                         )}
                       >
                         {t(posterStyles[key].name)}
@@ -577,7 +577,7 @@ export function GetReviewLinkDialog({
                   <Button
                     onClick={() => void handleDownloadPoster()}
                     disabled={isDownloading}
-                    className="w-full bg-orange-500 hover:bg-orange-600 h-12 text-base font-semibold"
+                    className="w-full bg-brand-500 hover:bg-brand-600 h-12 text-base font-semibold"
                   >
                     <Download className="w-5 h-5 mr-2" />
                     {isDownloading ? t("generating") : t("download_png")}
@@ -593,11 +593,11 @@ export function GetReviewLinkDialog({
                 </div>
 
                 {/* Tips */}
-                <div className="bg-orange-500/10 border border-border rounded-xl p-4">
-                  <p className="text-orange-400 text-sm font-semibold mb-2">
+                <div className="bg-brand-500/10 border border-border rounded-xl p-4">
+                  <p className="text-brand-400 text-sm font-semibold mb-2">
                     {t("pro_tips")}
                   </p>
-                  <ul className="text-zinc-400 text-xs space-y-1.5">
+                  <ul className="text-ui-7 text-xs space-y-1.5">
                     <li>• {t("tip_print_size")}</li>
                     <li>• {t("tip_checkout")}</li>
                     <li>• {t("tip_laminate")}</li>
@@ -606,11 +606,11 @@ export function GetReviewLinkDialog({
                 </div>
 
                 {/* NNH Value Prop */}
-                <div className="bg-zinc-800/50 border border-zinc-700/50 rounded-xl p-4">
-                  <p className="text-zinc-300 text-sm font-semibold mb-1">
+                <div className="bg-ui-3/50 border border-ui-4/50 rounded-xl p-4">
+                  <p className="text-ui-8 text-sm font-semibold mb-1">
                     {t("marketing_bonus")}
                   </p>
-                  <p className="text-zinc-500 text-xs">
+                  <p className="text-ui-6 text-xs">
                     {t("marketing_bonus_desc")}
                   </p>
                 </div>
@@ -623,9 +623,9 @@ export function GetReviewLinkDialog({
           ═══════════════════════════════════════════════════════ */}
           <TabsContent value="share" className="space-y-4 mt-4">
             {/* Location Name */}
-            <div className="text-sm text-zinc-500">
+            <div className="text-sm text-ui-6">
               {t("for_location")}:{" "}
-              <span className="text-white font-medium">{locationName}</span>
+              <span className="text-ui-12 font-medium">{locationName}</span>
             </div>
 
             {/* Link Input with Copy Button */}
@@ -633,7 +633,7 @@ export function GetReviewLinkDialog({
               <Input
                 readOnly
                 value={safeReviewLink}
-                className="bg-zinc-800 border-white/10 text-zinc-300 text-sm font-mono"
+                className="bg-ui-3 border-ui-12/10 text-ui-8 text-sm font-mono"
               />
               <Button
                 onClick={() => void handleCopy()}
@@ -641,7 +641,7 @@ export function GetReviewLinkDialog({
                 className={cn(
                   "shrink-0 transition-all",
                   copied &&
-                    "bg-orange-500/20 border-border text-orange-400",
+                    "bg-brand-500/20 border-border text-brand-400",
                 )}
               >
                 {copied ? (
@@ -654,33 +654,33 @@ export function GetReviewLinkDialog({
 
             {/* Quick Share Actions */}
             <div className="space-y-3">
-              <p className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
+              <p className="text-xs text-ui-6 font-medium uppercase tracking-wide">
                 {t("quick_share")}
               </p>
               <div className="grid grid-cols-3 gap-2">
                 <Button
                   variant="outline"
-                  className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-green-500/10 hover:border-green-500/30"
+                  className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-green-500/10 hover:border-green-500/30"
                   onClick={() => void handleShare("whatsapp")}
                 >
                   <MessageCircle className="w-5 h-5 mb-1 text-green-400" />
-                  <span className="text-xs text-zinc-400">WhatsApp</span>
+                  <span className="text-xs text-ui-7">WhatsApp</span>
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-blue-500/10 hover:border-blue-500/30"
+                  className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-blue-500/10 hover:border-blue-500/30"
                   onClick={() => void handleShare("email")}
                 >
                   <Mail className="w-5 h-5 mb-1 text-blue-400" />
-                  <span className="text-xs text-zinc-400">Email</span>
+                  <span className="text-xs text-ui-7">Email</span>
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-purple-500/10 hover:border-purple-500/30"
+                  className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-purple-500/10 hover:border-purple-500/30"
                   onClick={() => void handleShare("sms")}
                 >
                   <MessageCircle className="w-5 h-5 mb-1 text-purple-400" />
-                  <span className="text-xs text-zinc-400">SMS</span>
+                  <span className="text-xs text-ui-7">SMS</span>
                 </Button>
               </div>
             </div>
@@ -690,7 +690,7 @@ export function GetReviewLinkDialog({
               <p className="text-amber-400 text-xs font-medium mb-1">
                 {t("pro_tips")}
               </p>
-              <ul className="text-zinc-400 text-xs space-y-1">
+              <ul className="text-ui-7 text-xs space-y-1">
                 <li>• {t("tip_send_after")}</li>
                 <li>• {t("tip_personalize")}</li>
                 <li>• {t("tip_best_time")}</li>
@@ -698,10 +698,10 @@ export function GetReviewLinkDialog({
             </div>
 
             {/* Preview Link */}
-            <div className="flex justify-end pt-2 border-t border-white/5">
+            <div className="flex justify-end pt-2 border-t border-ui-12/5">
               <Button
                 variant="ghost"
-                className="text-zinc-400 hover:text-white"
+                className="text-ui-7 hover:text-ui-12"
                 onClick={() => window.open(safeReviewLink, "_blank")}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />

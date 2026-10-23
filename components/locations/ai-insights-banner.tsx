@@ -104,14 +104,14 @@ export function AIInsightsBanner({
           {/* Content */}
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-white font-semibold text-sm">{t("title")}</h3>
-              <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-[10px] font-medium rounded">
+              <h3 className="text-ui-12 font-semibold text-sm">{t("title")}</h3>
+              <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-2xs font-medium rounded">
                 {actions.length === 1
                   ? t("suggestion", { count: actions.length })
                   : t("suggestions", { count: actions.length })}
               </span>
             </div>
-            <p className="text-zinc-400 text-sm mb-3">{t("description")}</p>
+            <p className="text-ui-7 text-sm mb-3">{t("description")}</p>
 
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-2">
@@ -135,7 +135,7 @@ export function AIInsightsBanner({
           {/* Dismiss Button */}
           <button
             onClick={() => setDismissed(true)}
-            className="p-1 text-zinc-500 hover:text-white transition-colors"
+            className="p-1 text-ui-6 hover:text-ui-12 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

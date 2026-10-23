@@ -66,18 +66,18 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
   }
 
   return (
-    <div className="pt-3 border-t border-white/5 text-xs text-zinc-500">
+    <div className="pt-3 border-t border-ui-12/5 text-xs text-ui-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="font-medium text-zinc-400">
+        <span className="font-medium text-ui-7">
           {t("notice", { count: removedLocations.length })}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {removedLocations.map((loc) => (
             <span
               key={loc.googleLocationId}
-              className="inline-flex items-center gap-2 rounded-md bg-zinc-900/60 px-2.5 py-1 border border-white/10"
+              className="inline-flex items-center gap-2 rounded-md bg-ui-2/60 px-2.5 py-1 border border-ui-12/10"
             >
-              <span className="text-zinc-300 font-medium truncate max-w-[200px] sm:max-w-xs">
+              <span className="text-ui-8 font-medium truncate max-w-[200px] sm:max-w-xs">
                 {loc.locationName || loc.googleLocationId}
               </span>
               <Button
@@ -85,7 +85,7 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
                 variant="ghost"
                 disabled={restoringId === loc.googleLocationId}
                 onClick={() => handleRestore(loc.googleLocationId)}
-                className="h-5 px-1.5 text-xs text-orange-400 hover:text-orange-300 hover:bg-orange-500/10 disabled:opacity-50"
+                className="h-5 px-1.5 text-xs text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 disabled:opacity-50"
               >
                 {restoringId === loc.googleLocationId ? (
                   <Loader2 className="h-3 w-3 animate-spin" />

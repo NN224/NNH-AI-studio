@@ -45,22 +45,22 @@ function FreePlanCard(): React.JSX.Element {
   const t = useTranslations("daily_brief");
 
   return (
-    <div className="border border-purple-500/20 bg-zinc-950/40 backdrop-blur-xl rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="border border-purple-500/20 bg-ui-1/40 backdrop-blur-xl rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/10 text-purple-400 ring-1 ring-purple-500/20">
           <Sparkles className="h-5 w-5" />
         </div>
         <div className="space-y-0.5">
-          <h3 className="text-sm font-semibold text-white">
+          <h3 className="text-sm font-semibold text-ui-12">
             {t("free_tier_title")}
           </h3>
-          <p className="text-xs text-zinc-400">{t("free_tier_desc")}</p>
+          <p className="text-xs text-ui-7">{t("free_tier_desc")}</p>
         </div>
       </div>
       <Button
         asChild
         size="sm"
-        className="bg-purple-600 hover:bg-purple-700 text-white shrink-0"
+        className="bg-purple-600 hover:bg-purple-700 text-ui-12 shrink-0"
       >
         <Link href="/pricing" className="flex items-center gap-1.5">
           {t("free_tier_cta")}
@@ -192,15 +192,15 @@ export function DailyBriefCard({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl relative overflow-hidden"
+      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl shadow-xl relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
 
       {/* Header */}
       <div className="p-5 sm:p-6 pb-4 relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <motion.div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-orange-600 shadow-md shadow-brand/20"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-600 shadow-md shadow-brand/20"
             animate={
               shouldReduceMotion
                 ? {}
@@ -221,12 +221,12 @@ export function DailyBriefCard({
                   }
             }
           >
-            <Sparkles className="h-5 w-5 text-white" />
+            <Sparkles className="h-5 w-5 text-ui-12" />
           </motion.div>
           <div>
             {isWeekly ? (
               <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-white">
+                <h2 className="text-lg sm:text-xl font-bold text-ui-12">
                   {t("weekly_brief_title")}
                 </h2>
                 <Badge
@@ -237,11 +237,11 @@ export function DailyBriefCard({
                 </Badge>
               </div>
             ) : (
-              <h2 className="text-lg sm:text-xl font-bold text-white">
+              <h2 className="text-lg sm:text-xl font-bold text-ui-12">
                 {greeting}
               </h2>
             )}
-            <p className="text-xs sm:text-sm text-zinc-400">
+            <p className="text-xs sm:text-sm text-ui-7">
               {isWeekly ? t("weekly_brief_subtitle") : t("prepared_tasks")}
             </p>
           </div>
@@ -254,7 +254,7 @@ export function DailyBriefCard({
             onClick={handleApproveAll}
             disabled={isApprovingAll}
             aria-label={`${t("approve_all")} ${pendingDrafts.length} ${t("replies_ready")}`}
-            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-md shadow-green-900/20 shrink-0"
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-ui-12 shadow-md shadow-green-900/20 shrink-0"
           >
             {isApprovingAll ? (
               <>
@@ -273,15 +273,15 @@ export function DailyBriefCard({
 
       {/* Weekly Info Bar (always visible in weekly mode) */}
       {isWeekly && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-2.5 bg-zinc-900/60 border-y border-white/5 text-xs text-zinc-400 relative z-10">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-2.5 bg-ui-2/60 border-y border-ui-12/5 text-xs text-ui-7 relative z-10">
           {formattedNextDate !== "" && (
             <div className="flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-zinc-500 shrink-0" />
+              <Calendar className="size-3.5 text-ui-6 shrink-0" />
               <span>{t("next_free_brief", { date: formattedNextDate })}</span>
             </div>
           )}
           {formattedNextDate !== "" && (
-            <span className="text-zinc-600 hidden sm:inline">•</span>
+            <span className="text-ui-5 hidden sm:inline">•</span>
           )}
           <div className="flex items-center gap-1.5">
             <Sparkles className="size-3.5 text-purple-400 shrink-0" />
@@ -299,15 +299,15 @@ export function DailyBriefCard({
       <div className="p-5 sm:p-6 pt-3 space-y-6 relative z-10">
         {/* Weekly mode with no drafts and no posts yet */}
         {isWeekly && hasNoDraftsOrPosts && (
-          <div className="p-4 rounded-xl bg-zinc-900/40 border border-white/5 space-y-2">
-            <p className="text-sm font-medium text-zinc-200">
+          <div className="p-4 rounded-xl bg-ui-2/40 border border-ui-12/5 space-y-2">
+            <p className="text-sm font-medium text-ui-9">
               {t("weekly_brief_what_you_get")}
             </p>
             <div className="pt-2">
               <Button
                 asChild
                 size="sm"
-                className="bg-purple-600 hover:bg-purple-700 text-white"
+                className="bg-purple-600 hover:bg-purple-700 text-ui-12"
               >
                 <Link href="/pricing" className="flex items-center gap-1.5">
                   {t("upgrade_for_daily")}
@@ -334,7 +334,7 @@ export function DailyBriefCard({
         {/* Pending Review Drafts */}
         {pendingDrafts.length > 0 && (
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
               <span>📬</span>
               {pendingDrafts.length} {t("replies_ready")}
             </h3>
@@ -348,7 +348,7 @@ export function DailyBriefCard({
                 <Button
                   asChild
                   size="sm"
-                  className="bg-purple-600 hover:bg-purple-700 text-white shrink-0"
+                  className="bg-purple-600 hover:bg-purple-700 text-ui-12 shrink-0"
                 >
                   <Link href="/pricing" className="flex items-center gap-1.5">
                     {t("upgrade_for_unlimited")}
@@ -379,7 +379,7 @@ export function DailyBriefCard({
                     </span>
                     <Link
                       href="/pricing"
-                      className="underline font-semibold text-purple-300 hover:text-white transition-colors inline-flex items-center gap-1 shrink-0"
+                      className="underline font-semibold text-purple-300 hover:text-ui-12 transition-colors inline-flex items-center gap-1 shrink-0"
                     >
                       {t("upgrade_inline")}
                       <ArrowRight className="size-3 inline" />
@@ -394,7 +394,7 @@ export function DailyBriefCard({
         {/* Pending Suggested Posts */}
         {pendingPosts.length > 0 && (
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
               <span>📝</span>
               {pendingPosts.length}{" "}
               {pendingPosts.length === 1

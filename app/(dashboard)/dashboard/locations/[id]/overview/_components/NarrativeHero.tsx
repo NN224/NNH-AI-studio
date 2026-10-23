@@ -137,7 +137,7 @@ export function NarrativeHero({
         : null;
 
   return (
-    <div className="relative bg-gradient-to-br from-brand/5 via-zinc-900/50 to-zinc-900/50 border border-border/50 rounded-2xl p-5 lg:p-6 overflow-hidden">
+    <div className="relative bg-gradient-to-br from-brand/5 via-ui-2/50 to-ui-2/50 border border-border/50 rounded-2xl p-5 lg:p-6 overflow-hidden">
       {/* Background glow */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-brand/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -149,7 +149,7 @@ export function NarrativeHero({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
-            <span className="text-xs text-zinc-500 font-medium">
+            <span className="text-xs text-ui-6 font-medium">
               {t("live_data")}
             </span>
           </div>
@@ -159,38 +159,38 @@ export function NarrativeHero({
               href={googleMapsUri}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors bg-zinc-800/60 hover:bg-zinc-800 border border-white/5 rounded-full px-2.5 py-1"
+              className="inline-flex items-center gap-1.5 text-xs text-ui-7 hover:text-ui-12 transition-colors bg-ui-3/60 hover:bg-ui-3 border border-ui-12/5 rounded-full px-2.5 py-1"
             >
               <span>{t("view_on_maps")}</span>
-              <ExternalLink className="w-3 h-3 text-zinc-400" />
+              <ExternalLink className="w-3 h-3 text-ui-7" />
             </a>
           )}
         </div>
 
         {/* Narrative paragraph */}
         {narrative.hasData ? (
-          <p className="text-[15px] lg:text-base leading-relaxed text-zinc-300">
+          <p className="text-md lg:text-base leading-relaxed text-ui-8">
             {t("views_intro")}{" "}
-            <span className="text-white font-semibold bg-white/5 px-1.5 py-0.5 rounded">
+            <span className="text-ui-12 font-semibold bg-ui-12/5 px-1.5 py-0.5 rounded">
               {narrative.views}
             </span>{" "}
             {t("people_found_you")}
             {narrative.viewsCompare !== "" && (
               <>
                 {" "}
-                <span className="text-zinc-500 text-sm">
+                <span className="text-ui-6 text-sm">
                   — {narrative.viewsCompare}
                 </span>
               </>
             )}
             {". "}
-            <span className="text-zinc-400 text-sm">
+            <span className="text-ui-7 text-sm">
               {narrative.changeContext}
             </span>{" "}
             {narrative.actions !== "0" && (
               <>
                 {t("customers_took")}{" "}
-                <span className="text-white font-semibold bg-white/5 px-1.5 py-0.5 rounded">
+                <span className="text-ui-12 font-semibold bg-ui-12/5 px-1.5 py-0.5 rounded">
                   {narrative.actions}
                 </span>{" "}
                 {t("actions_this_week")}{" "}
@@ -200,7 +200,7 @@ export function NarrativeHero({
             {narrative.reviewsText}
           </p>
         ) : (
-          <p className="text-[15px] text-zinc-400">
+          <p className="text-md text-ui-7">
             {t("no_data_first_sync_notice")}
           </p>
         )}

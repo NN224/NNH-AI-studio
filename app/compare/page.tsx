@@ -67,7 +67,7 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
       <JsonLd data={schema} />
 
       {/* Background Effects */}
@@ -84,13 +84,13 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
             {copy.hubBadge}
           </span>
-          <h1 className="text-4xl md:text-6xl font-semibold text-white tracking-tight mb-6">
+          <h1 className="text-4xl md:text-6xl font-semibold text-ui-12 tracking-tight mb-6">
             {copy.hubHeroPrefix}{" "}
             <span className="gradient-text-orange">
               {copy.hubHeroHighlight}
             </span>
           </h1>
-          <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
+          <p className="text-lg text-ui-7 max-w-2xl mx-auto">
             {copy.hubHeroDescription}
           </p>
         </div>
@@ -104,21 +104,21 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
               <Link
                 key={slug}
                 href={`/compare/${slug}`}
-                className="group block rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 backdrop-blur-sm transition-all duration-300 hover:border-primary/40 hover:bg-zinc-900/80 hover:shadow-lg hover:shadow-primary/5"
+                className="group block rounded-2xl border border-ui-3 bg-ui-2/50 p-6 backdrop-blur-sm transition-all duration-300 hover:border-primary/40 hover:bg-ui-2/80 hover:shadow-lg hover:shadow-primary/5"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
                     NNH
                   </div>
-                  <span className="text-zinc-500 text-sm">vs</span>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300 font-bold text-sm">
+                  <span className="text-ui-6 text-sm">vs</span>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-ui-3 text-ui-8 font-bold text-sm">
                     {data.competitor.charAt(0)}
                   </div>
                 </div>
-                <h2 className="text-xl font-semibold text-white mb-2 group-hover:text-primary transition-colors">
+                <h2 className="text-xl font-semibold text-ui-12 mb-2 group-hover:text-primary transition-colors">
                   NNH AI Studio vs {data.competitor}
                 </h2>
-                <p className="text-sm text-zinc-400 mb-4">{data.tagline}</p>
+                <p className="text-sm text-ui-7 mb-4">{data.tagline}</p>
                 <span className="inline-flex items-center text-sm text-primary font-medium">
                   {copy.viewComparison}
                   <svg
@@ -144,13 +144,13 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
       {/* Why Compare Section */}
       <section className="relative z-10 pb-24">
         <div className="max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white mb-4">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 mb-4">
             {copy.whyChooseTitle}
           </h2>
-          <p className="text-zinc-400 mb-8">{copy.whyChooseDescription}</p>
+          <p className="text-ui-7 mb-8">{copy.whyChooseDescription}</p>
           <Link
             href="/pricing"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
           >
             {copy.tryFree}
           </Link>

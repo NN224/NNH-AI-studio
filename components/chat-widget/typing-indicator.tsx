@@ -20,22 +20,22 @@ export function TypingIndicator({
         <Bot className="w-4 h-4 text-primary" />
       </div>
 
-      <div className="bg-zinc-800 rounded-2xl rounded-tl-sm px-4 py-3">
+      <div className="bg-ui-3 rounded-2xl rounded-tl-sm px-4 py-3">
         <div className="flex items-center gap-1">
           <span
-            className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce"
+            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
             style={{ animationDelay: "0ms" }}
           />
           <span
-            className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce"
+            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
             style={{ animationDelay: "150ms" }}
           />
           <span
-            className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce"
+            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
             style={{ animationDelay: "300ms" }}
           />
         </div>
-        <p className="text-[10px] text-zinc-500 mt-1">{t("typing")}</p>
+        <p className="text-2xs text-ui-6 mt-1">{t("typing")}</p>
       </div>
     </div>
   );

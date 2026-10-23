@@ -1,0 +1,135 @@
+/* ===================================
+   Utility Classes - GMB Style
+   =================================== */
+
+/* Chat background mesh gradient */
+.bg-mesh {
+  background:
+    radial-gradient(
+      ellipse 80% 50% at 50% -20%,
+      rgb(var(--primary) / 0.12),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 100% 100%,
+      rgb(var(--accent) / 0.06),
+      transparent
+    );
+}
+
+/* Hover lift effect */
+.hover-lift {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgb(var(--primary) / 0.2);
+}
+
+/* Glow on hover */
+.hover-glow {
+  transition: box-shadow 0.3s ease;
+}
+
+.hover-glow:hover {
+  box-shadow: 0 0 30px rgb(var(--primary) / 0.5);
+}
+
+/* Orange text accent */
+.text-orange {
+  color: rgb(var(--primary));
+}
+
+.text-orange-light {
+  color: rgb(var(--accent));
+}
+
+/* Extended color text utilities */
+.text-neon-pink {
+  color: rgb(var(--neon-pink));
+}
+
+.text-gold {
+  color: rgb(var(--gold));
+}
+
+.text-cyan {
+  color: rgb(var(--cyan));
+}
+
+.text-blue-light {
+  color: rgb(var(--blue-light));
+}
+
+/* Success, Warning, Error text */
+.text-success {
+  color: rgb(var(--success));
+}
+
+.text-warning {
+  color: rgb(var(--warning));
+}
+
+.text-error {
+  color: rgb(var(--destructive));
+}
+
+.text-destructive {
+  color: rgb(var(--destructive));
+}
+
+.text-info {
+  color: rgb(var(--info));
+}
+
+/* Border Radius Utilities */
+.radius-sm {
+  border-radius: 8px;
+}
+
+.radius-md {
+  border-radius: 12px;
+}
+
+.radius-lg {
+  border-radius: 16px;
+}
+
+.radius-xl {
+  border-radius: 20px;
+}
+
+.radius-2xl {
+  border-radius: 24px;
+}
+
+/* ===================================
+   Brand Color Utilities
+   Dynamic colors from client branding
+   =================================== */
+.bg-brand-primary {
+  background-color: var(--brand-primary) !important;
+}
+
+.text-brand-primary {
+  color: var(--brand-primary) !important;
+}
+
+.border-brand-primary {
+  border-color: var(--brand-primary) !important;
+}
+
+.bg-brand-secondary {
+  background-color: var(--brand-secondary) !important;
+}
+
+.text-brand-secondary {
+  color: var(--brand-secondary) !important;
+}
+
+.border-brand-secondary {
+  border-color: var(--brand-secondary) !important;
+}

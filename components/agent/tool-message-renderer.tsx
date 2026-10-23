@@ -473,9 +473,9 @@ function PendingToolCard({
     : t("tool_label_unknown", { tool: toolName.replace(/_/g, " ") });
 
   return (
-    <div className="flex items-center gap-2 py-0.5 text-sm text-zinc-400">
+    <div className="flex items-center gap-2 py-0.5 text-sm text-ui-7">
       <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
-      <Icon className="size-3.5 shrink-0 text-zinc-500" />
+      <Icon className="size-3.5 shrink-0 text-ui-6" />
       <span>{t("tool_label_loading", { label })}</span>
     </div>
   );

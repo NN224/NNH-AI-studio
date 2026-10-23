@@ -50,13 +50,13 @@ const SEVERITY_STYLES: Record<
     icon: CheckCircle2,
     text: "text-emerald-400",
     dot: "bg-emerald-500",
-    border: "border-white/5",
+    border: "border-ui-12/5",
   },
   unknown: {
     icon: CircleHelp,
-    text: "text-zinc-500",
-    dot: "bg-zinc-600",
-    border: "border-white/5",
+    text: "text-ui-6",
+    dot: "bg-ui-5",
+    border: "border-ui-12/5",
   },
 };
 
@@ -97,7 +97,7 @@ function SignalRow({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl border bg-zinc-900/40 p-4",
+        "flex items-start gap-3 rounded-xl border bg-ui-2/40 p-4",
         style.border,
       )}
     >
@@ -107,13 +107,13 @@ function SignalRow({
       <span className="sr-only">{severityLabel}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-sm font-medium text-zinc-100">{label}</span>
+          <span className="text-sm font-medium text-ui-10">{label}</span>
           <span className={cn("text-sm font-semibold", style.text)}>
             {detail}
           </span>
         </div>
         {signal.severity !== "ok" && (
-          <p className="mt-1 text-xs leading-relaxed text-zinc-500">{hint}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ui-6">{hint}</p>
         )}
         {actionHref !== null && (
           <div className="mt-2.5 flex justify-end">
@@ -223,7 +223,7 @@ export async function AuditReport({
 
     return (
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
           <Icon className="h-3.5 w-3.5" />
           {title}
         </h2>
@@ -271,11 +271,11 @@ export async function AuditReport({
       {/* Verdict */}
       <header
         className={cn(
-          "rounded-2xl border bg-zinc-900/40 p-5",
+          "rounded-2xl border bg-ui-2/40 p-5",
           verdictStyle.border,
         )}
       >
-        <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+        <p className="text-xs font-bold uppercase tracking-wider text-ui-6">
           {t("title")}
         </p>
         <h1
@@ -284,7 +284,7 @@ export async function AuditReport({
         >
           {t(`verdict_${summary.verdict}`)}
         </h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-ui-7">
           {summary.critical + summary.warning > 0
             ? t("findings_count", {
                 critical: summary.critical,
@@ -292,7 +292,7 @@ export async function AuditReport({
               })
             : t("all_clear")}
         </p>
-        <p className="mt-1 text-xs text-zinc-500">{t("subtitle")}</p>
+        <p className="mt-1 text-xs text-ui-6">{t("subtitle")}</p>
       </header>
 
       {audit.visibilitySignals.length > 0 &&
@@ -304,7 +304,7 @@ export async function AuditReport({
         reviewUrl !== undefined &&
         reviewUrl.trim() !== "" && (
           <section id="get-reviews" className="space-y-3 scroll-mt-6">
-            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
               <QrCode className="h-3.5 w-3.5" />
               {t("section_get_reviews")}
             </h2>
@@ -318,21 +318,21 @@ export async function AuditReport({
 
       {/* Profile completeness — the existing score engine, surfaced here */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
           <User className="h-3.5 w-3.5" />
           {t("section_completeness")}
         </h2>
-        <div className="rounded-xl border border-white/5 bg-zinc-900/40 p-4">
+        <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-sm text-zinc-400">
+            <span className="text-sm text-ui-7">
               {profileScore.stats.completedFields}/
               {profileScore.stats.totalFields}
             </span>
-            <span className="text-2xl font-bold text-zinc-100">
+            <span className="text-2xl font-bold text-ui-10">
               {profileScore.percentage}%
             </span>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ui-3">
             <div
               className="h-full rounded-full bg-brand"
               style={{ width: `${profileScore.percentage}%` }}
@@ -350,7 +350,7 @@ export async function AuditReport({
                 return (
                   <li
                     key={improvement.id}
-                    className="flex items-center justify-between gap-3 text-sm text-zinc-400"
+                    className="flex items-center justify-between gap-3 text-sm text-ui-7"
                   >
                     <div className="flex items-start gap-2 min-w-0">
                       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />

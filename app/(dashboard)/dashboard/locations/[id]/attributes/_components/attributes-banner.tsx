@@ -15,7 +15,7 @@ export function AttributesExpiredBanner(): React.JSX.Element {
           <AlertTriangle className="h-5 w-5" />
         </div>
         <div>
-          <h4 className="text-sm font-semibold text-white">
+          <h4 className="text-sm font-semibold text-ui-12">
             {t("google_expired_title")}
           </h4>
           <p className="text-xs text-amber-200/80 mt-0.5">
@@ -29,7 +29,7 @@ export function AttributesExpiredBanner(): React.JSX.Element {
           size="sm"
           variant="outline"
           asChild
-          className="border-amber-500/40 text-amber-200 hover:bg-amber-500/20 hover:text-white gap-2 w-full sm:w-auto"
+          className="border-amber-500/40 text-amber-200 hover:bg-amber-500/20 hover:text-ui-12 gap-2 w-full sm:w-auto"
         >
           <Link href="/dashboard/settings?tab=connected">
             <span>{t("reconnect_account")}</span>

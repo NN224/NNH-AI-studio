@@ -12,8 +12,8 @@ export function BetaBadge({ className }: BetaBannerProps): React.JSX.Element {
     <span
       className={cn(
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full",
-        "bg-orange-500/10 border border-border",
-        "text-[10px] font-medium text-orange-500",
+        "bg-brand-500/10 border border-border",
+        "text-2xs font-medium text-brand-500",
         className,
       )}
     >

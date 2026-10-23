@@ -118,7 +118,7 @@ export function BrandingSection({
             minWidth={250}
             minHeight={250}
             trigger={
-              <button className="p-2 rounded-lg bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+              <button className="p-2 rounded-lg bg-ui-12/5 text-muted-foreground hover:text-foreground hover:bg-ui-12/10 transition-colors">
                 <Camera className="h-4 w-4" />
               </button>
             }
@@ -170,7 +170,7 @@ export function BrandingSection({
             minWidth={1080}
             minHeight={608}
             trigger={
-              <button className="p-2 rounded-lg bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+              <button className="p-2 rounded-lg bg-ui-12/5 text-muted-foreground hover:text-foreground hover:bg-ui-12/10 transition-colors">
                 <Camera className="h-4 w-4" />
               </button>
             }

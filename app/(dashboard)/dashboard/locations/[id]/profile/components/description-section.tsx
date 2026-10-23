@@ -189,7 +189,7 @@ export function DescriptionSection({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-48 bg-zinc-900 border-zinc-700"
+                  className="w-48 bg-ui-2 border-ui-4"
                 >
                   {TONE_OPTIONS.map((tone) => (
                     <DropdownMenuItem
@@ -197,14 +197,14 @@ export function DescriptionSection({
                       onClick={() => {
                         void handleGenerate(tone.value);
                       }}
-                      className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
+                      className="cursor-pointer text-ui-8 hover:text-ui-12 focus:text-ui-12"
                     >
                       <span className="me-2">{tone.icon}</span>
                       <div className="flex-1">
                         <p className="text-sm font-medium">
                           {t(tone.labelKey)}
                         </p>
-                        <p className="text-[10px] text-zinc-500">
+                        <p className="text-2xs text-ui-6">
                           {t(tone.descriptionKey)}
                         </p>
                       </div>
@@ -232,7 +232,7 @@ export function DescriptionSection({
             placeholder={t("description_placeholder")}
             rows={6}
             className={cn(
-              "bg-zinc-900 border-white/10 resize-none",
+              "bg-ui-2 border-ui-12/10 resize-none",
               isOverLimit && "border-destructive",
             )}
             dir="auto"
@@ -241,7 +241,7 @@ export function DescriptionSection({
 
           {/* Character Count & Hints */}
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               {charCount < RECOMMENDED_MIN_LENGTH && charCount > 0 && (
                 <span className="text-warning">
                   {t("add_more_characters", {
@@ -252,7 +252,7 @@ export function DescriptionSection({
             </span>
             <span
               className={cn(
-                "text-[10px]",
+                "text-2xs",
                 isOverLimit ? "text-destructive" : "text-muted-foreground",
               )}
             >
@@ -270,7 +270,7 @@ export function DescriptionSection({
                 <p className="text-foreground text-xs font-medium mb-0.5">
                   {t("seo_tips")}
                 </p>
-                <p className="text-muted-foreground text-[10px]">
+                <p className="text-muted-foreground text-2xs">
                   {t("seo_tips_description")}
                 </p>
               </div>
@@ -313,14 +313,14 @@ export function DescriptionSection({
                   <p className="text-foreground text-xs font-medium mb-1">
                     {t("ai_suggestion")}
                   </p>
-                  <p className="text-muted-foreground text-[10px]">
+                  <p className="text-muted-foreground text-2xs">
                     {t("ai_suggestion_description")}
                   </p>
                 </div>
                 <Button
                   size="sm"
                   onClick={() => setIsEditing(true)}
-                  className="bg-purple-500 hover:bg-purple-600 text-white text-xs"
+                  className="bg-purple-500 hover:bg-purple-600 text-ui-12 text-xs"
                 >
                   <Wand2 className="w-3.5 h-3.5 me-1" />
                   {t("improve")}

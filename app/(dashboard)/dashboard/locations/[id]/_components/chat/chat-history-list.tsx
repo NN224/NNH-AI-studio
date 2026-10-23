@@ -145,7 +145,7 @@ export function ChatHistoryList({
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-12 rounded-lg bg-zinc-900 animate-pulse motion-reduce:animate-none"
+              className="h-12 rounded-lg bg-ui-2 animate-pulse motion-reduce:animate-none"
             />
           ))}
         </div>
@@ -154,7 +154,7 @@ export function ChatHistoryList({
 
     if (chatList.length === 0) {
       return (
-        <p className="px-3 py-6 text-sm text-zinc-500">
+        <p className="px-3 py-6 text-sm text-ui-6">
           {tAgent("no_conversations")}
         </p>
       );
@@ -186,7 +186,7 @@ export function ChatHistoryList({
                       setEditingId(null);
                     }
                   }}
-                  className="h-9 border-zinc-700 bg-zinc-900 text-sm"
+                  className="h-9 border-ui-4 bg-ui-2 text-sm"
                 />
               </li>
             );
@@ -204,10 +204,10 @@ export function ChatHistoryList({
                 }}
                 className={cn(
                   "relative w-full rounded-lg py-2 ps-3 pe-9 text-start transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-600",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-5",
                   isActive
-                    ? "bg-zinc-900 text-white"
-                    : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200",
+                    ? "bg-ui-2 text-ui-12"
+                    : "text-ui-7 hover:bg-ui-2/60 hover:text-ui-9",
                 )}
               >
                 {isActive && (
@@ -219,7 +219,7 @@ export function ChatHistoryList({
                 <span dir="auto" className="block truncate text-sm">
                   {title}
                 </span>
-                <span className="block text-xs text-zinc-500">
+                <span className="block text-xs text-ui-6">
                   {dateFormatter.format(
                     new Date(chat.updatedAt ?? chat.createdAt),
                   )}
@@ -235,7 +235,7 @@ export function ChatHistoryList({
                       disabled={isChatBusy}
                       aria-label={tAgent("more_actions")}
                       className={cn(
-                        "absolute end-1 top-1/2 size-7 -translate-y-1/2 p-0 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200",
+                        "absolute end-1 top-1/2 size-7 -translate-y-1/2 p-0 text-ui-6 hover:bg-ui-3 hover:text-ui-9",
                         "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100",
                         isActive && "opacity-100",
                       )}
@@ -280,7 +280,7 @@ export function ChatHistoryList({
             onNewChat();
             onNavigate?.();
           }}
-          className="w-full justify-start gap-2 border-zinc-800 bg-transparent text-zinc-200 hover:bg-zinc-900 hover:text-white"
+          className="w-full justify-start gap-2 border-ui-3 bg-transparent text-ui-9 hover:bg-ui-2 hover:text-ui-12"
         >
           <Plus className="size-4" />
           {t("new_chat")}
@@ -317,7 +317,7 @@ export function ChatHistoryList({
                 e.preventDefault();
                 void confirmDelete();
               }}
-              className="bg-red-600 text-white hover:bg-red-600/90"
+              className="bg-red-600 text-ui-12 hover:bg-red-600/90"
             >
               {t("delete_chat")}
             </AlertDialogAction>

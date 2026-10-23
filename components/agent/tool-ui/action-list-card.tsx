@@ -40,7 +40,7 @@ export function ActionListCard({
       case "medium":
         return "text-amber-400 border-amber-400/40";
       default:
-        return "text-zinc-400 border-zinc-700";
+        return "text-ui-7 border-ui-4";
     }
   };
 
@@ -53,19 +53,19 @@ export function ActionListCard({
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/50"
+      className="p-4 rounded-xl border border-ui-3 bg-ui-2/50"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
-            <MessageSquare className="size-4 text-zinc-300" />
+          <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
+            <MessageSquare className="size-4 text-ui-8" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-white">
+            <h4 className="text-sm font-semibold text-ui-12">
               {t("pending_actions")}
             </h4>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ui-7">
               {t("reviews_need_attention", { count: totalPending })}
             </p>
           </div>
@@ -83,9 +83,9 @@ export function ActionListCard({
                 onClick={() => onActionClick?.(action)}
                 className={cn(
                   "w-full p-3 rounded-lg border transition-colors text-start",
-                  "bg-zinc-900/50 border-white/10",
-                  "hover:bg-zinc-800/50 hover:border-zinc-700",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500",
+                  "bg-ui-2/50 border-ui-12/10",
+                  "hover:bg-ui-3/50 hover:border-ui-4",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-6",
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -99,7 +99,7 @@ export function ActionListCard({
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-medium text-white truncate">
+                      <span className="text-sm font-medium text-ui-12 truncate">
                         {action.reviewerName || t("anonymous_reviewer")}
                       </span>
                       <div className="flex items-center gap-0.5">
@@ -110,13 +110,13 @@ export function ActionListCard({
                               "size-3",
                               i < action.rating
                                 ? "fill-amber-400 text-amber-400"
-                                : "text-zinc-600",
+                                : "text-ui-5",
                             )}
                           />
                         ))}
                       </div>
                     </div>
-                    <p className="text-xs text-zinc-400 line-clamp-2 mb-1">
+                    <p className="text-xs text-ui-7 line-clamp-2 mb-1">
                       {action.comment || t("no_comment")}
                     </p>
                     <div className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export function ActionListCard({
                       >
                         {t(`priority_${action.priority}`)}
                       </Badge>
-                      <span className="text-xs text-zinc-500 flex items-center gap-1">
+                      <span className="text-xs text-ui-6 flex items-center gap-1">
                         <Clock className="size-3" />
                         {t("days_ago", { count: action.daysSinceReview })}
                       </span>
@@ -144,8 +144,8 @@ export function ActionListCard({
 
       {/* Footer */}
       {totalPending > 5 && (
-        <div className="mt-3 pt-3 border-t border-white/5">
-          <p className="text-xs text-zinc-400 text-center">
+        <div className="mt-3 pt-3 border-t border-ui-12/5">
+          <p className="text-xs text-ui-7 text-center">
             {t("more_reviews_waiting", { count: totalPending - 5 })}
           </p>
         </div>

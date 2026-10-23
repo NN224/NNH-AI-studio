@@ -76,8 +76,8 @@ const categoryConfig = {
     icon: <Zap className="h-5 w-5" />,
     label: "Background Jobs",
     description: "Inngest, Cron Tasks",
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
+    color: "text-brand-500",
+    bgColor: "bg-brand-500/10",
     links: [{ label: "Inngest Dashboard", url: "https://app.inngest.com" }],
   },
   storage: {

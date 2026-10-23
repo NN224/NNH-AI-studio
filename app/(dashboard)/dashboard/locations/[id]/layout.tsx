@@ -72,16 +72,16 @@ export default async function LocationDetailLayout({
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Fixed Header with Tabs */}
-      <div className="shrink-0 z-30 bg-zinc-950">
+      <div className="shrink-0 z-30 bg-ui-1">
         {/* Location Header Row */}
-        <div className="px-4 sm:px-6 py-3 border-b border-white/5">
+        <div className="px-4 sm:px-6 py-3 border-b border-ui-12/5">
           <Suspense fallback={<LocationHeaderSkeleton />}>
             <LocationHeader location={locationInfo} />
           </Suspense>
         </div>
 
         {/* Tabs Row */}
-        <div className="px-4 sm:px-6 py-2 border-b border-white/5">
+        <div className="px-4 sm:px-6 py-2 border-b border-ui-12/5">
           <TabsNavigation locationId={locationId} />
         </div>
       </div>
@@ -92,14 +92,14 @@ export default async function LocationDetailLayout({
         <div className="flex-1 flex flex-col min-h-0 overflow-auto">
           {isPaused && tPaused ? (
             <div className="flex-1 flex items-center justify-center p-6">
-              <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-white/10 bg-zinc-900/50 max-w-lg w-full">
+              <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-ui-12/10 bg-ui-2/50 max-w-lg w-full">
                 <div className="p-4 rounded-full bg-amber-500/10 border border-amber-500/20 mb-4 text-amber-400">
                   <PauseCircle className="h-10 w-10 text-amber-400" />
                 </div>
-                <h3 className="text-xl font-semibold text-white mb-2">
+                <h3 className="text-xl font-semibold text-ui-12 mb-2">
                   {tPaused("title")}
                 </h3>
-                <p className="text-sm text-zinc-400 max-w-md mb-6 leading-relaxed">
+                <p className="text-sm text-ui-7 max-w-md mb-6 leading-relaxed">
                   {tPaused("body")}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
@@ -111,7 +111,7 @@ export default async function LocationDetailLayout({
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full sm:w-auto text-zinc-400 hover:text-white"
+                    className="w-full sm:w-auto text-ui-7 hover:text-ui-12"
                     asChild
                   >
                     <Link href="/dashboard/locations">{tPaused("back")}</Link>

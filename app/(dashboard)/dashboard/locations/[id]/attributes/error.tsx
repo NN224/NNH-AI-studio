@@ -35,7 +35,7 @@ export default function AttributesError({
             <AlertTriangle className="size-8 text-red-500" />
           </div>
 
-          <h2 className="text-xl font-semibold mb-2 text-white">
+          <h2 className="text-xl font-semibold mb-2 text-ui-12">
             {t("something_went_wrong")}
           </h2>
 

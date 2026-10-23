@@ -15,13 +15,13 @@ export function ChangelogLayout({
   const t = useTranslations("changelog");
 
   return (
-    <div className="min-h-screen bg-[#0c0c0c] text-[#a0a0a0]">
+    <div className="min-h-screen bg-ui-1 text-ui-7">
       {/* Header */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#0c0c0c]/80 border-b border-[#222]">
+      <header className="sticky top-0 z-50 backdrop-blur-xl bg-ui-1/80 border-b border-ui-3">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm text-[#666] hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-ui-6 hover:text-ui-12 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             {t("home")}
@@ -30,7 +30,7 @@ export function ChangelogLayout({
             asChild
             size="sm"
             variant="outline"
-            className="border-[#222] text-[#a0a0a0] hover:text-white hover:bg-[#1a1a1a]"
+            className="border-ui-3 text-ui-7 hover:text-ui-12 hover:bg-ui-2"
           >
             <Link href="/signup">{t("get_started")}</Link>
           </Button>
@@ -43,14 +43,14 @@ export function ChangelogLayout({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#222] py-8 mt-20">
+      <footer className="border-t border-ui-3 py-8 mt-20">
         <div className="max-w-4xl mx-auto px-6 flex items-center justify-between">
-          <p className="text-xs text-[#333] font-mono">
+          <p className="text-xs text-ui-4 font-mono">
             // NNH AI Studio v1.1.0-beta
           </p>
           <Link
             href="/"
-            className="text-xs text-[#333] hover:text-[#666] transition font-mono"
+            className="text-xs text-ui-4 hover:text-ui-6 transition font-mono"
           >
             {t("built_in_dubai")}
           </Link>

@@ -152,14 +152,14 @@ export function ReviewDraftCard({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
+      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
       <div className="pb-1 relative z-10">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             <Avatar className="size-10">
-              <AvatarFallback className="bg-zinc-800 text-zinc-400">
+              <AvatarFallback className="bg-ui-3 text-ui-7">
                 {reviewerInitial}
               </AvatarFallback>
             </Avatar>
@@ -186,7 +186,7 @@ export function ReviewDraftCard({
           </Badge>
         </div>
         {hasComment && (
-          <CardDescription className="mt-2 text-zinc-400 italic">
+          <CardDescription className="mt-2 text-ui-7 italic">
             &ldquo;{commentText}&rdquo;
           </CardDescription>
         )}
@@ -196,13 +196,13 @@ export function ReviewDraftCard({
           <Textarea
             value={editedReply}
             onChange={(e) => setEditedReply(e.target.value)}
-            className="min-h-[100px] bg-zinc-900/50 border-white/10 focus:border-brand/50"
+            className="min-h-[100px] bg-ui-2/50 border-ui-12/10 focus:border-brand/50"
           />
         ) : (
-          <p className="text-sm text-zinc-300">{draft.draftReply}</p>
+          <p className="text-sm text-ui-8">{draft.draftReply}</p>
         )}
       </div>
-      <Separator className="bg-white/5 relative z-10" />
+      <Separator className="bg-ui-12/5 relative z-10" />
       <div className="pt-1 flex flex-wrap gap-2 relative z-10">
         {isEditing ? (
           <>

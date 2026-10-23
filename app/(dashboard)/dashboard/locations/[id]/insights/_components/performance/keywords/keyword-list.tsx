@@ -52,10 +52,10 @@ export function KeywordList({
   if (filteredKeywords.length === 0) {
     return (
       <div className="text-center py-8">
-        <div className="w-12 h-12 mx-auto rounded-full bg-zinc-800 flex items-center justify-center mb-3">
-          <Filter className="w-6 h-6 text-zinc-500" />
+        <div className="w-12 h-12 mx-auto rounded-full bg-ui-3 flex items-center justify-center mb-3">
+          <Filter className="w-6 h-6 text-ui-6" />
         </div>
-        <p className="text-sm text-zinc-500">{t("no_keywords_match")}</p>
+        <p className="text-sm text-ui-6">{t("no_keywords_match")}</p>
         <Button
           variant="outline"
           size="sm"
@@ -71,14 +71,14 @@ export function KeywordList({
   return (
     <>
       {showHidden && (
-        <div className="flex items-center justify-between mb-3 p-2 bg-zinc-800/40 rounded-lg">
-          <span className="text-xs text-zinc-400">
+        <div className="flex items-center justify-between mb-3 p-2 bg-ui-3/40 rounded-lg">
+          <span className="text-xs text-ui-7">
             {t("showing_hidden_keywords", { count: hiddenCount })}
           </span>
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 text-xs text-zinc-400 hover:text-white"
+            className="h-6 text-xs text-ui-7 hover:text-ui-12"
             onClick={onClearHidden}
           >
             {t("unhide_all")}
@@ -110,14 +110,14 @@ export function KeywordList({
 
       {/* One-line note when below-threshold (< 15) keywords exist in data */}
       {hasBelowThreshold && (
-        <p className="text-xs text-zinc-500 text-center pt-3 pb-1">
+        <p className="text-xs text-ui-6 text-center pt-3 pb-1">
           {t("search_keywords_below_threshold_note")}
         </p>
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-zinc-800/50">
-          <span className="text-[11px] text-zinc-600 font-medium">
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-ui-3/50">
+          <span className="text-caption text-ui-5 font-medium">
             {t("showing_keywords", {
               start: currentPage * ITEMS_PER_PAGE + 1,
               end: Math.min(
@@ -131,20 +131,20 @@ export function KeywordList({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
+              className="h-7 w-7 p-0 text-ui-6 hover:text-ui-12"
               onClick={() => onPageChange((p) => p - 1)}
               disabled={currentPage === 0}
               aria-label={t("previous_page")}
             >
               <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
             </Button>
-            <span className="text-xs text-zinc-500 px-2 tabular-nums">
+            <span className="text-xs text-ui-6 px-2 tabular-nums">
               {currentPage + 1} / {totalPages}
             </span>
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 w-7 p-0 text-zinc-500 hover:text-white"
+              className="h-7 w-7 p-0 text-ui-6 hover:text-ui-12"
               onClick={() => onPageChange((p) => p + 1)}
               disabled={currentPage >= totalPages - 1}
               aria-label={t("next_page")}

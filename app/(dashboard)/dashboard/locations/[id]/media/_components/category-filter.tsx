@@ -50,16 +50,16 @@ export function CategoryFilter({
               "rounded-full text-xs font-medium transition-all gap-1.5 h-8 px-3 shrink-0",
               isActive
                 ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
-                : "bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800",
+                : "bg-ui-2/60 border-ui-3 text-ui-8 hover:text-ui-12 hover:bg-ui-3",
             )}
           >
             <span>{t(cat.labelKey)}</span>
             <span
               className={cn(
-                "text-[10px] px-1.5 py-0.2 rounded-full",
+                "text-2xs px-1.5 py-0.2 rounded-full",
                 isActive
-                  ? "bg-white/20 text-white"
-                  : "bg-zinc-800 text-zinc-400",
+                  ? "bg-ui-12/20 text-ui-12"
+                  : "bg-ui-3 text-ui-7",
               )}
             >
               {count}

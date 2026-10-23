@@ -1,0 +1,8 @@
+/* ===================================
+   Spacing: one step = 0.25rem (4px). p-4 = 16px, gap-2 = 8px, and so on.
+   Changing the step scales every padding, margin and gap on the site.
+   =================================== */
+
+@theme {
+  --spacing: 0.25rem;
+}

@@ -182,10 +182,10 @@ export function MediaUploader({
           {(currentImageUrl ?? "").trim() !== "" &&
             (preview === null || preview === undefined) && (
               <div className="space-y-2">
-                <p className="text-sm text-zinc-500">{t("current_image")}</p>
+                <p className="text-sm text-ui-6">{t("current_image")}</p>
                 <div
                   className={cn(
-                    "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
+                    "relative overflow-hidden rounded-lg border border-ui-4 bg-ui-3",
                     aspectRatio === "square" && "aspect-square max-w-[200px]",
                     aspectRatio === "video" && "aspect-video",
                   )}
@@ -207,20 +207,20 @@ export function MediaUploader({
                 "relative cursor-pointer rounded-xl border-2 border-dashed p-8 transition-all",
                 isDragActive
                   ? "border-primary bg-primary/5"
-                  : "border-zinc-700 hover:border-zinc-600 hover:bg-zinc-800/50",
+                  : "border-ui-4 hover:border-ui-5 hover:bg-ui-3/50",
               )}
             >
               <input {...getInputProps()} />
               <div className="flex flex-col items-center gap-3 text-center">
-                <div className="rounded-full bg-zinc-800 p-3">
-                  <Upload className="h-6 w-6 text-zinc-400" />
+                <div className="rounded-full bg-ui-3 p-3">
+                  <Upload className="h-6 w-6 text-ui-7" />
                 </div>
                 <div>
-                  <p className="font-medium text-white">{uploadDescription}</p>
-                  <p className="text-sm text-zinc-500 mt-1">
+                  <p className="font-medium text-ui-12">{uploadDescription}</p>
+                  <p className="text-sm text-ui-6 mt-1">
                     {t("file_requirements")}
                   </p>
-                  <p className="text-xs text-zinc-600 mt-1">
+                  <p className="text-xs text-ui-5 mt-1">
                     {t("min_dimensions", { minWidth, minHeight })}
                   </p>
                 </div>
@@ -231,7 +231,7 @@ export function MediaUploader({
             <div className="space-y-4">
               <div
                 className={cn(
-                  "relative overflow-hidden rounded-xl border border-zinc-700",
+                  "relative overflow-hidden rounded-xl border border-ui-4",
                   aspectRatio === "square" && "aspect-square",
                   aspectRatio === "video" && "aspect-video",
                 )}
@@ -243,14 +243,14 @@ export function MediaUploader({
                 />
                 <button
                   onClick={() => void handleCancel()}
-                  className="absolute top-2 end-2 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
+                  className="absolute top-2 end-2 rounded-full bg-black/50 p-1.5 text-ui-12 hover:bg-black/70"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {file !== null && file !== undefined && (
-                <p className="text-sm text-zinc-400 truncate">
+                <p className="text-sm text-ui-7 truncate">
                   {file.name} ({(file.size / 1024).toFixed(0)} KB)
                 </p>
               )}
@@ -297,7 +297,7 @@ export function MediaUploader({
           </div>
 
           {/* Info */}
-          <p className="text-xs text-zinc-500 text-center">
+          <p className="text-xs text-ui-6 text-center">
             {t("google_delay_hint")}
           </p>
         </div>

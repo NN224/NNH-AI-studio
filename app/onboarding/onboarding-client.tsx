@@ -722,7 +722,7 @@ export function OnboardingClient(): React.ReactElement {
               height={32}
               className="w-8 h-8"
             />
-            <span className="text-white font-medium text-lg">
+            <span className="text-ui-12 font-medium text-lg">
               NNH AI Studio
             </span>
           </div>
@@ -785,7 +785,7 @@ export function OnboardingClient(): React.ReactElement {
           </AnimatePresence>
 
           {/* Security note */}
-          <p className="text-xs text-zinc-600 mt-6">
+          <p className="text-xs text-ui-5 mt-6">
             {t("security_note_line1")}
             <br />
             {t("security_note_line2")}

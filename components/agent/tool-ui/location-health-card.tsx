@@ -82,7 +82,7 @@ export function LocationHealthCard({
       color: "text-red-400",
       label: t("trend_declining"),
     },
-    stable: { icon: Minus, color: "text-zinc-400", label: t("trend_stable") },
+    stable: { icon: Minus, color: "text-ui-7", label: t("trend_stable") },
   } as const;
 
   const trendKey =
@@ -121,16 +121,16 @@ export function LocationHealthCard({
     <MotionCard
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="rounded-xl border border-zinc-800 bg-zinc-900/50"
+      className="rounded-xl border border-ui-3 bg-ui-2/50"
     >
       {/* Header */}
-      <CardHeader className="border-b border-white/5 pb-3">
+      <CardHeader className="border-b border-ui-12/5 pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-zinc-800 flex items-center justify-center">
-              <HeartPulse className="size-4 text-zinc-300" />
+            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
+              <HeartPulse className="size-4 text-ui-8" />
             </div>
-            <h4 className="text-sm font-semibold text-white">
+            <h4 className="text-sm font-semibold text-ui-12">
               {t("location_health_audit")}
             </h4>
           </div>
@@ -138,7 +138,7 @@ export function LocationHealthCard({
             className={cn(
               "flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border",
               trend.color,
-              "bg-white/5",
+              "bg-ui-12/5",
             )}
           >
             <TrendIcon className="size-3" />
@@ -149,40 +149,40 @@ export function LocationHealthCard({
 
       <CardContent className="space-y-4 pt-4">
         {/* Main Message */}
-        <div className="p-3 rounded-lg bg-white/5 border border-white/5">
-          <p className="text-sm text-zinc-300 leading-relaxed">
+        <div className="p-3 rounded-lg bg-ui-12/5 border border-ui-12/5">
+          <p className="text-sm text-ui-8 leading-relaxed">
             {summaryMessage || message}
           </p>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-xs text-zinc-500 mb-1">
+          <div className="p-2 rounded-lg bg-ui-2/50 border border-ui-12/5 text-center">
+            <p className="text-xs text-ui-6 mb-1">
               {t("score")}
             </p>
-            <p className="text-lg font-bold text-white">
+            <p className="text-lg font-bold text-ui-12">
               {health.averageRating}
             </p>
           </div>
-          <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-xs text-zinc-500 mb-1">
+          <div className="p-2 rounded-lg bg-ui-2/50 border border-ui-12/5 text-center">
+            <p className="text-xs text-ui-6 mb-1">
               {t("pending")}
             </p>
             <p
               className={cn(
                 "text-lg font-bold",
-                health.unrepliedCount > 0 ? "text-red-400" : "text-zinc-500",
+                health.unrepliedCount > 0 ? "text-red-400" : "text-ui-6",
               )}
             >
               {health.unrepliedCount}
             </p>
           </div>
-          <div className="p-2 rounded-lg bg-zinc-900/50 border border-white/5 text-center">
-            <p className="text-xs text-zinc-500 mb-1">
+          <div className="p-2 rounded-lg bg-ui-2/50 border border-ui-12/5 text-center">
+            <p className="text-xs text-ui-6 mb-1">
               {t("recent")}
             </p>
-            <p className="text-lg font-semibold text-white">
+            <p className="text-lg font-semibold text-ui-12">
               {health.recentReviews}
             </p>
           </div>
@@ -191,7 +191,7 @@ export function LocationHealthCard({
         {/* Urgent Issues */}
         {urgentIssues.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-zinc-500 px-1">
+            <p className="text-xs text-ui-6 px-1">
               {t("urgent_findings")}
             </p>
             <div className="space-y-1.5">

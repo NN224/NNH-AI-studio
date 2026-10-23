@@ -42,11 +42,11 @@ export function AttributesStickySaveBar({
       : t("unsaved_changes_plural", { count: unsavedCount });
 
   return (
-    <div className="sticky bottom-4 z-40 mx-auto max-w-4xl p-3 sm:p-4 rounded-2xl bg-zinc-900/95 backdrop-blur-md border border-border shadow-2xl flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
+    <div className="sticky bottom-4 z-40 mx-auto max-w-4xl p-3 sm:p-4 rounded-2xl bg-ui-2/95 backdrop-blur-md border border-border shadow-2xl flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
       {/* Change count indicator */}
       <div className="flex items-center gap-2">
         <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
-        <span className="text-sm font-medium text-white">{unsavedText}</span>
+        <span className="text-sm font-medium text-ui-12">{unsavedText}</span>
       </div>
 
       {/* Actions */}
@@ -59,26 +59,26 @@ export function AttributesStickySaveBar({
               variant="outline"
               size="sm"
               disabled={isSaving}
-              className="border-zinc-700 hover:bg-zinc-800 text-zinc-300 gap-1.5"
+              className="border-ui-4 hover:bg-ui-3 text-ui-8 gap-1.5"
             >
               <X className="h-4 w-4" />
               <span>{t("discard")}</span>
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="bg-zinc-900 border-border">
+          <AlertDialogContent className="bg-ui-2 border-border">
             <AlertDialogHeader>
               <AlertDialogTitle>{t("discard_dialog_title")}</AlertDialogTitle>
-              <AlertDialogDescription className="text-zinc-400">
+              <AlertDialogDescription className="text-ui-7">
                 {t("discard_dialog_desc")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="border-zinc-700 text-zinc-300">
+              <AlertDialogCancel className="border-ui-4 text-ui-8">
                 {t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={onDiscard}
-                className="bg-red-600 text-white hover:bg-red-700"
+                className="bg-red-600 text-ui-12 hover:bg-red-700"
               >
                 {t("confirm_discard")}
               </AlertDialogAction>

@@ -134,8 +134,8 @@ export default function SyncDiagnosticsPage(): React.ReactElement {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-orange-500/10">
-            <RefreshCw className="h-6 w-6 text-orange-500" />
+          <div className="p-2 rounded-lg bg-brand-500/10">
+            <RefreshCw className="h-6 w-6 text-brand-500" />
           </div>
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Sync Tests</h1>

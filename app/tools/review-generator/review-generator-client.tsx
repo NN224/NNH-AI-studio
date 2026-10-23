@@ -513,27 +513,27 @@ export function ReviewGeneratorClient(): React.ReactElement {
       >
         {/* Hero */}
         <div className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-6">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             {copy.heroBadge}
           </span>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-ui-12 mb-4 tracking-tight">
             {copy.heroTitle}
             <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-600">
               {copy.heroHighlight}
             </span>
           </h1>
-          <p className="text-lg text-zinc-400 max-w-lg mx-auto leading-relaxed">
+          <p className="text-lg text-ui-7 max-w-lg mx-auto leading-relaxed">
             {copy.heroDescription}
           </p>
         </div>
 
         {/* Input Form */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 md:p-8 space-y-6">
+        <div className="rounded-2xl border border-ui-3 bg-ui-2/40 p-6 md:p-8 space-y-6">
           {/* Star Rating */}
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-3">
+            <label className="block text-sm font-medium text-ui-8 mb-3">
               {copy.reviewRating}
             </label>
             <div className="flex items-center gap-1">
@@ -550,12 +550,12 @@ export function ReviewGeneratorClient(): React.ReactElement {
                     className={`w-8 h-8 ${
                       s <= (hoveredStar || stars)
                         ? "fill-yellow-400 text-yellow-400"
-                        : "fill-zinc-700 text-zinc-700"
+                        : "fill-ui-4 text-ui-4"
                     } transition-colors`}
                   />
                 </button>
               ))}
-              <span className="ml-3 text-sm text-zinc-400">
+              <span className="ml-3 text-sm text-ui-7">
                 {stars} {getReviewGeneratorStarLabel(stars, contentLocale)}
               </span>
             </div>
@@ -565,7 +565,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
           <div>
             <label
               htmlFor="review-text"
-              className="block text-sm font-medium text-zinc-300 mb-2"
+              className="block text-sm font-medium text-ui-8 mb-2"
             >
               {copy.reviewTextLabel}
             </label>
@@ -575,10 +575,10 @@ export function ReviewGeneratorClient(): React.ReactElement {
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               rows={4}
-              className="w-full rounded-lg bg-zinc-900/60 border border-zinc-700 text-white placeholder:text-zinc-500 px-4 py-3 text-sm focus:outline-none focus:border-orange-500/40 focus:ring-1 focus:ring-orange-500/20 resize-none"
+              className="w-full rounded-lg bg-ui-2/60 border border-ui-4 text-ui-12 placeholder:text-ui-6 px-4 py-3 text-sm focus:outline-none focus:border-brand-500/40 focus:ring-1 focus:ring-brand-500/20 resize-none"
             />
             {reviewText.length > 0 && reviewText.trim().length < 10 && (
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-xs text-ui-6 mt-1">
                 {copy.minCharactersError}
               </p>
             )}
@@ -588,10 +588,10 @@ export function ReviewGeneratorClient(): React.ReactElement {
           <div>
             <label
               htmlFor="biz-name"
-              className="block text-sm font-medium text-zinc-300 mb-2"
+              className="block text-sm font-medium text-ui-8 mb-2"
             >
               {copy.businessNameLabel}{" "}
-              <span className="text-zinc-500 font-normal">
+              <span className="text-ui-6 font-normal">
                 ({copy.optional})
               </span>
             </label>
@@ -601,13 +601,13 @@ export function ReviewGeneratorClient(): React.ReactElement {
               placeholder={copy.businessNamePlaceholder}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="w-full rounded-lg bg-zinc-900/60 border border-zinc-700 text-white placeholder:text-zinc-500 px-4 py-3 h-12 text-sm focus:outline-none focus:border-orange-500/40 focus:ring-1 focus:ring-orange-500/20"
+              className="w-full rounded-lg bg-ui-2/60 border border-ui-4 text-ui-12 placeholder:text-ui-6 px-4 py-3 h-12 text-sm focus:outline-none focus:border-brand-500/40 focus:ring-1 focus:ring-brand-500/20"
             />
           </div>
 
           {/* Tone Selector */}
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-3">
+            <label className="block text-sm font-medium text-ui-8 mb-3">
               {copy.responseTone}
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -619,12 +619,12 @@ export function ReviewGeneratorClient(): React.ReactElement {
                   }}
                   className={`rounded-lg border px-3 py-2.5 text-left transition-all ${
                     tone === t.value
-                      ? "border-orange-500/50 bg-orange-500/10 text-orange-400"
-                      : "border-zinc-800 bg-zinc-900/30 text-zinc-400 hover:border-zinc-700 hover:text-zinc-300"
+                      ? "border-brand-500/50 bg-brand-500/10 text-brand-400"
+                      : "border-ui-3 bg-ui-2/30 text-ui-7 hover:border-ui-4 hover:text-ui-8"
                   }`}
                 >
                   <div className="text-sm font-medium">{t.label}</div>
-                  <div className="text-[11px] opacity-70">{t.description}</div>
+                  <div className="text-caption opacity-70">{t.description}</div>
                 </button>
               ))}
             </div>
@@ -635,7 +635,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
             onClick={handleGenerate}
             disabled={!canGenerate}
             size="lg"
-            className="w-full h-12 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-12 bg-brand-500 hover:bg-brand-600 text-ui-12 font-semibold text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <MessageSquare className="w-4 h-4 mr-2" />
             {copy.generateResponses}
@@ -644,7 +644,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
 
         {/* Trust Signals */}
         {!hasGenerated && (
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-zinc-500">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-ui-6">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
               {copy.noSignup}
@@ -670,12 +670,12 @@ export function ReviewGeneratorClient(): React.ReactElement {
               transition={{ duration: 0.4 }}
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">
+                <h3 className="text-lg font-semibold text-ui-12">
                   {copy.generatedResponses}
                 </h3>
                 <button
                   onClick={handleReset}
-                  className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors"
+                  className="flex items-center gap-1.5 text-sm text-ui-6 hover:text-ui-12 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {copy.startOver}
@@ -685,13 +685,13 @@ export function ReviewGeneratorClient(): React.ReactElement {
               {responses.map((response, index) => (
                 <motion.div
                   key={response.id}
-                  className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-5"
+                  className="rounded-xl border border-ui-3 bg-ui-2/30 p-5"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className="text-xs font-medium text-zinc-500">
+                    <span className="text-xs font-medium text-ui-6">
                       {copy.variation} {index + 1}
                     </span>
                     <button
@@ -703,7 +703,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                           ? "text-emerald-400"
                           : failedCopyId === response.id
                             ? "text-red-400"
-                            : "text-zinc-500 hover:text-white"
+                            : "text-ui-6 hover:text-ui-12"
                       }`}
                     >
                       {response.copied ? (
@@ -724,30 +724,30 @@ export function ReviewGeneratorClient(): React.ReactElement {
                       )}
                     </button>
                   </div>
-                  <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                  <p className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap">
                     {response.text}
                   </p>
                 </motion.div>
               ))}
 
               {/* CTA */}
-              <div className="mt-8 rounded-2xl border border-border bg-gradient-to-br from-orange-500/5 to-transparent p-8 md:p-10 text-center">
+              <div className="mt-8 rounded-2xl border border-border bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center">
                 <div className="flex justify-center mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6 text-orange-400" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center">
+                    <Sparkles className="w-6 h-6 text-brand-400" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-3">
+                <h3 className="text-2xl font-bold text-ui-12 mb-3">
                   {copy.ctaTitle}
                 </h3>
-                <p className="text-zinc-400 max-w-lg mx-auto mb-6 leading-relaxed">
+                <p className="text-ui-7 max-w-lg mx-auto mb-6 leading-relaxed">
                   {copy.ctaDescription}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link href="/signup">
                     <Button
                       size="lg"
-                      className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
+                      className="h-12 px-8 bg-brand-500 hover:bg-brand-600 text-ui-12 font-semibold"
                     >
                       {copy.ctaPrimary}
                       <ArrowRight className="w-4 h-4 ml-2" />
@@ -757,7 +757,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                     <Button
                       size="lg"
                       variant="ghost"
-                      className="h-12 px-8 text-zinc-400 hover:text-white"
+                      className="h-12 px-8 text-ui-7 hover:text-ui-12"
                     >
                       {copy.ctaSecondary}
                     </Button>

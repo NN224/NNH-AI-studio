@@ -1,0 +1,145 @@
+/* ===================================
+   Colours: the one place every colour on the site comes from.
+   Values are "R G B" triplets so classes can add opacity (bg-ui-2/50).
+   Today the site is dark only. A light look later = new values here, no page edits.
+   =================================== */
+
+:root,
+.dark {
+  /* Neutral scale. 0 = deepest background, 12 = strongest text.
+     Use: 0-1 page, 2 cards, 3 raised parts and borders, 4-5 strong borders,
+     6 faint text, 7 secondary text, 8-11 bright text, 12 main text. */
+  --ui-0: 2 2 2; /* #020202 */
+  --ui-1: 9 9 11; /* #09090b */
+  --ui-2: 24 24 27; /* #18181b */
+  --ui-3: 39 39 42; /* #27272a */
+  --ui-4: 63 63 70; /* #3f3f46 */
+  --ui-5: 82 82 91; /* #52525b */
+  --ui-6: 113 113 122; /* #71717a */
+  --ui-7: 161 161 170; /* #a1a1aa */
+  --ui-8: 212 212 216; /* #d4d4d8 */
+  --ui-9: 228 228 231; /* #e4e4e7 */
+  --ui-10: 244 244 245; /* #f4f4f5 */
+  --ui-11: 250 250 250; /* #fafafa */
+  --ui-12: 255 255 255; /* #ffffff */
+
+  /* Brand orange scale (light to deep), same values as Tailwind 4's orange. */
+  --brand-200: oklch(90.1% 0.076 70.697);
+  --brand-300: oklch(83.7% 0.128 66.29);
+  --brand-400: oklch(75% 0.183 55.934);
+  --brand-500: oklch(70.5% 0.213 47.604);
+  --brand-600: oklch(64.6% 0.222 41.116);
+  --brand-950: oklch(26.6% 0.079 36.259);
+
+  /* Roles. Components use these names; they point at the scales above. */
+  --background: var(--ui-1);
+  --foreground: var(--ui-12);
+  --card: var(--ui-2);
+  --card-foreground: var(--ui-12);
+  --popover: var(--ui-2);
+  --popover-foreground: var(--ui-12);
+  --primary: 255 107 0; /* #ff6b00, the action colour */
+  --primary-foreground: 10 10 10; /* black on orange: 7.4:1 */
+  --secondary: var(--ui-1);
+  --secondary-foreground: 226 232 240; /* #e2e8f0 */
+  --muted: var(--ui-2);
+  --muted-foreground: var(--ui-7);
+  --accent: 255 140 0; /* #ff8c00 */
+  --accent-foreground: var(--ui-12);
+  --border: var(--ui-3);
+  --input: var(--ui-2);
+  --ring: var(--primary);
+
+  /* Status */
+  --destructive: 239 68 68; /* #ef4444 */
+  --destructive-foreground: var(--ui-12);
+  --success: 16 185 129; /* #10b981 */
+  --success-foreground: var(--ui-12);
+  --warning: 245 158 11; /* #f59e0b */
+  --warning-foreground: var(--ui-12);
+  --info: 59 130 246; /* #3b82f6 */
+  --info-foreground: var(--ui-12);
+
+  /* Extra accents and charts */
+  --neon-pink: 255 46 151; /* #ff2e97 */
+  --gold: 255 215 0; /* #ffd700 */
+  --cyan: 0 229 255; /* #00e5ff */
+  --blue-light: 96 165 250; /* #60a5fa */
+  --chart-1: var(--primary);
+  --chart-2: var(--info);
+  --chart-3: 168 85 247; /* #a855f7 */
+  --chart-4: var(--success);
+  --chart-5: var(--gold);
+}
+
+:root {
+  /* Per-client branding, overridden at runtime by the theme provider. */
+  --brand-primary: #ffa500;
+  --brand-secondary: #1a1a1a;
+}
+
+@theme inline {
+  --color-ui-0: rgb(var(--ui-0));
+  --color-ui-1: rgb(var(--ui-1));
+  --color-ui-2: rgb(var(--ui-2));
+  --color-ui-3: rgb(var(--ui-3));
+  --color-ui-4: rgb(var(--ui-4));
+  --color-ui-5: rgb(var(--ui-5));
+  --color-ui-6: rgb(var(--ui-6));
+  --color-ui-7: rgb(var(--ui-7));
+  --color-ui-8: rgb(var(--ui-8));
+  --color-ui-9: rgb(var(--ui-9));
+  --color-ui-10: rgb(var(--ui-10));
+  --color-ui-11: rgb(var(--ui-11));
+  --color-ui-12: rgb(var(--ui-12));
+
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-950: var(--brand-950);
+
+  /* Other companies' brand colours (social icons). Never change these. */
+  --color-social-facebook: #1877f2;
+  --color-social-instagram-1: #833ab4;
+  --color-social-instagram-2: #fd1d1d;
+  --color-social-instagram-3: #f77737;
+  --color-social-youtube: #ff0000;
+  --color-social-linkedin: #0a66c2;
+  --color-social-pinterest: #e60023;
+  --color-social-whatsapp: #25d366;
+  --color-social-whatsapp-hover: #20bd5a;
+
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-destructive-foreground: rgb(var(--destructive-foreground));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-chart-1: rgb(var(--chart-1));
+  --color-chart-2: rgb(var(--chart-2));
+  --color-chart-3: rgb(var(--chart-3));
+  --color-chart-4: rgb(var(--chart-4));
+  --color-chart-5: rgb(var(--chart-5));
+
+  --color-brand: #ff8c00;
+  --color-brand-hover: #ff6b00;
+  --color-brand-light: rgba(255, 140, 0, 0.1);
+  --color-brand-muted: rgba(255, 140, 0, 0.2);
+  --color-brand-border: rgba(255, 140, 0, 0.3);
+  --color-surface-dark: #0b0b0f;
+}

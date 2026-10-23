@@ -7,7 +7,7 @@ export default function ReviewsLoading(): React.JSX.Element {
   return (
     <div className="p-4 space-y-3">
       {/* Summary Bar Skeleton */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-3.5 bg-zinc-900/40 border border-border rounded-xl">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-3.5 bg-ui-2/40 border border-border rounded-xl">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 pe-3 border-e border-border">
             <Skeleton className="h-4 w-4 rounded-full" />
@@ -27,7 +27,7 @@ export default function ReviewsLoading(): React.JSX.Element {
       </div>
 
       {/* Reviews List & Toolbar Skeleton */}
-      <div className="bg-zinc-900/30 border border-border rounded-xl overflow-hidden">
+      <div className="bg-ui-2/30 border border-border rounded-xl overflow-hidden">
         {/* Toolbar Skeleton */}
         <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">

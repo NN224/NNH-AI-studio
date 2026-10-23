@@ -47,9 +47,9 @@ export default function ContactContent(): ReactElement {
   };
 
   return (
-    <div className="min-h-screen bg-[#020202] text-zinc-300">
+    <div className="min-h-screen bg-ui-0 text-ui-8">
       {/* Header */}
-      <header className="border-b border-zinc-900">
+      <header className="border-b border-ui-2">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Image
@@ -58,13 +58,13 @@ export default function ContactContent(): ReactElement {
               width={24}
               height={24}
             />
-            <span className="text-white font-medium text-sm">
+            <span className="text-ui-12 font-medium text-sm">
               NNH AI Studio
             </span>
           </Link>
           <Link
             href="/"
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             {t("back")}
@@ -75,17 +75,17 @@ export default function ContactContent(): ReactElement {
       {/* Content */}
       <main className="max-w-4xl mx-auto px-6 py-20">
         <div className="text-center mb-16">
-          <h1 className="text-4xl font-semibold text-white mb-4">
+          <h1 className="text-4xl font-semibold text-ui-12 mb-4">
             {t("hero_title")}
           </h1>
-          <p className="text-lg text-zinc-400">{t("hero_description")}</p>
+          <p className="text-lg text-ui-7">{t("hero_description")}</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-12">
           {/* Contact Info */}
           <div className="space-y-8">
             <div>
-              <h2 className="text-xl font-medium text-white mb-6">
+              <h2 className="text-xl font-medium text-ui-12 mb-6">
                 {t("info_title")}
               </h2>
               <div className="space-y-6">
@@ -94,12 +94,12 @@ export default function ContactContent(): ReactElement {
                     <Mail className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-white font-medium mb-1">
+                    <h3 className="text-ui-12 font-medium mb-1">
                       {t("email_label")}
                     </h3>
                     <a
                       href="mailto:support@nnh.ae"
-                      className="text-zinc-400 hover:text-primary transition-colors"
+                      className="text-ui-7 hover:text-primary transition-colors"
                     >
                       support@nnh.ae
                     </a>
@@ -111,10 +111,10 @@ export default function ContactContent(): ReactElement {
                     <MapPin className="w-5 h-5 text-blue-400" />
                   </div>
                   <div>
-                    <h3 className="text-white font-medium mb-1">
+                    <h3 className="text-ui-12 font-medium mb-1">
                       {t("location_label")}
                     </h3>
-                    <p className="text-zinc-400">{t("location_value")}</p>
+                    <p className="text-ui-7">{t("location_value")}</p>
                   </div>
                 </div>
 
@@ -123,20 +123,20 @@ export default function ContactContent(): ReactElement {
                     <Clock className="w-5 h-5 text-green-400" />
                   </div>
                   <div>
-                    <h3 className="text-white font-medium mb-1">
+                    <h3 className="text-ui-12 font-medium mb-1">
                       {t("response_time_label")}
                     </h3>
-                    <p className="text-zinc-400">{t("response_time_value")}</p>
+                    <p className="text-ui-7">{t("response_time_value")}</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-zinc-900/30 border border-zinc-800">
-              <h3 className="text-white font-medium mb-2">
+            <div className="p-6 rounded-xl bg-ui-2/30 border border-ui-3">
+              <h3 className="text-ui-12 font-medium mb-2">
                 {t("faq_cta_title")}
               </h3>
-              <p className="text-zinc-500 text-sm mb-4">
+              <p className="text-ui-6 text-sm mb-4">
                 {t("faq_cta_description")}
               </p>
               <Link
@@ -149,15 +149,15 @@ export default function ContactContent(): ReactElement {
           </div>
 
           {/* Contact Form */}
-          <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl p-8">
-            <h2 className="text-xl font-medium text-white mb-6">
+          <div className="bg-ui-2/30 border border-ui-3 rounded-2xl p-8">
+            <h2 className="text-xl font-medium text-ui-12 mb-6">
               {t("form_title")}
             </h2>
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div>
                 <label
                   htmlFor="name"
-                  className="block text-sm text-zinc-400 mb-2"
+                  className="block text-sm text-ui-7 mb-2"
                 >
                   {t("form_name")}
                 </label>
@@ -168,7 +168,7 @@ export default function ContactContent(): ReactElement {
                   value={formData.name}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors"
                   placeholder={t("form_name_placeholder")}
                 />
               </div>
@@ -176,7 +176,7 @@ export default function ContactContent(): ReactElement {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm text-zinc-400 mb-2"
+                  className="block text-sm text-ui-7 mb-2"
                 >
                   {t("form_email")}
                 </label>
@@ -187,7 +187,7 @@ export default function ContactContent(): ReactElement {
                   value={formData.email}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors"
                   placeholder={t("form_email_placeholder")}
                 />
               </div>
@@ -195,7 +195,7 @@ export default function ContactContent(): ReactElement {
               <div>
                 <label
                   htmlFor="subject"
-                  className="block text-sm text-zinc-400 mb-2"
+                  className="block text-sm text-ui-7 mb-2"
                 >
                   {t("form_subject")}
                 </label>
@@ -204,7 +204,7 @@ export default function ContactContent(): ReactElement {
                   name="subject"
                   value={formData.subject}
                   onChange={handleFieldChange}
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white focus:outline-none focus:border-zinc-700 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 focus:outline-none focus:border-ui-4 transition-colors"
                 >
                   <option value="general">{t("subject_general")}</option>
                   <option value="support">{t("subject_support")}</option>
@@ -217,7 +217,7 @@ export default function ContactContent(): ReactElement {
               <div>
                 <label
                   htmlFor="message"
-                  className="block text-sm text-zinc-400 mb-2"
+                  className="block text-sm text-ui-7 mb-2"
                 >
                   {t("form_message")}
                 </label>
@@ -228,23 +228,23 @@ export default function ContactContent(): ReactElement {
                   value={formData.message}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-zinc-800 text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 transition-colors resize-none"
+                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors resize-none"
                   placeholder={t("form_message_placeholder")}
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-white text-black font-medium hover:bg-zinc-200 transition-colors"
+                className="w-full py-2.5 rounded-lg bg-ui-12 text-black font-medium hover:bg-ui-9 transition-colors"
               >
                 {t("form_submit")}
               </button>
 
-              <p className="text-xs text-zinc-600 text-center">
+              <p className="text-xs text-ui-5 text-center">
                 {t("form_privacy_notice")}{" "}
                 <Link
                   href="/privacy"
-                  className="text-zinc-400 hover:text-white"
+                  className="text-ui-7 hover:text-ui-12"
                 >
                   {t("form_privacy_link")}
                 </Link>
@@ -255,20 +255,20 @@ export default function ContactContent(): ReactElement {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-900 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-zinc-600">
+      <footer className="border-t border-ui-2 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
             <Link
               href="/privacy"
-              className="hover:text-white transition-colors"
+              className="hover:text-ui-12 transition-colors"
             >
               {t("footer_privacy")}
             </Link>
-            <Link href="/terms" className="hover:text-white transition-colors">
+            <Link href="/terms" className="hover:text-ui-12 transition-colors">
               {t("footer_terms")}
             </Link>
-            <Link href="/about" className="hover:text-white transition-colors">
+            <Link href="/about" className="hover:text-ui-12 transition-colors">
               {t("footer_about")}
             </Link>
           </div>

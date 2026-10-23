@@ -43,7 +43,7 @@ export function ChatHeader({
   return (
     <div
       className={cn(
-        "flex h-12 shrink-0 items-center gap-1 border-b border-white/5 px-2 sm:px-4",
+        "flex h-12 shrink-0 items-center gap-1 border-b border-ui-12/5 px-2 sm:px-4",
         className,
       )}
     >
@@ -52,14 +52,14 @@ export function ChatHeader({
         size="sm"
         onClick={() => setIsSheetOpen(true)}
         aria-label={tAgent("chat_history")}
-        className="size-9 p-0 text-zinc-400 hover:bg-zinc-900 hover:text-white lg:hidden"
+        className="size-9 p-0 text-ui-7 hover:bg-ui-2 hover:text-ui-12 lg:hidden"
       >
         <History className="size-4" />
       </Button>
 
       <h2
         dir="auto"
-        className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-zinc-200"
+        className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-ui-9"
       >
         {title}
       </h2>
@@ -70,7 +70,7 @@ export function ChatHeader({
         onClick={listProps.onNewChat}
         disabled={listProps.isCreatingChat || listProps.isChatBusy}
         aria-label={t("new_chat")}
-        className="size-9 p-0 text-zinc-400 hover:bg-zinc-900 hover:text-white lg:hidden"
+        className="size-9 p-0 text-ui-7 hover:bg-ui-2 hover:text-ui-12 lg:hidden"
       >
         <Plus className="size-4" />
       </Button>
@@ -78,7 +78,7 @@ export function ChatHeader({
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent
           side={isRtl ? "right" : "left"}
-          className="flex w-[85vw] max-w-xs flex-col border-white/5 bg-zinc-950 p-0 pt-12"
+          className="flex w-[85vw] max-w-xs flex-col border-ui-12/5 bg-ui-1 p-0 pt-12"
         >
           <SheetTitle className="sr-only">{tAgent("chat_history")}</SheetTitle>
           <ChatHistoryList

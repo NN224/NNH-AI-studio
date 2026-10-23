@@ -158,7 +158,7 @@ export const PerformanceChart = memo(function PerformanceChart({
               iconType="circle"
               iconSize={8}
               formatter={(value) => (
-                <span className="text-xs text-zinc-400">{value}</span>
+                <span className="text-xs text-ui-7">{value}</span>
               )}
             />
             <Line
@@ -243,9 +243,9 @@ const CustomTooltip = memo(function CustomTooltip({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 shadow-xl"
+          className="bg-ui-2 border border-ui-3 rounded-lg p-3 shadow-xl"
         >
-          <p className="text-xs text-zinc-400 mb-2">{data.fullDate}</p>
+          <p className="text-xs text-ui-7 mb-2">{data.fullDate}</p>
           <div className="space-y-1">
             {payload.map((item, index) => (
               <div
@@ -258,25 +258,25 @@ const CustomTooltip = memo(function CustomTooltip({
                     style={{ backgroundColor: item.color }}
                     aria-hidden="true"
                   />
-                  <span className="text-xs text-zinc-300">{item.name}</span>
+                  <span className="text-xs text-ui-8">{item.name}</span>
                 </div>
-                <span className="text-xs font-medium text-white">
+                <span className="text-xs font-medium text-ui-12">
                   {item.value.toLocaleString()}
                 </span>
               </div>
             ))}
           </div>
           {/* Show breakdown for views */}
-          <div className="mt-2 pt-2 border-t border-zinc-800">
+          <div className="mt-2 pt-2 border-t border-ui-3">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-xs text-zinc-500">{t("maps")}</span>
-              <span className="text-xs text-zinc-400">
+              <span className="text-xs text-ui-6">{t("maps")}</span>
+              <span className="text-xs text-ui-7">
                 {data.mapsViews.toLocaleString()}
               </span>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <span className="text-xs text-zinc-500">{t("search")}</span>
-              <span className="text-xs text-zinc-400">
+              <span className="text-xs text-ui-6">{t("search")}</span>
+              <span className="text-xs text-ui-7">
                 {data.searchViews.toLocaleString()}
               </span>
             </div>

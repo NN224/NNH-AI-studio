@@ -86,13 +86,13 @@ export function DeleteAccountSection({
   return (
     <section
       id="delete-account"
-      className="space-y-5 pt-8 border-t border-white/5"
+      className="space-y-5 pt-8 border-t border-ui-12/5"
     >
       <div>
-        <h2 className="text-lg font-medium text-white tracking-tight">
+        <h2 className="text-lg font-medium text-ui-12 tracking-tight">
           {getTranslation("delete_account_title", "Delete account")}
         </h2>
-        <p className="text-sm text-zinc-500 mt-0.5">
+        <p className="text-sm text-ui-6 mt-0.5">
           {getTranslation(
             "delete_account_desc",
             "Permanently delete your account and all associated data.",
@@ -107,7 +107,7 @@ export function DeleteAccountSection({
             <h3 className="text-sm font-medium text-red-200">
               {getTranslation("delete_account_title", "Delete account")}
             </h3>
-            <p className="text-sm text-zinc-400 leading-relaxed">
+            <p className="text-sm text-ui-7 leading-relaxed">
               {explanation}
             </p>
           </div>
@@ -128,12 +128,12 @@ export function DeleteAccountSection({
             <AlertDialogTrigger asChild>
               <Button
                 variant="destructive"
-                className="bg-red-600 hover:bg-red-700 text-white font-medium text-sm"
+                className="bg-red-600 hover:bg-red-700 text-ui-12 font-medium text-sm"
               >
                 {getTranslation("delete_account_button", "Delete account")}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-zinc-900 border-zinc-800 text-zinc-100 sm:max-w-lg">
+            <AlertDialogContent className="bg-ui-2 border-ui-3 text-ui-10 sm:max-w-lg">
               <AlertDialogHeader className="text-start sm:text-start">
                 <AlertDialogTitle className="text-red-400 flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5" />
@@ -142,19 +142,19 @@ export function DeleteAccountSection({
                     "Delete account",
                   )}
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-zinc-400 text-sm mt-2">
+                <AlertDialogDescription className="text-ui-7 text-sm mt-2">
                   {explanation}
                 </AlertDialogDescription>
               </AlertDialogHeader>
 
-              <div className="space-y-2 py-3 border-y border-zinc-800/80 my-2">
-                <p className="text-sm text-zinc-300">
+              <div className="space-y-2 py-3 border-y border-ui-3/80 my-2">
+                <p className="text-sm text-ui-8">
                   {getTranslation(
                     "delete_account_confirm_label",
                     "To confirm deletion, please enter your email address:",
                   )}
                 </p>
-                <p className="text-sm font-mono text-white bg-zinc-950 px-3 py-1.5 rounded border border-zinc-800 select-all">
+                <p className="text-sm font-mono text-ui-12 bg-ui-1 px-3 py-1.5 rounded border border-ui-3 select-all">
                   {email}
                 </p>
                 <Input
@@ -163,7 +163,7 @@ export function DeleteAccountSection({
                   onChange={(e) => setConfirmEmail(e.target.value)}
                   placeholder={email}
                   disabled={isDeleting}
-                  className="bg-zinc-950 border-zinc-700 text-white placeholder:text-zinc-600 focus-visible:ring-red-500"
+                  className="bg-ui-1 border-ui-4 text-ui-12 placeholder:text-ui-5 focus-visible:ring-red-500"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -172,7 +172,7 @@ export function DeleteAccountSection({
               <AlertDialogFooter className="flex-col-reverse sm:flex-row sm:justify-end gap-2">
                 <AlertDialogCancel
                   disabled={isDeleting}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
+                  className="bg-ui-3 border-ui-4 text-ui-9 hover:bg-ui-4 hover:text-ui-12"
                 >
                   {getTranslation("delete_account_cancel", "Cancel")}
                 </AlertDialogCancel>
@@ -180,7 +180,7 @@ export function DeleteAccountSection({
                   variant="destructive"
                   disabled={!isEmailMatch || isDeleting}
                   onClick={handleDelete}
-                  className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                  className="bg-red-600 hover:bg-red-700 text-ui-12 disabled:opacity-50"
                 >
                   {isDeleting
                     ? getTranslation("delete_account_deleting", "Deleting...")

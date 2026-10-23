@@ -19,12 +19,12 @@ export default function SettingsLoading(): React.JSX.Element {
       </div>
 
       {/* Notice skeleton */}
-      <div className="rounded-xl border border-border bg-zinc-900/30 p-4">
+      <div className="rounded-xl border border-border bg-ui-2/30 p-4">
         <Skeleton className="h-4 w-full max-w-xl" />
       </div>
 
       {/* Brand DNA Card with 4 tab headers */}
-      <div className="rounded-xl border border-border bg-zinc-900/30 overflow-hidden">
+      <div className="rounded-xl border border-border bg-ui-2/30 overflow-hidden">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <Skeleton className="h-9 w-9 rounded-lg" />
@@ -40,7 +40,7 @@ export default function SettingsLoading(): React.JSX.Element {
         </div>
         <div className="px-4 pb-4 space-y-4">
           {/* 4 tab headers */}
-          <div className="grid w-full grid-cols-4 gap-1 p-1 rounded-lg bg-zinc-800/50">
+          <div className="grid w-full grid-cols-4 gap-1 p-1 rounded-lg bg-ui-3/50">
             <Skeleton className="h-8 rounded-md" />
             <Skeleton className="h-8 rounded-md" />
             <Skeleton className="h-8 rounded-md" />
@@ -60,7 +60,7 @@ export default function SettingsLoading(): React.JSX.Element {
       <Skeleton className="h-3 w-64" />
 
       {/* Sync Card */}
-      <div className="rounded-xl border border-border bg-zinc-900/30 p-4 space-y-3">
+      <div className="rounded-xl border border-border bg-ui-2/30 p-4 space-y-3">
         <div className="flex items-center gap-3">
           <Skeleton className="h-9 w-9 rounded-lg" />
           <div className="space-y-1.5">

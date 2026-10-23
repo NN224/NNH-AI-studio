@@ -77,7 +77,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
       <JsonLd data={websiteSchema} />
       <JsonLd data={softwareSchema} />
 

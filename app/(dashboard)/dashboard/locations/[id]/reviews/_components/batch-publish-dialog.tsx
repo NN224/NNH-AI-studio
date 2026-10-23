@@ -102,12 +102,12 @@ export function BatchPublishDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[480px] bg-zinc-950 border-border text-white">
+      <DialogContent className="sm:max-w-[480px] bg-ui-1 border-border text-ui-12">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-white">
+          <DialogTitle className="text-lg font-semibold text-ui-12">
             {t("publish_drafts_dialog_title")}
           </DialogTitle>
-          <DialogDescription className="text-zinc-400 text-sm mt-1">
+          <DialogDescription className="text-ui-7 text-sm mt-1">
             {t("publish_drafts_dialog_desc", {
               count: selectedDraftReviews.length,
             })}
@@ -128,14 +128,14 @@ export function BatchPublishDialog({
             variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isBatchPublishing}
-            className="text-zinc-400 hover:text-white"
+            className="text-ui-7 hover:text-ui-12"
           >
             {t("cancel")}
           </Button>
           <Button
             onClick={() => void handleBatchPublish()}
             disabled={isBatchPublishing || selectedDraftReviews.length === 0}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white gap-1.5"
+            className="bg-emerald-600 hover:bg-emerald-500 text-ui-12 gap-1.5"
           >
             {isBatchPublishing ? (
               <>

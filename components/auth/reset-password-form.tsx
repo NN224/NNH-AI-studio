@@ -148,7 +148,7 @@ export function ResetPasswordForm(): React.JSX.Element {
             height={32}
             className="w-8 h-8"
           />
-          <span className="text-white font-semibold tracking-tight text-lg">
+          <span className="text-ui-12 font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
         </div>
@@ -176,7 +176,7 @@ export function ResetPasswordForm(): React.JSX.Element {
 
       {/* Footer */}
       <div className="mt-8 text-center">
-        <p className="text-[10px] text-zinc-600">
+        <p className="text-2xs text-ui-5">
           © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
@@ -220,10 +220,10 @@ function ResetPasswordFormContent({
       className="space-y-5"
     >
       <div className="space-y-1 text-center lg:text-left">
-        <h1 className="text-2xl tracking-tight text-white font-semibold">
+        <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("set_new_password")}
         </h1>
-        <p className="text-sm text-zinc-500">{t("create_strong_password")}</p>
+        <p className="text-sm text-ui-6">{t("create_strong_password")}</p>
       </div>
 
       {/* Error Message */}
@@ -250,25 +250,25 @@ function ResetPasswordFormContent({
         <div className="space-y-1">
           <Label
             htmlFor="password"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("new_password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 pr-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <button
               type="button"
               onClick={() => {
                 setShowPassword(!showPassword);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -286,23 +286,23 @@ function ResetPasswordFormContent({
         <div className="space-y-1">
           <Label
             htmlFor="confirmPassword"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("confirm_password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("confirmPassword")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 pr-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -339,10 +339,10 @@ function VerifyingToken({ t }: { t: TranslateFn }): React.JSX.Element {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
         <Loader2 className="h-8 w-8 text-primary animate-spin" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">
+      <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("verifying_link")}
       </h2>
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-ui-7">
         {t("please_wait")}
       </p>
     </motion.div>
@@ -366,10 +366,10 @@ function VerificationErrorState({
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
         <Lock className="h-8 w-8 text-red-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">
+      <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("reset_failed")}
       </h2>
-      <p className="mb-6 text-sm text-zinc-400">{error}</p>
+      <p className="mb-6 text-sm text-ui-7">{error}</p>
       <Link
         href="/forgot-password"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
@@ -392,10 +392,10 @@ function PasswordResetSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
         <Check className="h-8 w-8 text-green-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">
+      <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("password_updated")}
       </h2>
-      <p className="mb-6 text-sm text-zinc-400">
+      <p className="mb-6 text-sm text-ui-7">
         {t("password_reset_success")}
       </p>
       <Link

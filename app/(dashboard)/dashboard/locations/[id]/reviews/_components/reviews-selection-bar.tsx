@@ -71,7 +71,7 @@ export function ReviewsSelectionBar({
           onClearAll={onClearAll}
         />
       ) : (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-ui-7">
           {t("click_reviews_to_select")}
         </p>
       )}
@@ -80,7 +80,7 @@ export function ReviewsSelectionBar({
         <Button
           size="sm"
           variant="outline"
-          className="text-xs border-border text-zinc-300 hover:bg-zinc-800"
+          className="text-xs border-border text-ui-8 hover:bg-ui-3"
           onClick={onSelectVisibleUnreplied}
         >
           {t("select_visible_unreplied", { count: visibleUnrepliedCount })}
@@ -89,7 +89,7 @@ export function ReviewsSelectionBar({
         <Button
           size="sm"
           variant="outline"
-          className="text-xs border-border text-zinc-300 hover:bg-zinc-800"
+          className="text-xs border-border text-ui-8 hover:bg-ui-3"
           onClick={onSelectAllWithDrafts}
         >
           {t("select_all_with_drafts")}
@@ -123,7 +123,7 @@ export function ReviewsSelectionBar({
         {selectedDraftCount > 0 && (
           <Button
             size="sm"
-            className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium gap-1.5"
+            className="text-xs bg-emerald-600 hover:bg-emerald-500 text-ui-12 font-medium gap-1.5"
             onClick={onOpenPublishConfirm}
             disabled={isPublishDisabled}
           >
