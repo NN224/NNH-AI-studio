@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { AccentOptions } from "./_components/accent-options";
 
 // Owner preview: every shared building block on one page, so a theme can be judged piece by piece.
 export const metadata: Metadata = {
@@ -56,7 +55,7 @@ export default function ComponentKitPage(): React.ReactElement {
             <CardTitle>Profile views</CardTitle>
             <CardDescription>Last 7 days</CardDescription>
           </CardHeader>
-          <CardContent className="text-3xl font-semibold">1,058</CardContent>
+          <CardContent className="text-4xl font-semibold tracking-tight">1,058</CardContent>
         </Card>
         <Card size="compact" className="gap-2">
           <div className="flex items-center gap-1 text-primary">
@@ -76,8 +75,6 @@ export default function ComponentKitPage(): React.ReactElement {
           </div>
         </Card>
       </section>
-
-      <AccentOptions />
 
       <section className="max-w-md space-y-3">
         <h2 className="text-base font-semibold">Fields</h2>

@@ -19,8 +19,6 @@
 @import "../styles/marketing.css";
 /* Theme candidate: data-theme="glass" (owner preview). */
 @import "../styles/glass-surfaces.css";
-/* Where the black element goes: options for the owner (removed after the pick). */
-@import "../styles/accent-candidates.css";
 
 @custom-variant dark (&:is(.dark *):not(:is([data-mode="light"] *)));
 
