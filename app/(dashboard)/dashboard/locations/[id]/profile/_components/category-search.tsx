@@ -127,7 +127,7 @@ export function CategorySearch({
               {suggestedCategories.map((cat) => (
                 <Button
                   key={cat.name}
-                  variant="chip"
+                  variant="outline"
                   size="xs"
                   onClick={() => {
                     onChange({

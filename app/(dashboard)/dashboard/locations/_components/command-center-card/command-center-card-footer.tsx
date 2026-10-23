@@ -43,13 +43,13 @@ export function CommandCenterCardFooter({
   return (
     <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex items-center justify-between">
       <div className={cn("flex items-center gap-2", isPaused && "invisible")}>
-        <Button variant="neutral" size="sm" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link href={`/dashboard/locations/${location.id}/reviews`}>
             <MessageSquare className="size-3.5 mr-2" />
             {t("reply_to_reviews")}
           </Link>
         </Button>
-        <Button variant="neutral" size="sm" asChild>
+        <Button variant="outline" size="sm" asChild>
           <Link href={`/dashboard/locations/${location.id}/profile`}>
             <Edit className="size-3.5 mr-2" />
             {t("edit_profile")}

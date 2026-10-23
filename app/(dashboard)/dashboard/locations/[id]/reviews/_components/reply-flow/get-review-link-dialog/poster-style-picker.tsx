@@ -25,7 +25,7 @@ export function PosterStylePicker({
         {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
           <Button
             key={key}
-            variant="chip"
+            variant="outline"
             size="sm"
             type="button"
             onClick={() => onSelectStyle(key)}

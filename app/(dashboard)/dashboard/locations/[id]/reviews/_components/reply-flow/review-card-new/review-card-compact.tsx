@@ -152,13 +152,13 @@ export function ReviewCardCompact({
         {/* Collapsible Reply */}
         {hasReplyText && (
           <Button
-            variant="quiet"
+            variant="ghost"
             size="auto"
             onClick={(e) => {
               e.stopPropagation();
               setShowReply(!showReply);
             }}
-            className="mb-2 gap-1 text-2xs font-normal"
+            className="mb-2 gap-1 text-2xs font-normal text-muted-foreground hover:text-foreground"
           >
             {showReply ? (
               <ChevronUp className="size-3" />

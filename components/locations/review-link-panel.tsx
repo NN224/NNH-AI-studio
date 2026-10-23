@@ -82,7 +82,7 @@ export function ReviewLinkPanel({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={handleCopy}
               aria-label={t("copy")}
@@ -144,7 +144,7 @@ export function ReviewLinkPanel({
             </p>
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               className="mt-3"
               onClick={handleDownloadQr}
@@ -191,7 +191,7 @@ export function ReviewLinkPanel({
               />
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 className="shrink-0"
                 onClick={handleCopy}
@@ -241,7 +241,7 @@ export function ReviewLinkPanel({
           </p>
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             className="mt-3"
             onClick={handleDownloadQr}

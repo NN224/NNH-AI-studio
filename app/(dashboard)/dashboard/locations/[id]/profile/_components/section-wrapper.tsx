@@ -192,10 +192,10 @@ export function SectionWrapper({
                 {!disabled && hasEditHandler && (
                   <Button
                     type="button"
-                    variant="link"
+                    variant="ghost"
                     size="auto"
                     onClick={handleEditClick}
-                    className="gap-1"
+                    className="gap-1 text-muted-foreground hover:text-foreground"
                   >
                     <Pencil className="size-3" />
                     {t("edit")}

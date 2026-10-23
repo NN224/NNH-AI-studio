@@ -226,7 +226,7 @@ export function BillingSection({
               <div className="p-3 rounded-lg bg-ui-2/60 border border-ui-12/5 text-xs text-ui-7">
                 <p>
                   {t("plan_managed_by_nnh")}{" "}
-                  <Button asChild variant="link" size="auto">
+                  <Button asChild variant="ghost" size="auto">
                     <Link href="/contact">
                       {t("contact_us_to_change")}
                     </Link>
@@ -295,7 +295,7 @@ export function BillingSection({
               <div className="flex-1">
                 <h4 className="text-sm font-medium text-ui-12 mb-1">{t("billing_unlock_title")}</h4>
                 <p className="text-xs text-ui-7">{tPlan("upgrade_required_desc")}</p>
-                <Button asChild variant="link" size="auto" className="mt-2">
+                <Button asChild variant="ghost" size="auto" className="mt-2">
                   <Link href="/pricing">
                     {tPlan("upgrade_cta")}
                     <ArrowRight className="size-3" />

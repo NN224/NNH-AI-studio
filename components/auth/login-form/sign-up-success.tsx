@@ -22,7 +22,7 @@ export function SignUpSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
         {t("check_your_email")}
       </h2>
       <p className="mb-6 text-sm text-ui-7">{t("confirmation_sent")}</p>
-      <Button asChild variant="link" size="auto">
+      <Button asChild variant="ghost" size="auto">
         <Link href="/login">
           <ArrowRight className="h-4 w-4 rotate-180" />
           {t("back_to_sign_in")}

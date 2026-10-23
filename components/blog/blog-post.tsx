@@ -134,7 +134,7 @@ export function BlogPostView({
 
           {/* Back to blog */}
           <div className="mt-8">
-            <Button asChild variant="quiet" size="auto" className="inline-flex items-center gap-2">
+            <Button asChild variant="ghost" size="auto" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">
               <Link href="/blog">
                 <ArrowLeft className="h-4 w-4" />
                 {copy.backToPosts}

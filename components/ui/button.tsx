@@ -11,25 +11,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // Red text and border, filled red on hover ("Delete", "Remove location").
         destructive:
-          "bg-destructive text-ui-12 hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "border border-destructive/40 bg-transparent text-destructive hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+        // The everyday button. As a toggle (filters, segmented choices) the selected one carries
+        // aria-pressed="true".
         outline:
-          "border border-border/60 bg-background shadow-xs hover:border-border hover:bg-brand-500/10 hover:text-foreground dark:bg-input/30",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        // Outline-styled destructive action ("Remove location"): red border and
-        // text, stays quiet until hovered.
-        danger: "border border-red-500/30 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300",
+          "border border-border/60 bg-background shadow-xs hover:border-border hover:bg-brand-500/10 hover:text-foreground dark:bg-input/30 aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary",
+        // Text-only action: toolbars, "Cancel", inline links, full-width rows.
         ghost: "hover:bg-ui-12/5 hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-        // White (light-on-dark) filled button for a strong action that is not the orange one.
-        neutral: "bg-ui-12 text-ui-1 hover:bg-ui-9",
-        // Text-only action in grey ("Back", "Cancel", "Check another").
-        quiet: "text-muted-foreground hover:text-foreground",
-        // Toggle pill for filters and segmented choices; selected state via aria-pressed.
-        chip: "rounded-full border border-border bg-transparent text-muted-foreground hover:border-ui-4 hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary",
-        // Full-width clickable row (list items, collapsible headers).
-        row: "w-full justify-between whitespace-normal rounded-lg text-start font-normal hover:bg-ui-12/5",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

@@ -205,10 +205,10 @@ export function LanguageSwitcherMenuItem(): React.ReactElement {
     <Button
       onClick={() => void handleToggle()}
       disabled={isPending}
-      variant="row"
+      variant="ghost"
       size="auto"
       className={cn(
-        "flex items-center px-2 py-1.5 cursor-pointer",
+        "flex items-center px-2 py-1.5 cursor-pointer w-full justify-between whitespace-normal rounded-lg text-start font-normal",
         isPending && "opacity-50",
       )}
     >

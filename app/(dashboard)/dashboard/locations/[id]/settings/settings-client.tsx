@@ -333,7 +333,7 @@ export function SettingsClient({
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
-              variant="danger"
+              variant="destructive"
               className="w-full"
             >
               {t("remove_location")}

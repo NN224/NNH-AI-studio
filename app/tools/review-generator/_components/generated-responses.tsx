@@ -36,9 +36,9 @@ export function GeneratedResponses({
         </h3>
         <Button
           onClick={onReset}
-          variant="quiet"
+          variant="ghost"
           size="auto"
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
         >
           <RotateCcw className="size-3.5" />
           {copy.startOver}
@@ -61,9 +61,9 @@ export function GeneratedResponses({
                 onClick={() =>
                   void onCopy(response.id, response.text)
                 }
-                variant="quiet"
+                variant="ghost"
                 size="auto"
-                className={`flex items-center gap-1.5 ${
+                className={`flex items-center gap-1.5 text-muted-foreground hover:text-foreground ${
                   response.copied
                     ? "text-emerald-400"
                     : failedCopyId === response.id

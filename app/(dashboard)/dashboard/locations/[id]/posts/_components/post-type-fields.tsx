@@ -88,7 +88,7 @@ export function PostTypeFields({
         <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
           <Button
             type="button"
-            variant="chip"
+            variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("STANDARD")}
             aria-pressed={topicType === "STANDARD"}
@@ -97,7 +97,7 @@ export function PostTypeFields({
           </Button>
           <Button
             type="button"
-            variant="chip"
+            variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("EVENT")}
             aria-pressed={topicType === "EVENT"}
@@ -106,7 +106,7 @@ export function PostTypeFields({
           </Button>
           <Button
             type="button"
-            variant="chip"
+            variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("OFFER")}
             aria-pressed={topicType === "OFFER"}

@@ -29,7 +29,7 @@ export function KeywordFilters({
       {/* All filter */}
       <Button
         type="button"
-        variant="chip"
+        variant="outline"
         size="xs"
         aria-pressed={tagFilter === "all" && !showHidden}
         onClick={() => {
@@ -48,7 +48,7 @@ export function KeywordFilters({
       {relevanceCounts.relevant > 0 && (
         <Button
           type="button"
-          variant="chip"
+          variant="outline"
           size="xs"
           aria-pressed={tagFilter === "relevant" && !showHidden}
           onClick={() => {
@@ -71,7 +71,7 @@ export function KeywordFilters({
       {relevanceCounts.location > 0 && (
         <Button
           type="button"
-          variant="chip"
+          variant="outline"
           size="xs"
           aria-pressed={tagFilter === "location" && !showHidden}
           onClick={() => {
@@ -94,7 +94,7 @@ export function KeywordFilters({
       {relevanceCounts.competitor > 0 && (
         <Button
           type="button"
-          variant="chip"
+          variant="outline"
           size="xs"
           aria-pressed={tagFilter === "competitor" && !showHidden}
           onClick={() => {
@@ -117,7 +117,7 @@ export function KeywordFilters({
       {relevanceCounts.irrelevant > 0 && (
         <Button
           type="button"
-          variant="chip"
+          variant="outline"
           size="xs"
           aria-pressed={tagFilter === "irrelevant" && !showHidden}
           onClick={() => {
@@ -140,7 +140,7 @@ export function KeywordFilters({
       {relevanceCounts.hidden > 0 && (
         <Button
           type="button"
-          variant="chip"
+          variant="outline"
           size="xs"
           aria-pressed={showHidden}
           onClick={() => {

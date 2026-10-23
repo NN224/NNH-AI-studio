@@ -21,9 +21,9 @@ export function ChangelogLayout({
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Button
             asChild
-            variant="quiet"
+            variant="ghost"
             size="auto"
-            className="inline-flex items-center gap-2"
+            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />

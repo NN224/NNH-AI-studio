@@ -83,9 +83,9 @@ export function ActionListCard({
                 <Button
                   key={action.reviewId}
                   onClick={() => onActionClick?.(action)}
-                  variant="row"
+                  variant="ghost"
                   size="auto"
-                  className="p-3 border border-ui-12/10 bg-ui-2/50"
+                  className="w-full justify-between whitespace-normal rounded-lg text-start font-normal p-3 border border-ui-12/10 bg-ui-2/50"
                 >
                   <div className="flex items-start gap-3">
                     {/* Priority Indicator */}

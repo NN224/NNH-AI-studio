@@ -196,7 +196,7 @@ export function ChatHistoryList({
             <li key={chat.id} className="group relative">
               <Button
                 type="button"
-                variant="row"
+                variant="ghost"
                 size="auto"
                 disabled={isChatBusy && !isActive}
                 aria-current={isActive ? "true" : undefined}
@@ -204,7 +204,7 @@ export function ChatHistoryList({
                   if (!isActive) onChatSelect(chat.id);
                   onNavigate?.();
                 }}
-                className="relative py-2 ps-3 pe-9"
+                className="w-full justify-between whitespace-normal rounded-lg text-start font-normal relative py-2 ps-3 pe-9"
               >
                 {isActive && (
                   <span

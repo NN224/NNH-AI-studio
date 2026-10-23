@@ -209,8 +209,9 @@ export function BasicInfoSection({
                   >
                     {cat.displayName}
                     <Button
-                      variant="quiet"
+                      variant="ghost"
                       size="auto"
+                      className="text-muted-foreground hover:text-foreground"
                       onClick={() =>
                         setAdditionalCategories(
                           additionalCategories.filter(

@@ -122,7 +122,7 @@ export function HoursSection({
             {TEMPLATES.map((template) => (
               <Button
                 key={template.name}
-                variant="chip"
+                variant="outline"
                 size="xs"
                 onClick={() => applyTemplate(template)}
               >

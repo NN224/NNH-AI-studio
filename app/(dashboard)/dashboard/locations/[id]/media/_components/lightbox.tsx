@@ -178,7 +178,7 @@ export function Lightbox({
           {safeUrl && (
             <Button
               asChild
-              variant="neutral"
+              variant="outline"
               size="sm"
             >
               <a

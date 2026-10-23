@@ -26,7 +26,7 @@ export default function AboutContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />
               {t("back")}
@@ -106,10 +106,10 @@ export default function AboutContent(): React.ReactElement {
         </h2>
         <p className="text-ui-7 mb-8">{t("cta_description")}</p>
         <div className="flex justify-center gap-4">
-          <Button asChild variant="neutral">
+          <Button asChild variant="outline">
             <Link href="/signup">{t("cta_get_started")}</Link>
           </Button>
-          <Button asChild variant="secondary">
+          <Button asChild variant="outline">
             <Link href="/contact">{t("cta_contact")}</Link>
           </Button>
         </div>

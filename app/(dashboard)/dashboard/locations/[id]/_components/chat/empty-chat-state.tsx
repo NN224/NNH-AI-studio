@@ -168,7 +168,7 @@ export function EmptyChatState({
         {upgradeRequired && (
           <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
             {tAgent("quota_reached_short")}{" "}
-            <Button asChild variant="quiet" size="auto">
+            <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground">
               <Link href="/pricing" className="underline-offset-4 hover:underline">
                 {tAgent("upgrade_for_unlimited")}
               </Link>

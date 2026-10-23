@@ -75,7 +75,7 @@ export function ImagePicker({
           <div className="flex gap-2">
             <Button
               type="button"
-              variant={imageTab === "library" ? "secondary" : "ghost"}
+              variant={imageTab === "library" ? "outline" : "ghost"}
               size="sm"
               onClick={() => setImageTab("library")}
               className="h-7 text-xs"
@@ -85,7 +85,7 @@ export function ImagePicker({
             </Button>
             <Button
               type="button"
-              variant={imageTab === "url" ? "secondary" : "ghost"}
+              variant={imageTab === "url" ? "outline" : "ghost"}
               size="sm"
               onClick={() => setImageTab("url")}
               className="h-7 text-xs"

@@ -106,7 +106,7 @@ export function InsightsHeader({
               {PRESET_OPTIONS.map((preset) => (
                 <Button
                   key={preset.value}
-                  variant={period === preset.value ? "secondary" : "ghost"}
+                  variant={period === preset.value ? "outline" : "ghost"}
                   size="sm"
                   className="w-full justify-start font-normal text-start"
                   onClick={() => {

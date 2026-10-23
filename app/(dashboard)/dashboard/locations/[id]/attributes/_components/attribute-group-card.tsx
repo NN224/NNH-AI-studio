@@ -70,10 +70,10 @@ export function AttributeGroupCard({
       {/* Header button */}
       <Button
         type="button"
-        variant="row"
+        variant="ghost"
         size="auto"
         onClick={onToggle}
-        className="flex items-center p-4"
+        className="w-full justify-between whitespace-normal rounded-lg text-start font-normal flex items-center p-4"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className={cn("p-2.5 rounded-xl shrink-0", colorClass)}>

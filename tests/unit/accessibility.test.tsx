@@ -59,9 +59,9 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           <Button variant="default">Default</Button>
           <Button variant="destructive">Destructive</Button>
           <Button variant="outline">Outline</Button>
-          <Button variant="secondary">Secondary</Button>
+          <Button variant="outline">Secondary</Button>
           <Button variant="ghost">Ghost</Button>
-          <Button variant="link">Link</Button>
+          <Button variant="ghost">Link</Button>
         </div>,
       );
       const results = await axe(container);
@@ -253,7 +253,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             High contrast text
           </p>
           <Button variant="default">Primary Button</Button>
-          <Button variant="secondary">Secondary Button</Button>
+          <Button variant="outline">Secondary Button</Button>
         </div>,
       );
       const results = await axe(container);

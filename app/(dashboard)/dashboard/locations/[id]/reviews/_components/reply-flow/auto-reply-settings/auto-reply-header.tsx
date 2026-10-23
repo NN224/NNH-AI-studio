@@ -33,10 +33,10 @@ export function AutoReplyHeader({
   return (
     <div className="px-3 py-2.5 flex items-center justify-between">
       <Button
-        variant="row"
+        variant="ghost"
         size="auto"
         type="button"
-        className="flex-1 min-w-0 justify-start gap-2 hover:bg-transparent"
+        className="w-full whitespace-normal rounded-lg text-start font-normal flex-1 min-w-0 justify-start gap-2 hover:bg-transparent"
         onClick={onToggleExpanded}
       >
         <div

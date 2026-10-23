@@ -111,7 +111,7 @@ export default function FeaturesContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />
               {t("back")}
@@ -220,7 +220,7 @@ export default function FeaturesContent(): React.ReactElement {
             {t("cta_ready_title")}
           </h2>
           <p className="text-ui-7 mb-8">{t("cta_ready_desc")}</p>
-          <Button asChild variant="neutral" size="lg" className="gap-2">
+          <Button asChild variant="outline" size="lg" className="gap-2">
             <Link href="/signup">
               {t("cta_trial")}
               <ArrowRight className="w-4 h-4" />

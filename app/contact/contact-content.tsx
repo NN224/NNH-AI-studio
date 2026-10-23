@@ -251,7 +251,7 @@ export default function ContactContent(): ReactElement {
 
               <Button
                 type="submit"
-                variant="neutral"
+                variant="outline"
                 size="lg"
                 className="w-full"
               >

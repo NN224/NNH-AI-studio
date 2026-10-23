@@ -157,7 +157,7 @@ export function AiWriter({
           <div className="flex rounded-md border border-border/60 bg-background/80 p-0.5">
             <Button
               type="button"
-              variant="chip"
+              variant="outline"
               size="xs"
               onClick={() => setLanguage("en")}
               disabled={isBusy}
@@ -167,7 +167,7 @@ export function AiWriter({
             </Button>
             <Button
               type="button"
-              variant="chip"
+              variant="outline"
               size="xs"
               onClick={() => setLanguage("ar")}
               disabled={isBusy}
@@ -204,7 +204,7 @@ export function AiWriter({
                   <Button
                     key={item.id}
                     type="button"
-                    variant="chip"
+                    variant="outline"
                     size="xs"
                     onClick={() => setTopic(item.id)}
                     disabled={isBusy}

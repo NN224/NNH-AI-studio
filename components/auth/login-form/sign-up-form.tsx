@@ -347,7 +347,7 @@ export function SignUpForm({
       {/* Sign In Link */}
       <p className="text-center text-sm text-ui-7">
         {t("already_have_account")}{" "}
-        <Button variant="link" size="auto" onClick={onSwitchToSignin}>
+        <Button variant="ghost" size="auto" onClick={onSwitchToSignin}>
           {t("sign_in")}
         </Button>
       </p>
