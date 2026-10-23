@@ -45,13 +45,13 @@ export type ReviewActionRow = {
   createdAt?: string | Date | null;
 };
 
-export type PlanErrorResult = {
+type PlanErrorResult = {
   code?: string;
   used?: number;
   limit?: number;
 };
 
-export function toIsoString(value: string | Date | null | undefined): string {
+function toIsoString(value: string | Date | null | undefined): string {
   if (value instanceof Date) {
     return value.toISOString();
   }
@@ -95,10 +95,6 @@ export function canGenerateReplyDraft(
 
 export function isPlanErrorCode(code: string | undefined): boolean {
   return code === "UPGRADE_REQUIRED" || code === "QUOTA_EXCEEDED";
-}
-
-export function isNegativeReview(starRating: number): boolean {
-  return starRating <= 3;
 }
 
 export function usePlanErrorToast(): (result: PlanErrorResult) => void {

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import {
   Select,
-  CustomSelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -136,7 +136,7 @@ export function AttributeItem({
             <SelectTrigger className="w-full sm:w-[180px] h-9 bg-ui-3/60 border-ui-4 text-sm">
               <SelectValue placeholder={t("select")} />
             </SelectTrigger>
-            <CustomSelectContent className="bg-ui-2 border-ui-4">
+            <SelectContent className="bg-ui-2 border-ui-4">
               <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
               {metadata.valueMetadata
                 ?.filter(
@@ -150,7 +150,7 @@ export function AttributeItem({
                     {opt.displayName}
                   </SelectItem>
                 ))}
-            </CustomSelectContent>
+            </SelectContent>
           </Select>
         )}
 

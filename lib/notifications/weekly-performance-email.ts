@@ -1,14 +1,14 @@
 // lib/notifications/weekly-performance-email.ts
 // Pure builder for the weekly performance email
 
-export interface PerformanceMetricsData {
+interface PerformanceMetricsData {
   views: number;
   calls: number;
   directions: number;
   websiteClicks: number;
 }
 
-export interface BuildWeeklyPerformanceEmailInput {
+interface BuildWeeklyPerformanceEmailInput {
   locationName: string;
   current: PerformanceMetricsData;
   previous: PerformanceMetricsData;
@@ -17,7 +17,7 @@ export interface BuildWeeklyPerformanceEmailInput {
   locale: "en" | "ar";
 }
 
-export interface BuildWeeklyPerformanceEmailResult {
+interface BuildWeeklyPerformanceEmailResult {
   subject: string;
   html: string;
   text: string;

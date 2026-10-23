@@ -231,7 +231,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
 /**
  * Context for Public Actions (no user required)
  */
-export type PublicActionContext = {
+type PublicActionContext = {
   supabase: Awaited<ReturnType<typeof createClient>>;
   requestId: string;
 };

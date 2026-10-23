@@ -6,7 +6,7 @@ export const postTopicTypes = ["STANDARD", "EVENT", "OFFER"] as const;
 export type PostTopicType = (typeof postTopicTypes)[number];
 
 // CTA types supported by Google
-export const ctaTypes = [
+const ctaTypes = [
   "NONE",
   "BOOK",
   "ORDER",
@@ -16,8 +16,6 @@ export const ctaTypes = [
   "CALL",
   "GET_OFFER",
 ] as const;
-export type CTAType = (typeof ctaTypes)[number];
-
 // AI tone options
 export const aiTones = [
   "professional",
@@ -173,53 +171,3 @@ export const createPostSchema = z
     }
   });
 
-export type CreatePostFormData = z.infer<typeof createPostSchema>;
-
-// Default values for form initialization
-export const defaultPostFormValues: Partial<CreatePostFormData> = {
-  topicType: "STANDARD",
-  summary: "",
-  mediaItems: [],
-  ctaType: "NONE",
-  ctaUrl: "",
-  scheduleMode: "now",
-  saveAsTemplate: false,
-  timezone: "Asia/Dubai",
-};
-
-// Helper to get topic type label
-export function getTopicTypeLabel(type: PostTopicType): string {
-  const labels: Record<PostTopicType, string> = {
-    STANDARD: "What's New",
-    EVENT: "Event",
-    OFFER: "Offer",
-  };
-  return labels[type];
-}
-
-// Helper to get CTA label
-export function getCTALabel(type: CTAType): string {
-  const labels: Record<CTAType, string> = {
-    NONE: "No Button",
-    BOOK: "Book",
-    ORDER: "Order Online",
-    BUY: "Buy",
-    LEARN_MORE: "Learn More",
-    SIGN_UP: "Sign Up",
-    CALL: "Call Now",
-    GET_OFFER: "Get Offer",
-  };
-  return labels[type];
-}
-
-// Helper to get AI tone label
-export function getAIToneLabel(tone: AITone): string {
-  const labels: Record<AITone, string> = {
-    professional: "Professional",
-    friendly: "Friendly",
-    urgent: "Urgent",
-    promotional: "Promotional",
-    casual: "Casual",
-  };
-  return labels[tone];
-}

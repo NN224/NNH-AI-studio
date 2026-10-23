@@ -1,4 +1,4 @@
-export interface ReviewBatchValidationResult {
+interface ReviewBatchValidationResult {
   uniqueReviewIds: string[];
   invalidReviewIds: string[];
   isValid: boolean;

@@ -7,6 +7,7 @@ import { Sparkles, MessageSquare, Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 
 interface InsightAction {
@@ -89,13 +90,15 @@ export function AIInsightsBanner({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
-        className={cn(
-          "p-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent",
-          "border border-border rounded-2xl",
-          "shadow-[0_0_40px_rgba(249,115,22,0.15)]",
-          className,
-        )}
       >
+        <Card
+          size="compact"
+          className={cn(
+            "border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent",
+            "shadow-[0_0_40px_rgba(249,115,22,0.15)]",
+            className,
+          )}
+        >
         <div className="flex items-start gap-4">
           {/* Icon */}
           <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -142,6 +145,7 @@ export function AIInsightsBanner({
             <X className="size-5" />
           </Button>
         </div>
+        </Card>
       </motion.div>
     </AnimatePresence>
   );

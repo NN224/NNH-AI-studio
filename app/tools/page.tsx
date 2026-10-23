@@ -3,6 +3,7 @@ import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
+import { Card } from "@/components/ui/card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getToolsUiCopy } from "@/lib/tools-ui";
 import { buildAlternates } from "@/lib/i18n/site-locale";
@@ -127,7 +128,7 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
         <div className="max-w-4xl mx-auto grid gap-6">
           {tools.map((tool) => {
             const Icon = tool.icon;
-            const cardClass = `group block rounded-2xl border p-6 md:p-8 transition-all duration-300 ${
+            const cardClass = `group p-6 md:p-8 transition-all duration-300 ${
               tool.available
                 ? "border-ui-3 bg-ui-2/30 hover:border-brand-500/40 hover:bg-ui-2/50 cursor-pointer"
                 : "border-ui-3/50 bg-ui-2/10 opacity-60 cursor-default"
@@ -172,13 +173,15 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
             );
 
             return tool.available ? (
-              <Link key={tool.title} href={tool.href} className={cardClass}>
-                {cardContent}
+              <Link key={tool.title} href={tool.href} className="group block">
+                <Card size="compact" className={cardClass}>
+                  {cardContent}
+                </Card>
               </Link>
             ) : (
-              <div key={tool.title} className={cardClass}>
+              <Card key={tool.title} size="compact" className={cardClass}>
                 {cardContent}
-              </div>
+              </Card>
             );
           })}
         </div>

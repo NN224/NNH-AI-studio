@@ -2,15 +2,26 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+type CardProps = React.ComponentProps<"div"> & {
+  /** compact: one padded box (p-4) without header/content sections. */
+  size?: "default" | "compact";
+  /** Highlights on hover, for cards that are clickable as a whole. */
+  interactive?: boolean;
+};
+
 function Card({
   className,
+  size = "default",
+  interactive = false,
   ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+}: CardProps): React.ReactElement {
   return (
     <div
       data-slot="card"
       className={cn(
-        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
+        "bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm",
+        size === "compact" ? "gap-0 p-4" : "gap-6 py-6",
+        interactive && "cursor-pointer transition-colors hover:border-ui-4 hover:bg-ui-3/40",
         className,
       )}
       {...props}

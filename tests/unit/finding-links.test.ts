@@ -2,7 +2,6 @@ import { describe, expect, test } from "@jest/globals";
 import {
   getFindingActionHref,
   resolveFindingActionHref,
-  FINDING_PATH_MAP,
 } from "@/app/(dashboard)/dashboard/locations/[id]/audit/_lib/finding-links";
 
 describe("finding-links mapping", () => {

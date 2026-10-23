@@ -1,9 +1,9 @@
-export interface AlternativeFeature {
+interface AlternativeFeature {
   name: string;
   description: string;
 }
 
-export interface AlternativeData {
+interface AlternativeData {
   tool: string;
   toolUrl: string;
   metaTitle: string;
@@ -16,7 +16,7 @@ export interface AlternativeData {
   ctaText: string;
 }
 
-export const alternatives: Record<string, AlternativeData> = {
+const alternatives: Record<string, AlternativeData> = {
   "localo-alternative": {
     tool: "Localo",
     toolUrl: "https://localo.com",
@@ -174,7 +174,7 @@ export const alternatives: Record<string, AlternativeData> = {
   },
 };
 
-export const alternativesAr: Record<string, AlternativeData> = {
+const alternativesAr: Record<string, AlternativeData> = {
   "localo-alternative": {
     tool: "Localo",
     toolUrl: "https://localo.com",

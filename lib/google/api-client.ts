@@ -27,7 +27,7 @@ const hasErrorCode = (value: unknown): value is { code: number } =>
 /**
  * Google API Error Codes
  */
-export type GoogleApiErrorCode =
+type GoogleApiErrorCode =
   | "RATE_LIMITED"
   | "QUOTA_EXCEEDED"
   | "UNAUTHORIZED"
@@ -324,7 +324,7 @@ export interface GoogleLocation {
   } | null;
 }
 
-export interface GoogleReview {
+interface GoogleReview {
   name?: string | null;
   reviewId?: string | null;
   reviewer?: {
@@ -341,15 +341,7 @@ export interface GoogleReview {
   } | null;
 }
 
-export interface GoogleAccount {
-  name?: string | null;
-  accountName?: string | null;
-  type?: string | null;
-  verificationState?: string | null;
-  vettedState?: string | null;
-}
-
-export interface TokenRefreshResult {
+interface TokenRefreshResult {
   success: boolean;
   accessToken?: string;
   error?: string;
@@ -358,7 +350,7 @@ export interface TokenRefreshResult {
 /**
  * True when Google says the OAuth grant is revoked or expired for good.
  */
-export function isRevokedGrantError(error: unknown): boolean {
+function isRevokedGrantError(error: unknown): boolean {
   return (
     (error as { response?: { data?: { error?: unknown } } })?.response?.data
       ?.error === "invalid_grant" ||
@@ -512,7 +504,7 @@ export async function getValidAccessToken(account: {
 /**
  * Response from listing reviews for a location
  */
-export interface ListReviewsResponse {
+interface ListReviewsResponse {
   reviews?: GoogleReview[];
   nextPageToken?: string | null;
   averageRating?: number | null;
@@ -522,7 +514,7 @@ export interface ListReviewsResponse {
 /**
  * Response from updating a review reply
  */
-export interface ReviewReplyResponse {
+interface ReviewReplyResponse {
   comment?: string | null;
   updateTime?: string | null;
 }
@@ -530,7 +522,7 @@ export interface ReviewReplyResponse {
 /**
  * Call to action for local posts
  */
-export interface LocalPostCallToAction {
+interface LocalPostCallToAction {
   actionType: string;
   url?: string;
 }
@@ -538,7 +530,7 @@ export interface LocalPostCallToAction {
 /**
  * Request body for creating a local post
  */
-export interface LocalPostRequestBody {
+interface LocalPostRequestBody {
   languageCode: string;
   summary: string;
   topicType: string;
@@ -548,7 +540,7 @@ export interface LocalPostRequestBody {
 /**
  * Response from creating a local post
  */
-export interface LocalPostResponse {
+interface LocalPostResponse {
   name?: string | null;
   languageCode?: string | null;
   summary?: string | null;
@@ -563,12 +555,12 @@ export interface LocalPostResponse {
 /**
  * Response from listing local posts
  */
-export interface ListLocalPostsResponse {
+interface ListLocalPostsResponse {
   localPosts?: LocalPostResponse[];
   nextPageToken?: string | null;
 }
 
-export interface MyBusinessClient {
+interface MyBusinessClient {
   accounts: {
     locations: {
       reviews: {
@@ -1047,156 +1039,3 @@ export async function fetchLocationMedia(
   return { logoUrl, coverUrl, mediaItems, complete };
 }
 
-/**
- * Response from uploading media
- */
-interface UploadMediaResponse {
-  name?: string | null;
-  googleUrl?: string | null;
-  thumbnailUrl?: string | null;
-}
-
-/**
- * Upload image to Google Business Profile via a public URL
- *
- * This is the preferred production approach:
- * 1. Upload image to Supabase Storage first
- * 2. Get a public URL
- * 3. Send the URL to Google (they fetch it)
- *
- * This method is more reliable than base64 and keeps a copy in our storage.
- *
- * @param locationResourceName - Full resource name (accounts/123/locations/456)
- * @param accessToken - Valid Google OAuth2 access token
- * @param publicImageUrl - Publicly accessible URL of the image
- * @param category - Type of media (PROFILE, COVER, etc.)
- */
-export async function uploadImageToGoogle(
-  locationResourceName: string,
-  accessToken: string,
-  publicImageUrl: string,
-  category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL",
-): Promise<{
-  success: boolean;
-  googleMediaId?: string;
-  googleUrl?: string;
-  error?: string;
-  isRetryable?: boolean;
-}> {
-  // Validate resource name format
-  if (!locationResourceName.startsWith("accounts/")) {
-    return {
-      success: false,
-      error: `Invalid resource name format: ${locationResourceName}`,
-      isRetryable: false,
-    };
-  }
-
-  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-  try {
-    const data = await safeGoogleFetch<UploadMediaResponse>(mediaUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        locationAssociation: {
-          category,
-        },
-        mediaFormat: "PHOTO",
-        sourceUrl: publicImageUrl, // Google fetches from this URL
-      }),
-    });
-
-    const fetchedUrl = data.googleUrl ?? data.thumbnailUrl ?? null;
-    let googleUrl = fetchedUrl;
-
-    // Apply size parameters based on category
-    if (hasValue(googleUrl)) {
-      const size = category === "COVER" ? "s800" : "s200";
-      googleUrl = googleUrl
-        .replace(/=s\d+$/, `=${size}`)
-        .replace(/=s0$/, `=${size}`);
-      if (!googleUrl.includes("=s")) {
-        googleUrl = `${googleUrl}=${size}`;
-      }
-    } else {
-      googleUrl = null;
-    }
-
-    return {
-      success: true,
-      googleMediaId: hasValue(data.name ?? null)
-        ? (data.name ?? undefined)
-        : undefined,
-      googleUrl: hasValue(googleUrl) ? googleUrl : undefined,
-    };
-  } catch (error) {
-    if (isGoogleApiError(error)) {
-      logError(
-        `[uploadImageToGoogle] Failed (${error.status} ${error.code}):`,
-        {
-          message: error.message,
-          isRetryable: error.isRetryable,
-        },
-      );
-      return {
-        success: false,
-        error: error.toUserMessage(),
-        isRetryable: error.isRetryable,
-      };
-    }
-
-    logError("[uploadImageToGoogle] Error:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Upload failed",
-      isRetryable: false,
-    };
-  }
-}
-
-// ============================================================================
-// Performance API Types & Client
-// ============================================================================
-
-export type DailyMetric =
-  | "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"
-  | "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"
-  | "BUSINESS_IMPRESSIONS_MOBILE_MAPS"
-  | "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"
-  | "CALL_CLICKS"
-  | "WEBSITE_CLICKS"
-  | "BUSINESS_DIRECTION_REQUESTS"
-  | "BUSINESS_BOOKINGS"
-  | "BUSINESS_FOOD_ORDERS"
-  | "BUSINESS_CONVERSATIONS";
-
-export interface DailyMetricTimeSeries {
-  dailyMetric: DailyMetric;
-  timeSeries: {
-    datedValues: Array<{
-      date: { year: number; month: number; day: number };
-      value: string;
-    }>;
-  };
-}
-
-export interface PerformanceMetricsResponse {
-  multiDailyMetricTimeSeries?: DailyMetricTimeSeries[];
-}
-
-export interface PerformanceClient {
-  locations: {
-    fetchMultiDailyMetricsTimeSeries: (params: {
-      location: string;
-      dailyMetrics: DailyMetric[];
-      dailyRange: {
-        startDate: { year: number; month: number; day: number };
-        endDate: { year: number; month: number; day: number };
-      };
-    }) => Promise<{ data: PerformanceMetricsResponse }>;
-  };
-}

@@ -1,6 +1,6 @@
-export type ToolsLocale = "en" | "ar";
+type ToolsLocale = "en" | "ar";
 
-export interface ToolUiItem {
+interface ToolUiItem {
   title: string;
   description: string;
   href: string;

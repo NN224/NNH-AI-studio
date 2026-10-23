@@ -1,7 +1,8 @@
 "use client";
 
 import { Tags, Search, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
-import { Card, EmptyState } from "@/components/locations/shared";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { isAttributeConfigured } from "./_components/utils";
 import { useAttrTranslations } from "./_components/use-attr-translations";
@@ -86,7 +87,7 @@ export function AttributesClient({
         </div>
       ) : hasFetchError ? (
         /* Proper Error State with Retry when loading attributes fails */
-        <Card className="border-border">
+        <Card size="compact" className="p-0">
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
             <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
             <h3 className="text-base font-semibold text-ui-12 mb-2">
@@ -109,7 +110,7 @@ export function AttributesClient({
         </Card>
       ) : !hasPrimaryCategoryId ? (
         /* Empty State for no category set */
-        <Card className="border-border">
+        <Card size="compact" className="p-0">
           <EmptyState
             icon={AlertCircle}
             title={t("no_category_set")}
@@ -118,7 +119,7 @@ export function AttributesClient({
         </Card>
       ) : filteredGroups.length === 0 ? (
         /* Empty State for no search results or no attributes */
-        <Card className="border-border">
+        <Card size="compact" className="p-0">
           <EmptyState
             icon={hasSearchQuery ? Search : Tags}
             title={hasSearchQuery ? t("no_results") : t("no_attributes")}
@@ -127,13 +128,12 @@ export function AttributesClient({
                 ? t("no_attributes_match", { query: searchQuery })
                 : t("no_attributes_available")
             }
-            action={
-              hasSearchQuery
-                ? {
-                    label: t("clear_search"),
-                    onClick: () => setSearchQuery(""),
-                  }
-                : undefined
+            actions={
+              hasSearchQuery ? (
+                <Button size="sm" onClick={() => setSearchQuery("")}>
+                  {t("clear_search")}
+                </Button>
+              ) : undefined
             }
           />
         </Card>
@@ -163,7 +163,7 @@ export function AttributesClient({
       )}
 
       {/* Info Card */}
-      <Card className="p-4 border-blue-500/20 bg-blue-500/5">
+      <Card size="compact" className="border-blue-500/20 bg-blue-500/5">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
             <Tags className="h-5 w-5 text-blue-400" />

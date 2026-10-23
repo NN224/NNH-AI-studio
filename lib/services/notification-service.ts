@@ -28,7 +28,7 @@ export interface NotificationSettings {
   updatedAt: Date;
 }
 
-export interface NotificationServiceResult<T = void> {
+interface NotificationServiceResult<T = void> {
   success: boolean;
   data?: T;
   error?: string;

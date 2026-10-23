@@ -100,7 +100,7 @@ const rateLimiters = {
     : null,
 };
 
-export type RateLimitType = keyof typeof rateLimiters;
+type RateLimitType = keyof typeof rateLimiters;
 
 interface RateLimitResult {
   success: boolean;

@@ -9,7 +9,7 @@ import type { User } from "@supabase/supabase-js";
 /**
  * Cached user result type
  */
-export type CachedAuthResult = {
+type CachedAuthResult = {
   user: User | null;
   userId: string | null;
   isAuthenticated: boolean;

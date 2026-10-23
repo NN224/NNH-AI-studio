@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type {
   AttributeGroup,
   AttributeMetadata,
@@ -65,7 +66,7 @@ export function AttributeGroupCard({
     totalAttributes > 0 ? Math.round((setCount / totalAttributes) * 100) : 0;
 
   return (
-    <div className="rounded-2xl border border-border bg-ui-2/50 overflow-hidden">
+    <Card size="compact" className="overflow-hidden p-0">
       {/* Header button */}
       <Button
         type="button"
@@ -149,6 +150,6 @@ export function AttributeGroupCard({
           })}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

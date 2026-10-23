@@ -11,12 +11,10 @@ import {
   index,
   uniqueIndex,
   unique,
-  pgPolicy,
   customType,
   numeric,
   date,
   decimal,
-  time,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import { encryptToken, decryptToken } from "../crypto/token-cipher";
@@ -100,7 +98,6 @@ export const encryptedText = customType<{
 
 // --- Helpers for Supabase RLS ---
 // تعريف المتغيرات المساعدة يدوياً لأنها غير موجودة في المكتبة
-const authenticatedRole = "authenticated";
 const _authUid = sql`auth.uid()`;
 
 // 0. Google Categories - الكاتيجوريز من Google (cached)
@@ -300,9 +297,6 @@ export const profiles = pgTable(
     // Business preferences (set during onboarding)
     preferredBusinessType: text("preferred_business_type"), // medical, restaurant, retail, services, other
   },
-  (table) => {
-    return {};
-  },
 );
 
 // 3. Google Accounts
@@ -321,9 +315,6 @@ export const googleAccounts = pgTable(
     status: connectionStatusEnum("status").default("connected").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {};
   },
 );
 
@@ -1073,7 +1064,7 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   chat: one(chats, { fields: [messages.chatId], references: [chats.id] }),
 }));
 
-export const keywordsRelations = relations(keywords, ({ one, many }) => ({
+export const keywordsRelations = relations(keywords, ({ one }) => ({
   location: one(locations, {
     fields: [keywords.locationId],
     references: [locations.id],

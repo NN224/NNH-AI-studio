@@ -3,29 +3,18 @@
 
 import {
   comparableWindows,
-  lastCompleteDate,
-  trimTrailingUnpublished,
   percentChange,
-  fillMissingDays,
-  type DailyPoint,
 } from "./performance-window";
 import { formatDateString, type PeriodComparison } from "./types/performance";
 
-export {
-  comparableWindows,
-  lastCompleteDate,
-  trimTrailingUnpublished,
-  percentChange,
-  fillMissingDays,
-  type DailyPoint,
-};
+export { comparableWindows };
 
-export interface PerformanceMetricValue {
+interface PerformanceMetricValue {
   total: number;
   changePercent: number | null;
 }
 
-export interface PerformanceSummaryData {
+interface PerformanceSummaryData {
   profileViews: PerformanceMetricValue;
   searchViews: PerformanceMetricValue;
   mapsViews: PerformanceMetricValue;

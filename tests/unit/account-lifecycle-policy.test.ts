@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   DISCONNECT_AFTER_PAUSED_DAYS,
-  PAUSE_AFTER_INACTIVE_DAYS,
   decideLifecycleAction,
   disconnectDate,
   isSyncPaused,

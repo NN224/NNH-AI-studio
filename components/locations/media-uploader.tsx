@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import { Camera, Upload, X, Loader2, Check, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -261,10 +262,13 @@ export function MediaUploader({
 
           {/* Error */}
           {(error ?? "").trim() !== "" && (
-            <div className="flex items-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
+            <Card
+              size="compact"
+              className="flex-row items-center gap-2 bg-red-500/10 border-red-500/20 text-sm text-red-400"
+            >
               <AlertCircle className="h-4 w-4 shrink-0" />
               {error}
-            </div>
+            </Card>
           )}
 
           {/* Actions */}

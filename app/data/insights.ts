@@ -40,7 +40,7 @@ export type LocationInsightsResult = {
 /**
  * Options for getting location insights
  */
-export type LocationInsightsOptions = {
+type LocationInsightsOptions = {
   locationId: string;
   days?: number;
 };

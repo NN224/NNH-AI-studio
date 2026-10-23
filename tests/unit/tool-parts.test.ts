@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { normalizeToolPart } from "@/components/agent/tool-parts";
+import { normalizeToolPart } from "@/app/(dashboard)/dashboard/locations/[id]/_components/chat/tool-parts";
 
 describe("normalizeToolPart", () => {
   it("reads an AI SDK v6 tool part with output", () => {

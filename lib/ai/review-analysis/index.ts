@@ -35,7 +35,7 @@ export interface IssueCategory {
   quote?: string; // Relevant quote from review
 }
 
-export interface ReviewAnalysisResult {
+interface ReviewAnalysisResult {
   sentiment: SentimentAnalysis;
   issues: IssueCategory[];
   priority: "urgent" | "high" | "normal" | "low";
@@ -323,19 +323,5 @@ export async function analyzeReview(review: {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 // Enhanced analyzer with language/sentiment detection
-export {
-  analyzeReviewQuick,
-  analyzeReviewWithAI,
-  analyzeReviewSmart,
-  analysisToTemplateVariables,
-  type EnhancedReviewAnalysis,
-  type ReviewInput,
-} from "./enhanced-analyzer";
 
 // Smart template routing
-export {
-  routeToTemplate,
-  getSmartTemplateResponse,
-  type TemplateRouteInput,
-  type TemplateRouteResult,
-} from "./template-router";

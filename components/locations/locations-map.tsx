@@ -6,6 +6,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
+import { Card } from "@/components/ui/card";
 
 interface Location {
   id: string;
@@ -384,12 +385,12 @@ export function LocationsMap({
 
   if (error !== null && error !== undefined && error !== "") {
     return (
-      <div className="h-full w-full rounded-xl border border-border bg-ui-2 flex items-center justify-center">
+      <Card size="compact" className="h-full w-full items-center justify-center">
         <div className="text-center p-6">
           <p className="text-red-400 font-medium mb-2">{error}</p>
           <p className="text-sm text-ui-6">{t("map_check_config")}</p>
         </div>
-      </div>
+      </Card>
     );
   }
 

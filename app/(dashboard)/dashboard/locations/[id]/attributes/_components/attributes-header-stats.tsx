@@ -1,9 +1,10 @@
 "use client";
 
 import { Tags, Search } from "lucide-react";
-import { SectionHeader } from "@/components/locations/shared";
+import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { useAttrTranslations } from "./use-attr-translations";
 
 interface AttributesHeaderStatsProps {
@@ -39,18 +40,21 @@ export function AttributesHeaderStats({
       {/* Stats Cards (grid-cols-1 sm:grid-cols-3) */}
       {stats.total > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl border border-border bg-ui-2/50">
+          <Card size="compact">
             <p className="text-2xl font-bold text-ui-12">{stats.total}</p>
             <p className="text-xs text-ui-6">{t("total_attributes")}</p>
-          </div>
-          <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+          </Card>
+          <Card
+            size="compact"
+            className="border-emerald-500/20 bg-emerald-500/5"
+          >
             <p className="text-2xl font-bold text-emerald-400">{stats.set}</p>
             <p className="text-xs text-ui-6">{t("configured")}</p>
-          </div>
-          <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5">
+          </Card>
+          <Card size="compact" className="border-amber-500/20 bg-amber-500/5">
             <p className="text-2xl font-bold text-amber-400">{stats.missing}</p>
             <p className="text-xs text-ui-6">{t("missing")}</p>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -65,7 +69,7 @@ export function AttributesHeaderStats({
               placeholder={t("search_attributes")}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="ps-10 bg-ui-2/50 border-ui-12/10"
+              className="ps-10"
             />
           </div>
 

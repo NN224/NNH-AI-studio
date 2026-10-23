@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { createPortalSession, updateSubscriptionQuantityAction } from "@/app/actions/stripe";
 import {
   PRO_PRICING,
@@ -156,7 +157,7 @@ export function BillingSection({
         <p className="text-sm text-ui-6 mt-0.5">{t("billing_desc")}</p>
       </div>
 
-      <div className={cn("bg-gradient-to-br rounded-xl border p-6 relative overflow-hidden", planStyle.card)}>
+      <Card size="compact" className={cn("bg-gradient-to-br relative overflow-hidden p-6", planStyle.card)}>
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
             <div className={cn("w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0", planStyle.iconBg)}>
@@ -280,12 +281,12 @@ export function BillingSection({
                     : tAgent("tab_posts");
                 const limit = quotas[quota];
                 return (
-                  <div key={quota} className="rounded-lg border border-ui-12/5 bg-ui-2/40 p-3">
+                  <Card size="compact" key={quota} className="border-ui-12/5 p-3">
                     <p className="text-sm text-ui-8">{label}</p>
                     <p className="text-xs text-ui-6 mt-0.5">
                       {Number.isFinite(limit) ? tPlan("usage_meter", { used: usage[quota], limit }) : tPlan("usage_unlimited")}
                     </p>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -314,7 +315,7 @@ export function BillingSection({
           nextTotalCents={nextTotalCents}
           interval={billingInterval}
         />
-      </div>
+      </Card>
     </section>
   );
 }

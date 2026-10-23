@@ -7,13 +7,13 @@ import {
   type BillingInterval,
 } from "@/lib/config/subscription-plans";
 
-export interface UpdateSubscriptionQuantityParams {
+interface UpdateSubscriptionQuantityParams {
   profileId: string;
   quantity: number;
   db?: typeof defaultDb;
 }
 
-export interface UpdateSubscriptionQuantityResult {
+interface UpdateSubscriptionQuantityResult {
   quantity: number;
   totalCents: number;
   interval: BillingInterval;

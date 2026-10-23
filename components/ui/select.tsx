@@ -156,7 +156,7 @@ function SelectScrollDownButton({
 
 export {
   Select,
-  SelectContent as CustomSelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,

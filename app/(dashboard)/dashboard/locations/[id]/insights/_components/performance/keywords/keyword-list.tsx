@@ -12,7 +12,7 @@ import type { KeywordItem, RelevanceTag } from "./types";
 
 const ITEMS_PER_PAGE = 10;
 
-export interface KeywordListProps {
+interface KeywordListProps {
   filteredKeywords: KeywordItem[];
   paginatedKeywords: KeywordItem[];
   currentPage: number;

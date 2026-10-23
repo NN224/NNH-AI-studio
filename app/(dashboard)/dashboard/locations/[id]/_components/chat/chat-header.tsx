@@ -16,7 +16,7 @@ import {
   type ChatHistoryListProps,
 } from "./chat-history-list";
 
-export type ChatHeaderProps = Omit<ChatHistoryListProps, "onNavigate"> & {
+type ChatHeaderProps = Omit<ChatHistoryListProps, "onNavigate"> & {
   className?: string;
 };
 

@@ -14,17 +14,17 @@ const PAGE_BG = "#f4f4f5";
 const LOGO_URL = "https://nnh.ae/nnh-logo.png";
 const SITE_URL = "https://nnh.ae";
 
-export interface EmailCallToAction {
+interface EmailCallToAction {
   label: string;
   url: string;
 }
 
-export interface EmailHighlight {
+interface EmailHighlight {
   label: string;
   value: string;
 }
 
-export interface EmailLayoutInput {
+interface EmailLayoutInput {
   /** Hidden inbox preview line shown next to the subject. */
   preheader: string;
   title: string;

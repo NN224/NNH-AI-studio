@@ -22,7 +22,7 @@ export interface RemovedLocationRecord {
 /**
  * Helper to fetch removed locations owned by a user profile.
  */
-export async function getOwnedRemovedLocations(
+async function getOwnedRemovedLocations(
   db: ActionContext["db"],
   profileId: string,
 ): Promise<RemovedLocationRecord[]> {
@@ -40,7 +40,7 @@ export async function getOwnedRemovedLocations(
 /**
  * Verify ownership of a removed location record.
  */
-export async function verifyRemovedLocationOwnership(
+async function verifyRemovedLocationOwnership(
   db: ActionContext["db"],
   profileId: string,
   googleLocationId: string,

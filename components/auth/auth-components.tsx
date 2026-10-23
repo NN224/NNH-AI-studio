@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 /**
  * Translation function type used across auth components
@@ -197,23 +198,28 @@ export function SuccessOverlay({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ type: "spring", duration: 0.3 }}
-            className="bg-ui-2 border border-ui-3 p-8 rounded-2xl shadow-2xl flex flex-col items-center max-w-sm text-center"
+            className="max-w-sm"
           >
-            <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
-              <Check className="h-8 w-8 text-green-500" />
-            </div>
-            <h3 className="text-xl font-semibold text-ui-12 mb-2">{title}</h3>
-            <p className="text-sm text-ui-7 mb-6">{message}</p>
+            <Card
+              size="compact"
+              className="p-8 shadow-2xl flex flex-col items-center text-center"
+            >
+              <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
+                <Check className="h-8 w-8 text-green-500" />
+              </div>
+              <h3 className="text-xl font-semibold text-ui-12 mb-2">{title}</h3>
+              <p className="text-sm text-ui-7 mb-6">{message}</p>
 
-            {/* Animated Progress Bar */}
-            <div className="w-full bg-ui-3 h-1 rounded-full overflow-hidden">
-              <motion.div
-                className="bg-primary h-full"
-                initial={{ width: 0 }}
-                animate={{ width: "100%" }}
-                transition={{ duration: 2, ease: "easeInOut" }}
-              />
-            </div>
+              {/* Animated Progress Bar */}
+              <div className="w-full bg-ui-3 h-1 rounded-full overflow-hidden">
+                <motion.div
+                  className="bg-primary h-full"
+                  initial={{ width: 0 }}
+                  animate={{ width: "100%" }}
+                  transition={{ duration: 2, ease: "easeInOut" }}
+                />
+              </div>
+            </Card>
           </motion.div>
         </motion.div>
       )}

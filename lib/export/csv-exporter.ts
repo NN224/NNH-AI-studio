@@ -1,6 +1,6 @@
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
-export interface CSVExportOptions {
+interface CSVExportOptions {
   filename: string;
   includeHeaders?: boolean;
 }

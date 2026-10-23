@@ -3,6 +3,7 @@
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import {
   MessageSquare,
@@ -155,9 +156,10 @@ export default function FeaturesContent(): React.ReactElement {
       <section className="max-w-6xl mx-auto px-6 pb-20">
         <div className="grid md:grid-cols-2 gap-8">
           {mainFeatures.map((feature) => (
-            <div
+            <Card
               key={feature.title}
-              className="p-8 rounded-2xl bg-ui-2/30 border border-ui-3 hover:border-ui-4 transition-all"
+              size="compact"
+              className="p-8 hover:border-ui-4 transition-all"
             >
               <div
                 className={`w-12 h-12 rounded-xl ${feature.color} flex items-center justify-center mb-6`}
@@ -181,7 +183,7 @@ export default function FeaturesContent(): React.ReactElement {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           ))}
         </div>
       </section>
@@ -193,23 +195,27 @@ export default function FeaturesContent(): React.ReactElement {
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {additionalFeatures.map((feature) => (
-            <div
+            <Card
               key={feature.title}
-              className="p-5 rounded-xl bg-ui-2/20 border border-ui-3/50 hover:border-ui-4 transition-all"
+              size="compact"
+              className="p-5 hover:border-ui-4 transition-all"
             >
               <feature.icon className="w-5 h-5 text-ui-6 mb-3" />
               <h3 className="text-sm font-medium text-ui-12 mb-1">
                 {feature.title}
               </h3>
               <p className="text-xs text-ui-6">{feature.description}</p>
-            </div>
+            </Card>
           ))}
         </div>
       </section>
 
       {/* CTA */}
       <section className="max-w-4xl mx-auto px-6 pb-20 text-center">
-        <div className="p-10 rounded-2xl bg-gradient-to-b from-primary/10 to-ui-2/50 border border-primary/20">
+        <Card
+          size="compact"
+          className="p-10 bg-gradient-to-b from-primary/10 to-ui-2/50 border-primary/20"
+        >
           <h2 className="text-2xl font-semibold text-ui-12 mb-4">
             {t("cta_ready_title")}
           </h2>
@@ -220,7 +226,7 @@ export default function FeaturesContent(): React.ReactElement {
               <ArrowRight className="w-4 h-4" />
             </Link>
           </Button>
-        </div>
+        </Card>
       </section>
 
       {/* Footer */}

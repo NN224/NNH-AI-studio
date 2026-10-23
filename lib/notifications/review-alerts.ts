@@ -8,17 +8,17 @@ export interface ReviewAlertItem {
   reviewDate: Date;
 }
 
-export interface ReviewAlertSettings {
+interface ReviewAlertSettings {
   urgentReviews: string[];
   newReviews: string[];
 }
 
-export interface SelectReviewsResult {
+interface SelectReviewsResult {
   reviews: ReviewAlertItem[];
   totalCount: number;
 }
 
-export interface BuildReviewAlertEmailInput {
+interface BuildReviewAlertEmailInput {
   ownerName: string | null;
   locationName: string;
   reviews: ReviewAlertItem[];
@@ -26,7 +26,7 @@ export interface BuildReviewAlertEmailInput {
   locationId: string;
 }
 
-export interface BuiltEmail {
+interface BuiltEmail {
   subject: string;
   html: string;
 }

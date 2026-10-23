@@ -34,7 +34,7 @@ export interface PostGenerationContext {
   offerDetails?: string;
 }
 
-export interface PostImproveContext {
+interface PostImproveContext {
   businessName: string;
   category: string | null;
   city?: string | null;

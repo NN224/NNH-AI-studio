@@ -24,7 +24,7 @@ import { logger } from "@/lib/logger";
 import { extractAvatarStoragePath } from "@/lib/account/profile-helpers";
 import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 
-export interface DeleteAccountParams {
+interface DeleteAccountParams {
   userId: string;
   email: string;
 }

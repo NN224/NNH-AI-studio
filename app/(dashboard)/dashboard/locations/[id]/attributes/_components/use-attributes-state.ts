@@ -25,7 +25,7 @@ import {
 } from "./utils";
 import { useAttrTranslations } from "./use-attr-translations";
 
-export interface ModifiedEntry {
+interface ModifiedEntry {
   value: AttributeItemValue;
   valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
   existingValue: LocationAttribute | null;

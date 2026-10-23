@@ -17,12 +17,12 @@ export interface WidgetMessage {
   content: string;
 }
 
-export interface UseWidgetChatOptions {
+interface UseWidgetChatOptions {
   locale?: "en" | "ar";
   onError?: (error: Error) => void;
 }
 
-export interface UseWidgetChatReturn {
+interface UseWidgetChatReturn {
   messages: WidgetMessage[];
   input: string;
   setInput: (input: string) => void;

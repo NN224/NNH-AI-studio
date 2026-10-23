@@ -1,4 +1,4 @@
-export type SeoChecklistLocale = "en" | "ar";
+type SeoChecklistLocale = "en" | "ar";
 
 interface SeoChecklistUiCopy {
   metadata: {

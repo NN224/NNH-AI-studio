@@ -65,7 +65,7 @@ function toDateOnlyUtc(date: Date): Date {
  * Get performance metrics for a location with caching
  * This is the main entry point for fetching performance data
  */
-export async function getLocationPerformance(
+async function getLocationPerformance(
   locationId: string,
   startDate: Date,
   endDate: Date,
@@ -1223,17 +1223,6 @@ function scoreKeywordRelevance(
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
-
-/**
- * Calculate percentage change between two values
- * @deprecated Use percentChange from performance-window instead
- */
-function calculatePercentageChange(
-  current: number,
-  previous: number,
-): number | null {
-  return percentChange(current, previous);
-}
 
 /**
  * Calculate comparison between two periods

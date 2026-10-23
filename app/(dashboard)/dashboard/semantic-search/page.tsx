@@ -1,4 +1,4 @@
-import { getAllLocationsForAdminAction } from "@/app/actions/locations";
+import { getAllLocationsForAdminAction } from "@/app/actions/owner/all-locations";
 import { SemanticSearchWithSelector } from "@/components/semantic-search/semantic-search-with-selector";
 import { getTranslations } from "next-intl/server";
 

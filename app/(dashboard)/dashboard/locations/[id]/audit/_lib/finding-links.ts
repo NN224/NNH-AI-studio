@@ -1,7 +1,7 @@
 // app/(dashboard)/dashboard/locations/[id]/audit/_lib/finding-links.ts
 // Typed mapping from audit findings and categories to actionable destination routes.
 
-export type FindingPathSuffix =
+type FindingPathSuffix =
   | "/profile"
   | "/attributes"
   | "/reviews"
@@ -20,7 +20,7 @@ export type FindingPathSuffix =
  * Posts -> /dashboard/locations/{id}/posts
  * Performance / keywords -> /dashboard/locations/{id}/insights?tab=performance
  */
-export const FINDING_PATH_MAP: Readonly<Record<string, FindingPathSuffix>> = {
+const FINDING_PATH_MAP: Readonly<Record<string, FindingPathSuffix>> = {
   // Profile fields (description, hours, phone, website, categories, social links)
   description: "/profile",
   "expand-description": "/profile",
@@ -124,7 +124,7 @@ export function getFindingActionHref(
   return `/dashboard/locations/${encodeURIComponent(locationId)}${suffix}`;
 }
 
-export interface ResolveFindingActionHrefParams {
+interface ResolveFindingActionHrefParams {
   id?: string | null;
   category?: string | null;
   field?: string | null;

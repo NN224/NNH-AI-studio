@@ -4,7 +4,8 @@ import React from "react";
 import { Search, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/locations/shared";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import { type Review, type Stats, hasDraftReply } from "../_types";
@@ -156,13 +157,12 @@ export function ReviewsList({
                     })
                   : t("reviews_appear_here")
             }
-            action={
-              isFiltered
-                ? {
-                    label: t("clear_filters"),
-                    onClick: onClearFilters,
-                  }
-                : undefined
+            actions={
+              isFiltered ? (
+                <Button size="sm" onClick={onClearFilters}>
+                  {t("clear_filters")}
+                </Button>
+              ) : undefined
             }
           />
         </div>

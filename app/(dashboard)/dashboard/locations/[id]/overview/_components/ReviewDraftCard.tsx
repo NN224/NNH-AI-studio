@@ -14,7 +14,6 @@ import { CheckCircle2, X, Edit3, Loader2, Brain } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { learnFromEdit } from "@/app/actions/ai-learning";
 import type { ReviewDraftData } from "@/app/data/overview";
 
@@ -41,7 +40,6 @@ export function ReviewDraftCard({
 }: ReviewDraftCardProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const tPlan = useTranslations("plan");
-  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);

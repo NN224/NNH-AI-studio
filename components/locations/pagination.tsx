@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import {
   Select,
-  CustomSelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -65,12 +65,12 @@ export function Pagination({
               <SelectTrigger className="h-8 w-[70px]">
                 <SelectValue />
               </SelectTrigger>
-              <CustomSelectContent>
+              <SelectContent>
                 <SelectItem value="10">10</SelectItem>
                 <SelectItem value="20">20</SelectItem>
                 <SelectItem value="50">50</SelectItem>
                 <SelectItem value="100">100</SelectItem>
-              </CustomSelectContent>
+              </SelectContent>
             </Select>
           </div>
         )}

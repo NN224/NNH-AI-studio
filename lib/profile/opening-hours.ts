@@ -1,4 +1,4 @@
-export const DAYS_OF_WEEK = [
+const DAYS_OF_WEEK = [
   "MONDAY",
   "TUESDAY",
   "WEDNESDAY",
@@ -8,33 +8,33 @@ export const DAYS_OF_WEEK = [
   "SUNDAY",
 ] as const;
 
-export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
+type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
-export interface EditorPeriod {
+interface EditorPeriod {
   open: string;
   close: string;
 }
 
-export interface DaySchedule {
+interface DaySchedule {
   isOpen: boolean;
   periods: EditorPeriod[];
 }
 
-export type EditorSchedule = Record<string, DaySchedule>;
+type EditorSchedule = Record<string, DaySchedule>;
 
-export interface TimePeriod {
+interface TimePeriod {
   hours?: number;
   minutes?: number;
 }
 
-export interface HoursPeriod {
+interface HoursPeriod {
   openDay?: string | null;
   closeDay?: string | null;
   openTime?: TimePeriod | null;
   closeTime?: TimePeriod | null;
 }
 
-export interface SpecialHour {
+interface SpecialHour {
   startDate: { year: number; month: number; day: number };
   endDate?: { year: number; month: number; day: number };
   isClosed?: boolean;
@@ -42,11 +42,11 @@ export interface SpecialHour {
   closeTime?: TimePeriod;
 }
 
-export interface RegularHours {
+interface RegularHours {
   periods?: HoursPeriod[] | null;
 }
 
-export interface CurrentHoursStatus {
+interface CurrentHoursStatus {
   isOpen: boolean;
   statusKey: "closed_today" | "open_24_hours" | "closes_at" | "closed";
   closeTime?: TimePeriod;
@@ -55,7 +55,7 @@ export interface CurrentHoursStatus {
 /**
  * Returns the next day of the week, wrapping SATURDAY -> SUNDAY and SUNDAY -> MONDAY.
  */
-export function getNextDay(day: string): string {
+function getNextDay(day: string): string {
   const index = DAYS_OF_WEEK.indexOf(day as DayOfWeek);
   if (index === -1) return day;
   return DAYS_OF_WEEK[(index + 1) % DAYS_OF_WEEK.length];

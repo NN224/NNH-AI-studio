@@ -18,7 +18,7 @@ import { logError } from "@/lib/logger";
  * Wraps untrusted customer content in XML boundary tags and escapes angle brackets
  * to mitigate prompt injection.
  */
-export function wrapUntrustedContent(text: string | null | undefined): string {
+function wrapUntrustedContent(text: string | null | undefined): string {
   const safeText = text ?? "";
   const escaped = safeText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<untrusted_customer_content>${escaped}</untrusted_customer_content>`;
@@ -129,7 +129,7 @@ async function getSemanticContext(
 
 export type ReplyStrategy = "professional" | "warm" | "recovery";
 
-export interface GenerateReplyOptions {
+interface GenerateReplyOptions {
   strategy?: ReplyStrategy;
   skipUsageTracking?: boolean;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FaqList } from "@/components/ui/faq-list";
 import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
@@ -95,39 +96,7 @@ export default async function ReviewGeneratorPage(): Promise<React.ReactElement>
           <h2 className="text-3xl font-bold text-ui-12 mb-12 text-center">
             {copy.faqTitle}
           </h2>
-          <div className="space-y-6">
-            {(
-              faqSchema.mainEntity as Array<{
-                name: string;
-                acceptedAnswer: { text: string };
-              }>
-            ).map((faq) => (
-              <details
-                key={faq.name}
-                className="group rounded-xl border border-ui-3 bg-ui-2/30 overflow-hidden"
-              >
-                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-ui-12 font-medium hover:bg-ui-2/50 transition-colors list-none">
-                  {faq.name}
-                  <svg
-                    className="w-5 h-5 text-ui-6 group-open:rotate-180 transition-transform"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </summary>
-                <div className="px-6 pb-4 text-ui-7 leading-relaxed">
-                  {faq.acceptedAnswer.text}
-                </div>
-              </details>
-            ))}
-          </div>
+          <FaqList items={copy.faqs} />
         </div>
       </section>
 

@@ -10,8 +10,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Lock, Eye, EyeOff, Check, ArrowRight, Loader2 } from "lucide-react";
-import Link from "next/link";
+import { Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { updatePasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import {
@@ -23,6 +22,9 @@ import {
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { logError } from "@/lib/logger";
+import { VerifyingToken } from "./reset-password-form/verifying-token";
+import { VerificationErrorState } from "./reset-password-form/verification-error-state";
+import { PasswordResetSuccess } from "./reset-password-form/password-reset-success";
 
 function createResetPasswordSchema(
   t: TranslateFn,
@@ -249,10 +251,7 @@ function ResetPasswordFormContent({
         className="space-y-4"
       >
         <div className="space-y-1">
-          <Label
-            htmlFor="password"
-            className="text-xs font-medium text-ui-7"
-          >
+          <Label htmlFor="password" className="text-xs font-medium text-ui-7">
             {t("new_password")}
           </Label>
           <div className="relative">
@@ -330,84 +329,6 @@ function ResetPasswordFormContent({
           </>
         </LoadingButton>
       </form>
-    </motion.div>
-  );
-}
-
-function VerifyingToken({ t }: { t: TranslateFn }): React.JSX.Element {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="text-center py-8"
-    >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
-      </div>
-      <h2 className="mb-2 text-xl font-bold text-ui-12">
-        {t("verifying_link")}
-      </h2>
-      <p className="text-sm text-ui-7">
-        {t("please_wait")}
-      </p>
-    </motion.div>
-  );
-}
-
-function VerificationErrorState({
-  error,
-  t,
-}: {
-  error: string;
-  t: TranslateFn;
-}): React.JSX.Element {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3 }}
-      className="text-center py-8"
-    >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-        <Lock className="h-8 w-8 text-red-500" />
-      </div>
-      <h2 className="mb-2 text-xl font-bold text-ui-12">
-        {t("reset_failed")}
-      </h2>
-      <p className="mb-6 text-sm text-ui-7">{error}</p>
-      <Button asChild variant="link" size="auto">
-        <Link href="/forgot-password">
-          {t("request_new_link")}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </Button>
-    </motion.div>
-  );
-}
-
-function PasswordResetSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3 }}
-      className="text-center py-8"
-    >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
-        <Check className="h-8 w-8 text-green-500" />
-      </div>
-      <h2 className="mb-2 text-xl font-bold text-ui-12">
-        {t("password_updated")}
-      </h2>
-      <p className="mb-6 text-sm text-ui-7">
-        {t("password_reset_success")}
-      </p>
-      <Button asChild variant="link" size="auto">
-        <Link href="/login">
-          {t("sign_in_now")}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </Button>
     </motion.div>
   );
 }

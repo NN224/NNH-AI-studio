@@ -44,7 +44,7 @@ interface LocationWithDna {
   } | null;
 }
 
-export interface EligibleLocation extends LocationWithDna {
+interface EligibleLocation extends LocationWithDna {
   maxDrafts: number;
   countDraftsAsReplies: boolean;
 }
@@ -121,7 +121,7 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
  *   (if remaining is 0, maxDrafts is 0 and logged, but 1 post suggestion is still allowed)
  * - countDraftsAsReplies: true for weekly brief (free) so drafts consume monthly reply quota
  */
-export async function getEligibleLocations(
+async function getEligibleLocations(
   candidates: LocationWithDna[],
   now: Date = new Date(),
 ): Promise<EligibleLocation[]> {

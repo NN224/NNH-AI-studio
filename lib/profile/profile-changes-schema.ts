@@ -9,8 +9,6 @@ export const dayOfWeekEnum = z.enum([
   "SATURDAY",
   "SUNDAY",
 ]);
-export type DayOfWeek = z.infer<typeof dayOfWeekEnum>;
-
 const timePeriodSchema = z.object({
   hours: z.number().int().min(0).max(24).optional(),
   minutes: z.number().int().min(0).max(59).optional(),

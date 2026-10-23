@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -105,8 +106,12 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
               <Link
                 key={slug}
                 href={`/compare/${slug}`}
-                className="group block rounded-2xl border border-ui-3 bg-ui-2/50 p-6 backdrop-blur-sm transition-all duration-300 hover:border-primary/40 hover:bg-ui-2/80 hover:shadow-lg hover:shadow-primary/5"
+                className="group block"
               >
+                <Card
+                  size="compact"
+                  className="h-full p-6 transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5"
+                >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
                     NNH
@@ -136,6 +141,7 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
                     />
                   </svg>
                 </span>
+                </Card>
               </Link>
             ))}
           </div>

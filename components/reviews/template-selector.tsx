@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Card } from "@/components/ui/card";
 import {
   FileText,
   Star,
@@ -561,7 +562,7 @@ export function TemplateSelector({
             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
           </div>
         ) : loadError ? (
-          <div className="rounded-xl border border-dashed border-border bg-ui-2/50 p-5 text-sm">
+          <Card size="compact" className="border-dashed p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 font-medium">
@@ -582,9 +583,9 @@ export function TemplateSelector({
                 {t("retry")}
               </Button>
             </div>
-          </div>
+          </Card>
         ) : suggestedTemplates.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-ui-2/50 p-5 text-sm">
+          <Card size="compact" className="border-dashed p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <p className="font-medium">{t("no_templates")}</p>
@@ -604,7 +605,7 @@ export function TemplateSelector({
                 {t("create_template")}
               </Button>
             </div>
-          </div>
+          </Card>
         ) : (
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             {recommendedTemplate !== undefined && (

@@ -17,7 +17,7 @@ import {
 // TYPES
 // =============================================================================
 
-export interface MemoryContext {
+interface MemoryContext {
   preferences: BusinessMemory[];
   patterns: BusinessMemory[];
   decisions: BusinessMemory[];

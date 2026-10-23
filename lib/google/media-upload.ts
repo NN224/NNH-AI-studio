@@ -11,7 +11,7 @@ export type GoogleMediaCategory =
   | "AT_WORK"
   | "TEAMS";
 
-export interface StartMediaUploadResponse {
+interface StartMediaUploadResponse {
   resourceName: string;
 }
 
@@ -30,7 +30,7 @@ export interface GoogleCreatedMediaItem {
   };
 }
 
-export interface DeleteGoogleMediaResponse {
+interface DeleteGoogleMediaResponse {
   success: boolean;
   name: string;
   notFound?: boolean;

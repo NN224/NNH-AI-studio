@@ -25,7 +25,7 @@ import type {
   PostTopicType,
 } from "@/lib/google/local-post-types";
 
-export interface PublishLocalPostInput {
+interface PublishLocalPostInput {
   db: PostgresJsDatabase<typeof schema>;
   locationId: string;
   summary: string;
@@ -40,7 +40,7 @@ export interface PublishLocalPostInput {
   offer?: PostOfferInput | null;
 }
 
-export interface PublishLocalPostResult {
+interface PublishLocalPostResult {
   success: boolean;
   post: {
     id: string;

@@ -3,7 +3,7 @@ import {
   buildPersistedToolInvocations,
   extractPersistedToolInvocations,
 } from "@/lib/chat/persisted-tool-invocations";
-import { normalizeToolPart } from "@/components/agent/tool-parts";
+import { normalizeToolPart } from "@/app/(dashboard)/dashboard/locations/[id]/_components/chat/tool-parts";
 
 describe("persisted tool invocations", () => {
   it("merges tool calls with tool results for persistence", () => {

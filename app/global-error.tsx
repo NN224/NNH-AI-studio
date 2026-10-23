@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { logError } from "@/lib/logger";
 import { getBestLocale, type Locale } from "@/lib/i18n/locale";
 
@@ -72,8 +73,11 @@ export default function GlobalError({
 
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <body className="min-h-screen bg-gray-900 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-gray-800 rounded-xl shadow-2xl p-8 text-center">
+      <body className="min-h-screen bg-ui-0 flex items-center justify-center p-6">
+        <Card
+          size="compact"
+          className="max-w-md w-full p-8 text-center shadow-2xl"
+        >
           {/* Error Icon */}
           <div className="mb-6">
             <svg
@@ -97,11 +101,11 @@ export default function GlobalError({
           </h1>
 
           {/* Safe error message (sanitized in production) */}
-          <p className="text-gray-400 mb-6">{safeMessage}</p>
+          <p className="text-ui-7 mb-6">{safeMessage}</p>
 
           {/* Error digest for support reference (safe to show) */}
           {(error.digest ?? "").trim() !== "" && (
-            <p className="text-xs text-gray-500 mb-6">
+            <p className="text-xs text-ui-6 mb-6">
               {t.errorIdPrefix}{error.digest}
             </p>
           )}
@@ -124,15 +128,15 @@ export default function GlobalError({
           {/* Development only: show full error details */}
           {process.env.NODE_ENV === "development" && (
             <details className="mt-6 text-left rtl:text-right">
-              <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-400">
+              <summary className="cursor-pointer text-sm text-ui-6 hover:text-ui-7">
                 {t.devInfo}
               </summary>
-              <pre className="mt-2 p-4 bg-gray-900 rounded-lg text-xs text-red-400 overflow-auto max-h-64">
+              <pre className="mt-2 p-4 bg-ui-1 rounded-lg text-xs text-red-400 overflow-auto max-h-64">
                 {error.stack ?? error.message}
               </pre>
             </details>
           )}
-        </div>
+        </Card>
       </body>
     </html>
   );

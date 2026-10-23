@@ -1,8 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-  sanitizeRatingClaims,
-  sanitizePostClaims,
-} from "@/lib/services/daily-brief-service";
+import { sanitizeRatingClaims } from "@/lib/services/daily-brief-service";
 
 describe("sanitizeRatingClaims", () => {
   const realRating = 4.3;
@@ -88,9 +85,5 @@ describe("sanitizeRatingClaims", () => {
 
   it("returns empty string when input content is empty", () => {
     expect(sanitizeRatingClaims("", realRating)).toBe("");
-  });
-
-  it("exports sanitizePostClaims as an alias to sanitizeRatingClaims", () => {
-    expect(sanitizePostClaims).toBe(sanitizeRatingClaims);
   });
 });

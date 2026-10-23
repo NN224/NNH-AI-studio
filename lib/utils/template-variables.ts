@@ -15,7 +15,7 @@
  * - {{time_greeting}} - Time-based greeting
  */
 
-export interface TemplateVariable {
+interface TemplateVariable {
   key: string;
   label: string;
   labelAr: string;
@@ -91,78 +91,3 @@ export const TEMPLATE_VARIABLES: TemplateVariable[] = [
   },
 ];
 
-/**
- * Get variable by key
- */
-export function getVariableByKey(key: string): TemplateVariable | undefined {
-  return TEMPLATE_VARIABLES.find((v) => v.key === key);
-}
-
-/**
- * Extract variables from template content
- * Returns array of variable keys found in the content
- */
-export function extractVariablesFromContent(content: string): string[] {
-  const variablePattern = /\{\{([a-zA-Z_]+)\}\}/g;
-  const matches = content.match(variablePattern);
-  return matches !== null
-    ? [...new Set(matches.map((match) => match.toLowerCase()))]
-    : [];
-}
-
-/**
- * Validate template content for unknown variables
- * Returns array of unknown variable keys
- */
-export function validateTemplateVariables(content: string): string[] {
-  const usedVariables = extractVariablesFromContent(content);
-  const knownKeys = TEMPLATE_VARIABLES.map((v) => v.key);
-
-  return usedVariables.filter((v) => !knownKeys.includes(v));
-}
-
-/**
- * Legacy: Apply template variables to content
- * @deprecated Use the server action applyTemplateVariables instead
- */
-export function applyTemplateVariables(
-  content: string,
-  variables: {
-    reviewerName?: string;
-    businessName?: string;
-    rating?: number;
-  },
-): string {
-  let result = content;
-
-  // Replace reviewer name
-  if (
-    variables.reviewerName !== undefined &&
-    variables.reviewerName.length > 0
-  ) {
-    result = result.replace(/\{\{reviewer_name\}\}/g, variables.reviewerName);
-
-    // Extract and replace first name
-    const firstName = variables.reviewerName.split(" ")[0];
-    result = result.replace(/\{\{first_name\}\}/g, firstName);
-  }
-
-  // Replace business name
-  if (
-    variables.businessName !== undefined &&
-    variables.businessName.length > 0
-  ) {
-    result = result.replace(/\{\{business_name\}\}/g, variables.businessName);
-  }
-
-  // Replace rating
-  if (variables.rating !== undefined) {
-    result = result.replace(/\{\{rating\}\}/g, String(variables.rating));
-
-    // Replace stars with emoji
-    const stars = "⭐".repeat(variables.rating);
-    result = result.replace(/\{\{stars\}\}/g, stars);
-  }
-
-  return result;
-}

@@ -88,7 +88,18 @@ else
     CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 fi
 
-# 7. Check for REST API CRUD
+# 7. Check for unused files, exports and dependencies (knip)
+echo -e "\n${YELLOW}🔍 Checking for unused code...${NC}"
+KNIP_OUT=$(npx knip --no-progress --reporter compact 2>/dev/null | grep -v '^\[dotenv')
+if [ -n "$KNIP_OUT" ]; then
+    echo -e "${RED}Unused code found (delete it, or mark a real indirect use with @public):${NC}"
+    echo "$KNIP_OUT"
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+else
+    echo -e "${GREEN}✅ Unused code: none${NC}"
+fi
+
+# 8. Check for REST API CRUD
 echo -e "\n${YELLOW}🔍 Checking for forbidden REST API CRUD routes...${NC}"
 REST_ROUTES=$(find app/api -name "route.ts" | grep -vE "auth|webhooks|stripe|inngest|health|status|chat|places|internal|agent|autonomous|semantic-search|notifications|admin|google|locations|reviews" | wc -l)
 if [ "$REST_ROUTES" -gt 0 ]; then

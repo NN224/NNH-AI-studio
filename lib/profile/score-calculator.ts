@@ -498,28 +498,3 @@ export function calculateProfileScore(
   };
 }
 
-export function getStatusLabel(status: ProfileScoreResult["status"]): string {
-  switch (status) {
-    case "excellent":
-      return "Excellent";
-    case "good":
-      return "Good";
-    case "needs_work":
-      return "Needs Work";
-    case "poor":
-      return "Poor";
-  }
-}
-
-export function getStatusColor(status: ProfileScoreResult["status"]): string {
-  switch (status) {
-    case "excellent":
-      return "text-success bg-success/20";
-    case "good":
-      return "text-primary bg-primary/20";
-    case "needs_work":
-      return "text-warning bg-warning/20";
-    case "poor":
-      return "text-destructive bg-destructive/20";
-  }
-}

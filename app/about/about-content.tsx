@@ -2,6 +2,7 @@
 
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import { ArrowLeft, Zap, Shield, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -46,14 +47,14 @@ export default function AboutContent(): React.ReactElement {
 
       {/* Mission */}
       <section className="max-w-4xl mx-auto px-6 pb-16">
-        <div className="bg-ui-2/30 border border-ui-3 rounded-2xl p-8 md:p-12">
+        <Card size="compact" className="p-8 md:p-12">
           <h2 className="text-2xl font-medium text-ui-12 mb-4">
             {t("mission_title")}
           </h2>
           <p className="text-ui-7 leading-relaxed text-lg">
             {t("mission_description")}
           </p>
-        </div>
+        </Card>
       </section>
 
       {/* Values */}
@@ -62,7 +63,7 @@ export default function AboutContent(): React.ReactElement {
           {t("values_title")}
         </h2>
         <div className="grid md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-ui-2/20 border border-ui-3">
+          <Card size="compact" className="p-6">
             <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
               <Zap className="w-5 h-5 text-primary" />
             </div>
@@ -72,9 +73,9 @@ export default function AboutContent(): React.ReactElement {
             <p className="text-ui-6 text-sm">
               {t("value_innovation_desc")}
             </p>
-          </div>
+          </Card>
 
-          <div className="p-6 rounded-xl bg-ui-2/20 border border-ui-3">
+          <Card size="compact" className="p-6">
             <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center mb-4">
               <Shield className="w-5 h-5 text-blue-400" />
             </div>
@@ -82,9 +83,9 @@ export default function AboutContent(): React.ReactElement {
               {t("value_trust")}
             </h3>
             <p className="text-ui-6 text-sm">{t("value_trust_desc")}</p>
-          </div>
+          </Card>
 
-          <div className="p-6 rounded-xl bg-ui-2/20 border border-ui-3">
+          <Card size="compact" className="p-6">
             <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center mb-4">
               <Globe className="w-5 h-5 text-green-400" />
             </div>
@@ -94,7 +95,7 @@ export default function AboutContent(): React.ReactElement {
             <p className="text-ui-6 text-sm">
               {t("value_simplicity_desc")}
             </p>
-          </div>
+          </Card>
         </div>
       </section>
 

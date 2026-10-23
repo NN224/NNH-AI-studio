@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
-  CustomSelectContent as SelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,

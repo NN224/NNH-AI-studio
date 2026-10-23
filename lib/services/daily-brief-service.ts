@@ -42,14 +42,14 @@ const POST_TOPIC_ROTATION = [
   "faq_answer", // Answer a common customer question
 ] as const;
 
-export interface ReplyDraftReview {
+interface ReplyDraftReview {
   id: string;
   reviewerName: string;
   starRating: number | null;
   comment: string | null;
 }
 
-export interface ReplyDraftDna {
+interface ReplyDraftDna {
   locationName?: string | null;
   businessType?: string | null;
   voiceTone?: string | null;
@@ -58,7 +58,7 @@ export interface ReplyDraftDna {
   keyServices?: string[] | null;
 }
 
-export interface ReplyDraftResult {
+interface ReplyDraftResult {
   reply: string;
   confidence: number;
   usage?: {
@@ -67,7 +67,7 @@ export interface ReplyDraftResult {
   };
 }
 
-export interface PostGenerationContext {
+interface PostGenerationContext {
   locationName: string;
   city: string | null;
   primaryCategory: string | null;
@@ -88,7 +88,7 @@ export interface PostGenerationContext {
   };
 }
 
-export interface GeneratedPost {
+interface GeneratedPost {
   content: string;
   topicType: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
   imagePrompt: string;
@@ -98,7 +98,7 @@ export interface GeneratedPost {
   };
 }
 
-export interface GenerateBriefOptions {
+interface GenerateBriefOptions {
   locationId: string;
   userId?: string;
   lookbackHours?: number;
@@ -107,7 +107,7 @@ export interface GenerateBriefOptions {
   countDraftsAsReplies?: boolean;
 }
 
-export interface GenerateBriefResult {
+interface GenerateBriefResult {
   success: boolean;
   data?: {
     draftsCreated: number;
@@ -158,8 +158,6 @@ export function sanitizeRatingClaims(
     },
   );
 }
-
-export const sanitizePostClaims = sanitizeRatingClaims;
 
 // ============================================================================
 // AI Generation: Reply Draft

@@ -158,7 +158,7 @@ export function generateQueryHash(query: string): string {
 /**
  * Types for semantic search results
  */
-export interface SemanticSearchResult {
+interface SemanticSearchResult {
   id: string;
   text: string;
   similarityScore: number;
@@ -178,8 +178,3 @@ export interface KnowledgeBaseSearchResult extends SemanticSearchResult {
   usageCount: number;
 }
 
-export interface SemanticSearchOptions {
-  limit?: number;
-  threshold?: number;
-  includeMetadata?: boolean;
-}

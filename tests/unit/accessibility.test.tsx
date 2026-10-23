@@ -19,7 +19,7 @@ import {
 import {
   Select,
   SelectTrigger,
-  CustomSelectContent,
+  SelectContent,
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
@@ -108,10 +108,10 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <SelectTrigger id="country">
               <SelectValue placeholder="Select country" />
             </SelectTrigger>
-            <CustomSelectContent>
+            <SelectContent>
               <SelectItem value="ae">UAE</SelectItem>
               <SelectItem value="sa">Saudi Arabia</SelectItem>
-            </CustomSelectContent>
+            </SelectContent>
           </Select>
         </div>,
       );

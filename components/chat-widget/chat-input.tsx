@@ -5,6 +5,7 @@ import { Send, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 interface ChatInputProps {
   value: string;
@@ -62,7 +63,7 @@ export function ChatInput({
         )}
         dir={isRTL ? "rtl" : "ltr"}
       >
-        <textarea
+        <Textarea
           ref={textareaRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -71,10 +72,10 @@ export function ChatInput({
           disabled={isLoading}
           rows={1}
           className={cn(
-            "flex-1 bg-transparent text-sm text-ui-12 resize-none",
-            "placeholder:text-ui-6",
-            "focus:outline-none",
-            "disabled:opacity-50",
+            // The outer well provides padding/background; drop the field chrome.
+            "flex-1 resize-none border-0 shadow-none rounded-none px-0 py-0",
+            "focus-visible:ring-0 focus-visible:border-0",
+            "text-ui-12",
             "min-h-[24px] max-h-[100px]",
           )}
           dir={isRTL ? "rtl" : "ltr"}

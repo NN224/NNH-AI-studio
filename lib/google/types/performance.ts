@@ -16,34 +16,6 @@ export interface GoogleDate {
 }
 
 /**
- * Time range for metrics
- */
-export interface GoogleTimeRange {
-  startTime: string; // ISO 8601 format
-  endTime: string; // ISO 8601 format
-}
-
-/**
- * Individual metric value with optional breakdown
- */
-export interface GoogleMetricValue {
-  metric: GoogleMetricType;
-  totalValue: {
-    metricValue: string; // Google often returns numbers as strings
-    timeDimension: {
-      timeRange: GoogleTimeRange;
-    };
-  };
-  dimensionalValues?: {
-    metricValue: string;
-    timeDimension: {
-      day: GoogleDate;
-      timeRange?: GoogleTimeRange;
-    };
-  }[];
-}
-
-/**
  * Raw response from Google Performance API
  * Endpoint: GET /v1/{name}/performanceMetrics:getDailyMetricsTimeSeries
  */
@@ -59,15 +31,6 @@ export interface GooglePerformanceResponse {
       };
     }[];
   }[];
-}
-
-/**
- * Alternative response format from fetchMultiDailyMetricsTimeSeries
- */
-export interface GoogleTimeSeriesResponse {
-  timeSeries?: {
-    metricValues: GoogleMetricValue[];
-  };
 }
 
 // ============================================================================
@@ -121,16 +84,6 @@ export interface ActionMetrics {
 }
 
 /**
- * Search type metrics (how customers found you)
- */
-export interface SearchMetrics {
-  direct: number; // Searched for business name
-  discovery: number; // Searched for category/product
-  branded: number; // Searched for brand
-  total: number;
-}
-
-/**
  * Processed daily metrics with all breakdowns
  */
 export interface ProcessedDailyMetric {
@@ -177,48 +130,9 @@ export interface CachedPerformanceMetrics {
   dailyBreakdown?: ProcessedDailyMetric[];
 }
 
-/**
- * Cache entry as stored in database
- */
-export interface PerformanceCacheEntry {
-  id: string;
-  locationId: string;
-  periodStart: Date;
-  periodEnd: Date;
-  metrics: CachedPerformanceMetrics;
-  totalViews: number;
-  totalActions: number;
-  source: string;
-  fetchedAt: Date;
-  expiresAt: Date;
-}
-
 // ============================================================================
 // API REQUEST TYPES
 // ============================================================================
-
-/**
- * Parameters for fetching performance data
- */
-export interface FetchPerformanceParams {
-  locationId: string; // Our internal location ID
-  googleLocationName: string; // Google's location resource name (e.g., "locations/123")
-  accessToken: string;
-  startDate: Date;
-  endDate: Date;
-  metrics?: GoogleMetricType[];
-}
-
-/**
- * Parameters for the getDailyMetricsTimeSeries endpoint
- */
-export interface GoogleDailyMetricsRequest {
-  dailyRange: {
-    startDate: GoogleDate;
-    endDate: GoogleDate;
-  };
-  dailyMetrics: GoogleMetricType[];
-}
 
 // ============================================================================
 // SERVICE RETURN TYPES
@@ -387,15 +301,3 @@ export interface SearchKeywordsServiceResult {
   isRetryable?: boolean;
 }
 
-/**
- * Parameters for fetching search keywords
- */
-export interface FetchSearchKeywordsParams {
-  locationId: string;
-  googleLocationName: string;
-  accessToken: string;
-  /** Year for the monthly data (defaults to current year) */
-  year?: number;
-  /** Month for the monthly data (1-12, defaults to previous month) */
-  month?: number;
-}

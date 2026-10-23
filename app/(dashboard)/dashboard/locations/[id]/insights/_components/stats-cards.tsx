@@ -1,39 +1,28 @@
 "use client";
 
-// app/(dashboard)/dashboard/locations/[id]/insights/_components/stats-cards.tsx
-// Key metrics: Views, Calls, Direction requests, Website clicks (and Bookings when > 0)
-
-import { useMemo, useEffect } from "react";
+import { useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { motion, useSpring, useTransform } from "framer-motion";
-import {
-  Eye,
-  Phone,
-  MapPin,
-  Globe,
-  CalendarDays,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-} from "lucide-react";
+import { Eye, Phone, MapPin, Globe, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { QuickStats } from "@/app/actions/insights";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import { AnimatedNumber } from "./stats-cards/animated-number";
+import { TrendBadge } from "./stats-cards/trend-badge";
+import { StatCardSkeleton } from "./stats-cards/stat-card-skeleton";
+import { StatCardPlaceholder } from "./stats-cards/stat-card-placeholder";
 
 // ============================================================================
 // Types
 // ============================================================================
 
-export interface MetricItem {
+interface MetricItem {
   total: number;
   trend?: number | null;
   trendDirection?: "up" | "down" | "stable";
 }
 
-export type ExtendedQuickStats = QuickStats & {
+type ExtendedQuickStats = QuickStats & {
   website?: MetricItem;
   bookings?: MetricItem;
 };
@@ -44,152 +33,6 @@ interface StatsCardsProps {
   isLoading?: boolean;
   lastUpdatedAt?: Date | null;
   isRefreshing?: boolean;
-}
-
-type TrendDirection = "up" | "down" | "stable";
-
-// ============================================================================
-// Helper Components
-// ============================================================================
-
-/** Animated number counter with spring physics */
-function AnimatedNumber({ value }: { value: number }): React.JSX.Element {
-  const locale = useLocale();
-  const spring = useSpring(0, {
-    stiffness: 100,
-    damping: 30,
-  });
-
-  const formatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-
-  const display = useTransform(spring, (latest) =>
-    formatter.format(Math.floor(latest)),
-  );
-
-  useEffect(() => {
-    spring.set(value);
-  }, [spring, value]);
-
-  return (
-    <motion.div className="text-xl sm:text-2xl lg:text-3xl font-bold mb-0.5 sm:mb-1">
-      {display}
-    </motion.div>
-  );
-}
-
-function TrendBadge({
-  value,
-  direction,
-}: {
-  value: number | null;
-  direction: TrendDirection;
-}): React.JSX.Element {
-  const t = useTranslations("insights");
-  const tCommon = useTranslations("common");
-  const isPositive = direction === "up";
-  const isNegative = direction === "down";
-  const isNeutral = direction === "stable";
-
-  // null = no comparable previous period; never show a made-up 0%.
-  if (value === null || !Number.isFinite(value)) {
-    return (
-      <Badge
-        variant="outline"
-        className="gap-1 bg-ui-6/10 text-ui-7 border-ui-6/20 text-xs px-1.5 py-0.5"
-      >
-        <Minus className="h-3 w-3" aria-hidden="true" />
-      </Badge>
-    );
-  }
-  const displayValue = value.toFixed(0);
-
-  const trendLabel = isPositive
-    ? t("trend_increased")
-    : isNegative
-      ? t("trend_decreased")
-      : t("trend_no_change");
-
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "gap-1 text-xs px-1.5 py-0.5",
-        isPositive &&
-          "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-        isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
-        isNeutral && "bg-ui-6/10 text-ui-7 border-ui-6/20",
-      )}
-      aria-label={t("trend_aria_label", {
-        trend: trendLabel,
-        value: displayValue,
-      })}
-    >
-      {isPositive && <TrendingUp className="h-3 w-3" aria-hidden="true" />}
-      {isNegative && <TrendingDown className="h-3 w-3" aria-hidden="true" />}
-      {isNeutral && <Minus className="h-3 w-3" aria-hidden="true" />}
-      {isPositive && "+"}
-      {displayValue}%
-    </Badge>
-  );
-}
-
-function StatCardSkeleton(): React.JSX.Element {
-  const tCommon = useTranslations("common");
-  return (
-    <Card
-      className="relative overflow-hidden border-border"
-      aria-busy="true"
-      aria-label={tCommon("loading_statistic")}
-    >
-      <div
-        className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-ui-5 to-transparent bg-[length:200%_100%] animate-shimmer"
-        aria-hidden="true"
-      />
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-start justify-between mb-3">
-          <Skeleton className="w-9 h-9 rounded-lg" />
-          <Skeleton className="w-14 h-5 rounded-md" />
-        </div>
-        <Skeleton className="h-8 w-20 mb-1" />
-        <Skeleton className="h-4 w-24 mb-1" />
-        <Skeleton className="h-3 w-32" />
-      </CardContent>
-    </Card>
-  );
-}
-
-function StatCardPlaceholder({
-  icon: Icon,
-  label,
-  explanation,
-  hint,
-}: {
-  icon: React.ElementType;
-  label: string;
-  explanation: string;
-  hint: string;
-}): React.JSX.Element {
-  return (
-    <Card className="relative overflow-hidden border-dashed border-border bg-ui-12/5">
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-start justify-between mb-3">
-          <div className="p-2 rounded-lg bg-ui-12/5">
-            <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-          </div>
-          <Badge variant="outline" className="text-caption px-1.5 py-0.5">
-            {hint}
-          </Badge>
-        </div>
-        <div className="text-xl sm:text-2xl font-bold mb-1">—</div>
-        <div className="text-sm font-medium text-muted-foreground truncate">
-          {label}
-        </div>
-        <p className="text-xs text-muted-foreground/75 mt-0.5 leading-snug line-clamp-2">
-          {explanation}
-        </p>
-      </CardContent>
-    </Card>
-  );
 }
 
 // ============================================================================

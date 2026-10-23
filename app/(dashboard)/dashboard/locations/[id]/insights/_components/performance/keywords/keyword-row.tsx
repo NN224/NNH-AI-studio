@@ -77,7 +77,7 @@ const RELEVANCE_CONFIG = {
   },
 } as const;
 
-export interface KeywordRowProps {
+interface KeywordRowProps {
   keyword: string;
   keywordId: string;
   impressions: number;

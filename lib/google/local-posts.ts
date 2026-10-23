@@ -9,27 +9,12 @@ import {
   type PostTopicType,
 } from "./local-post-types";
 
-/**
- * Google Local Posts Helper
- *
- * Pure typed helpers for building and validating Google Business Profile
- * localPosts API requests (v4).
- */
-
-export type PostCallToActionType =
-  | "BOOK"
-  | "ORDER"
-  | "SHOP"
-  | "LEARN_MORE"
-  | "SIGN_UP"
-  | "CALL";
-
-export interface PostCallToActionInput {
+interface PostCallToActionInput {
   actionType?: string | null;
   url?: string | null;
 }
 
-export interface BuildLocalPostBodyInput {
+interface BuildLocalPostBodyInput {
   summary: string;
   callToAction?: PostCallToActionInput | null;
   imageUrl?: string | null;
@@ -39,17 +24,17 @@ export interface BuildLocalPostBodyInput {
   offer?: PostOfferInput | null;
 }
 
-export interface GoogleLocalPostMediaItem {
+interface GoogleLocalPostMediaItem {
   mediaFormat: "PHOTO";
   sourceUrl: string;
 }
 
-export interface GoogleLocalPostCallToAction {
+interface GoogleLocalPostCallToAction {
   actionType: string;
   url?: string;
 }
 
-export interface GoogleLocalPostBody {
+interface GoogleLocalPostBody {
   summary: string;
   topicType: PostTopicType;
   languageCode: string;
@@ -59,7 +44,7 @@ export interface GoogleLocalPostBody {
   offer?: GoogleLocalPostOffer;
 }
 
-export interface ValidatePostInputOptions {
+interface ValidatePostInputOptions {
   summary: string;
   callToAction?: PostCallToActionInput | null;
   imageUrl?: string | null;
@@ -67,7 +52,7 @@ export interface ValidatePostInputOptions {
   event?: PostEventInput | null;
 }
 
-export interface PostValidationResult {
+interface PostValidationResult {
   isValid: boolean;
   errors: string[];
 }

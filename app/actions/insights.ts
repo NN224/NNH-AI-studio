@@ -18,7 +18,6 @@ import { getPeriodDays } from "@/lib/google/performance-summary";
 import type {
   ViewMetrics,
   ActionMetrics,
-  PeriodComparison,
   ProcessedSearchKeyword,
 } from "@/lib/google/types/performance";
 

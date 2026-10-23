@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { Card } from "@/components/ui/card";
 import { Sparkles, Send, RefreshCw, X, PenLine, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -256,7 +257,7 @@ export function AIReplyDialog({
         </DialogHeader>
 
         <div className="space-y-5 py-4">
-          <div className="rounded-xl border border-border bg-ui-2/60 p-4">
+          <Card size="compact" className="p-4">
             <div className="mb-2 flex items-start justify-between gap-4">
               <div>
                 <p className="font-semibold">{review.reviewerName}</p>
@@ -269,7 +270,7 @@ export function AIReplyDialog({
                 ? review.comment
                 : t("no_review_comment")}
             </p>
-          </div>
+          </Card>
 
           <div className="space-y-3">
             <div>

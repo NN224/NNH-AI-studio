@@ -4,7 +4,7 @@
  */
 
 /** Place types worth comparing on, most specific first (a night club is also a bar). */
-export const COMPARABLE_TYPES = [
+const COMPARABLE_TYPES = [
   "night_club",
   "bar",
   "restaurant",
@@ -21,7 +21,7 @@ export const COMPARABLE_TYPES = [
 export type ComparableType = (typeof COMPARABLE_TYPES)[number];
 
 /** Fewer neighbours than this and a rank says nothing. */
-export const MIN_COMPETITORS = 3;
+const MIN_COMPETITORS = 3;
 export const TOP_COUNT = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,7 +37,7 @@ export interface Neighbour {
   businessStatus?: string;
 }
 
-export interface VenueStats {
+interface VenueStats {
   placeId: string;
   rating: number | null;
   reviewCount: number;

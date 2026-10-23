@@ -4,7 +4,7 @@
 import type { RelevanceTag } from "./types";
 
 /** Stop words ignored during keyword-to-category/business matching */
-export const KEYWORD_STOP_WORDS = new Set([
+const KEYWORD_STOP_WORDS = new Set([
   "and",
   "the",
   "for",
@@ -63,7 +63,7 @@ export const KEYWORD_STOP_WORDS = new Set([
 /**
  * Normalizes a word for matching (lowercased, trimmed)
  */
-export function normalizeWord(word: string): string {
+function normalizeWord(word: string): string {
   return word.toLowerCase().trim();
 }
 
@@ -74,7 +74,7 @@ export function normalizeWord(word: string): string {
  * - es plural (+es / -es): "sandwiches" vs "sandwich"
  * - ies plural: "bakeries" vs "bakery"
  */
-export function wordsMatchSingularPlural(w1: string, w2: string): boolean {
+function wordsMatchSingularPlural(w1: string, w2: string): boolean {
   const a = normalizeWord(w1);
   const b = normalizeWord(w2);
 
@@ -97,7 +97,7 @@ export function wordsMatchSingularPlural(w1: string, w2: string): boolean {
 /**
  * Extracts meaningful tokens (words >= 3 characters, non-stop-words)
  */
-export function extractMeaningfulWords(text: string): string[] {
+function extractMeaningfulWords(text: string): string[] {
   return text
     .split(/[\s,\-/&|•·]+/)
     .map(normalizeWord)
@@ -107,7 +107,7 @@ export function extractMeaningfulWords(text: string): string[] {
 /**
  * Checks if a keyword matches any word in the business name or categories (case-insensitive, singular/plural)
  */
-export function keywordMatchesBusinessOrCategories(
+function keywordMatchesBusinessOrCategories(
   keyword: string,
   businessName?: string,
   categories?: string[],

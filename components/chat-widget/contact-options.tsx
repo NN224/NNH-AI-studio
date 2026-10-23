@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 interface ContactOptionsProps {
   onWhatsAppClick: () => void;
@@ -18,7 +19,7 @@ export function ContactOptions({
   const t = useTranslations("chatWidget");
 
   return (
-    <div className="flex flex-col gap-3 p-4 bg-ui-2/50 rounded-xl border border-border mx-4 my-2">
+    <Card size="compact" className="mx-4 my-2 gap-3 bg-ui-2/50">
       <p className="text-sm text-ui-8 text-center">
         {t("contact_options_title")}
       </p>
@@ -55,6 +56,6 @@ export function ContactOptions({
           {t("contact_form")}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

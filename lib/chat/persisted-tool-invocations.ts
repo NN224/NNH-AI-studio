@@ -1,4 +1,4 @@
-export interface PersistedToolInvocation {
+interface PersistedToolInvocation {
   type: "tool-invocation";
   toolInvocationId: string;
   toolName: string;

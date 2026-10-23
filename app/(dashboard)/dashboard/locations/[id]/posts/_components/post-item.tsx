@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -175,7 +176,7 @@ export function PostItem({
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 transition hover:border-border sm:flex-row sm:items-start sm:gap-4">
+    <Card size="compact" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4">
       {/* Post Thumbnail */}
       {post.imageUrl && (
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
@@ -357,6 +358,6 @@ export function PostItem({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

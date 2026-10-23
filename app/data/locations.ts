@@ -50,7 +50,7 @@ import type {
  *
  * JSONB fields now have proper type definitions for better IDE support and type safety
  */
-export type LocationWithStats = {
+type LocationWithStats = {
   id: string;
   accountId: string;
   googleLocationId: string;
@@ -86,7 +86,7 @@ export type LocationWithStats = {
 /**
  * Result type for getLocations function
  */
-export type LocationsResult = {
+type LocationsResult = {
   locations: LocationWithStats[];
   hasGoogleAccount: boolean;
 };

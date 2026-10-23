@@ -39,7 +39,7 @@ import { useState, useCallback, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
 
-export interface DashboardStats {
+interface DashboardStats {
   systemHealth: SimpleSystemHealthResult | null;
   integrations: IntegrationsResult | null;
   dataIntegrity: DataIntegrityResult | null;

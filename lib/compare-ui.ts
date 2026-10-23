@@ -1,4 +1,4 @@
-export type CompareLocale = "en" | "ar";
+type CompareLocale = "en" | "ar";
 
 const COMPARE_UI_COPY = {
   en: {

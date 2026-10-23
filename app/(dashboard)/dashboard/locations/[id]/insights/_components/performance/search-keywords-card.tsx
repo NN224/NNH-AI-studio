@@ -10,16 +10,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useSearchKeywords } from "./keywords/use-search-keywords";
-import {
-  SearchKeywordsSkeleton,
-  EmptyState,
-} from "./keywords/keyword-empty-states";
+import { SearchKeywordsSkeleton } from "./keywords/keyword-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { KeywordFilters } from "./keywords/keyword-filters";
 import { KeywordMonthPicker } from "./keywords/keyword-month-picker";
 import { KeywordList } from "./keywords/keyword-list";
 import { HideKeywordDialog } from "./keywords/hide-keyword-dialog";
 
-export interface SearchKeywordsCardProps {
+interface SearchKeywordsCardProps {
   locationId: string;
   locationName?: string;
   categories?: string[];
@@ -143,7 +141,7 @@ export function SearchKeywordsCard({
           )}
         >
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-ui-3/40 rounded-xl p-3.5 border border-border">
+            <Card size="compact" className="p-3.5">
               <div className="flex items-center gap-2 mb-1">
                 <Eye className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
@@ -153,8 +151,8 @@ export function SearchKeywordsCard({
               <div className="text-2xl font-bold text-ui-12 tabular-nums">
                 {data.totalImpressions.toLocaleString()}
               </div>
-            </div>
-            <div className="bg-ui-3/40 rounded-xl p-3.5 border border-border">
+            </Card>
+            <Card size="compact" className="p-3.5">
               <div className="flex items-center gap-2 mb-1">
                 <Search className="w-3.5 h-3.5 text-purple-400" />
                 <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
@@ -164,7 +162,7 @@ export function SearchKeywordsCard({
               <div className="text-2xl font-bold text-ui-12 tabular-nums">
                 {data.keywordCount}
               </div>
-            </div>
+            </Card>
           </div>
 
           <KeywordFilters
@@ -180,7 +178,12 @@ export function SearchKeywordsCard({
 
       <Content className={cn("p-4 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
         {!hasData || data === null || data.keywords.length === 0 ? (
-          <EmptyState t={t} />
+          <EmptyState
+            icon={Search}
+            title={t("no_search_keywords")}
+            description={t("no_search_keywords_desc")}
+            className="py-8"
+          />
         ) : (
           <KeywordList
             filteredKeywords={filteredKeywords}

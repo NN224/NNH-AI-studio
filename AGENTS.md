@@ -50,6 +50,8 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Translations: `pnpm i18n:audit <namespace> <path>` checks keys exist in `messages/en.json`.
 
 ## 7. Code patterns
+- UI building blocks and where files live: `docs/decisions/2026-10-23-component-organization.md`.
+  Colours and sizes come from `styles/tokens/`; buttons from `components/ui/button.tsx`.
 - Server-first: Server Actions in `app/actions/`, data loaders in `app/data/`. `/api/` routes
   only for webhooks, callbacks, streaming and public endpoints.
 - Server actions use `createSafeAction` / `createPublicAction` (`lib/safe-action.ts`) with a

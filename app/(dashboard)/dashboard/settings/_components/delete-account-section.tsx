@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
@@ -100,7 +101,10 @@ export function DeleteAccountSection({
         </p>
       </div>
 
-      <div className="rounded-xl border border-red-500/20 bg-red-950/10 p-6 space-y-4">
+      <Card
+        size="compact"
+        className="border-red-500/20 bg-red-950/10 p-6 space-y-4"
+      >
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -126,10 +130,7 @@ export function DeleteAccountSection({
             }}
           >
             <AlertDialogTrigger asChild>
-              <Button
-                variant="destructive"
-                className="bg-red-600 hover:bg-red-700 text-ui-12 font-medium text-sm"
-              >
+              <Button variant="destructive">
                 {getTranslation("delete_account_button", "Delete account")}
               </Button>
             </AlertDialogTrigger>
@@ -163,7 +164,6 @@ export function DeleteAccountSection({
                   onChange={(e) => setConfirmEmail(e.target.value)}
                   placeholder={email}
                   disabled={isDeleting}
-                  className="bg-ui-1 border-ui-4 text-ui-12 placeholder:text-ui-5 focus-visible:ring-red-500"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -180,7 +180,6 @@ export function DeleteAccountSection({
                   variant="destructive"
                   disabled={!isEmailMatch || isDeleting}
                   onClick={handleDelete}
-                  className="bg-red-600 hover:bg-red-700 text-ui-12 disabled:opacity-50"
                 >
                   {isDeleting
                     ? getTranslation("delete_account_deleting", "Deleting...")
@@ -193,7 +192,7 @@ export function DeleteAccountSection({
             </AlertDialogContent>
           </AlertDialog>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

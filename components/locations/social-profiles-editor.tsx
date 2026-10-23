@@ -2,6 +2,7 @@
 "use client";
 
 import type React from "react";
+import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,6 +25,8 @@ import { getLocationAttributesAction } from "@/app/actions/attributes";
 import { logError } from "@/lib/logger";
 import { SOCIAL_ATTRIBUTE_IDS } from "@/lib/google/social-attributes";
 
+const MotionCard = motion.create(Card);
+
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
   {
@@ -39,7 +42,8 @@ const SOCIAL_PLATFORMS = [
     id: "instagram",
     name: "Instagram",
     icon: Instagram,
-    color: "bg-gradient-to-br from-social-instagram-1 via-social-instagram-2 to-social-instagram-3",
+    color:
+      "bg-gradient-to-br from-social-instagram-1 via-social-instagram-2 to-social-instagram-3",
     placeholder: "https://instagram.com/yourbusiness",
     pattern: /^https?:\/\/(www\.)?instagram\.com\/.+$/i,
     format: "https://www.instagram.com/{username}",
@@ -298,13 +302,14 @@ export function SocialProfilesEditor({
                 const isEditing = editingPlatform === platform.id;
 
                 return (
-                  <motion.div
+                  <MotionCard
                     key={platform.id}
                     layout
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="flex items-center gap-3 rounded-lg border border-ui-12/[0.08] bg-ui-3/30 p-3 min-w-0 overflow-hidden"
+                    size="compact"
+                    className="flex-row items-center gap-3 p-3 min-w-0 overflow-hidden"
                   >
                     {/* Platform Icon */}
                     <div
@@ -326,7 +331,7 @@ export function SocialProfilesEditor({
                             setError(null);
                           }}
                           placeholder={platform.placeholder}
-                          className="h-9 flex-1 min-w-0 border-ui-12/10 bg-ui-2/50 text-sm"
+                          className="flex-1 min-w-0"
                           disabled={disabled}
                           autoFocus
                         />
@@ -356,9 +361,7 @@ export function SocialProfilesEditor({
                           <p className="text-sm font-medium text-ui-8">
                             {platform.name}
                           </p>
-                          <p className="truncate text-xs text-ui-6">
-                            {url}
-                          </p>
+                          <p className="truncate text-xs text-ui-6">{url}</p>
                         </div>
                         <div className="flex items-center gap-1">
                           {url !== null && url !== undefined && url !== "" ? (
@@ -401,7 +404,7 @@ export function SocialProfilesEditor({
                         </div>
                       </>
                     )}
-                  </motion.div>
+                  </MotionCard>
                 );
               })}
             </AnimatePresence>
@@ -425,11 +428,12 @@ export function SocialProfilesEditor({
 
                   if (isAdding) {
                     return (
-                      <motion.div
+                      <MotionCard
                         key={platform.id}
                         initial={{ width: 40 }}
                         animate={{ width: "100%" }}
-                        className="flex items-center gap-2 rounded-lg border border-ui-12/10 bg-ui-3/50 p-2 min-w-0 overflow-hidden"
+                        size="compact"
+                        className="flex-row items-center gap-2 p-2 min-w-0 overflow-hidden"
                       >
                         <div
                           className={cn(
@@ -471,7 +475,7 @@ export function SocialProfilesEditor({
                         >
                           <X className="h-4 w-4" />
                         </Button>
-                      </motion.div>
+                      </MotionCard>
                     );
                   }
 

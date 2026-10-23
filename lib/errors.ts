@@ -36,7 +36,7 @@ export const ERROR_CODES = {
   UPDATE_FAILED: "update_failed",
 } as const;
 
-export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
 /**
  * Check if a string is a known error code
@@ -62,24 +62,3 @@ export class ConfigurationError extends Error {
   }
 }
 
-export class ReviewNotFoundError extends Error {
-  readonly code = ERROR_CODES.REVIEW_NOT_FOUND;
-
-  constructor(id?: string, message?: string) {
-    const hasId = typeof id === "string" && id !== "";
-    super(message ?? `Review not found${hasId ? `: ${id}` : ""}`);
-    this.name = "ReviewNotFoundError";
-    Object.setPrototypeOf(this, ReviewNotFoundError.prototype);
-  }
-}
-
-export class LocationNotFoundError extends Error {
-  readonly code = ERROR_CODES.LOCATION_NOT_FOUND;
-
-  constructor(id?: string, message?: string) {
-    const hasId = typeof id === "string" && id !== "";
-    super(message ?? `Location not found${hasId ? `: ${id}` : ""}`);
-    this.name = "LocationNotFoundError";
-    Object.setPrototypeOf(this, LocationNotFoundError.prototype);
-  }
-}

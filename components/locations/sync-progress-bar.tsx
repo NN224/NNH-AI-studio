@@ -3,6 +3,7 @@
 import type React from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 
 interface SyncProgressBarProps {
   isSyncing: boolean;
@@ -18,13 +19,14 @@ export function SyncProgressBar({
   }
 
   return (
-    <div
+    <Card
+      size="compact"
       role="status"
       aria-live="polite"
-      className="flex items-center gap-3 rounded-xl border border-border bg-primary/10 p-4 text-sm text-foreground"
+      className="flex-row items-center gap-3 bg-primary/10 text-sm text-foreground"
     >
       <Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
       <span>{t("sync_in_progress_banner")}</span>
-    </div>
+    </Card>
   );
 }

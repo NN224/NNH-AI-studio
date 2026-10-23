@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-export type ParseOAuthStateResult =
+type ParseOAuthStateResult =
   | { ok: true; nextPath: string }
   | { ok: false };
 

@@ -17,7 +17,7 @@ import {
 } from "@/lib/google/performance-service";
 import { buildWeeklyPerformanceEmail } from "@/lib/notifications/weekly-performance-email";
 import { sendEmail } from "@/lib/email/send-email";
-import { logError, logInfo, logWarn } from "@/lib/logger";
+import { logInfo, logWarn } from "@/lib/logger";
 
 interface EligibleProfile {
   id: string;

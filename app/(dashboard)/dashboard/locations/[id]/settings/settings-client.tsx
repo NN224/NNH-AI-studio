@@ -14,13 +14,14 @@ import {
   ChevronUp,
   Sparkles,
 } from "lucide-react";
-import { BrandDNAEditor } from "@/components/locations/brand-dna-editor";
+import { BrandDNAEditor } from "./_components/brand-dna/brand-dna-editor";
 import type { BusinessDNA } from "@/lib/db/schema";
 import type { BusinessDnaData } from "@/app/data/settings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { SectionHeader } from "@/components/locations/shared";
+import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { deleteLocationAction } from "@/app/actions/location-settings";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import {
@@ -63,7 +64,7 @@ function SettingsSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-border bg-ui-2/30 overflow-hidden">
+    <Card size="compact" className="overflow-hidden p-0">
       <div
         className={cn(
           "flex items-center justify-between p-4",
@@ -109,7 +110,7 @@ function SettingsSection({
       {(!collapsible || isOpen) && (
         <div className="px-4 pb-4 space-y-4">{children}</div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -201,9 +202,10 @@ export function SettingsClient({
 
       {/* Expired Google Banner */}
       {isGoogleExpired && (
-        <div
+        <Card
+          size="compact"
           role="alert"
-          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+          className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-amber-500/10 border-amber-500/20 text-amber-200 text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertTriangle className="size-4 text-amber-400 shrink-0" />
@@ -221,11 +223,11 @@ export function SettingsClient({
               {t("expired_google_banner_reconnect")}
             </Link>
           </Button>
-        </div>
+        </Card>
       )}
 
       {/* Top Notice: AI Writing vs Google Profile */}
-      <div className="rounded-xl border border-border bg-ui-2/30 p-4 text-xs sm:text-sm text-ui-7">
+      <Card size="compact" className="text-xs sm:text-sm text-ui-7">
         <p>
           {t("ai_settings_notice_text")}{" "}
           <Link
@@ -236,7 +238,7 @@ export function SettingsClient({
           </Link>
           {t("ai_settings_notice_suffix")}
         </p>
-      </div>
+      </Card>
 
       {/* ═══════════════════════════════════════════════════════
           BRAND DNA SECTION
@@ -312,7 +314,10 @@ export function SettingsClient({
       {/* ═══════════════════════════════════════════════════════
           DANGER ZONE
       ═══════════════════════════════════════════════════════ */}
-      <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 space-y-4">
+      <Card
+        size="compact"
+        className="border-red-500/20 bg-red-500/5 space-y-4"
+      >
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-red-500/10">
             <Trash2 className="h-5 w-5 text-red-400" />
@@ -328,8 +333,8 @@ export function SettingsClient({
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
-              variant="outline"
-              className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10"
+              variant="danger"
+              className="w-full"
             >
               {t("remove_location")}
             </Button>
@@ -362,7 +367,7 @@ export function SettingsClient({
               <AlertDialogAction
                 onClick={() => void handleRemoveLocation()}
                 disabled={isDeleting}
-                className="bg-red-500 text-ui-12 hover:bg-red-600"
+                variant="destructive"
               >
                 {isDeleting ? (
                   <>
@@ -376,7 +381,7 @@ export function SettingsClient({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </Card>
     </div>
   );
 }

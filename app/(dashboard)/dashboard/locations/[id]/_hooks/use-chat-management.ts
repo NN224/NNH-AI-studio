@@ -26,7 +26,7 @@ import { extractPersistedToolInvocations } from "@/lib/chat/persisted-tool-invoc
 import { shouldAutotitleChat } from "@/lib/chat/chat-titles";
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
-import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
+import { ToolMessageRenderer } from "../_components/chat/tool-message-renderer";
 import { logError } from "@/lib/logger";
 
 const isDefined = <T>(value: T | null | undefined): value is T =>

@@ -19,7 +19,7 @@ export interface LocationRowLike {
   address?: unknown;
 }
 
-export type LocationPatchSuccess = {
+type LocationPatchSuccess = {
   status: "ok";
   updateMask: string[];
   payload: Record<string, unknown>;
@@ -27,13 +27,13 @@ export type LocationPatchSuccess = {
   dbUpdate: Record<string, unknown>;
 };
 
-export type LocationPatchInvalid = {
+type LocationPatchInvalid = {
   status: "invalid";
   field: "phone" | "websiteUrl" | "description" | "regularHours" | "specialHours";
   reason: string;
 };
 
-export type LocationPatchResult = LocationPatchSuccess | LocationPatchInvalid;
+type LocationPatchResult = LocationPatchSuccess | LocationPatchInvalid;
 
 
 // Normalizers so a value is compared in the same shape on both sides; Google
@@ -94,7 +94,7 @@ function compactLinks(links: Record<string, string | null | undefined> | null | 
   );
 }
 
-export function isEqualJson(a: unknown, b: unknown): boolean {
+function isEqualJson(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a === null || b === null || a === undefined || b === undefined) return a === b;
   if (typeof a !== typeof b || typeof a !== "object") return false;
@@ -112,7 +112,7 @@ export function isEqualJson(a: unknown, b: unknown): boolean {
   return keysA.every((k) => Object.prototype.hasOwnProperty.call(objB, k) && isEqualJson(objA[k], objB[k]));
 }
 
-export function hasStorefrontAddress(address: unknown): boolean {
+function hasStorefrontAddress(address: unknown): boolean {
   if (!address || typeof address !== "object") return false;
   const addr = address as { addressLines?: unknown; locality?: unknown };
   const hasLines = Array.isArray(addr.addressLines) && addr.addressLines.some((l) => typeof l === "string" && l.trim().length > 0);
@@ -136,7 +136,7 @@ export function normalizePhoneNumber(raw: string, regionCode: CountryCode = "AE"
   }
 }
 
-export function buildPhonePatch(
+function buildPhonePatch(
   rawPhone: string | null | undefined,
   currentPhone: string | null | undefined,
   regionCode: CountryCode = "AE",
@@ -153,7 +153,7 @@ export function buildPhonePatch(
   return { changed: true, payloadValue: { primaryPhone: norm.e164 }, dbValue: norm.e164 };
 }
 
-export function buildWebsitePatch(
+function buildWebsitePatch(
   rawWebsite: string | null | undefined,
   currentWebsite: string | null | undefined,
 ): { changed: false } | { changed: true; payloadValue: string | null; dbValue: string | null } {
@@ -167,7 +167,7 @@ export function buildWebsitePatch(
   return { changed: true, payloadValue: website, dbValue: website };
 }
 
-export function buildDescriptionPatch(
+function buildDescriptionPatch(
   rawDescription: string | null | undefined,
   currentDescription: string | null | undefined,
 ): { changed: false } | { changed: true; payloadValue: Record<string, unknown>; dbValue: string | null } | { invalid: true; reason: string } {
@@ -181,7 +181,7 @@ export function buildDescriptionPatch(
   return { changed: true, payloadValue: { description: trimmed }, dbValue: trimmed };
 }
 
-export function buildRegularHoursPatch(
+function buildRegularHoursPatch(
   newHours: ProfileChanges["regularHours"],
   currentHours: unknown,
 ): { changed: false } | { changed: true; payloadValue: Record<string, unknown>; dbValue: unknown } {
@@ -202,7 +202,7 @@ export function buildRegularHoursPatch(
   return { changed: true, payloadValue: { periods: formatted }, dbValue: { periods: formatted } };
 }
 
-export function buildSpecialHoursPatch(
+function buildSpecialHoursPatch(
   newSpecialHours: ProfileChanges["specialHours"],
   currentSpecialHours: unknown,
 ): { changed: false } | { changed: true; payloadValue: Record<string, unknown>; dbValue: unknown } {
@@ -227,7 +227,7 @@ export function buildSpecialHoursPatch(
   return { changed: true, payloadValue: { specialHourPeriods: googlePeriods }, dbValue: newSpecialHours };
 }
 
-export function buildCategoriesPatch(
+function buildCategoriesPatch(
   primaryCategory: ProfileChanges["primaryCategory"],
   additionalCategories: ProfileChanges["additionalCategories"],
   currentPrimaryCategoryId: string | null | undefined,
@@ -281,7 +281,7 @@ export function buildCategoriesPatch(
   return { changed: true, payloadValue: categoriesPayload, dbUpdates };
 }
 
-export function buildServiceAreaPatch(
+function buildServiceAreaPatch(
   newServiceArea: ProfileChanges["serviceArea"],
   currentServiceArea: unknown,
   address: unknown,

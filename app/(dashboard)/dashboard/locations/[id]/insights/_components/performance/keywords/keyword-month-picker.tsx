@@ -6,6 +6,16 @@
 import { useMemo } from "react";
 import { getBcp47Locale } from "@/lib/i18n/locale";
 import type { MonthOption } from "./types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+// Radix Select items cannot use an empty value, so "previous month" gets a key of its own.
+const PREVIOUS_MONTH = "previous";
 
 interface KeywordMonthPickerProps {
   selectedMonth: { year: number; month: number } | null;
@@ -15,23 +25,9 @@ interface KeywordMonthPickerProps {
 }
 
 /**
- * Format month string (e.g., "2024-01") to localized display
- */
-export function formatMonth(monthStr: string, locale: string): string {
-  const [year, month] = monthStr.split("-").map(Number);
-  const date = new Date(year, month - 1, 1);
-  const bcp47Locale = getBcp47Locale(locale);
-
-  return date.toLocaleDateString(bcp47Locale, {
-    month: "long",
-    year: "numeric",
-  });
-}
-
-/**
  * Get month options for the selector with localized labels
  */
-export function getMonthOptions(locale: string): MonthOption[] {
+function getMonthOptions(locale: string): MonthOption[] {
   const options: MonthOption[] = [];
   const now = new Date();
   const bcp47Locale = getBcp47Locale(locale);
@@ -61,32 +57,35 @@ export function KeywordMonthPicker({
   const monthOptions = useMemo(() => getMonthOptions(locale), [locale]);
 
   return (
-    <select
-      className="text-sm bg-ui-3 border border-ui-4 rounded-lg ps-3 pe-8 py-1.5 text-ui-8 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-      aria-label={t("select_month")}
+    <Select
       value={
         selectedMonth !== null
           ? `${selectedMonth.year}-${selectedMonth.month}`
-          : ""
+          : PREVIOUS_MONTH
       }
-      onChange={(e) => {
-        if (e.target.value !== "") {
-          const [year, month] = e.target.value.split("-").map(Number);
+      onValueChange={(value) => {
+        if (value !== PREVIOUS_MONTH) {
+          const [year, month] = value.split("-").map(Number);
           onChange({ year, month });
         } else {
           onChange(null);
         }
       }}
     >
-      <option value="">{t("previous_month")}</option>
-      {monthOptions.map((opt) => (
-        <option
-          key={`${opt.year}-${opt.month}`}
-          value={`${opt.year}-${opt.month}`}
-        >
-          {opt.label}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger className="h-8 w-auto" aria-label={t("select_month")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={PREVIOUS_MONTH}>{t("previous_month")}</SelectItem>
+        {monthOptions.map((opt) => (
+          <SelectItem
+            key={`${opt.year}-${opt.month}`}
+            value={`${opt.year}-${opt.month}`}
+          >
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

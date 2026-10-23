@@ -5,11 +5,15 @@ import { Calendar, Clock, Tag } from "lucide-react";
 import type { BlogPostMeta } from "@/lib/blog";
 import { getBlogCategoryLabel, getBlogReadTimeLabel } from "@/lib/blog-ui";
 import { formatLocaleDate } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
   return (
     <Link href={`/blog/${post.slug}`} className="group block">
-      <article className="h-full overflow-hidden rounded-xl border border-ui-3 bg-ui-2/50 transition-all duration-300 hover:border-brand-500/30 hover:bg-ui-2">
+      <Card
+        size="compact"
+        className="group h-full gap-0 overflow-hidden p-0 transition-all duration-300 hover:border-brand-500/30"
+      >
         {post.image !== null &&
           post.image !== undefined &&
           post.image !== "" && (
@@ -52,7 +56,7 @@ export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
             </span>
           </div>
         </div>
-      </article>
+      </Card>
     </Link>
   );
 }

@@ -556,7 +556,7 @@ function IssueCard({
     categoryConfig[issue.category as keyof typeof categoryConfig];
 
   return (
-    <div className="p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
+    <Card size="compact" interactive>
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -593,6 +593,6 @@ function IssueCard({
             </Button>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -7,7 +7,7 @@
 
 import { db } from "@/lib/db";
 import { reviewPatterns, type NewReviewPattern } from "@/lib/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { generateEmbedding } from "../embeddings";
 import type { IssueCategory, SentimentAnalysis } from "./index";
 
@@ -279,103 +279,7 @@ function getSeverityWeight(severity: string): number {
   }
 }
 
-/**
- * Mark a pattern as addressed
- */
-export async function markPatternAddressed(
-  patternId: string,
-  resolutionNotes?: string,
-): Promise<void> {
-  await db
-    .update(reviewPatterns)
-    .set({
-      isAddressed: true,
-      addressedAt: new Date(),
-      resolutionNotes,
-      updatedAt: new Date(),
-    })
-    .where(eq(reviewPatterns.id, patternId));
-}
-
 // =============================================================================
 // PATTERN QUERIES
 // =============================================================================
 
-/**
- * Get top unaddressed complaints for a location
- */
-export async function getTopUnaddressedComplaints(
-  locationId: string,
-  limit: number = 10,
-): Promise<
-  Array<{
-    id: string;
-    topic: string;
-    occurrenceCount: number;
-    severity: string | null;
-    sampleQuotes: string[];
-  }>
-> {
-  const patterns = await db
-    .select({
-      id: reviewPatterns.id,
-      topic: reviewPatterns.topic,
-      occurrenceCount: reviewPatterns.occurrenceCount,
-      severity: reviewPatterns.severity,
-      sampleQuotes: reviewPatterns.sampleQuotes,
-    })
-    .from(reviewPatterns)
-    .where(
-      and(
-        eq(reviewPatterns.locationId, locationId),
-        eq(reviewPatterns.patternType, "complaint"),
-        eq(reviewPatterns.isAddressed, false),
-      ),
-    )
-    .orderBy(desc(reviewPatterns.occurrenceCount))
-    .limit(limit);
-
-  return patterns.map((p) => ({
-    ...p,
-    sampleQuotes: Array.isArray(p.sampleQuotes)
-      ? (p.sampleQuotes as string[])
-      : [],
-  }));
-}
-
-/**
- * Get pattern summary for location dashboard
- */
-export async function getPatternSummary(locationId: string): Promise<{
-  totalPatterns: number;
-  unaddressedComplaints: number;
-  topComplaints: string[];
-  topPraises: string[];
-}> {
-  const patterns = await db
-    .select({
-      patternType: reviewPatterns.patternType,
-      topic: reviewPatterns.topic,
-      occurrenceCount: reviewPatterns.occurrenceCount,
-      isAddressed: reviewPatterns.isAddressed,
-    })
-    .from(reviewPatterns)
-    .where(eq(reviewPatterns.locationId, locationId));
-
-  const complaints = patterns.filter((p) => p.patternType === "complaint");
-  const praises = patterns.filter((p) => p.patternType === "praise");
-  const unaddressed = complaints.filter((p) => !p.isAddressed);
-
-  return {
-    totalPatterns: patterns.length,
-    unaddressedComplaints: unaddressed.length,
-    topComplaints: complaints
-      .sort((a, b) => b.occurrenceCount - a.occurrenceCount)
-      .slice(0, 5)
-      .map((p) => p.topic),
-    topPraises: praises
-      .sort((a, b) => b.occurrenceCount - a.occurrenceCount)
-      .slice(0, 5)
-      .map((p) => p.topic),
-  };
-}

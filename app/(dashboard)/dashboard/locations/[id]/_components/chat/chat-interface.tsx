@@ -9,11 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChatHeader } from "./chat-header";
 import { ChatHistoryList } from "./chat-history-list";
 import { ChatMessages } from "./chat-messages";
-import { ChatLoading } from "@/components/agent/chat-loading";
+import { ChatLoading } from "./chat-loading";
 import {
   EmptyChatState,
   type LocationStats,
-} from "@/components/agent/empty-chat-state";
+} from "./empty-chat-state";
 import { cn } from "@/lib/utils";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
@@ -24,7 +24,7 @@ const hasValue = (value: string | null | undefined): value is string =>
 // Types
 // ============================================================================
 
-export interface ChatInterfaceProps {
+interface ChatInterfaceProps {
   /**
    * Location data
    */

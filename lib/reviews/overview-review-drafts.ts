@@ -1,4 +1,4 @@
-export type OverviewDraftStatus =
+type OverviewDraftStatus =
   | "pending"
   | "approved"
   | "rejected"

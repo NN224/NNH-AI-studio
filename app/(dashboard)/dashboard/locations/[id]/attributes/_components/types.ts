@@ -32,10 +32,3 @@ export interface AttributePayloadItem {
   unset?: boolean;
 }
 
-export interface AttributeItemState {
-  metadata: AttributeMetadata;
-  existingValue: LocationAttribute | null;
-  currentValue: AttributeItemValue;
-  isSet: boolean;
-  isModified: boolean;
-}

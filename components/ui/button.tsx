@@ -17,6 +17,9 @@ const buttonVariants = cva(
           "border border-border/60 bg-background shadow-xs hover:border-border hover:bg-brand-500/10 hover:text-foreground dark:bg-input/30",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        // Outline-styled destructive action ("Remove location"): red border and
+        // text, stays quiet until hovered.
+        danger: "border border-red-500/30 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300",
         ghost: "hover:bg-ui-12/5 hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         // White (light-on-dark) filled button for a strong action that is not the orange one.

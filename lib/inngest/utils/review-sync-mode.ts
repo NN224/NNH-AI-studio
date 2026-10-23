@@ -6,14 +6,14 @@
 export const FULL_SYNC_INTERVAL_MS = 20 * 60 * 60 * 1000;
 export const LAST_FULL_SYNC_KEY = "lastFullReviewSyncAt";
 
-export interface StoredReviewSnapshot {
+interface StoredReviewSnapshot {
   reply: string | null;
   isReplied: boolean | null;
   comment: string | null;
   starRating: number;
 }
 
-export interface IncomingReviewSnapshot {
+interface IncomingReviewSnapshot {
   reply: string | null;
   isReplied: boolean;
   comment: string | null;
@@ -33,11 +33,11 @@ export function hasReviewChanged(
   );
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function toMetadataRecord(metadata: unknown): Record<string, unknown> {
+function toMetadataRecord(metadata: unknown): Record<string, unknown> {
   return isRecord(metadata) ? metadata : {};
 }
 

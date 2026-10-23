@@ -15,27 +15,16 @@ import {
   Calendar,
   Image as ImageIcon,
   RefreshCw,
-  Trash2,
   Copy,
   Check,
   ExternalLink,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import {
-  getLocationPhotos,
-  updateSuggestedPostImage,
-} from "@/app/actions/overview";
+import { updateSuggestedPostImage } from "@/app/actions/overview";
 import type { SuggestedPostData } from "@/app/data/overview";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { PhotoPickerDialog } from "./photo-picker-dialog";
 
 export type PostActionHandler = (postId: string) => void | Promise<void>;
 export type PostRegenerateHandler = (
@@ -43,135 +32,10 @@ export type PostRegenerateHandler = (
   language: "en" | "ar",
 ) => void;
 
-export type SuggestedPostDisplay = SuggestedPostData & {
+type SuggestedPostDisplay = SuggestedPostData & {
   imageAlt?: string | null;
   title?: string | null;
 };
-
-/**
- * Photo Picker Dialog
- */
-export function PhotoPickerDialog({
-  locationId,
-  currentImageUrl,
-  onSelect,
-}: {
-  locationId: string;
-  currentImageUrl: string | null;
-  onSelect: (url: string | null) => void;
-}): React.JSX.Element {
-  const t = useTranslations("daily_brief");
-  const tCommon = useTranslations("common");
-  const [photos, setPhotos] = useState<
-    { id: string; url: string; category: string | null }[]
-  >([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
-
-  const loadPhotos = async (): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const result = await getLocationPhotos({ locationId });
-      if (result.success && result.data && Array.isArray(result.data.data)) {
-        setPhotos(result.data.data);
-      } else {
-        toast.error(t("failed_to_load_photos"));
-      }
-    } catch {
-      toast.error(t("failed_to_load_photos"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSelect = (url: string): void => {
-    onSelect(url);
-    setIsOpen(false);
-  };
-
-  return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open);
-        if (open) {
-          void loadPhotos();
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="text-xs gap-1.5">
-          <RefreshCw className="size-3" />
-          {(currentImageUrl ?? "") !== "" ? t("change_photo") : t("add_photo")}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle>{t("pick_photo")}</DialogTitle>
-        </DialogHeader>
-        {isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="size-6 animate-spin text-zinc-500" />
-          </div>
-        ) : photos.length === 0 ? (
-          <div className="text-center py-8 space-y-3">
-            <p className="text-sm text-zinc-500">{t("no_photos_available")}</p>
-            <Button asChild size="sm" variant="outline" className="text-xs">
-              <Link href={`/dashboard/locations/${locationId}/media`}>
-                {t("upload_photos")}
-              </Link>
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-8 max-h-[700px] overflow-y-auto p-6">
-            {photos.map((photo) => (
-              <button
-                key={photo.id}
-                type="button"
-                onClick={() => handleSelect(photo.url)}
-                className={cn(
-                  "relative h-48 w-full rounded-xl overflow-hidden bg-zinc-800 border-3 transition-all hover:opacity-95 hover:scale-[1.03] shadow-xl",
-                  currentImageUrl === photo.url
-                    ? "border-brand ring-4 ring-brand/30"
-                    : "border-zinc-700 hover:border-brand/50",
-                )}
-              >
-                <Image
-                  src={photo.url}
-                  alt={photo.category ?? tCommon("business_photo_alt")}
-                  fill
-                  className="object-cover object-center"
-                  sizes="50vw"
-                />
-                {(photo.category ?? "") !== "" && (
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-3">
-                    <span className="block text-white text-sm font-medium px-4">
-                      {(photo.category ?? "").replace("_", " ")}
-                    </span>
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-        {(currentImageUrl ?? "") !== "" && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-red-400 hover:text-red-300 w-full"
-            onClick={() => {
-              onSelect(null);
-              setIsOpen(false);
-            }}
-          >
-            <Trash2 className="size-3 mr-1.5" />
-            {t("remove_photo")}
-          </Button>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 /**
  * Suggested Post Card
@@ -290,9 +154,9 @@ export function SuggestedPostCard({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
+      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
       <div className="pb-1 relative z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -311,7 +175,7 @@ export function SuggestedPostCard({
       </div>
       <div className="space-y-3 relative z-10">
         <p
-          className="text-sm text-zinc-300"
+          className="text-sm text-ui-8"
           dir={postLanguage === "ar" ? "rtl" : "ltr"}
         >
           {currentContent}
@@ -319,7 +183,7 @@ export function SuggestedPostCard({
 
         {/* Photo Section */}
         {hasImageUrl && (
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-800 group">
+          <div className="relative aspect-video rounded-lg overflow-hidden bg-ui-3 group">
             <Image
               src={currentImageUrl!}
               alt={imageAltText}
@@ -342,9 +206,9 @@ export function SuggestedPostCard({
 
         {/* No photo yet — show add button */}
         {!hasImageUrl && locationId !== undefined && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-border">
-            <ImageIcon className="size-4 text-zinc-500 shrink-0" />
-            <span className="text-xs text-zinc-500 flex-1">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-ui-3/50 border border-border">
+            <ImageIcon className="size-4 text-ui-6 shrink-0" />
+            <span className="text-xs text-ui-6 flex-1">
               {hasImagePrompt ? imagePrompt : t("no_photo_selected")}
             </span>
             <PhotoPickerDialog
@@ -359,14 +223,14 @@ export function SuggestedPostCard({
 
         {/* Fallback for preview without locationId */}
         {!hasImageUrl && locationId === undefined && hasImagePrompt && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-border">
-            <ImageIcon className="size-4 text-zinc-500" />
-            <span className="text-xs text-zinc-500">{imagePrompt}</span>
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-ui-3/50 border border-border">
+            <ImageIcon className="size-4 text-ui-6" />
+            <span className="text-xs text-ui-6">{imagePrompt}</span>
           </div>
         )}
       </div>
 
-      <Separator className="bg-white/5 relative z-10" />
+      <Separator className="bg-ui-12/5 relative z-10" />
 
       {/* Language & Regenerate Controls */}
       {canRegenerate && onRegenerate !== undefined && (
@@ -417,7 +281,7 @@ export function SuggestedPostCard({
           <Button
             size="sm"
             asChild
-            className="bg-brand hover:bg-brand/90 text-zinc-950"
+            className="bg-brand hover:bg-brand/90 text-ui-1"
           >
             <Link
               href={`/dashboard/locations/${locationId}/posts?suggestion=${post.id}`}
@@ -434,7 +298,7 @@ export function SuggestedPostCard({
             void handleCopy(currentContent);
           }}
           disabled={isLoading}
-          className="border-white/10 hover:bg-white/5"
+          className="border-ui-12/10 hover:bg-ui-12/5"
           aria-label={t("copy_text")}
         >
           <Copy className="size-4 mr-1" />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
@@ -106,7 +106,6 @@ const VALID_TABS = [
 function getActiveTab(
   pathname: string,
   locationId: string,
-  searchParams: URLSearchParams,
 ): string {
   const basePath = `/dashboard/locations/${locationId}`;
 
@@ -132,13 +131,8 @@ export function TabsNavigation({
 }: TabsNavigationProps): React.JSX.Element {
   const t = useTranslations("location_layout");
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const tabs = getTabsForLocation(locationId);
-  const activeTab = getActiveTab(
-    pathname,
-    locationId,
-    new URLSearchParams(searchParams.toString()),
-  );
+  const activeTab = getActiveTab(pathname, locationId);
   const navRef = useRef<HTMLElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
