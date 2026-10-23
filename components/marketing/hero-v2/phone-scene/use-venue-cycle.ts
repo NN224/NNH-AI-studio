@@ -22,7 +22,12 @@ import { VENUES } from "./venues";
 
 export function useVenueCycle() {
   const t = useTranslations("landing_v2.scene");
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = useReducedMotion();
+  // The server cannot know the visitor's motion setting, so the first render always matches
+  // the server (full animation) and the reduced version applies after hydration.
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => setIsHydrated(true), []);
+  const shouldReduceMotion = isHydrated && prefersReducedMotion === true;
   const [venueIndex, setVenueIndex] = useState(0);
   const venue = VENUES[venueIndex] ?? VENUES[0];
   const tv = (key: string): string => t(`venues.${venue.key}.${key}`);

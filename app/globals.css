@@ -5,6 +5,7 @@
 @import "../styles/tokens/typography.css";
 @import "../styles/tokens/spacing.css";
 @import "../styles/tokens/radius.css";
+@import "../styles/tokens/themes.css";
 
 /* Global styles, one topic per file. */
 @import "../styles/base.css";
@@ -17,7 +18,7 @@
 @import "../styles/responsive.css";
 @import "../styles/marketing.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(:is([data-mode="light"] *)));
 
 @theme inline {
   --animate-shimmer: shimmer 2s infinite linear;

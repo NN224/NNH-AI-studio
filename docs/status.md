@@ -51,7 +51,6 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - Fixed 2026-10-23 22:35: the owner pushed the missing 33 paths (a5fe3dcb); Railway deploy
   e5759d0c SUCCESS, live pages checked, Inngest re-registered. Lesson: Droppy Code merges do
   not carry deletions; after each merge `git diff --name-status origin/main` must be empty.
-- Home page logs React hydration error #418 on live and locally (pre-existing).
 - Review poster in the reviews tab shows the venue logo as broken alt text (seen 2026-10-23,
   not checked whether pre-existing).
 
@@ -62,7 +61,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 3. Light (white) look: the owner is leaning to it but has not decided.
 
 ## Next steps, in order
-1. Design system: the new look, once the owner decides (see Waiting on the owner, item 3).
+1. Design system: owner picks one of three themes on `/preview/design` (sand, paper, night).
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
