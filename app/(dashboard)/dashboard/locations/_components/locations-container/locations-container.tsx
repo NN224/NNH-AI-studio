@@ -1,0 +1,181 @@
+"use client";
+
+import type React from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { toast } from "sonner";
+import { AIInsightsBanner } from "../ai-insights-banner";
+import { SyncProgressBar } from "../sync-progress-bar";
+import { LocationsMap } from "../locations-map/locations-map";
+import type { LocationData } from "../location-card";
+import type {
+  LocationLimit,
+  LocationPerformanceSummary,
+} from "@/app/data/locations";
+import { useSyncPolling } from "./use-sync-polling";
+import { calculateStats } from "./helpers";
+import { LocationsHeader } from "./locations-header";
+import { TokenExpiredState } from "./token-expired-state";
+import { FirstSyncState } from "./first-sync-state";
+import { LocationsEmptyState } from "./locations-empty-state";
+import { LocationsToolbar } from "./locations-toolbar";
+import { LocationsList } from "./locations-list";
+import { LocationsFooter } from "./locations-footer";
+
+interface LocationsContainerProps {
+  initialLocations: LocationData[];
+  hasGoogleAccount: boolean;
+  error?: string;
+  errorCode?: "NO_AUTH" | "NO_GOOGLE_ACCOUNT" | "TOKEN_EXPIRED" | "SYNC_ERROR";
+  isSyncing?: boolean;
+  locationLimit?: LocationLimit | null;
+  performanceMap?: Record<string, LocationPerformanceSummary | null>;
+}
+
+export function LocationsContainer({
+  initialLocations,
+  hasGoogleAccount,
+  error,
+  errorCode,
+  isSyncing: initialIsSyncing = false,
+  locationLimit,
+  performanceMap,
+}: LocationsContainerProps): React.JSX.Element {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const { isSyncing, handleSyncAll } = useSyncPolling({
+    initialLocations,
+    hasGoogleAccount,
+    error,
+    initialIsSyncing,
+  });
+
+  // Show error toast on mount if there's an error
+  useEffect(() => {
+    if (
+      error !== null &&
+      error !== undefined &&
+      error !== "" &&
+      errorCode !== "NO_GOOGLE_ACCOUNT"
+    ) {
+      toast.error(error);
+    }
+  }, [error, errorCode]);
+
+  // Calculate stats
+  const stats = useMemo(
+    () => calculateStats(initialLocations),
+    [initialLocations],
+  );
+
+  // Filter locations
+  const filteredLocations = useMemo(() => {
+    if (!searchQuery.trim()) return initialLocations;
+    const query = searchQuery.toLowerCase();
+    return initialLocations.filter(
+      (location) =>
+        location.locationName.toLowerCase().includes(query) ||
+        location.storeCode?.toLowerCase().includes(query) === true ||
+        location.primaryCategory?.toLowerCase().includes(query) === true,
+    );
+  }, [initialLocations, searchQuery]);
+
+  // Paginate locations
+  const totalPages = Math.ceil(filteredLocations.length / itemsPerPage);
+  const paginatedLocations = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredLocations.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredLocations, currentPage, itemsPerPage]);
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  // Handle items per page change (reset to page 1)
+  const handleItemsPerPageChange = useCallback((newItemsPerPage: number) => {
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1);
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      {/* Header with Quick Actions */}
+      <LocationsHeader
+        initialLocations={initialLocations}
+        locationLimit={locationLimit}
+        isSyncing={isSyncing}
+        onSyncAll={() => void handleSyncAll()}
+      />
+
+      {/* Sync Progress Bar */}
+      {isSyncing && initialLocations.length > 0 && (
+        <SyncProgressBar isSyncing={isSyncing} />
+      )}
+
+      {/* Token Expired Error */}
+      {errorCode === "TOKEN_EXPIRED" ? (
+        <TokenExpiredState />
+      ) : initialLocations.length === 0 && isSyncing ? (
+        /* First-Sync Loading State - Shows when syncing but no locations yet */
+        <FirstSyncState />
+      ) : initialLocations.length === 0 ? (
+        <LocationsEmptyState hasGoogleAccount={hasGoogleAccount} />
+      ) : (
+        <>
+          {/* AI Insights Banner */}
+          {stats.totalPending > 0 &&
+            stats.locationWithMostPending !== null &&
+            stats.locationWithMostPending !== undefined && (
+              <AIInsightsBanner
+                locationId={stats.locationWithMostPending.id}
+                pendingReviews={stats.totalPending}
+              />
+            )}
+
+          {/* Search & Filter */}
+          <LocationsToolbar
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
+
+          {/* Content */}
+          {viewMode === "list" ? (
+            <LocationsList
+              locationLimit={locationLimit}
+              filteredLocations={filteredLocations}
+              paginatedLocations={paginatedLocations}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery("")}
+              performanceMap={performanceMap}
+            />
+          ) : (
+            <div className="h-[500px] rounded-2xl overflow-hidden border border-border">
+              <LocationsMap
+                locations={filteredLocations}
+                selectedLocationId={null}
+                onLocationSelect={() => {}}
+                onLocationHover={() => {}}
+              />
+            </div>
+          )}
+
+          {/* Footer - Pagination & Rating Legend */}
+          <LocationsFooter
+            filteredLocations={filteredLocations}
+            paginatedLocations={paginatedLocations}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={handleItemsPerPageChange}
+          />
+        </>
+      )}
+    </div>
+  );
+}

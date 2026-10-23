@@ -14,10 +14,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SectionWrapper } from "./section-wrapper";
-import {
-  SocialProfilesEditor,
-  type SocialProfiles,
-} from "@/components/locations/social-profiles-editor";
+import { SocialProfilesEditor } from "./social-profiles-editor/social-profiles-editor";
+import type { SocialProfiles } from "./social-profiles-editor/types";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
 import { useTranslations } from "next-intl";

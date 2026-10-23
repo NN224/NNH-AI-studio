@@ -10,7 +10,7 @@ import {
   type ProfileChanges,
   type ProfileSaveResult,
 } from "@/lib/profile/profile-changes-schema";
-import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
+import type { SocialProfiles } from "../_components/social-profiles-editor/types";
 
 // ============================================================================
 // Types

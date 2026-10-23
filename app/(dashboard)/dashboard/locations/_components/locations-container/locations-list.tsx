@@ -1,0 +1,64 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CommandCenterCard } from "../command-center-card/command-center-card";
+import { LocationLimitNotice } from "../location-limit-notice";
+import { RemovedLocationsNotice } from "../removed-locations-notice";
+import { LocationClaimConflictsNotice } from "../location-claim-conflicts-notice";
+import type { LocationData } from "../location-card";
+import type { LocationLimit, LocationPerformanceSummary } from "@/app/data/locations";
+
+interface LocationsListProps {
+  locationLimit?: LocationLimit | null;
+  filteredLocations: LocationData[];
+  paginatedLocations: LocationData[];
+  searchQuery: string;
+  onClearSearch: () => void;
+  performanceMap?: Record<string, LocationPerformanceSummary | null>;
+}
+
+export function LocationsList({
+  locationLimit,
+  filteredLocations,
+  paginatedLocations,
+  searchQuery,
+  onClearSearch,
+  performanceMap,
+}: LocationsListProps): React.JSX.Element {
+  const t = useTranslations("locations");
+
+  return (
+    <div className="space-y-4">
+      <LocationLimitNotice locationLimit={locationLimit} />
+
+      {/* Location Cards */}
+      {filteredLocations.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          bordered
+          title={t("no_results_found")}
+          description={t("no_locations_match", { query: searchQuery })}
+          actions={
+            <Button variant="outline" onClick={onClearSearch}>
+              {t("clear_search")}
+            </Button>
+          }
+        />
+      ) : (
+        paginatedLocations.map((location) => (
+          <CommandCenterCard
+            key={location.id}
+            location={location}
+            performance={performanceMap?.[location.id] ?? null}
+          />
+        ))
+      )}
+
+      <RemovedLocationsNotice />
+      <LocationClaimConflictsNotice />
+    </div>
+  );
+}

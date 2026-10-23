@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
+import { GoogleConnectionCard } from "./google-connection-card";
 
 export function ConnectedSection(): React.JSX.Element {
   const t = useTranslations("settings");

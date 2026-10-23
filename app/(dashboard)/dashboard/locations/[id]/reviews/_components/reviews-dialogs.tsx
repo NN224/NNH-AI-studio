@@ -13,7 +13,7 @@ import type { ReplyDialogMode } from "../_types";
 
 const DynamicAIReplyDialog = dynamic(
   () =>
-    import("@/components/reviews/ai-reply-dialog").then(
+    import("./reply-flow/ai-reply-dialog/ai-reply-dialog").then(
       (mod) => mod.AIReplyDialog,
     ),
   { ssr: false },
@@ -21,7 +21,7 @@ const DynamicAIReplyDialog = dynamic(
 
 const DynamicTemplateManagerDialog = dynamic(
   () =>
-    import("@/components/reviews/template-manager-dialog").then(
+    import("./reply-flow/template-manager-dialog/template-manager-dialog").then(
       (mod) => mod.TemplateManagerDialog,
     ),
   { ssr: false },
@@ -29,7 +29,7 @@ const DynamicTemplateManagerDialog = dynamic(
 
 const DynamicGetReviewLinkDialog = dynamic(
   () =>
-    import("@/components/reviews/get-review-link-dialog").then(
+    import("./reply-flow/get-review-link-dialog/get-review-link-dialog").then(
       (mod) => mod.GetReviewLinkDialog,
     ),
   { ssr: false },
@@ -37,9 +37,9 @@ const DynamicGetReviewLinkDialog = dynamic(
 
 const DynamicAutoReplySettingsPanel = dynamic(
   () =>
-    import("@/components/reviews/auto-reply-settings").then(
-      (mod) => mod.AutoReplySettingsPanel,
-    ),
+    import(
+      "./reply-flow/auto-reply-settings/auto-reply-settings"
+    ).then((mod) => mod.AutoReplySettingsPanel),
   { ssr: false },
 );
 

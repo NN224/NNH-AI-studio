@@ -69,15 +69,25 @@ Decision: `docs/decisions/2026-10-23-component-organization.md`.
   renderer, insights stat cards, daily brief, suggested post, compare page, status page,
   onboarding sync progress). Checked: tsc, eslint, 779 tests, build, pages open with no
   runtime errors.
+- 2026-10-23: locations page split by hand into three folders under
+  `dashboard/locations/_components/`: `locations-container/` (container 181, header, toolbar,
+  list, footer, empty/first-sync/token-expired states, sync polling hook 212), 
+  `command-center-card/` (card 132, header 150, stats, footer, stat card, helpers, performance
+  refresh hook) and `locations-map/` (map 62, script hook, markers hook, config). The three old
+  files in `components/locations/` were deleted (only the locations page used them). Code moved
+  verbatim; the only structural change is `mapInstance` becoming `mapState.instance` so the
+  module singleton can live in its own file. Checked: tsc, eslint, jest (785 tests),
+  `scripts/ultimate-check.sh` all pass. Not verified in the browser yet.
+
+- 2026-10-23: 5 more UI files split by hand into the page's `_components/` folder (hooks,
+  small section components and typed props, behaviour unchanged): semantic-search
+  (532 → 69 + 12 files), onboarding-client (925 → 233 + 5 files), owner integrations
+  (608 → 45 + 9), owner data (598 → 72 + 11), owner-dashboard-client (443 → 44 + 11).
+  `components/settings/google-connection-card` moved next to its only user (settings
+  `_components/`). Checked: tsc, eslint (0 errors), 785 tests, drizzle, knip, design
+  tokens. Not verified in the browser.
 
 ## Still open (next stage, one page at a time with screenshots)
-- 24 UI files still over 400 lines, because one component in each is itself too big and has
-  to be cut into sections by hand: template-builder (1085), onboarding-client (925),
-  template-selector (854), hours-section (828), auto-reply-settings (819),
-  review-generator-client (784), phone-scene (718), get-review-link-dialog (713),
-  locations-container (645), seo-checklist-client (627), review-card-new (615),
-  owner integrations (608), command-center-card (599), owner data (598),
-  semantic-search (532), upload-dialog (521), social-profiles-editor (512),
-  ai-reply-dialog (504), location-section (502), template-manager-dialog (484),
-  post-composer (482), owner-dashboard-client (443), locations-map (435), overview-client (414).
+- No UI file over 400 lines since 2026-10-23 (last ones: the reviews tab reply-flow, split into
+  section folders by Kai 2 and Finn 2).
 - 45 server files over 400 lines (`lib/`, `app/actions/`, `app/api/`, `lib/db/schema.ts`).

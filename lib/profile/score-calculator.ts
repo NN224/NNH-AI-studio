@@ -4,7 +4,7 @@
  * Calculates profile completeness score based on various sections
  */
 
-import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
+import type { SocialProfiles } from "@/app/(dashboard)/dashboard/locations/[id]/profile/_components/social-profiles-editor/types";
 
 export interface ProfileSection {
   id: string;

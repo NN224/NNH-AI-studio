@@ -11,8 +11,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - Agents never commit, push or merge. Droppy Code or the owner does that.
 
 ## How to verify
-- Dev server: `pnpm dev` (port 5050). Google sign-in works locally; the owner added
-  `GOOGLE_TOKEN_ENCRYPTION_KEY` to `.env.local` on 2026-10-23.
+- Dev server: `pnpm dev` (port 5050). Google sign-in and Business Profile connect work locally
+  (in development the callbacks follow the request origin, not `NEXT_PUBLIC_APP_URL` or
+  `GOOGLE_REDIRECT_URI`); the owner added `GOOGLE_TOKEN_ENCRYPTION_KEY` to `.env.local` on
+  2026-10-23.
 - Production build: `npx next build`, then `npx next start -p 5055`.
 - Gates: `npx tsc --noEmit -p .`, `npx eslint . --quiet`, `npx jest`,
   `bash scripts/ultimate-check.sh`. ESLint errors and server actions without
@@ -32,12 +34,26 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   public chat widget end to end.
 
 ## In progress
+- Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
+  (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
+  `lib/reviews/`. tsc + eslint clean. Remaining: split the other 5 oversized moved files
+  (template-selector, auto-reply-settings, get-review-link-dialog, review-card-new,
+  ai-reply-dialog, template-manager-dialog); verify the builder UI in the browser.
 - Design system: `.scratch/design-system/plan.md`. Done 2026-10-23: every colour and small
   text size in the UI comes from `styles/tokens/`; verified identical to the live site;
   `scripts/check-design-tokens.sh` blocks new hardcoded colours. Buttons unified on
   `components/ui/button.tsx` (2026-10-23). Next: the owner picks the new look.
 
-- Component cleanup: `.scratch/component-cleanup/plan.md` (stages 1-3 done; 16 large files split; 24 UI and 45 server files still over 400 lines).
+- Component cleanup: `.scratch/component-cleanup/plan.md` (stages 1-3 done; 21 large files
+  split; every UI file under 400 lines; 45 server files still over).
+
+## Blocked
+- Railway deploys of #142 and #143 FAILED (GitHub status "Deployment failed"); nnh.ae still
+  runs #141. The same tree builds and passes `/api/health` locally on Node 20, so the log is
+  needed (Railway CLI is logged out here).
+- Home page logs React hydration error #418 on live and locally (pre-existing).
+- Review poster in the reviews tab shows the venue logo as broken alt text (seen 2026-10-23,
+  not checked whether pre-existing).
 
 ## Waiting on the owner
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
@@ -59,5 +75,5 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    dashboard screenshots on the homepage.
 6. Stale docs: `README.md` and `lib/ai/README.md` still mention removed scripts and
    dependencies.
-7. Oversized code files: 90 files over 400 lines, 20 over 800. Split a file when doing real
-   work in it (`docs/decisions/2026-10-23-project-records-and-file-rules.md`).
+7. Oversized code files: 45 server files (actions, jobs, Google clients, schema) still over 400 lines, listed in
+   `.scratch/component-cleanup/plan.md`. Split each one when doing real work in that page.
