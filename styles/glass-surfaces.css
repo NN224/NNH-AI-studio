@@ -1,152 +1,116 @@
 /* ===================================
-   Glass: the Paper palette with frosted cards and metallic pill buttons (owner references:
-   21st.dev "Liquid Glass Button" and "Metallic Button"). Applies only under data-theme="glass", through the shared
-   building blocks (data-slot on Button, Card, Input, Textarea, Badge, Select).
+   Glass: the Paper palette with liquid-glass pill buttons on a calm white page (owner
+   references: 21st.dev "Liquid Glass Button" by @designali-in and "Metallic Button" by
+   @starc007). The effect works because it is rare: the page and cards stay plain, only the
+   buttons are glass. Applies only under data-theme="glass", through data-slot, data-variant
+   and data-size on the shared building blocks.
    =================================== */
 
-/* Soft light behind the glass so the frosting has something to blur. */
-[data-theme="glass"] .bg-background,
-[data-theme="glass"] .bg-ui-0,
-[data-theme="glass"] .bg-ui-1 {
-  background-image:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(255 140 60 / 0.16), transparent 60%),
-    radial-gradient(50rem 36rem at -10% 30%, rgb(120 150 255 / 0.12), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 110%, rgb(255 190 140 / 0.12), transparent 60%);
-  background-attachment: fixed;
+/* Calm canvas: plain near-white, no colour wash. */
+[data-theme="glass"] {
+  --ui-0: 255 255 255;
+  --ui-1: 250 250 251;
 }
 
-/* Cards: frosted panes with a bright top edge instead of a flat box with a grey border. */
+/* Cards stay quiet: white, a hairline edge, almost no shadow. */
 [data-theme="glass"] [data-slot="card"] {
-  background-color: rgb(255 255 255 / 0.58);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.85);
-  border-radius: 1.5rem;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 -1px 0 rgb(15 23 42 / 0.04),
-    0 1px 2px rgb(15 23 42 / 0.04),
-    0 12px 32px -12px rgb(15 23 42 / 0.14);
+  background-color: rgb(255 255 255);
+  border: 1px solid rgb(15 23 42 / 0.07);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
-/* Buttons: metallic pills (owner reference: 21st.dev "Metallic Button" by starc007): a
-   chrome rim that runs dark at the top to light at the bottom, a soft drop shadow, and a
-   light reflection that travels across on hover. */
+/* Buttons: a liquid-glass lens. The depth comes from inner shading at the edges (dark in the
+   top-left and bottom-right corners, a bright rim inside), not from an outer drop shadow. */
 [data-theme="glass"] [data-slot="button"] {
   border-radius: 9999px;
 }
 
 [data-theme="glass"] [data-slot="button"]:where(
-    [data-variant="default"],
     [data-variant="outline"],
     [data-variant="secondary"],
     [data-variant="neutral"],
     [data-variant="chip"],
     [data-variant="ghost"][data-size^="icon"]
   ) {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(180deg, rgb(255 255 255), rgb(241 242 245)) padding-box,
-    linear-gradient(180deg, rgb(28 28 30) 0%, rgb(120 120 126) 45%, rgb(226 226 230) 100%) border-box;
+  background: rgb(255 255 255);
+  border: 0;
   color: rgb(var(--ui-12));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255),
-    0 1px 1px rgb(15 23 42 / 0.08),
-    0 8px 18px -8px rgb(15 23 42 / 0.35);
-  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+    0 0 6px rgb(0 0 0 / 0.03),
+    0 2px 6px rgb(0 0 0 / 0.08),
+    inset 3px 3px 0.5px -3px rgb(0 0 0 / 0.9),
+    inset -3px -3px 0.5px -3px rgb(0 0 0 / 0.85),
+    inset 1px 1px 1px -0.5px rgb(0 0 0 / 0.6),
+    inset -1px -1px 1px -0.5px rgb(0 0 0 / 0.6),
+    inset 0 0 6px 6px rgb(0 0 0 / 0.12),
+    inset 0 0 2px 2px rgb(0 0 0 / 0.06),
+    0 0 12px rgb(255 255 255 / 0.15);
+  transition: transform 300ms ease, box-shadow 300ms ease;
 }
-
-/* The orange action: the same chrome rim, warmed, around a lit orange fill. */
-[data-theme="glass"] [data-slot="button"][data-variant="default"] {
-  background:
-    linear-gradient(180deg, rgb(255 140 50), rgb(238 96 0)) padding-box,
-    linear-gradient(180deg, rgb(110 40 0) 0%, rgb(200 80 10) 45%, rgb(255 196 150) 100%) border-box;
-  color: rgb(255 255 255);
-  text-shadow: 0 -1px 0 rgb(140 45 0 / 0.45);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    0 1px 1px rgb(120 40 0 / 0.15),
-    0 10px 22px -10px rgb(238 96 0 / 0.7);
-}
-
-/* Traveling reflection on hover. */
 [data-theme="glass"] [data-slot="button"]:where(
-    [data-variant="default"],
     [data-variant="outline"],
     [data-variant="secondary"],
     [data-variant="neutral"],
     [data-variant="chip"],
     [data-variant="ghost"][data-size^="icon"]
-  )::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%);
-  transform: translateX(-120%);
-  pointer-events: none;
-}
-[data-theme="glass"] [data-slot="button"]:where(
-    [data-variant="default"],
-    [data-variant="outline"],
-    [data-variant="secondary"],
-    [data-variant="neutral"],
-    [data-variant="chip"],
-    [data-variant="ghost"][data-size^="icon"]
-  ):hover::after {
-  transform: translateX(120%);
-  transition: transform 700ms ease;
-}
-[data-theme="glass"] [data-slot="button"]:where(
-    [data-variant="default"],
-    [data-variant="outline"],
-    [data-variant="secondary"],
-    [data-variant="neutral"],
-    [data-variant="chip"]
   ):hover {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255),
-    0 1px 1px rgb(15 23 42 / 0.08),
-    0 12px 24px -10px rgb(15 23 42 / 0.4);
+  transform: scale(1.04);
 }
+
+/* The orange action: the same lens over a lit orange, the inner shading warmed so it stays
+   clean instead of muddy. */
+[data-theme="glass"] [data-slot="button"][data-variant="default"] {
+  background: linear-gradient(180deg, rgb(255 132 40), rgb(240 98 0));
+  border: 0;
+  color: rgb(255 255 255);
+  box-shadow:
+    0 2px 6px rgb(160 50 0 / 0.18),
+    0 8px 20px -10px rgb(240 98 0 / 0.6),
+    inset 3px 3px 0.5px -3px rgb(90 25 0 / 0.9),
+    inset -3px -3px 0.5px -3px rgb(90 25 0 / 0.85),
+    inset 1px 1px 1px -0.5px rgb(90 25 0 / 0.55),
+    inset -1px -1px 1px -0.5px rgb(90 25 0 / 0.55),
+    inset 0 0 6px 6px rgb(255 210 170 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
+  transition: transform 300ms ease, filter 300ms ease;
+}
+[data-theme="glass"] [data-slot="button"][data-variant="default"]:hover {
+  transform: scale(1.04);
+  filter: brightness(1.04);
+}
+
 [data-theme="glass"] [data-slot="button"]:active {
-  transform: translateY(1px) scale(0.99);
+  transform: scale(0.98);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="glass"] [data-slot="button"]::after {
-    display: none;
+  [data-theme="glass"] [data-slot="button"],
+  [data-theme="glass"] [data-slot="button"]:hover,
+  [data-theme="glass"] [data-slot="button"]:active {
+    transform: none;
   }
 }
 
-/* A selected chip: orange text and a warm rim, still metal. */
+/* A selected chip: the lens with orange text and a faint warm fill. */
 [data-theme="glass"] [data-slot="button"][data-variant="chip"][aria-pressed="true"] {
-  background:
-    linear-gradient(180deg, rgb(255 250 245), rgb(255 238 225)) padding-box,
-    linear-gradient(180deg, rgb(110 40 0) 0%, rgb(220 100 30) 45%, rgb(255 205 165) 100%) border-box;
+  background: rgb(255 244 235);
   color: rgb(194 65 12);
 }
 
-/* Quiet ghost buttons (toolbars, menus) stay flat and only lift on hover. */
+/* Quiet ghost buttons (toolbars, menus, tab bars) stay flat and only tint on hover. */
 [data-theme="glass"] [data-slot="button"][data-variant="ghost"]:not([data-size^="icon"]):hover {
-  background-color: rgb(255 255 255 / 0.7);
+  background-color: rgb(15 23 42 / 0.04);
 }
 
-/* Fields: sunk glass. */
+/* Fields: plain white with a hairline edge, rounded to match the buttons. */
 [data-theme="glass"] [data-slot="input"],
 [data-theme="glass"] [data-slot="textarea"],
 [data-theme="glass"] [data-slot="select-trigger"] {
-  background-color: rgb(255 255 255 / 0.65);
-  border-color: rgb(15 23 42 / 0.08);
+  background-color: rgb(255 255 255);
+  border-color: rgb(15 23 42 / 0.1);
   border-radius: 0.875rem;
-  box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.06);
 }
 
-/* Badges: small glass pills. */
 [data-theme="glass"] [data-slot="badge"] {
   border-radius: 9999px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
