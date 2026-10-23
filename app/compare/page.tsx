@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -148,12 +149,9 @@ export default async function CompareHubPage(): Promise<React.ReactElement> {
             {copy.whyChooseTitle}
           </h2>
           <p className="text-ui-7 mb-8">{copy.whyChooseDescription}</p>
-          <Link
-            href="/pricing"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
-          >
-            {copy.tryFree}
-          </Link>
+          <Button asChild size="lg">
+            <Link href="/pricing">{copy.tryFree}</Link>
+          </Button>
         </div>
       </section>
 

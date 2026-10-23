@@ -15,6 +15,7 @@ import type {
 } from "@/app/data/overview";
 import type { Priority } from "@/lib/audit/priorities";
 import { sanitizeUrl } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { DraftActionHandler, DraftEditHandler } from "./ReviewDraftCard";
 import type {
   PostActionHandler,
@@ -93,14 +94,18 @@ export function OverviewContent({
           reviewUrl={reviewUrl}
         />
       ) : (
-        <Link
-          href={`/dashboard/locations/${locationId}/audit`}
-          className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-950/30 hover:border-emerald-500/40 transition-colors text-sm font-medium group"
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className="group gap-2.5"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span className="flex-1">{tPriority("all_good_banner")}</span>
-          <ArrowRight className="w-4 h-4 text-emerald-400/70 group-hover:translate-x-0.5 transition-transform rtl:rotate-180 shrink-0" />
-        </Link>
+          <Link href={`/dashboard/locations/${locationId}/audit`}>
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <span className="flex-1">{tPriority("all_good_banner")}</span>
+            <ArrowRight className="w-4 h-4 text-emerald-400/70 group-hover:translate-x-0.5 transition-transform rtl:rotate-180 shrink-0" />
+          </Link>
+        </Button>
       )}
 
       {/* 2. NarrativeHero */}

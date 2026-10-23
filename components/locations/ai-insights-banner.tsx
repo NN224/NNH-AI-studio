@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, MessageSquare, Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 interface InsightAction {
@@ -67,18 +68,18 @@ export function AIInsightsBanner({
   const getIcon = (icon: InsightAction["icon"]): React.JSX.Element => {
     switch (icon) {
       case "reviews":
-        return <MessageSquare className="w-3.5 h-3.5" />;
+        return <MessageSquare className="size-3.5" />;
       case "hours":
-        return <Clock className="w-3.5 h-3.5" />;
+        return <Clock className="size-3.5" />;
     }
   };
 
   const getColorClasses = (color: InsightAction["color"]): string => {
     switch (color) {
       case "amber":
-        return "bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/30 text-amber-400";
+        return "bg-amber-500/20 border-amber-500/30 text-amber-400";
       case "blue":
-        return "bg-blue-500/20 hover:bg-blue-500/30 border-blue-500/30 text-blue-400";
+        return "bg-blue-500/20 border-blue-500/30 text-blue-400";
     }
   };
 
@@ -116,29 +117,30 @@ export function AIInsightsBanner({
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-2">
               {actions.map((action) => (
-                <Link
+                <Button
                   key={action.id}
-                  href={action.href}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5",
-                    "border text-xs font-medium rounded-lg transition-colors",
-                    getColorClasses(action.color),
-                  )}
+                  asChild
+                  variant="outline"
+                  size="xs"
+                  className={cn(getColorClasses(action.color))}
                 >
-                  {getIcon(action.icon)}
-                  {action.label}
-                </Link>
+                  <Link href={action.href}>
+                    {getIcon(action.icon)}
+                    {action.label}
+                  </Link>
+                </Button>
               ))}
             </div>
           </div>
 
           {/* Dismiss Button */}
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             onClick={() => setDismissed(true)}
-            className="p-1 text-ui-6 hover:text-ui-12 transition-colors"
           >
-            <X className="w-5 h-5" />
-          </button>
+            <X className="size-5" />
+          </Button>
         </div>
       </motion.div>
     </AnimatePresence>

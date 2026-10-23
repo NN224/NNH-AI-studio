@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import { AlertCircle, Clock, Star, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -78,15 +79,12 @@ export function ActionListCard({
           {actions.slice(0, 5).map((action) => {
             const PriorityIcon = getPriorityIcon(action.priority);
             return (
-              <button
+              <Button
                 key={action.reviewId}
                 onClick={() => onActionClick?.(action)}
-                className={cn(
-                  "w-full p-3 rounded-lg border transition-colors text-start",
-                  "bg-ui-2/50 border-ui-12/10",
-                  "hover:bg-ui-3/50 hover:border-ui-4",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-6",
-                )}
+                variant="row"
+                size="auto"
+                className="p-3 border border-ui-12/10 bg-ui-2/50"
               >
                 <div className="flex items-start gap-3">
                   {/* Priority Indicator */}
@@ -136,7 +134,7 @@ export function ActionListCard({
                     </div>
                   </div>
                 </div>
-              </button>
+              </Button>
             );
           })}
         </div>

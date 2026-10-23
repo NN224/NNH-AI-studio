@@ -8,6 +8,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Mail, ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { forgotPasswordAction } from "@/app/actions/auth";
@@ -183,13 +184,15 @@ function ForgotPasswordFormContent({
       </form>
 
       {/* Back to Sign In */}
-      <Link
-        href="/login"
-        className="flex items-center justify-center gap-2 text-sm text-ui-7 hover:text-ui-12 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("back_to_sign_in")}
-      </Link>
+      <Button asChild variant="quiet" size="auto">
+        <Link
+          href="/login"
+          className="flex items-center justify-center gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t("back_to_sign_in")}
+        </Link>
+      </Button>
     </motion.div>
   );
 }
@@ -218,13 +221,12 @@ function EmailSentSuccess({
         {t("reset_link_sent", { email })}
       </p>
       <p className="mb-6 text-xs text-ui-6">{t("check_spam")}</p>
-      <Link
-        href="/login"
-        className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("back_to_sign_in")}
-      </Link>
+      <Button asChild variant="link" size="auto">
+        <Link href="/login">
+          <ArrowLeft className="h-4 w-4" />
+          {t("back_to_sign_in")}
+        </Link>
+      </Button>
     </motion.div>
   );
 }

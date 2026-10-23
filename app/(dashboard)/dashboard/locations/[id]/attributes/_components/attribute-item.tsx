@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { CheckCircle2, ChevronDown, Check } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -88,45 +88,39 @@ export function AttributeItem({
         {/* BOOL: Tri-state segmented control (Yes / No / Not set) */}
         {metadata.valueType === "BOOL" && (
           <div className="inline-flex rounded-lg bg-ui-3/80 p-0.5 border border-border text-xs w-full sm:w-auto">
-            <button
+            <Button
               type="button"
+              variant="chip"
+              size="xs"
               disabled={disabled}
               onClick={() => onChange(true)}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
-                value === true
-                  ? "bg-emerald-500 text-black shadow-sm font-semibold"
-                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
-              )}
+              aria-pressed={value === true}
+              className="flex-1 sm:flex-initial"
             >
               {t("yes")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="chip"
+              size="xs"
               disabled={disabled}
               onClick={() => onChange(false)}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
-                value === false
-                  ? "bg-red-500 text-ui-12 shadow-sm font-semibold"
-                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
-              )}
+              aria-pressed={value === false}
+              className="flex-1 sm:flex-initial"
             >
               {t("no")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="chip"
+              size="xs"
               disabled={disabled}
               onClick={() => onChange(null)}
-              className={cn(
-                "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
-                value === null
-                  ? "bg-ui-4 text-ui-12 shadow-sm"
-                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
-              )}
+              aria-pressed={value === null}
+              className="flex-1 sm:flex-initial"
             >
               {t("not_set")}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -195,9 +189,11 @@ export function AttributeItem({
                     const selectedList = Array.isArray(value) ? value : [];
                     const isSelected = selectedList.includes(optValue);
                     return (
-                      <button
+                      <Button
                         key={optValue}
                         type="button"
+                        variant="row"
+                        size="auto"
                         onClick={() => {
                           if (isSelected) {
                             onChange(selectedList.filter((v) => v !== optValue));
@@ -205,12 +201,7 @@ export function AttributeItem({
                             onChange([...selectedList, optValue]);
                           }
                         }}
-                        className={cn(
-                          "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-start transition-colors",
-                          isSelected
-                            ? "bg-emerald-500/20 text-emerald-300 font-medium"
-                            : "text-ui-7 hover:bg-ui-3",
-                        )}
+                        className="gap-3 px-3 py-2"
                       >
                         {isSelected ? (
                           <Check className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -218,7 +209,7 @@ export function AttributeItem({
                           <div className="w-4 h-4 shrink-0" />
                         )}
                         <span className="truncate">{opt.displayName}</span>
-                      </button>
+                      </Button>
                     );
                   })}
               </div>

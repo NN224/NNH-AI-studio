@@ -4,7 +4,7 @@
 // Filter tabs for filtering keywords by relevance tag and hidden status
 
 import { Filter, TrendingUp, MapPin, Eye, AlertTriangle, EyeOff } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { TagFilter, RelevanceCounts } from "./types";
 
 interface KeywordFiltersProps {
@@ -27,148 +27,136 @@ export function KeywordFilters({
   return (
     <div className="flex items-center gap-2 mt-4 flex-wrap">
       {/* All filter */}
-      <button
+      <Button
         type="button"
+        variant="chip"
+        size="xs"
+        aria-pressed={tagFilter === "all" && !showHidden}
         onClick={() => {
           onFilterChange("all");
           onShowHiddenChange(false);
         }}
-        className={cn(
-          "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-          tagFilter === "all" && !showHidden
-            ? "bg-indigo-500/20 border border-indigo-500/30"
-            : "bg-ui-3/40 border border-ui-4/40 hover:bg-ui-4/40",
-        )}
+        className="gap-1.5"
       >
-        <Filter className="w-3 h-3 text-ui-7" />
+        <Filter className="size-3 text-ui-7" />
         <span className="text-caption text-ui-8 font-medium">
           {t("filter_all")}
         </span>
-      </button>
+      </Button>
 
       {/* Relevant */}
       {relevanceCounts.relevant > 0 && (
-        <button
+        <Button
           type="button"
+          variant="chip"
+          size="xs"
+          aria-pressed={tagFilter === "relevant" && !showHidden}
           onClick={() => {
             onFilterChange("relevant");
             onShowHiddenChange(false);
           }}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-            tagFilter === "relevant" && !showHidden
-              ? "bg-emerald-500/20 border border-emerald-500/30"
-              : "bg-emerald-500/10 border border-emerald-500/15 hover:bg-emerald-500/15",
-          )}
+          className="gap-1.5"
         >
-          <TrendingUp className="w-3 h-3 text-emerald-400" />
+          <TrendingUp className="size-3 text-emerald-400" />
           <span className="text-caption text-emerald-300 font-medium">
             {t("keyword_relevant")}
           </span>
           <span className="text-2xs text-emerald-400/60 font-mono">
             {relevanceCounts.relevant}
           </span>
-        </button>
+        </Button>
       )}
 
       {/* Location */}
       {relevanceCounts.location > 0 && (
-        <button
+        <Button
           type="button"
+          variant="chip"
+          size="xs"
+          aria-pressed={tagFilter === "location" && !showHidden}
           onClick={() => {
             onFilterChange("location");
             onShowHiddenChange(false);
           }}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-            tagFilter === "location" && !showHidden
-              ? "bg-amber-500/20 border border-amber-500/30"
-              : "bg-amber-500/10 border border-amber-500/15 hover:bg-amber-500/15",
-          )}
+          className="gap-1.5"
         >
-          <MapPin className="w-3 h-3 text-amber-400" />
+          <MapPin className="size-3 text-amber-400" />
           <span className="text-caption text-amber-300 font-medium">
             {t("keyword_location")}
           </span>
           <span className="text-2xs text-amber-400/60 font-mono">
             {relevanceCounts.location}
           </span>
-        </button>
+        </Button>
       )}
 
       {/* Competitor */}
       {relevanceCounts.competitor > 0 && (
-        <button
+        <Button
           type="button"
+          variant="chip"
+          size="xs"
+          aria-pressed={tagFilter === "competitor" && !showHidden}
           onClick={() => {
             onFilterChange("competitor");
             onShowHiddenChange(false);
           }}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-            tagFilter === "competitor" && !showHidden
-              ? "bg-purple-500/20 border border-purple-500/30"
-              : "bg-purple-500/10 border border-purple-500/15 hover:bg-purple-500/15",
-          )}
+          className="gap-1.5"
         >
-          <Eye className="w-3 h-3 text-purple-400" />
+          <Eye className="size-3 text-purple-400" />
           <span className="text-caption text-purple-300 font-medium">
             {t("keyword_competitor")}
           </span>
           <span className="text-2xs text-purple-400/60 font-mono">
             {relevanceCounts.competitor}
           </span>
-        </button>
+        </Button>
       )}
 
       {/* Irrelevant */}
       {relevanceCounts.irrelevant > 0 && (
-        <button
+        <Button
           type="button"
+          variant="chip"
+          size="xs"
+          aria-pressed={tagFilter === "irrelevant" && !showHidden}
           onClick={() => {
             onFilterChange("irrelevant");
             onShowHiddenChange(false);
           }}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-            tagFilter === "irrelevant" && !showHidden
-              ? "bg-red-500/20 border border-red-500/30"
-              : "bg-red-500/10 border border-red-500/15 hover:bg-red-500/15",
-          )}
+          className="gap-1.5"
         >
-          <AlertTriangle className="w-3 h-3 text-red-400" />
+          <AlertTriangle className="size-3 text-red-400" />
           <span className="text-caption text-red-300 font-medium">
             {t("keyword_irrelevant")}
           </span>
           <span className="text-2xs text-red-400/60 font-mono">
             {relevanceCounts.irrelevant}
           </span>
-        </button>
+        </Button>
       )}
 
       {/* Hidden */}
       {relevanceCounts.hidden > 0 && (
-        <button
+        <Button
           type="button"
+          variant="chip"
+          size="xs"
+          aria-pressed={showHidden}
           onClick={() => {
             onShowHiddenChange(true);
             onFilterChange("all");
           }}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
-            showHidden
-              ? "bg-ui-6/20 border border-border"
-              : "bg-ui-3/40 border border-border hover:bg-ui-4/40",
-          )}
+          className="gap-1.5"
         >
-          <EyeOff className="w-3 h-3 text-ui-7" />
+          <EyeOff className="size-3 text-ui-7" />
           <span className="text-caption text-ui-8 font-medium">
             {t("hidden")}
           </span>
           <span className="text-2xs text-ui-7/60 font-mono">
             {relevanceCounts.hidden}
           </span>
-        </button>
+        </Button>
       )}
     </div>
   );

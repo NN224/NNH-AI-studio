@@ -3,8 +3,8 @@
 import React from "react";
 import { X, Sparkles } from "lucide-react";
 import { useWidget } from "./widget-provider";
+import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 
 export function ChatHeader(): React.JSX.Element {
   const { close } = useWidget();
@@ -24,16 +24,14 @@ export function ChatHeader(): React.JSX.Element {
       </div>
 
       {/* Close Button */}
-      <button
+      <Button
         onClick={close}
-        className={cn(
-          "p-2 rounded-lg transition-colors",
-          "text-ui-7 hover:text-ui-12 hover:bg-ui-3",
-        )}
+        variant="ghost"
+        size="icon-sm"
         aria-label={t("close")}
       >
         <X className="w-4 h-4" />
-      </button>
+      </Button>
     </div>
   );
 }

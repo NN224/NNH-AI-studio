@@ -244,24 +244,24 @@ function IntervalToggle({
       className="inline-flex rounded-full border bg-muted/50 p-1 text-xs font-medium"
     >
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={interval === option.value}
           onClick={() => onIntervalChange(option.value)}
+          variant="chip"
+          size="xs"
           className={cn(
-            "rounded-full px-3 py-1.5 transition-colors",
-            interval === option.value
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground",
+            interval === option.value &&
+              "border-primary/40 bg-primary/10 text-primary",
           )}
         >
           {option.label}
           {option.value === "year" && (
             <span className="ms-1 opacity-80">({t("yearly_save")})</span>
           )}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -681,13 +681,17 @@ export function PricingContent({
             />
             <span className="font-semibold">{t("nnh_ai_studio")}</span>
           </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
+          <Button
+            asChild
+            variant="quiet"
+            size="auto"
+            className="flex items-center gap-2"
           >
-            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-            {t("back_to_home")}
-          </Link>
+            <Link href="/">
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+              {t("back_to_home")}
+            </Link>
+          </Button>
         </div>
       </header>
 

@@ -471,13 +471,14 @@ export function HoursSection({
           {/* Templates */}
           <div className="flex gap-2">
             {TEMPLATES.map((template) => (
-              <button
+              <Button
                 key={template.name}
+                variant="chip"
+                size="xs"
                 onClick={() => applyTemplate(template)}
-                className="px-2.5 py-1 text-2xs bg-ui-3 border border-ui-4 rounded hover:border-primary/50 transition-colors text-ui-12"
               >
                 {template.name}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -537,29 +538,32 @@ export function HoursSection({
                               </span>
                             )}
                             {daySchedule.periods.length > 1 && (
-                              <button
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
                                 onClick={() => removePeriod(day.value, idx)}
-                                className="p-0.5 text-ui-6 hover:text-red-400"
                               >
-                                <X className="h-3 w-3" />
-                              </button>
+                                <X className="size-3" />
+                              </Button>
                             )}
                           </div>
                         ))}
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => addPeriod(day.value)}
-                          className="p-1 text-ui-6 hover:text-ui-12 hover:bg-ui-4/50 rounded"
                           title={t("add_time_slot")}
                         >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                        <button
+                          <Plus className="size-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => copyToAllDays(day.value)}
-                          className="p-1 text-ui-6 hover:text-ui-12 hover:bg-ui-4/50 rounded"
                           title={t("copy_to_all_days")}
                         >
-                          <Copy className="h-3 w-3" />
-                        </button>
+                          <Copy className="size-3" />
+                        </Button>
                       </div>
                     ) : (
                       <span className="text-2xs text-ui-6">
@@ -578,9 +582,13 @@ export function HoursSection({
             onOpenChange={setSpecialHoursOpen}
           >
             <CollapsibleTrigger asChild>
-              <button className="w-full flex items-center justify-between p-2 bg-brand-950/30 border border-border rounded-lg hover:border-primary/40 transition-colors">
+              <Button
+                variant="row"
+                size="auto"
+                className="items-center p-2"
+              >
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-brand-400" />
+                  <Calendar className="size-3.5 text-brand-400" />
                   <span className="text-xs font-medium text-brand-200">
                     {t("special_hours")}
                   </span>
@@ -592,11 +600,11 @@ export function HoursSection({
                 </div>
                 <ChevronDown
                   className={cn(
-                    "h-3.5 w-3.5 text-brand-400 transition-transform",
+                    "size-3.5 text-brand-400 transition-transform",
                     specialHoursOpen && "rotate-180",
                   )}
                 />
-              </button>
+              </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 space-y-2">
               {specialDays.map((sd) => (
@@ -613,12 +621,13 @@ export function HoursSection({
                       }
                       className="w-[130px] h-7 bg-ui-3/50 border-ui-4 text-ui-12 text-xs"
                     />
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => removeSpecialDay(sd.id)}
-                      className="p-1 text-ui-6 hover:text-red-400"
                     >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                      <X className="size-3.5" />
+                    </Button>
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft, Star, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { LocationSyncButton } from "@/components/layout/location-sync-button";
 import { BetaBadge } from "@/components/layout/beta-banner";
 import type { LocationBasicInfo } from "@/app/data/locations";
@@ -36,16 +37,17 @@ export function LocationHeader({
   return (
     <div className="flex items-center gap-3 flex-wrap">
       {/* Back Button */}
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-muted/50 backdrop-blur-md hover:bg-brand/20 border border-border hover:border-brand/30 text-foreground transition-all group shadow-lg"
+        className="group"
       >
-        <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+        <ArrowLeft className="size-5 group-hover:-translate-x-1 transition-transform" />
         <span className="text-sm font-semibold hidden sm:inline">
           {t("back_to_locations")}
         </span>
-      </button>
+      </Button>
 
       <div className="h-6 w-px bg-border hidden sm:block" />
 
@@ -109,13 +111,15 @@ export function LocationHeaderSkeleton(): React.JSX.Element {
 
   return (
     <div className="flex items-center gap-4">
-      <button
+      <Button
+        variant="quiet"
+        size="auto"
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group"
+        className="group"
       >
-        <ArrowLeft className="h-4 w-4 group-hover:text-foreground transition-colors" />
+        <ArrowLeft className="size-4 group-hover:text-foreground transition-colors" />
         <span className="text-sm font-medium">{t("locations")}</span>
-      </button>
+      </Button>
       <div className="h-6 w-px bg-border" />
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-muted animate-pulse" />

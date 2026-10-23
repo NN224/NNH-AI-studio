@@ -4,6 +4,7 @@ import type React from "react";
 import { ReactNode } from "react";
 import { ArrowRight, LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 // ============================================================================
 // Section Header
@@ -43,13 +44,10 @@ export function SectionHeader({
         </div>
       </div>
       {action && (
-        <button
-          onClick={action.onClick}
-          className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors group"
-        >
+        <Button variant="link" size="auto" onClick={action.onClick} className="group">
           {action.label}
-          <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
-        </button>
+          <ArrowRight className="size-3.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
+        </Button>
       )}
     </div>
   );
@@ -118,12 +116,9 @@ export function EmptyState({
       <h3 className="text-lg font-semibold text-ui-12 mb-2">{title}</h3>
       <p className="text-sm text-ui-6 max-w-sm mb-4">{description}</p>
       {action && (
-        <button
-          onClick={action.onClick}
-          className="px-4 py-2 text-sm font-medium text-black bg-primary hover:bg-primary/90 rounded-lg transition-colors"
-        >
+        <Button size="sm" onClick={action.onClick}>
           {action.label}
-        </button>
+        </Button>
       )}
     </div>
   );

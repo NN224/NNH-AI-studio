@@ -59,19 +59,16 @@ export function ReviewsToolbar({
                     ? t("filter_replied_label")
                     : t("filter_negative_label");
             return (
-              <button
+              <Button
                 key={f}
                 type="button"
+                variant="chip"
+                size="xs"
                 onClick={() => onFilterChange(f)}
                 role="tab"
                 aria-selected={filter === f}
+                aria-pressed={filter === f}
                 aria-label={label}
-                className={cn(
-                  "px-2.5 py-1 text-xs font-medium rounded-md transition-colors",
-                  filter === f
-                    ? "bg-ui-4 text-ui-12 shadow-sm"
-                    : "text-ui-7 hover:text-ui-12",
-                )}
               >
                 {f === "negative" && (
                   <span
@@ -86,7 +83,7 @@ export function ReviewsToolbar({
                     : f === "replied"
                       ? t("replied")
                       : t("negative_stars")}
-              </button>
+              </Button>
             );
           })}
         </div>

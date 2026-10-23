@@ -4,6 +4,7 @@ import React from "react";
 import { User, Lock, Bell, CreditCard, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { PlanId } from "@/lib/config/subscription-plans";
 
 export type TabId =
@@ -59,19 +60,16 @@ export function SettingsMobileNav({
             const isActive = activeTab === item.id;
 
             return (
-              <button
+              <Button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
-                  isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-ui-7 hover:bg-ui-12/5 hover:text-ui-12",
-                )}
+                variant="chip"
+                aria-pressed={isActive}
+                className="whitespace-nowrap"
               >
                 <Icon className="w-4 h-4" />
                 {t(item.labelKey)}
-              </button>
+              </Button>
             );
           })}
         </nav>
@@ -136,14 +134,16 @@ export function SettingsDesktopSidebar({
             const isActive = activeTab === item.id;
 
             return (
-              <button
+              <Button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
+                variant="row"
+                size="auto"
                 className={cn(
-                  "w-full flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all group text-start",
+                  "group flex items-center px-3 py-2 text-start border-s-[3px]",
                   isActive
-                    ? "bg-primary/10 text-primary border-s-[3px] border-primary"
-                    : "text-ui-7 hover:bg-ui-12/5 hover:text-ui-12 border-s-[3px] border-transparent",
+                    ? "bg-primary/10 text-primary border-primary"
+                    : "border-transparent",
                 )}
               >
                 <Icon
@@ -155,7 +155,7 @@ export function SettingsDesktopSidebar({
                   )}
                 />
                 {t(item.labelKey)}
-              </button>
+              </Button>
             );
           })}
         </nav>

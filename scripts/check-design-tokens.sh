@@ -11,9 +11,18 @@ PATTERN='\b(bg|text|border(-[trblxyse])?|ring(-offset)?|divide|placeholder|from|
 HITS=$(grep -rnE --include='*.tsx' --include='*.ts' "$PATTERN" "${CONVERTED[@]}" 2>/dev/null \
   | grep -vE "$EXCLUDED")
 
+# Buttons come from components/ui/button.tsx; only components/ui may render a raw <button>.
+BUTTONS=$(grep -rnE --include='*.tsx' '<button\b' app components 2>/dev/null \
+  | grep -v '^components/ui/' | grep -vE "$EXCLUDED")
+if [ -n "$BUTTONS" ]; then
+  echo "Raw <button> found. Use <Button> from components/ui/button.tsx instead:"
+  echo "$BUTTONS"
+  exit 1
+fi
+
 if [ -n "$HITS" ]; then
   echo "Hardcoded colours or sizes found. Use the tokens in styles/tokens/ instead:"
   echo "$HITS"
   exit 1
 fi
-echo "Design tokens: UI code uses tokens only"
+echo "Design tokens: UI code uses tokens and the shared Button only"

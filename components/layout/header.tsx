@@ -129,14 +129,15 @@ function SearchCommand({
             autoFocus
           />
           {query && (
-            <button
+            <Button
               onClick={() => {
                 setQuery("");
               }}
-              className="text-ui-6 hover:text-ui-12"
+              variant="ghost"
+              size="icon-xs"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -468,21 +469,17 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
           </Sheet>
 
           {/* Search Button */}
-          <button
+          <Button
             onClick={() => setSearchOpen(true)}
-            className={cn(
-              "hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg",
-              "bg-ui-2/50 border border-border hover:border-primary/40 hover:bg-ui-2",
-              "text-ui-7 hover:text-ui-12 transition-all",
-              "min-w-[200px] md:min-w-[280px]",
-            )}
+            variant="outline"
+            className="hidden sm:flex min-w-[200px] md:min-w-[280px] text-ui-7 hover:text-ui-12"
           >
             <Search className="h-4 w-4" />
             <span className="text-sm">{t("search_placeholder")}</span>
             <kbd className="ml-auto px-1.5 py-0.5 text-2xs font-mono bg-ui-2/80 rounded border border-border">
               ⌘K
             </kbd>
-          </button>
+          </Button>
 
           {/* Mobile Search Button */}
           <Button

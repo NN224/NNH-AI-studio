@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,42 +86,33 @@ export function PostTypeFields({
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">{t("post_type_label")}</Label>
         <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
-          <button
+          <Button
             type="button"
+            variant="chip"
+            size="xs"
             onClick={() => onTopicTypeChange("STANDARD")}
-            className={cn(
-              "rounded-md py-1.5 px-3 text-xs font-medium transition",
-              topicType === "STANDARD"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-pressed={topicType === "STANDARD"}
           >
             {t("type_update")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="chip"
+            size="xs"
             onClick={() => onTopicTypeChange("EVENT")}
-            className={cn(
-              "rounded-md py-1.5 px-3 text-xs font-medium transition",
-              topicType === "EVENT"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-pressed={topicType === "EVENT"}
           >
             {t("type_event")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="chip"
+            size="xs"
             onClick={() => onTopicTypeChange("OFFER")}
-            className={cn(
-              "rounded-md py-1.5 px-3 text-xs font-medium transition",
-              topicType === "OFFER"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-pressed={topicType === "OFFER"}
           >
             {t("type_offer")}
-          </button>
+          </Button>
         </div>
 
         {/* One-line hint for current post type */}

@@ -19,13 +19,17 @@ export function ChangelogLayout({
       {/* Header */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-ui-1/80 border-b border-ui-3">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-ui-6 hover:text-ui-12 transition-colors"
+          <Button
+            asChild
+            variant="quiet"
+            size="auto"
+            className="inline-flex items-center gap-2"
           >
-            <ArrowLeft className="w-4 h-4" />
-            {t("home")}
-          </Link>
+            <Link href="/">
+              <ArrowLeft className="w-4 h-4" />
+              {t("home")}
+            </Link>
+          </Button>
           <Button
             asChild
             size="sm"

@@ -146,7 +146,7 @@ export function EmptyLocationsState({
           {showContinueOption && onContinue && (
             <Button
               variant="ghost"
-              className="w-full text-muted-foreground hover:text-foreground"
+              className="w-full"
               onClick={() => void onContinue()}
               disabled={isContinuing}
             >
@@ -165,12 +165,14 @@ export function EmptyLocationsState({
           )}
 
           {/* Support Link */}
-          <button
+          <Button
+            variant="quiet"
+            size="auto"
+            className="underline underline-offset-4"
             onClick={() => void onContactSupport?.()}
-            className="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
           >
             {t("empty_contact_support")}
-          </button>
+          </Button>
         </CardFooter>
       </Card>
     </motion.div>

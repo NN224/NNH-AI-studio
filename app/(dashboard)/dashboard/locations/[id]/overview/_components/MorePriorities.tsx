@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Priority } from "@/lib/audit/priorities";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface MorePrioritiesProps {
   priorities: Priority[];
@@ -92,30 +93,34 @@ export function MorePriorities({
             const isCritical = p.severity === "critical";
 
             return (
-              <Link
+              <Button
                 key={p.signalId}
-                href={p.href}
-                className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-ui-3/40 border border-ui-12/5 hover:border-ui-12/10 hover:bg-ui-3/60 transition-colors group"
+                asChild
+                variant="row"
+                size="auto"
+                className="group flex items-center gap-3 p-3.5"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={cn(
-                      "p-2 rounded-lg shrink-0",
-                      isCritical
-                        ? "bg-rose-500/10 text-rose-400"
-                        : "bg-amber-500/10 text-amber-400",
-                    )}
-                  >
-                    <Icon className="w-4 h-4" />
+                <Link href={p.href}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={cn(
+                        "p-2 rounded-lg shrink-0",
+                        isCritical
+                          ? "bg-rose-500/10 text-rose-400"
+                          : "bg-amber-500/10 text-amber-400",
+                      )}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <span className="text-sm font-medium text-ui-9 truncate">
+                      {headline}
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-ui-9 truncate">
-                    {headline}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-ui-7 group-hover:text-ui-9 shrink-0">
-                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
-                </div>
-              </Link>
+                  <div className="flex items-center gap-1.5 text-xs text-ui-7 group-hover:text-ui-9 shrink-0">
+                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+                  </div>
+                </Link>
+              </Button>
             );
           })}
         </div>
@@ -123,13 +128,12 @@ export function MorePriorities({
 
       {/* Footer link to Audit */}
       <div className="pt-1">
-        <Link
-          href={auditHref}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ui-7 hover:text-ui-9 transition-colors group"
-        >
-          <span>{t("see_all_checks", { count: auditIssueCount })}</span>
-          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
-        </Link>
+        <Button asChild variant="quiet" size="auto" className="group gap-1.5">
+          <Link href={auditHref}>
+            <span>{t("see_all_checks", { count: auditIssueCount })}</span>
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+          </Link>
+        </Button>
       </div>
     </div>
   );

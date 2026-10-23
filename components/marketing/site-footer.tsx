@@ -6,6 +6,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 
 export function SiteFooter(): React.ReactElement {
   const t = useTranslations("landing");
@@ -152,18 +153,17 @@ export function SiteFooter(): React.ReactElement {
           <p className="text-xs text-ui-5">
             © {currentYear} NNH AI Studio. {t("footer_all_rights_reserved")}
           </p>
-          <Link
-            href="/status"
-            className="flex items-center gap-2 px-3 py-1 rounded-full bg-ui-2 border border-ui-3 hover:border-ui-4 transition-colors"
-          >
-            <div className="relative w-2 h-2">
-              <div className="absolute w-full h-full bg-green-500 rounded-full animate-pulse" />
-              <div className="relative w-full h-full bg-green-500 rounded-full" />
-            </div>
-            <span className="text-2xs font-mono text-ui-7">
-              {t("footer_all_systems_operational")}
-            </span>
-          </Link>
+          <Button asChild variant="outline" size="xs" className="rounded-full">
+            <Link href="/status">
+              <div className="relative w-2 h-2">
+                <div className="absolute w-full h-full bg-green-500 rounded-full animate-pulse" />
+                <div className="relative w-full h-full bg-green-500 rounded-full" />
+              </div>
+              <span className="text-2xs font-mono text-ui-7">
+                {t("footer_all_systems_operational")}
+              </span>
+            </Link>
+          </Button>
         </div>
       </div>
     </footer>

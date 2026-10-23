@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcherCompact } from "@/components/ui/language-switcher";
+import { Button } from "@/components/ui/button";
 
 export function SiteHeader(): React.ReactElement {
   const t = useTranslations("landing");
@@ -127,13 +128,12 @@ export function SiteHeader(): React.ReactElement {
             <LanguageSwitcherCompact />
 
             {user ? (
-              <Link
-                href="/dashboard"
-                className="group relative px-4 py-1.5 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
-              >
-                <span>{t("nav_dashboard")}</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
-              </Link>
+              <Button asChild variant="neutral" size="xs">
+                <Link href="/dashboard" className="group relative rounded-full">
+                  <span>{t("nav_dashboard")}</span>
+                  <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
+                </Link>
+              </Button>
             ) : (
               <>
                 <Link
@@ -142,29 +142,30 @@ export function SiteHeader(): React.ReactElement {
                 >
                   {t("nav_login")}
                 </Link>
-                <Link
-                  href="/signup"
-                  className="group relative px-4 py-1.5 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
-                >
-                  <span>{t("nav_start_free")}</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
-                </Link>
+                <Button asChild variant="neutral" size="xs">
+                  <Link href="/signup" className="group relative rounded-full">
+                    <span>{t("nav_start_free")}</span>
+                    <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
+                  </Link>
+                </Button>
               </>
             )}
           </div>
 
           {/* Mobile Menu Button */}
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden z-10 p-2 -mr-2 text-ui-7 hover:text-ui-12 transition-colors"
+            className="md:hidden z-10 -mr-2"
             aria-label={isMobileMenuOpen ? t("close_menu") : t("open_menu")}
           >
             {isMobileMenuOpen ? (
-              <X className="w-5 h-5" />
+              <X className="size-5" />
             ) : (
-              <Menu className="w-5 h-5" />
+              <Menu className="size-5" />
             )}
-          </button>
+          </Button>
         </div>
       </motion.nav>
 
@@ -215,29 +216,35 @@ export function SiteHeader(): React.ReactElement {
                 <div className="h-px bg-ui-3 my-2" />
 
                 {user ? (
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full py-3 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-sm font-medium transition-all text-center"
-                  >
-                    {t("nav_go_to_dashboard")}
-                  </Link>
+                  <Button asChild variant="neutral" size="lg">
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="w-full rounded-full"
+                    >
+                      {t("nav_go_to_dashboard")}
+                    </Link>
+                  </Button>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    <Link
-                      href="/login"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full py-3 rounded-full bg-ui-2 border border-ui-3 text-ui-8 text-sm font-medium transition-all text-center hover:bg-ui-3"
-                    >
-                      {t("nav_login")}
-                    </Link>
-                    <Link
-                      href="/signup"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full py-3 rounded-full bg-primary hover:bg-primary/90 text-ui-12 text-sm font-medium transition-all text-center"
-                    >
-                      {t("start_free_trial")}
-                    </Link>
+                    <Button asChild variant="outline" size="lg">
+                      <Link
+                        href="/login"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="w-full rounded-full"
+                      >
+                        {t("nav_login")}
+                      </Link>
+                    </Button>
+                    <Button asChild variant="default" size="lg">
+                      <Link
+                        href="/signup"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="w-full rounded-full"
+                      >
+                        {t("start_free_trial")}
+                      </Link>
+                    </Button>
                   </div>
                 )}
               </div>

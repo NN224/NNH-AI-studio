@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Plus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -194,21 +194,17 @@ export function ChatHistoryList({
 
           return (
             <li key={chat.id} className="group relative">
-              <button
+              <Button
                 type="button"
+                variant="row"
+                size="auto"
                 disabled={isChatBusy && !isActive}
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => {
                   if (!isActive) onChatSelect(chat.id);
                   onNavigate?.();
                 }}
-                className={cn(
-                  "relative w-full rounded-lg py-2 ps-3 pe-9 text-start transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-5",
-                  isActive
-                    ? "bg-ui-2 text-ui-12"
-                    : "text-ui-7 hover:bg-ui-2/60 hover:text-ui-9",
-                )}
+                className="relative py-2 ps-3 pe-9"
               >
                 {isActive && (
                   <span
@@ -224,7 +220,7 @@ export function ChatHistoryList({
                     new Date(chat.updatedAt ?? chat.createdAt),
                   )}
                 </span>
-              </button>
+              </Button>
 
               {(onRenameChat !== undefined || onDeleteChat !== undefined) && (
                 <DropdownMenu>

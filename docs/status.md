@@ -34,8 +34,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 ## In progress
 - Design system: `.scratch/design-system/plan.md`. Done 2026-10-23: every colour and small
   text size in the UI comes from `styles/tokens/`; verified identical to the live site;
-  `scripts/check-design-tokens.sh` blocks new hardcoded colours. Next: the owner picks the
-  new look (light or dark), then buttons and the remaining greys move with it.
+  `scripts/check-design-tokens.sh` blocks new hardcoded colours. Buttons unified on
+  `components/ui/button.tsx` (2026-10-23). Next: the owner picks the new look.
 
 ## Waiting on the owner
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).

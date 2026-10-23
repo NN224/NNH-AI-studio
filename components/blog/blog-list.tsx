@@ -1,5 +1,6 @@
 import type React from "react";
 import type { BlogPostMeta } from "@/lib/blog";
+import { Button } from "@/components/ui/button";
 import { BlogCard } from "./blog-card";
 import {
   getBlogCategoryLabel,
@@ -26,30 +27,28 @@ export function BlogList({
     <div>
       {categories.length > 0 && (
         <div className="mb-8 flex flex-wrap gap-2">
-          <a
-            href="/blog"
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+          <Button
+            asChild
+            variant="chip"
+            aria-pressed={
               activeCategory === null ||
               activeCategory === undefined ||
               activeCategory === ""
-                ? "bg-brand-500 text-ui-12"
-                : "bg-ui-3 text-ui-7 hover:bg-ui-4 hover:text-ui-12"
-            }`}
+            }
           >
-            {copy.allCategories}
-          </a>
+            <a href="/blog">{copy.allCategories}</a>
+          </Button>
           {categories.map((cat) => (
-            <a
+            <Button
               key={cat}
-              href={`/blog?category=${cat}`}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                activeCategory === cat
-                  ? "bg-brand-500 text-ui-12"
-                  : "bg-ui-3 text-ui-7 hover:bg-ui-4 hover:text-ui-12"
-              }`}
+              asChild
+              variant="chip"
+              aria-pressed={activeCategory === cat}
             >
-              {getBlogCategoryLabel(cat, locale)}
-            </a>
+              <a href={`/blog?category=${cat}`}>
+                {getBlogCategoryLabel(cat, locale)}
+              </a>
+            </Button>
           ))}
         </div>
       )}

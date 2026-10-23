@@ -4,6 +4,7 @@ import React, { useRef, useEffect } from "react";
 import { Send, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface ChatInputProps {
   value: string;
@@ -52,12 +53,12 @@ export function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-3 border-t border-zinc-800 bg-zinc-900/50"
+      className="p-3 border-t border-ui-3 bg-ui-2/50"
     >
       <div
         className={cn(
           "flex items-end gap-2",
-          "bg-zinc-800 rounded-xl px-3 py-2",
+          "bg-ui-3 rounded-xl px-3 py-2",
         )}
         dir={isRTL ? "rtl" : "ltr"}
       >
@@ -70,8 +71,8 @@ export function ChatInput({
           disabled={isLoading}
           rows={1}
           className={cn(
-            "flex-1 bg-transparent text-sm text-white resize-none",
-            "placeholder:text-zinc-500",
+            "flex-1 bg-transparent text-sm text-ui-12 resize-none",
+            "placeholder:text-ui-6",
             "focus:outline-none",
             "disabled:opacity-50",
             "min-h-[24px] max-h-[100px]",
@@ -79,16 +80,12 @@ export function ChatInput({
           dir={isRTL ? "rtl" : "ltr"}
         />
 
-        <button
+        <Button
           type="submit"
           disabled={!value.trim() || isLoading}
-          className={cn(
-            "p-2 rounded-lg transition-colors shrink-0",
-            "disabled:opacity-50 disabled:cursor-not-allowed",
-            value.trim() && !isLoading
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "bg-zinc-700 text-zinc-400",
-          )}
+          variant={value.trim() && !isLoading ? "default" : "ghost"}
+          size="icon-sm"
+          className="shrink-0 disabled:cursor-not-allowed"
           aria-label={t("send")}
         >
           {isLoading ? (
@@ -96,7 +93,7 @@ export function ChatInput({
           ) : (
             <Send className="w-4 h-4" />
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -4,12 +4,13 @@ import type React from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 // Same example venues as the hero phone, so the page tells one story.
 const POSTS = [
   { venue: "restaurant", kind: "offer", thumb: "from-brand-600 via-red-700" },
   { venue: "nightclub", kind: "event", thumb: "from-violet-600 via-indigo-800" },
-  { venue: "cafe", kind: "update", thumb: "from-amber-700 via-stone-700" },
+  { venue: "cafe", kind: "update", thumb: "from-amber-700 via-ui-4" },
 ] as const;
 
 const RANKS = [
@@ -76,13 +77,17 @@ export function FeaturePair(): React.JSX.Element {
           title={tc("title")}
           body={tc("body")}
           footer={
-            <a
-              href="#venue-check"
-              className="mt-6 inline-flex w-fit items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            <Button
+              asChild
+              variant="default"
+              size="lg"
+              className="mt-6 w-fit rounded-xl"
             >
-              {tc("cta")}
-              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-            </a>
+              <a href="#venue-check">
+                {tc("cta")}
+                <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+              </a>
+            </Button>
           }
         >
           <div className="rounded-2xl bg-ui-2 p-5">

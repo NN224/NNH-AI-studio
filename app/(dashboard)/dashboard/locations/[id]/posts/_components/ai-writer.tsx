@@ -155,30 +155,26 @@ export function AiWriter({
 
           {/* Language Toggle */}
           <div className="flex rounded-md border border-border/60 bg-background/80 p-0.5">
-            <button
+            <Button
               type="button"
+              variant="chip"
+              size="xs"
               onClick={() => setLanguage("en")}
               disabled={isBusy}
-              className={`rounded px-2 py-0.5 text-xs font-medium transition ${
-                language === "en"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              aria-pressed={language === "en"}
             >
               {t("lang_en")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="chip"
+              size="xs"
               onClick={() => setLanguage("ar")}
               disabled={isBusy}
-              className={`rounded px-2 py-0.5 text-xs font-medium transition ${
-                language === "ar"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              aria-pressed={language === "ar"}
             >
               {t("lang_ar")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -205,20 +201,17 @@ export function AiWriter({
               {TOPICS.map((item) => {
                 const isSelected = topic === item.id;
                 return (
-                  <button
+                  <Button
                     key={item.id}
                     type="button"
+                    variant="chip"
+                    size="xs"
                     onClick={() => setTopic(item.id)}
                     disabled={isBusy}
                     aria-pressed={isSelected}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                      isSelected
-                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                        : "border-border/60 bg-background/60 text-muted-foreground hover:bg-background hover:text-foreground"
-                    }`}
                   >
                     {t(item.labelKey)}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

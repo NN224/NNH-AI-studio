@@ -1,6 +1,6 @@
 # Design system: one place for every colour, font, size, radius and shadow
 
-Status: ready-for-human (conversion done 2026-10-23; next step is the owner's choice of look)
+Status: ready-for-human (buttons and greys unified 2026-10-23; next is the owner's choice of look)
 
 Decision: `docs/decisions/2026-10-23-design-system.md`.
 
@@ -60,11 +60,29 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
   session: 12 dashboard pages identical except inside photos (image compression), plus the
   19 public pages again.
 
+## Buttons (owner asked 2026-10-23 to unify them now; visible change accepted)
+One component, `components/ui/button.tsx`, with these kinds:
+- `default` orange main action; `neutral` white filled action; `outline` bordered;
+  `destructive` red; `ghost` icon or quiet filled-on-hover (hover is now grey, not orange);
+  `link` orange text; `quiet` grey text; `chip` toggle pill (`aria-pressed` = selected);
+  `row` full-width clickable row.
+- Sizes: `xs` 28px, `sm` 32px, `default` 36px, `lg` 40px, `icon-xs/icon-sm/icon/icon-lg`,
+  `auto` (no height or padding).
+- Links that look like buttons use `<Button asChild><Link/></Button>`.
+
+## Progress (buttons)
+- 2026-10-23: other grey hues (`gray`, `neutral`, `slate`, `stone`) mapped to the `ui` scale in
+  owner diagnostics, semantic search and feature-pair. Button kinds added. 98 raw buttons in
+  53 files plus button-looking links sent to five helpers.
+- 2026-10-23: buttons done. Every button in `app/` and `components/` uses `Button` (only
+  `components/ui/` and the two Google drawings render a raw `<button>`); links that look like
+  buttons use `Button asChild`. The guard now also fails on a raw `<button>`. Lead fixes after
+  review: missing imports in five location-tab files, the last 10 raw buttons (reviews and
+  tag input), the chat launcher (had become white with a white icon), the chat send button
+  (orange again when it can send), Google sign-in as `outline`. Checked by screenshots of 5
+  public pages and 9 dashboard pages; not pixel-compared because the look changed on purpose.
+
 ## Still open
-- 74 uses of `gray-*`, `neutral-*`, `slate-*`, `stone-*` in 12 files (different hues from the
-  site greys; mapping them is a small visible change). Do with the new look.
-- 54 files build raw `<button>` elements instead of `components/ui/button`. Changing them
-  changes how buttons look, so do it together with the new look.
-- `components/reviews/live-mobile-preview.tsx` (a drawing of Google's review page) now uses
-  `ui-*` tokens; with a light look it must use fixed colours like `phone-scene.tsx`.
+- `components/reviews/live-mobile-preview.tsx` (a drawing of Google's review page) uses `ui-*`
+  tokens; with a light look it must use fixed colours like `phone-scene.tsx`.
 - Status colours (green, red, amber, blue) are still Tailwind names, not tokens.

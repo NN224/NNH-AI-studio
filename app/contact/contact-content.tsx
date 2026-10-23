@@ -9,6 +9,7 @@ import {
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { ArrowLeft, Mail, MapPin, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 
 export default function ContactContent(): ReactElement {
@@ -233,12 +234,14 @@ export default function ContactContent(): ReactElement {
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-ui-12 text-black font-medium hover:bg-ui-9 transition-colors"
+                variant="neutral"
+                size="lg"
+                className="w-full"
               >
                 {t("form_submit")}
-              </button>
+              </Button>
 
               <p className="text-xs text-ui-5 text-center">
                 {t("form_privacy_notice")}{" "}

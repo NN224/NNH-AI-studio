@@ -84,13 +84,12 @@ export function ReviewLinkPanel({
               variant="secondary"
               size="sm"
               onClick={handleCopy}
-              className="gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
               aria-label={t("copy")}
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <Check className="size-3.5 text-emerald-400" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="size-3.5" />
               )}
               <span>{copied ? t("copied") : t("copy")}</span>
             </Button>
@@ -98,7 +97,6 @@ export function ReviewLinkPanel({
               asChild
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
             >
               <a
                 href={whatsappUrl}
@@ -106,7 +104,7 @@ export function ReviewLinkPanel({
                 rel="noopener noreferrer"
                 aria-label={t("whatsapp")}
               >
-                <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />
+                <MessageCircle className="size-3.5 text-emerald-500" />
                 <span>{t("whatsapp")}</span>
               </a>
             </Button>
@@ -117,9 +115,8 @@ export function ReviewLinkPanel({
               onClick={() => setShowQr((prev) => !prev)}
               aria-expanded={showQr}
               aria-controls="compact-qr-panel"
-              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-brand/50 hover:bg-brand/10 hover:text-brand"
             >
-              <QrCode className="h-3.5 w-3.5" />
+              <QrCode className="size-3.5" />
               <span>{showQr ? t("hide_qr") : t("show_qr")}</span>
             </Button>
           </div>
@@ -148,10 +145,10 @@ export function ReviewLinkPanel({
               type="button"
               variant="secondary"
               size="sm"
+              className="mt-3"
               onClick={handleDownloadQr}
-              className="mt-3 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="size-3.5" />
               <span>{t("download_qr")}</span>
             </Button>
             <p className="mt-2 text-center text-xs text-ui-6">
@@ -195,14 +192,14 @@ export function ReviewLinkPanel({
                 type="button"
                 variant="secondary"
                 size="sm"
+                className="shrink-0"
                 onClick={handleCopy}
-                className="shrink-0 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
                 aria-label={t("copy")}
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="size-3.5 text-emerald-400" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="size-3.5" />
                 )}
                 <span>{copied ? t("copied") : t("copy")}</span>
               </Button>
@@ -210,19 +207,14 @@ export function ReviewLinkPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
-            >
+            <Button asChild variant="outline" size="sm">
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t("whatsapp")}
               >
-                <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />
+                <MessageCircle className="size-3.5 text-emerald-500" />
                 <span>{t("whatsapp")}</span>
               </a>
             </Button>
@@ -250,10 +242,10 @@ export function ReviewLinkPanel({
             type="button"
             variant="secondary"
             size="sm"
+            className="mt-3"
             onClick={handleDownloadQr}
-            className="mt-3 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="size-3.5" />
             <span>{t("download_qr")}</span>
           </Button>
           <p className="mt-2 text-center text-xs text-ui-6">
