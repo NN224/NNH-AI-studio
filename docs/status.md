@@ -61,7 +61,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 3. Light (white) look: the owner is leaning to it but has not decided.
 
 ## Next steps, in order
-1. Design system: owner picks one of three themes on `/preview/design` (sand, paper, night).
+1. Design system: Paper is the base; the `glass` candidate (liquid-glass pill buttons, plain
+   white page, quiet cards) was reworked on 2026-10-24 to match the owner's reference. Owner
+   reviews it on `/preview/design`; once approved, convert hand-built dashboard surfaces to
+   `Card` and apply it site-wide.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
