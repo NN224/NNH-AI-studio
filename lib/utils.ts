@@ -191,12 +191,24 @@ export function formatTimeAgo(dateString: string): string {
 
 /**
  * Get the application base URL consistently across all routes
- * Priority: NEXT_PUBLIC_APP_URL > request origin > RAILWAY_PUBLIC_DOMAIN > VERCEL_URL > localhost
+ * Priority: request origin in development > NEXT_PUBLIC_APP_URL > request origin >
+ * RAILWAY_PUBLIC_DOMAIN > VERCEL_URL > localhost
  *
  * @param requestUrl - Optional request URL to extract origin from (for API routes)
  * @returns The application base URL without trailing slash
  */
 export function getAppUrl(requestUrl?: string | null): string {
+  // 0. Local development: stay on the origin the request came from (e.g. localhost:5050).
+  // Auth cookies are set on that origin, so redirecting to NEXT_PUBLIC_APP_URL (nnh.ae)
+  // would land the user on a site where they are not signed in.
+  if (process.env.NODE_ENV === "development" && requestUrl) {
+    try {
+      return new URL(requestUrl).origin;
+    } catch {
+      // Invalid URL, continue to the normal order
+    }
+  }
+
   // 1. First priority: explicitly set app URL
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (appUrl !== undefined && appUrl !== null && appUrl !== "") {
