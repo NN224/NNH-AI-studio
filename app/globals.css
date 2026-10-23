@@ -17,10 +17,10 @@
 @import "../styles/utilities.css";
 @import "../styles/responsive.css";
 @import "../styles/marketing.css";
-/* Theme candidate: frosted surfaces for data-theme="glass" (owner preview). */
+/* Theme candidate: data-theme="glass" (owner preview). */
 @import "../styles/glass-surfaces.css";
-/* Card candidates for the owner to pick from (removed after the pick). */
-@import "../styles/card-candidates.css";
+/* Where the black element goes: options for the owner (removed after the pick). */
+@import "../styles/accent-candidates.css";
 
 @custom-variant dark (&:is(.dark *):not(:is([data-mode="light"] *)));
 
