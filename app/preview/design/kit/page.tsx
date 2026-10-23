@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { CardOptions } from "./_components/card-options";
 
 // Owner preview: every shared building block on one page, so a theme can be judged piece by piece.
 export const metadata: Metadata = {
@@ -75,6 +76,8 @@ export default function ComponentKitPage(): React.ReactElement {
           </div>
         </Card>
       </section>
+
+      <CardOptions />
 
       <section className="max-w-md space-y-3">
         <h2 className="text-base font-semibold">Fields</h2>
