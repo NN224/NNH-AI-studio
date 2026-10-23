@@ -48,9 +48,12 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   split; every UI file under 400 lines; 45 server files still over).
 
 ## Blocked
-- Railway deploys of #142 and #143 FAILED (GitHub status "Deployment failed"); nnh.ae still
-  runs #141. The same tree builds and passes `/api/health` locally on Node 20, so the log is
-  needed (Railway CLI is logged out here).
+- Railway deploys of #142, #143 and #144 FAILED; nnh.ae still runs #141. Cause found
+  2026-10-23: `main` kept 19 files that were deleted in the checkout (for example
+  `components/locations/locations-container.tsx`, which imports files that no longer exist)
+  and missed 14 edits, because the automatic merges carried only files touched in the
+  current reply. The checkout builds. After every merge, compare: `git diff --name-status
+  origin/main` must be empty; if not, the missing paths must be merged too.
 - Home page logs React hydration error #418 on live and locally (pre-existing).
 - Review poster in the reviews tab shows the venue logo as broken alt text (seen 2026-10-23,
   not checked whether pre-existing).
