@@ -48,12 +48,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   split; every UI file under 400 lines; 45 server files still over).
 
 ## Blocked
-- Railway deploys of #142, #143 and #144 FAILED; nnh.ae still runs #141. Cause found
-  2026-10-23: `main` kept 19 files that were deleted in the checkout (for example
-  `components/locations/locations-container.tsx`, which imports files that no longer exist)
-  and missed 14 edits, because the automatic merges carried only files touched in the
-  current reply. The checkout builds. After every merge, compare: `git diff --name-status
-  origin/main` must be empty; if not, the missing paths must be merged too.
+- Fixed 2026-10-23 22:35: the owner pushed the missing 33 paths (a5fe3dcb); Railway deploy
+  e5759d0c SUCCESS, live pages checked, Inngest re-registered. Lesson: Droppy Code merges do
+  not carry deletions; after each merge `git diff --name-status origin/main` must be empty.
 - Home page logs React hydration error #418 on live and locally (pre-existing).
 - Review poster in the reviews tab shows the venue logo as broken alt text (seen 2026-10-23,
   not checked whether pre-existing).
