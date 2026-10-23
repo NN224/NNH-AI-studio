@@ -129,7 +129,16 @@ export default async function RootLayout({
       className={cn(inter.variable, tajawal.variable)}
       suppressHydrationWarning
     >
-      <head />
+      <head>
+        {/* Theme preview (owner only, /preview/design): ?theme=sand|paper|night applies a
+            candidate theme to this page before paint. No effect without the parameter. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=new URLSearchParams(location.search).get('theme');var m={sand:'light',paper:'light',night:'dark'};if(m[t]){var h=document.documentElement;h.setAttribute('data-theme',t);h.setAttribute('data-mode',m[t]);}}catch(e){}",
+          }}
+        />
+      </head>
       <body
         className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning

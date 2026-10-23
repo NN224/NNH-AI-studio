@@ -8,6 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/dashboard/",
+        "/preview/",
         "/_next/",
         "/onboarding/",
         "/login/",
