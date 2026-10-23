@@ -3,7 +3,7 @@
 import React from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useWidget } from "./widget-provider";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 
 export function ChatBubble(): React.JSX.Element {
@@ -11,27 +11,20 @@ export function ChatBubble(): React.JSX.Element {
   const t = useTranslations("chatWidget");
 
   return (
-    <button
+    <Button
       onClick={toggle}
-      className={cn(
-        "fixed bottom-6 right-6 z-50",
-        "w-12 h-12 sm:w-14 sm:h-14 rounded-full ring-1 ring-white/10",
-        "flex items-center justify-center",
-        "shadow-lg transition-all duration-300",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        isOpen
-          ? "bg-zinc-800 hover:bg-zinc-700 rotate-0"
-          : "bg-zinc-800 hover:bg-zinc-700",
-      )}
+      variant="secondary"
+      size="auto"
+      className="fixed bottom-6 right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full ring-1 ring-ui-12/10 shadow-lg bg-ui-3 text-ui-12 hover:bg-ui-4"
       aria-label={isOpen ? t("close") : t("bubble_tooltip")}
       title={isOpen ? t("close") : t("bubble_tooltip")}
     >
       {isOpen ? (
-        <X className="w-6 h-6 text-white" />
+        <X className="size-6" />
       ) : (
-        <MessageCircle className="w-6 h-6 text-white" />
+        <MessageCircle className="size-6" />
       )}
 
-    </button>
+    </Button>
   );
 }

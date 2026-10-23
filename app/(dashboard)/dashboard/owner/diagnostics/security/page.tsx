@@ -108,7 +108,7 @@ export default function SecurityDiagnosticsPage(): React.ReactElement {
       case "warning":
         return <AlertCircle className="h-5 w-5 text-yellow-500" />;
       case "skipped":
-        return <SkipForward className="h-5 w-5 text-gray-400" />;
+        return <SkipForward className="h-5 w-5 text-ui-7" />;
     }
   };
 
@@ -267,9 +267,9 @@ export default function SecurityDiagnosticsPage(): React.ReactElement {
             <Card>
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
-                  <SkipForward className="h-8 w-8 text-gray-400" />
+                  <SkipForward className="h-8 w-8 text-ui-7" />
                   <div>
-                    <div className="text-2xl font-bold text-gray-500">
+                    <div className="text-2xl font-bold text-ui-6">
                       {result.summary.skipped}
                     </div>
                     <div className="text-xs text-muted-foreground">Skipped</div>
@@ -315,7 +315,7 @@ export default function SecurityDiagnosticsPage(): React.ReactElement {
                           : test.status === "warning"
                             ? "bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800"
                             : test.status === "skipped"
-                              ? "bg-gray-50 dark:bg-gray-950/20 border-gray-200 dark:border-gray-800"
+                              ? "bg-ui-11 dark:bg-ui-1/20 border-ui-9 dark:border-ui-3"
                               : "bg-card"
                       }`}
                     >
@@ -340,7 +340,7 @@ export default function SecurityDiagnosticsPage(): React.ReactElement {
                                 : test.status === "warning"
                                   ? "text-yellow-600 dark:text-yellow-400"
                                   : test.status === "skipped"
-                                    ? "text-gray-500"
+                                    ? "text-ui-6"
                                     : "text-muted-foreground"
                             }`}
                           >

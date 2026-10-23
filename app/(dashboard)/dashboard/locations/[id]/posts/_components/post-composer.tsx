@@ -191,11 +191,13 @@ export function PostComposer({
             </div>
             <div className="flex flex-wrap gap-2">
               {pendingSuggestions.map((suggestion) => (
-                <button
+                <Button
                   key={suggestion.id}
                   type="button"
+                  variant="chip"
+                  size="xs"
                   onClick={() => handleApplySuggestion(suggestion)}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/5 px-3 py-1 text-xs text-muted-foreground transition hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-foreground"
+                  className="group gap-1.5"
                 >
                   <span className="max-w-[240px] truncate sm:max-w-xs text-start">
                     {suggestion.content}
@@ -203,7 +205,7 @@ export function PostComposer({
                   <span className="shrink-0 font-medium text-amber-500 group-hover:underline">
                     • {t("use_this_text")}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -370,11 +372,13 @@ export function PostComposer({
                 imageChoices.length > 0 ? (
                   <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 max-h-36 overflow-y-auto rounded-md border border-border/40 p-1.5">
                     {imageChoices.map((choice) => (
-                      <button
+                      <Button
                         key={choice.id}
                         type="button"
+                        variant="ghost"
+                        size="auto"
                         onClick={() => setSelectedImageUrl(choice.googleUrl)}
-                        className="group relative aspect-square overflow-hidden rounded border border-border/40 transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="group relative aspect-square overflow-hidden hover:opacity-90"
                       >
                         <Image
                           src={choice.googleUrl}
@@ -383,7 +387,7 @@ export function PostComposer({
                           sizes="64px"
                           className="object-cover transition group-hover:scale-105"
                         />
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 ) : (

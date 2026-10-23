@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import {
   MessageSquare,
@@ -109,13 +110,12 @@ export default function FeaturesContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("back")}
-          </Link>
+          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+            <Link href="/">
+              <ArrowLeft className="w-4 h-4" />
+              {t("back")}
+            </Link>
+          </Button>
         </div>
       </header>
 
@@ -135,19 +135,19 @@ export default function FeaturesContent(): React.ReactElement {
           {t("hero_description")}
         </p>
         <div className="flex justify-center gap-4">
-          <Link
-            href="/signup"
-            className="h-11 px-7 rounded-full bg-primary hover:bg-primary/90 text-ui-12 text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)] inline-flex items-center gap-2"
+          <Button
+            asChild
+            size="lg"
+            className="gap-2 shadow-[0_0_20px_rgba(255,107,0,0.3)]"
           >
-            {t("cta_trial")}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/pricing"
-            className="h-11 px-7 rounded-full bg-ui-2 border border-ui-3 text-ui-8 hover:text-ui-12 text-sm font-medium transition-all inline-flex items-center"
-          >
-            {t("cta_pricing")}
-          </Link>
+            <Link href="/signup">
+              {t("cta_trial")}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/pricing">{t("cta_pricing")}</Link>
+          </Button>
         </div>
       </section>
 
@@ -214,13 +214,12 @@ export default function FeaturesContent(): React.ReactElement {
             {t("cta_ready_title")}
           </h2>
           <p className="text-ui-7 mb-8">{t("cta_ready_desc")}</p>
-          <Link
-            href="/signup"
-            className="h-11 px-8 rounded-full bg-ui-12 text-black hover:bg-ui-9 text-sm font-medium transition-all inline-flex items-center gap-2"
-          >
-            {t("cta_trial")}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <Button asChild variant="neutral" size="lg" className="gap-2">
+            <Link href="/signup">
+              {t("cta_trial")}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </Button>
         </div>
       </section>
 

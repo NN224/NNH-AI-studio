@@ -3,6 +3,7 @@ import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
@@ -413,18 +414,12 @@ export default async function ComparisonPage({
               {copy.ctaDescriptionSuffix}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                href="/pricing"
-                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
-              >
-                {copy.tryFree}
-              </Link>
-              <Link
-                href="/compare"
-                className="inline-flex items-center justify-center rounded-full border border-ui-4 bg-ui-2/50 px-8 py-3 text-sm font-medium text-ui-8 transition-all hover:bg-ui-3 hover:border-ui-5"
-              >
-                {copy.viewAllComparisons}
-              </Link>
+              <Button asChild size="lg">
+                <Link href="/pricing">{copy.tryFree}</Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link href="/compare">{copy.viewAllComparisons}</Link>
+              </Button>
             </div>
           </div>
         </div>

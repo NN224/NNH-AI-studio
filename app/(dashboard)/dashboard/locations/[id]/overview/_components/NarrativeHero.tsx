@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatLocaleNumber } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
 import type { LocationDetail } from "@/app/data/locations";
@@ -155,15 +156,21 @@ export function NarrativeHero({
           </div>
 
           {googleMapsUri && (
-            <a
-              href={googleMapsUri}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-ui-7 hover:text-ui-12 transition-colors bg-ui-3/60 hover:bg-ui-3 border border-ui-12/5 rounded-full px-2.5 py-1"
+            <Button
+              asChild
+              variant="outline"
+              size="xs"
+              className="gap-1.5"
             >
-              <span>{t("view_on_maps")}</span>
-              <ExternalLink className="w-3 h-3 text-ui-7" />
-            </a>
+              <a
+                href={googleMapsUri}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{t("view_on_maps")}</span>
+                <ExternalLink className="size-3 text-ui-7" />
+              </a>
+            </Button>
           )}
         </div>
 

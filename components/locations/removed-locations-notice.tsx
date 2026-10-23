@@ -81,14 +81,13 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
                 {loc.locationName || loc.googleLocationId}
               </span>
               <Button
-                size="sm"
-                variant="ghost"
+                variant="link"
+                size="auto"
                 disabled={restoringId === loc.googleLocationId}
                 onClick={() => handleRestore(loc.googleLocationId)}
-                className="h-5 px-1.5 text-xs text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 disabled:opacity-50"
               >
                 {restoringId === loc.googleLocationId ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="size-3 animate-spin" />
                 ) : (
                   t("restore")
                 )}

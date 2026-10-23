@@ -176,15 +176,20 @@ export function Lightbox({
         {/* Right / End actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {safeUrl && (
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium text-ui-8 hover:text-ui-12 bg-ui-2/80 hover:bg-ui-3 transition-colors gap-1.5"
+            <Button
+              asChild
+              variant="neutral"
+              size="sm"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("view_original")}</span>
-            </a>
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="size-3.5" />
+                <span className="hidden sm:inline">{t("view_original")}</span>
+              </a>
+            </Button>
           )}
 
           {canDelete && onDeleteRequest && (

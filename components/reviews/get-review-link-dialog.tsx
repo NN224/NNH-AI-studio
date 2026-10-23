@@ -554,20 +554,17 @@ export function GetReviewLinkDialog({
                   </legend>
                   <div className="mt-2 space-y-2">
                     {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
-                      <button
+                      <Button
                         key={key}
+                        variant="chip"
+                        size="sm"
                         type="button"
                         onClick={() => setSelectedStyle(key)}
                         aria-pressed={selectedStyle === key}
-                        className={cn(
-                          "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
-                          selectedStyle === key
-                            ? "bg-brand-500/20 border border-border text-ui-12"
-                            : "bg-ui-3 border border-ui-12/10 text-ui-7 hover:border-ui-12/20",
-                        )}
+                        className="w-full justify-start rounded-lg"
                       >
                         {t(posterStyles[key].name)}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </fieldset>

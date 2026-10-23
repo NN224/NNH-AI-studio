@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,13 +26,12 @@ export default function PrivacyContent(): ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("back_to_home")}
-          </Link>
+          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+            <Link href="/">
+              <ArrowLeft className="w-4 h-4" />
+              {t("back_to_home")}
+            </Link>
+          </Button>
         </div>
       </header>
 

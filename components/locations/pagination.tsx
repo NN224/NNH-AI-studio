@@ -80,8 +80,7 @@ export function Pagination({
           {/* First page */}
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
             onClick={() => onPageChange(1)}
             disabled={!canGoPrevious}
           >
@@ -91,8 +90,7 @@ export function Pagination({
           {/* Previous page */}
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
             onClick={() => onPageChange(currentPage - 1)}
             disabled={!canGoPrevious}
           >
@@ -107,8 +105,7 @@ export function Pagination({
           {/* Next page */}
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
             onClick={() => onPageChange(currentPage + 1)}
             disabled={!canGoNext}
           >
@@ -118,8 +115,7 @@ export function Pagination({
           {/* Last page */}
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
             onClick={() => onPageChange(totalPages)}
             disabled={!canGoNext}
           >

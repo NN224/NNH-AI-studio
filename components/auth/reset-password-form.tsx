@@ -9,6 +9,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Lock, Eye, EyeOff, Check, ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { updatePasswordAction } from "@/app/actions/auth";
@@ -263,19 +264,21 @@ function ResetPasswordFormContent({
               {...register("password")}
               className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="auto"
               onClick={() => {
                 setShowPassword(!showPassword);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-            </button>
+            </Button>
           </div>
           {/* Server-side validation errors */}
           <FieldErrors serverErrors={fieldErrors?.password} />
@@ -299,17 +302,19 @@ function ResetPasswordFormContent({
               {...register("confirmPassword")}
               className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="auto"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-            </button>
+            </Button>
           </div>
           {errors.confirmPassword !== undefined && (
             <p className="text-xs text-red-400">
@@ -370,13 +375,12 @@ function VerificationErrorState({
         {t("reset_failed")}
       </h2>
       <p className="mb-6 text-sm text-ui-7">{error}</p>
-      <Link
-        href="/forgot-password"
-        className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
-      >
-        {t("request_new_link")}
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      <Button asChild variant="link" size="auto">
+        <Link href="/forgot-password">
+          {t("request_new_link")}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Button>
     </motion.div>
   );
 }
@@ -398,13 +402,12 @@ function PasswordResetSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
       <p className="mb-6 text-sm text-ui-7">
         {t("password_reset_success")}
       </p>
-      <Link
-        href="/login"
-        className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
-      >
-        {t("sign_in_now")}
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      <Button asChild variant="link" size="auto">
+        <Link href="/login">
+          {t("sign_in_now")}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Button>
     </motion.div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { ArrowLeft, Zap, Shield, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,13 +25,12 @@ export default function AboutContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("back")}
-          </Link>
+          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+            <Link href="/">
+              <ArrowLeft className="w-4 h-4" />
+              {t("back")}
+            </Link>
+          </Button>
         </div>
       </header>
 
@@ -105,18 +105,12 @@ export default function AboutContent(): React.ReactElement {
         </h2>
         <p className="text-ui-7 mb-8">{t("cta_description")}</p>
         <div className="flex justify-center gap-4">
-          <Link
-            href="/signup"
-            className="px-6 py-2.5 rounded-full bg-ui-12 text-black text-sm font-medium hover:bg-ui-9 transition-colors"
-          >
-            {t("cta_get_started")}
-          </Link>
-          <Link
-            href="/contact"
-            className="px-6 py-2.5 rounded-full bg-ui-2 text-ui-12 text-sm font-medium border border-ui-3 hover:bg-ui-3 transition-colors"
-          >
-            {t("cta_contact")}
-          </Link>
+          <Button asChild variant="neutral">
+            <Link href="/signup">{t("cta_get_started")}</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/contact">{t("cta_contact")}</Link>
+          </Button>
         </div>
       </section>
 

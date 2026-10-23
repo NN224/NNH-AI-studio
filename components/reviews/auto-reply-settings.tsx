@@ -381,9 +381,11 @@ export function AutoReplySettingsPanel({
     >
       {/* Header Row — Always visible */}
       <div className="px-3 py-2.5 flex items-center justify-between">
-        <button
+        <Button
+          variant="row"
+          size="auto"
           type="button"
-          className="flex items-center gap-2 flex-1 min-w-0 text-start"
+          className="flex-1 min-w-0 justify-start gap-2 hover:bg-transparent"
           onClick={() => setIsExpanded((prev) => !prev)}
         >
           <div
@@ -428,7 +430,7 @@ export function AutoReplySettingsPanel({
               isExpanded && "rotate-180",
             )}
           />
-        </button>
+        </Button>
 
         <Switch
           checked={state.enabled}

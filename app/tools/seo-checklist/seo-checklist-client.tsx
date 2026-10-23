@@ -390,9 +390,11 @@ export function SeoChecklistClient(): React.ReactElement {
                 className="rounded-xl border border-ui-3 bg-ui-2/30 overflow-hidden"
               >
                 {/* Category Header */}
-                <button
+                <Button
                   onClick={() => toggleCategory(category.id)}
-                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-ui-3/20 transition-colors"
+                  variant="row"
+                  size="auto"
+                  className="flex items-center px-5 py-4"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-lg bg-ui-3/80 flex items-center justify-center">
@@ -420,7 +422,7 @@ export function SeoChecklistClient(): React.ReactElement {
                       <ChevronUp className="w-4 h-4 text-ui-6" />
                     )}
                   </div>
-                </button>
+                </Button>
 
                 {/* Category Progress Bar */}
                 <div className="px-5 pb-1">
@@ -457,24 +459,28 @@ export function SeoChecklistClient(): React.ReactElement {
                           return (
                             <div key={item.id}>
                               <div className="flex items-start gap-3 px-5 py-3.5">
-                                <button
+                                <Button
                                   onClick={() => {
                                     toggleItem(item.id);
                                   }}
+                                  variant="ghost"
+                                  size="icon-xs"
                                   className="flex-shrink-0 mt-0.5"
                                 >
                                   <motion.div whileTap={{ scale: 0.85 }}>
                                     {isChecked ? (
-                                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                                      <CheckCircle2 className="size-5 text-emerald-400" />
                                     ) : (
-                                      <Circle className="w-5 h-5 text-ui-5" />
+                                      <Circle className="size-5 text-ui-5" />
                                     )}
                                   </motion.div>
-                                </button>
+                                </Button>
                                 <div className="flex-1 min-w-0">
-                                  <button
+                                  <Button
                                     onClick={() => toggleItem(item.id)}
-                                    className="text-left"
+                                    variant="ghost"
+                                    size="auto"
+                                    className="text-left whitespace-normal"
                                   >
                                     <span
                                       className={`text-sm leading-relaxed ${
@@ -485,17 +491,19 @@ export function SeoChecklistClient(): React.ReactElement {
                                     >
                                       {item.label}
                                     </span>
-                                  </button>
+                                  </Button>
                                 </div>
-                                <button
+                                <Button
                                   onClick={() => {
                                     toggleHowTo(item.id);
                                   }}
-                                  className="flex-shrink-0 text-ui-5 hover:text-ui-7 transition-colors"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  className="flex-shrink-0"
                                   title={copy.howTo}
                                 >
                                   <Info className="w-4 h-4" />
-                                </button>
+                                </Button>
                               </div>
                               <AnimatePresence>
                                 {isExpanded && (

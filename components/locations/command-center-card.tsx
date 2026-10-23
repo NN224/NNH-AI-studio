@@ -427,36 +427,28 @@ export function CommandCenterCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5"
             onClick={() => void handleSync()}
             disabled={isSyncing || isPaused}
             title={t("sync_this_location")}
           >
-            <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin")} />
+            <RefreshCw className={cn("size-5", isSyncing && "animate-spin")} />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5"
             title={t("settings")}
             asChild
           >
             <Link href={`/dashboard/locations/${location.id}/settings`}>
-              <Settings className="w-5 h-5" />
+              <Settings className="size-5" />
             </Link>
           </Button>
           {isPaused ? (
-            <Button
-              className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
-              asChild
-            >
+            <Button asChild>
               <Link href="/pricing">{tPaused("resume_cta")}</Link>
             </Button>
           ) : (
-            <Button
-              className="bg-primary hover:bg-primary/90 text-ui-12"
-              asChild
-            >
+            <Button asChild>
               <Link href={`/dashboard/locations/${location.id}/overview`}>
                 {t("view_dashboard")}
               </Link>
@@ -553,25 +545,15 @@ export function CommandCenterCard({
       {/* Quick Actions Bar */}
       <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex items-center justify-between">
         <div className={cn("flex items-center gap-2", isPaused && "invisible")}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 px-3 bg-ui-4 hover:bg-ui-5 text-ui-8 text-xs font-medium"
-            asChild
-          >
+          <Button variant="neutral" size="sm" asChild>
             <Link href={`/dashboard/locations/${location.id}/reviews`}>
-              <MessageSquare className="w-3.5 h-3.5 mr-2" />
+              <MessageSquare className="size-3.5 mr-2" />
               {t("reply_to_reviews")}
             </Link>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 px-3 bg-ui-4 hover:bg-ui-5 text-ui-8 text-xs font-medium"
-            asChild
-          >
+          <Button variant="neutral" size="sm" asChild>
             <Link href={`/dashboard/locations/${location.id}/profile`}>
-              <Edit className="w-3.5 h-3.5 mr-2" />
+              <Edit className="size-3.5 mr-2" />
               {t("edit_profile")}
             </Link>
           </Button>

@@ -236,7 +236,7 @@ export function AIReplyDialog({
 
   const workflowCardClass = (mode: ComposerMode): string =>
     cn(
-      "flex h-full flex-col items-start gap-2 rounded-2xl border p-4 text-start transition-all",
+      "flex h-full flex-col items-start justify-start gap-2 whitespace-normal rounded-2xl border p-4 text-start font-normal",
       composerMode === mode
         ? "border-border bg-brand-500/10 shadow-sm shadow-brand-500/10"
         : "border-border bg-ui-2/60 hover:border-border hover:bg-brand-500/5",
@@ -282,7 +282,9 @@ export function AIReplyDialog({
             </div>
 
             <div className="grid gap-3 md:grid-cols-3">
-              <button
+              <Button
+                variant="outline"
+                size="auto"
                 type="button"
                 onClick={focusTemplateWorkflow}
                 className={workflowCardClass("template")}
@@ -296,9 +298,11 @@ export function AIReplyDialog({
                     {t("start_with_template_desc")}
                   </p>
                 </div>
-              </button>
+              </Button>
 
-              <button
+              <Button
+                variant="outline"
+                size="auto"
                 type="button"
                 onClick={() =>
                   void (hasGenerated ? handleRegenerate() : handleGenerateAI())
@@ -317,9 +321,11 @@ export function AIReplyDialog({
                     {t("use_ai_draft_desc")}
                   </p>
                 </div>
-              </button>
+              </Button>
 
-              <button
+              <Button
+                variant="outline"
+                size="auto"
                 type="button"
                 onClick={focusManualEditor}
                 className={workflowCardClass("manual")}
@@ -331,7 +337,7 @@ export function AIReplyDialog({
                     {t("write_manually_desc")}
                   </p>
                 </div>
-              </button>
+              </Button>
             </div>
           </div>
 

@@ -336,7 +336,6 @@ export function SocialProfilesEditor({
                           variant="ghost"
                           onClick={() => handleSave(platform.id)}
                           disabled={disabled}
-                          className="h-9 w-9 text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400"
                         >
                           <Check className="h-4 w-4" />
                         </Button>
@@ -346,7 +345,6 @@ export function SocialProfilesEditor({
                           variant="ghost"
                           onClick={() => void handleCancel()}
                           disabled={disabled}
-                          className="h-9 w-9 text-ui-7 hover:bg-ui-4 hover:text-ui-12"
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -366,42 +364,39 @@ export function SocialProfilesEditor({
                           {url !== null && url !== undefined && url !== "" ? (
                             <Button
                               type="button"
-                              size="icon"
+                              size="icon-sm"
                               variant="ghost"
                               asChild
-                              className="h-8 w-8 text-ui-7 hover:text-ui-12"
                             >
                               <a
                                 href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
-                                <ExternalLink className="h-3.5 w-3.5" />
+                                <ExternalLink className="size-3.5" />
                               </a>
                             </Button>
                           ) : null}
                           <Button
                             type="button"
-                            size="icon"
+                            size="icon-sm"
                             variant="ghost"
                             onClick={() => handleStartEdit(platform.id)}
                             disabled={disabled === true}
                             aria-label={t("edit")}
-                            className="h-8 w-8 text-ui-7 hover:text-ui-12"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil className="size-3.5" />
                           </Button>
                           <Button
                             type="button"
-                            size="icon"
+                            size="icon-sm"
                             variant="ghost"
                             onClick={() => {
                               handleRemove(platform.id);
                             }}
                             disabled={disabled}
-                            className="h-8 w-8 text-ui-6 hover:bg-red-500/10 hover:text-red-400"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="size-3.5" />
                           </Button>
                         </div>
                       </>
@@ -461,20 +456,18 @@ export function SocialProfilesEditor({
                         />
                         <Button
                           type="button"
-                          size="icon"
+                          size="icon-sm"
                           variant="ghost"
                           onClick={() => handleSave(platform.id)}
                           disabled={disabled}
-                          className="h-8 w-8 text-emerald-500 hover:bg-emerald-500/10"
                         >
                           <Check className="h-4 w-4" />
                         </Button>
                         <Button
                           type="button"
-                          size="icon"
+                          size="icon-sm"
                           variant="ghost"
                           onClick={() => void handleCancel()}
-                          className="h-8 w-8 text-ui-7 hover:bg-ui-4"
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -483,18 +476,17 @@ export function SocialProfilesEditor({
                   }
 
                   return (
-                    <button
+                    <Button
                       key={platform.id}
                       type="button"
+                      variant="ghost"
+                      size="icon-lg"
                       onClick={() => handleStartEdit(platform.id)}
                       disabled={disabled}
-                      className={cn(
-                        "flex h-10 w-10 items-center justify-center rounded-lg border border-ui-12/[0.08] bg-ui-3/30 text-ui-7 transition-all hover:border-ui-12/20 hover:bg-ui-3 hover:text-ui-12 disabled:opacity-50",
-                      )}
                       title={`Add ${platform.name}`}
                     >
                       <Icon className="h-4 w-4" />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

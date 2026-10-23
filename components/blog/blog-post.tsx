@@ -1,5 +1,6 @@
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import {
@@ -122,24 +123,22 @@ export function BlogPostView({
               {copy.ctaTitle}
             </h3>
             <p className="mb-4 text-ui-7">{copy.ctaDescription}</p>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-2.5 text-sm font-semibold text-ui-12 transition-colors hover:bg-brand-600"
-            >
-              {copy.ctaButton}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <Button asChild className="gap-2">
+              <Link href="/signup">
+                {copy.ctaButton}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
           </div>
 
           {/* Back to blog */}
           <div className="mt-8">
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-2 text-sm text-ui-7 transition-colors hover:text-brand-400"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {copy.backToPosts}
-            </Link>
+            <Button asChild variant="quiet" size="auto" className="inline-flex items-center gap-2">
+              <Link href="/blog">
+                <ArrowLeft className="h-4 w-4" />
+                {copy.backToPosts}
+              </Link>
+            </Button>
           </div>
         </article>
 

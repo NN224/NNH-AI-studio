@@ -11,6 +11,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Chrome,
   Mail,
@@ -256,10 +257,12 @@ function SignInForm({
         )}
 
       {/* Google Sign In */}
-      <button
+      <Button
+        variant="outline"
+        size="lg"
         onClick={() => void handleGoogleLogin()}
         disabled={isGoogleLoading || isPending}
-        className="w-full flex items-center justify-center gap-2 bg-ui-2 hover:bg-ui-3 disabled:opacity-50 disabled:cursor-not-allowed border border-ui-3 text-ui-12 text-sm font-medium h-10 rounded-md transition-colors"
+        className="w-full"
       >
         {isGoogleLoading ? (
           <div className="w-4 h-4 border-2 border-ui-12/20 border-t-ui-12 rounded-full animate-spin" />
@@ -267,7 +270,7 @@ function SignInForm({
           <Chrome className="h-4 w-4" />
         )}
         {t("continue_with_google")}
-      </button>
+      </Button>
 
       {/* Divider */}
       <div className="relative">
@@ -316,12 +319,9 @@ function SignInForm({
             >
               {t("password")}
             </Label>
-            <Link
-              href="/forgot-password"
-              className="text-xs text-primary hover:text-primary/80 transition-colors"
-            >
-              {t("forgot_password")}
-            </Link>
+            <Button asChild variant="link" size="auto" className="text-xs">
+              <Link href="/forgot-password">{t("forgot_password")}</Link>
+            </Button>
           </div>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
@@ -332,17 +332,19 @@ function SignInForm({
               {...register("password")}
               className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="auto"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-            </button>
+            </Button>
           </div>
           {errors.password && (
             <p className="text-xs text-red-400">{errors.password.message}</p>
@@ -376,12 +378,9 @@ function SignInForm({
       {/* Sign Up Link */}
       <p className="text-center text-sm text-ui-7">
         {t("dont_have_account")}{" "}
-        <button
-          onClick={onSwitchToSignup}
-          className="font-medium text-primary hover:text-primary/80 transition-colors"
-        >
+        <Button variant="link" size="auto" onClick={onSwitchToSignup}>
           {t("sign_up")}
-        </button>
+        </Button>
       </p>
     </motion.div>
   );
@@ -489,10 +488,12 @@ function SignUpForm({
         )}
 
       {/* Google Sign Up */}
-      <button
+      <Button
+        variant="outline"
+        size="lg"
         onClick={() => void handleGoogleSignup()}
         disabled={isGoogleLoading || isPending}
-        className="w-full flex items-center justify-center gap-2 bg-ui-2 hover:bg-ui-3 disabled:opacity-50 disabled:cursor-not-allowed border border-ui-3 text-ui-12 text-sm font-medium h-10 rounded-md transition-colors"
+        className="w-full"
       >
         {isGoogleLoading ? (
           <div className="w-4 h-4 border-2 border-ui-12/20 border-t-ui-12 rounded-full animate-spin" />
@@ -500,7 +501,7 @@ function SignUpForm({
           <Chrome className="h-4 w-4" />
         )}
         {t("sign_up_with_google")}
-      </button>
+      </Button>
 
       {/* Divider */}
       <div className="relative">
@@ -582,17 +583,19 @@ function SignUpForm({
               {...register("password")}
               className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="auto"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-            </button>
+            </Button>
           </div>
           {/* Server-side validation errors */}
           <FieldErrors serverErrors={fieldErrors?.password} />
@@ -616,17 +619,19 @@ function SignUpForm({
               {...register("confirmPassword")}
               className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="auto"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-            </button>
+            </Button>
           </div>
           {errors.confirmPassword !== undefined && (
             <p className="text-xs text-red-400">
@@ -681,12 +686,9 @@ function SignUpForm({
       {/* Sign In Link */}
       <p className="text-center text-sm text-ui-7">
         {t("already_have_account")}{" "}
-        <button
-          onClick={onSwitchToSignin}
-          className="font-medium text-primary hover:text-primary/80 transition-colors"
-        >
+        <Button variant="link" size="auto" onClick={onSwitchToSignin}>
           {t("sign_in")}
-        </button>
+        </Button>
       </p>
     </motion.div>
   );
@@ -707,13 +709,12 @@ function SignUpSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
         {t("check_your_email")}
       </h2>
       <p className="mb-6 text-sm text-ui-7">{t("confirmation_sent")}</p>
-      <Link
-        href="/login"
-        className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
-      >
-        <ArrowRight className="h-4 w-4 rotate-180" />
-        {t("back_to_sign_in")}
-      </Link>
+      <Button asChild variant="link" size="auto">
+        <Link href="/login">
+          <ArrowRight className="h-4 w-4 rotate-180" />
+          {t("back_to_sign_in")}
+        </Link>
+      </Button>
     </motion.div>
   );
 }

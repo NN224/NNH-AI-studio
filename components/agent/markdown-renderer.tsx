@@ -4,6 +4,7 @@ import React, { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
 import { logError } from "@/lib/logger";
+import { Button } from "@/components/ui/button";
 import { resolveMarkdownHref } from "@/lib/agent/markdown-links";
 
 interface MarkdownRendererProps {
@@ -116,14 +117,14 @@ export function MarkdownRenderer({
             }
 
             if (resolvedLink.isInternal) {
-              return (
+              return resolvedLink.isTabLink ? (
+                <Button asChild variant="neutral" size="auto" className="px-2 py-0.5">
+                  <Link href={resolvedLink.href}>{children}</Link>
+                </Button>
+              ) : (
                 <Link
                   href={resolvedLink.href}
-                  className={
-                    resolvedLink.isTabLink
-                      ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ui-3 text-ui-10 hover:bg-ui-4 transition-colors text-sm font-medium"
-                      : "text-ui-10 underline underline-offset-4 decoration-ui-6 hover:decoration-ui-8"
-                  }
+                  className="text-ui-10 underline underline-offset-4 decoration-ui-6 hover:decoration-ui-8"
                 >
                   {children}
                 </Link>

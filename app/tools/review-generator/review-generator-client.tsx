@@ -538,22 +538,23 @@ export function ReviewGeneratorClient(): React.ReactElement {
             </label>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((s) => (
-                <button
+                <Button
                   key={s}
                   onClick={() => setStars(s)}
                   onMouseEnter={() => setHoveredStar(s)}
                   onMouseLeave={() => setHoveredStar(0)}
-                  className="p-0.5 transition-transform hover:scale-110"
+                  variant="ghost"
+                  size="icon-lg"
                   aria-label={`${s} ${getReviewGeneratorStarLabel(s, contentLocale)}`}
                 >
                   <Star
-                    className={`w-8 h-8 ${
+                    className={`size-8 ${
                       s <= (hoveredStar || stars)
                         ? "fill-yellow-400 text-yellow-400"
                         : "fill-ui-4 text-ui-4"
                     } transition-colors`}
                   />
-                </button>
+                </Button>
               ))}
               <span className="ml-3 text-sm text-ui-7">
                 {stars} {getReviewGeneratorStarLabel(stars, contentLocale)}
@@ -612,20 +613,19 @@ export function ReviewGeneratorClient(): React.ReactElement {
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {toneOptions.map((t) => (
-                <button
+                <Button
                   key={t.value}
                   onClick={() => {
                     setTone(t.value);
                   }}
-                  className={`rounded-lg border px-3 py-2.5 text-left transition-all ${
-                    tone === t.value
-                      ? "border-brand-500/50 bg-brand-500/10 text-brand-400"
-                      : "border-ui-3 bg-ui-2/30 text-ui-7 hover:border-ui-4 hover:text-ui-8"
-                  }`}
+                  variant="chip"
+                  size="auto"
+                  aria-pressed={tone === t.value}
+                  className="text-left px-3 py-2.5 whitespace-normal"
                 >
                   <div className="text-sm font-medium">{t.label}</div>
                   <div className="text-caption opacity-70">{t.description}</div>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -673,13 +673,15 @@ export function ReviewGeneratorClient(): React.ReactElement {
                 <h3 className="text-lg font-semibold text-ui-12">
                   {copy.generatedResponses}
                 </h3>
-                <button
+                <Button
                   onClick={handleReset}
-                  className="flex items-center gap-1.5 text-sm text-ui-6 hover:text-ui-12 transition-colors"
+                  variant="quiet"
+                  size="auto"
+                  className="flex items-center gap-1.5"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="size-3.5" />
                   {copy.startOver}
-                </button>
+                </Button>
               </div>
 
               {responses.map((response, index) => (
@@ -694,35 +696,37 @@ export function ReviewGeneratorClient(): React.ReactElement {
                     <span className="text-xs font-medium text-ui-6">
                       {copy.variation} {index + 1}
                     </span>
-                    <button
+                    <Button
                       onClick={() =>
                         void handleCopy(response.id, response.text)
                       }
-                      className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                      variant="quiet"
+                      size="auto"
+                      className={`flex items-center gap-1.5 ${
                         response.copied
                           ? "text-emerald-400"
                           : failedCopyId === response.id
                             ? "text-red-400"
-                            : "text-ui-6 hover:text-ui-12"
+                            : ""
                       }`}
                     >
                       {response.copied ? (
                         <>
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="size-3.5" />
                           {copy.copied}
                         </>
                       ) : failedCopyId === response.id ? (
                         <>
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="size-3.5" />
                           {copy.copyFailed}
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="size-3.5" />
                           {copy.copy}
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
                   <p className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap">
                     {response.text}

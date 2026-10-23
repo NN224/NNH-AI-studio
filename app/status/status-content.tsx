@@ -5,6 +5,7 @@ import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/logger";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useLocale, useTranslations } from "next-intl";
 
 interface ServiceHealth {
@@ -134,16 +135,13 @@ function ServiceRow({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             {hasChildren && (
-              <button
-                onClick={onToggle}
-                className="text-ui-6 hover:text-ui-12"
-              >
+              <Button onClick={onToggle} variant="ghost" size="icon-xs">
                 {expanded ? (
                   <ChevronDown className="w-4 h-4" />
                 ) : (
                   <ChevronRight className="w-4 h-4" />
                 )}
-              </button>
+              </Button>
             )}
             <span className="text-ui-12 font-medium">{name}</span>
           </div>
@@ -257,12 +255,11 @@ export default function StatusContent(): React.JSX.Element {
       <nav className="sticky top-0 z-50 border-b border-ui-12/10 bg-black/90 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
+            <Button asChild variant="ghost" size="icon-xs">
+              <Link href="/">
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </Button>
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 bg-ui-12 rounded flex items-center justify-center">
                 <Activity className="w-3 h-3 text-black" strokeWidth={2.5} />

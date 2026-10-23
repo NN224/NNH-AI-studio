@@ -63,12 +63,14 @@ export function SelectedReviewsBar({
             </span>
 
             {/* Remove button */}
-            <button
+            <Button
+              variant="quiet"
+              size="auto"
               onClick={() => void onRemove(review.id)}
-              className="p-0.5 hover:bg-ui-12/10 rounded transition-colors"
+              className="rounded p-0.5"
             >
-              <X className="w-3 h-3 text-ui-7 hover:text-ui-12" />
-            </button>
+              <X className="size-3" />
+            </Button>
           </div>
         ))}
       </div>

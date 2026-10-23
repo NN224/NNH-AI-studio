@@ -194,14 +194,16 @@ export function SectionWrapper({
                   {t("section_details", { title })}
                 </span>
                 {!disabled && hasEditHandler && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="auto"
                     onClick={handleEditClick}
-                    className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
+                    className="gap-1"
                   >
-                    <Pencil className="w-3 h-3" />
+                    <Pencil className="size-3" />
                     {t("edit")}
-                  </button>
+                  </Button>
                 )}
               </div>
               {children}

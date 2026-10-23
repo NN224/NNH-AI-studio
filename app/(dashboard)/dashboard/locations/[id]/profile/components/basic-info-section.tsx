@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Building2, Phone, Globe, Tag } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
@@ -207,7 +208,9 @@ export function BasicInfoSection({
                     className="inline-flex items-center gap-1 px-2 py-1 bg-muted rounded text-xs"
                   >
                     {cat.displayName}
-                    <button
+                    <Button
+                      variant="quiet"
+                      size="auto"
                       onClick={() =>
                         setAdditionalCategories(
                           additionalCategories.filter(
@@ -215,10 +218,9 @@ export function BasicInfoSection({
                           ),
                         )
                       }
-                      className="text-muted-foreground hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </span>
                 ))}
               </div>

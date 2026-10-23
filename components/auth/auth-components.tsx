@@ -4,6 +4,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /**
  * Translation function type used across auth components
@@ -27,28 +28,24 @@ export function TabSwitcher({
 }: TabSwitcherProps): React.JSX.Element {
   return (
     <div className="flex p-1 mb-8 bg-ui-2/50 border border-ui-3 rounded-lg w-full">
-      <button
+      <Button
+        variant="chip"
+        size="xs"
+        aria-pressed={activeTab === "signin"}
         onClick={() => setActiveTab("signin")}
-        className={cn(
-          "flex-1 transition-all duration-200 text-xs font-medium rounded-md py-1.5",
-          activeTab === "signin"
-            ? "bg-ui-3 text-ui-12 shadow-sm"
-            : "text-ui-6 hover:text-ui-8",
-        )}
+        className="flex-1"
       >
         {t("tab_sign_in")}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="chip"
+        size="xs"
+        aria-pressed={activeTab === "signup"}
         onClick={() => setActiveTab("signup")}
-        className={cn(
-          "flex-1 transition-all duration-200 text-xs font-medium rounded-md py-1.5",
-          activeTab === "signup"
-            ? "bg-ui-3 text-ui-12 shadow-sm"
-            : "text-ui-6 hover:text-ui-8",
-        )}
+        className="flex-1"
       >
         {t("tab_sign_up")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -290,14 +287,16 @@ export function LoadingButton({
   disabled,
 }: LoadingButtonProps): React.JSX.Element {
   return (
-    <button
+    <Button
       type={type}
       onClick={onClick}
       disabled={disabled === true || isLoading}
+      variant="default"
+      size="lg"
       className={cn(
-        "group w-full bg-primary hover:bg-primary/90 text-ui-12 text-sm font-medium h-10 rounded-md transition-all flex items-center justify-center gap-2",
+        "group w-full",
         "shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
+        "disabled:cursor-not-allowed",
         className,
       )}
     >
@@ -309,6 +308,6 @@ export function LoadingButton({
       ) : (
         children
       )}
-    </button>
+    </Button>
   );
 }

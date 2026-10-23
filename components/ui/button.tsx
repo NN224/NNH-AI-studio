@@ -17,15 +17,26 @@ const buttonVariants = cva(
           "border border-border/60 bg-background shadow-xs hover:border-border hover:bg-brand-500/10 hover:text-foreground dark:bg-input/30",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        ghost: "hover:bg-ui-12/5 hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        // White (light-on-dark) filled button for a strong action that is not the orange one.
+        neutral: "bg-ui-12 text-ui-1 hover:bg-ui-9",
+        // Text-only action in grey ("Back", "Cancel", "Check another").
+        quiet: "text-muted-foreground hover:text-foreground",
+        // Toggle pill for filters and segmented choices; selected state via aria-pressed.
+        chip: "rounded-full border border-border bg-transparent text-muted-foreground hover:border-ui-4 hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary",
+        // Full-width clickable row (list items, collapsible headers).
+        row: "w-full justify-between whitespace-normal rounded-lg text-start font-normal hover:bg-ui-12/5",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
         sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        xs: "h-7 rounded-md gap-1 px-2 text-xs has-[>svg]:px-1.5",
+        // No height or padding: for text links and rows that set their own padding.
+        auto: "h-auto p-0",
         icon: "size-9",
+        "icon-xs": "size-7",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
       },

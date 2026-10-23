@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ZoomIn, Trash2, ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { sanitizeUrl } from "@/lib/utils";
 import { categoryLabelKey, type MediaRow } from "./types";
 import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
@@ -81,17 +82,19 @@ export function MediaGrid({
               {/* Top right actions */}
               <div className="flex justify-end">
                 {canDelete && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     aria-label={t("delete_photo")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteRequest(item);
                     }}
-                    className="p-1.5 rounded-lg bg-black/60 hover:bg-red-600 text-ui-8 hover:text-ui-12 transition-colors"
+                    className="bg-black/60 text-ui-8"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 )}
               </div>
 

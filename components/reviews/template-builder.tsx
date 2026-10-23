@@ -717,17 +717,14 @@ export function TemplateBuilder({
                   <Label className="text-sm">{t("target_sentiment")}</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {sentimentOptions.map((option) => (
-                      <button
+                      <Button
                         key={option.value}
-                        className={cn(
-                          "flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-all",
+                        variant="chip"
+                        size="sm"
+                        aria-pressed={
                           watchedValues.targetSentiment === option.value
-                            ? cn(
-                                option.color,
-                                "border-primary ring-2 ring-primary/20",
-                              )
-                            : "border-border hover:bg-muted",
-                        )}
+                        }
+                        className="rounded-md"
                         onClick={() =>
                           setValue("targetSentiment", option.value, {
                             shouldDirty: true,
@@ -740,7 +737,7 @@ export function TemplateBuilder({
                           <Check className="h-3 w-3" />
                         )}
                         {t(option.labelKey)}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>

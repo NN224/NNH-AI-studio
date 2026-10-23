@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ImageIcon, Camera, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { SectionWrapper } from "./section-wrapper";
 import { MediaUploader } from "@/components/locations/media-uploader";
 import type { ProfileData } from "../hooks/use-profile-data";
@@ -118,9 +119,9 @@ export function BrandingSection({
             minWidth={250}
             minHeight={250}
             trigger={
-              <button className="p-2 rounded-lg bg-ui-12/5 text-muted-foreground hover:text-foreground hover:bg-ui-12/10 transition-colors">
-                <Camera className="h-4 w-4" />
-              </button>
+              <Button variant="ghost" size="icon-sm">
+                <Camera className="size-4" />
+              </Button>
             }
           />
         </div>
@@ -170,9 +171,9 @@ export function BrandingSection({
             minWidth={1080}
             minHeight={608}
             trigger={
-              <button className="p-2 rounded-lg bg-ui-12/5 text-muted-foreground hover:text-foreground hover:bg-ui-12/10 transition-colors">
-                <Camera className="h-4 w-4" />
-              </button>
+              <Button variant="ghost" size="icon-sm">
+                <Camera className="size-4" />
+              </Button>
             }
           />
         </div>

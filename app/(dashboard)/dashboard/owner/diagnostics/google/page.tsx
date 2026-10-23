@@ -110,7 +110,7 @@ export default function GoogleDiagnosticsPage(): React.ReactElement {
       case "warning":
         return <AlertCircle className="h-5 w-5 text-yellow-500" />;
       case "skipped":
-        return <SkipForward className="h-5 w-5 text-gray-400" />;
+        return <SkipForward className="h-5 w-5 text-ui-7" />;
     }
   };
 

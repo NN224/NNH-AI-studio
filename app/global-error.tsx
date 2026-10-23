@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/logger";
 import { getBestLocale, type Locale } from "@/lib/i18n/locale";
 
@@ -106,19 +107,18 @@ export default function GlobalError({
           )}
 
           <div className="space-y-3">
-            <button
+            <Button
               onClick={reset}
-              className="w-full px-6 py-3 bg-brand-500 hover:bg-brand-600 text-ui-12 font-medium rounded-lg transition-colors"
+              variant="default"
+              size="lg"
+              className="w-full"
             >
               {t.tryAgain}
-            </button>
+            </Button>
 
-            <a
-              href="/"
-              className="block w-full px-6 py-3 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700 transition-colors"
-            >
-              {t.goHome}
-            </a>
+            <Button asChild variant="outline" size="lg" className="w-full">
+              <a href="/">{t.goHome}</a>
+            </Button>
           </div>
 
           {/* Development only: show full error details */}

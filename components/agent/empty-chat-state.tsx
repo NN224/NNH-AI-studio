@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import { buildQuickActions, type QuickActionsState } from "./quick-actions";
 
 export interface LocationStats {
@@ -142,12 +143,14 @@ export function EmptyChatState({
 
         <div className="mt-8 grid gap-2 sm:grid-cols-2">
           {suggestions.map(({ id, title, description, prompt, Icon }) => (
-            <button
+            <Button
               key={id}
               type="button"
               disabled={upgradeRequired}
               onClick={() => onSuggestedPrompt?.(prompt)}
-              className="flex items-start gap-3 rounded-xl border border-ui-3 bg-ui-2/40 px-4 py-3 text-start transition-colors hover:border-ui-4 hover:bg-ui-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-6 disabled:pointer-events-none disabled:opacity-50"
+              variant="outline"
+              size="auto"
+              className="flex items-start gap-3 px-4 py-3 text-start"
             >
               <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
               <span className="min-w-0">
@@ -158,19 +161,18 @@ export function EmptyChatState({
                   {description}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
 
         {upgradeRequired && (
           <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
             {tAgent("quota_reached_short")}{" "}
-            <Link
-              href="/pricing"
-              className="font-medium text-ui-9 underline-offset-4 hover:underline"
-            >
-              {tAgent("upgrade_for_unlimited")}
-            </Link>
+            <Button asChild variant="quiet" size="auto">
+              <Link href="/pricing" className="underline-offset-4 hover:underline">
+                {tAgent("upgrade_for_unlimited")}
+              </Link>
+            </Button>
           </p>
         )}
       </div>

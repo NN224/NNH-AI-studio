@@ -4,6 +4,7 @@ import React from "react";
 import { Sparkles, DollarSign, Rocket, HelpCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface QuickActionsProps {
   locale: "en" | "ar";
@@ -61,13 +62,13 @@ export function QuickActions({
       {/* Quick Action Buttons */}
       <div className="grid grid-cols-2 gap-2">
         {actions.map((action) => (
-          <button
+          <Button
             key={action.key}
             onClick={() => void onActionClick(t(action.promptKey as never))}
+            variant="chip"
+            size="auto"
             className={cn(
-              "flex items-center gap-2 p-3 rounded-xl",
-              "bg-ui-3/50 hover:bg-ui-3 border border-border hover:border-primary/40",
-              "transition-colors text-left",
+              "p-3 text-left",
               isRTL && "text-right",
             )}
           >
@@ -75,7 +76,7 @@ export function QuickActions({
             <span className="text-xs text-ui-8 line-clamp-2">
               {t(action.translationKey)}
             </span>
-          </button>
+          </Button>
         ))}
       </div>
     </div>

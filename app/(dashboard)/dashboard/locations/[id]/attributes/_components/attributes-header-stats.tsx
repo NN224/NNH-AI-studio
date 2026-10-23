@@ -1,8 +1,8 @@
 "use client";
 
 import { Tags, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/locations/shared";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAttrTranslations } from "./use-attr-translations";
 
@@ -76,19 +76,17 @@ export function AttributesHeaderStats({
               { key: "set", label: t("set"), count: stats.set },
               { key: "missing", label: t("missing"), count: stats.missing },
             ].map((tab) => (
-              <button
+              <Button
                 key={tab.key}
                 type="button"
+                variant="chip"
+                size="xs"
                 onClick={() => onFilterChange(tab.key as "all" | "set" | "missing")}
-                className={cn(
-                  "px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap",
-                  activeFilter === tab.key
-                    ? "bg-ui-12 text-black"
-                    : "text-ui-7 hover:text-ui-12",
-                )}
+                aria-pressed={activeFilter === tab.key}
+                className="whitespace-nowrap"
               >
                 {tab.label} ({tab.count})
-              </button>
+              </Button>
             ))}
           </div>
         </div>

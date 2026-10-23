@@ -167,7 +167,7 @@ export function MediaUploader({
         {trigger !== undefined && trigger !== null ? (
           trigger
         ) : (
-          <Button variant="ghost" size="icon" className="h-7 w-7">
+          <Button variant="ghost" size="icon-xs">
             <Camera className="h-4 w-4" />
           </Button>
         )}
@@ -241,12 +241,14 @@ export function MediaUploader({
                   alt={t("alt_preview")}
                   className="h-full w-full object-cover"
                 />
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="absolute top-2 end-2"
                   onClick={() => void handleCancel()}
-                  className="absolute top-2 end-2 rounded-full bg-black/50 p-1.5 text-ui-12 hover:bg-black/70"
                 >
                   <X className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
 
               {file !== null && file !== undefined && (
@@ -276,7 +278,7 @@ export function MediaUploader({
               {t("cancel")}
             </Button>
             <Button
-              className="flex-1 gap-2"
+              className="flex-1"
               onClick={() => void handleUpload()}
               disabled={
                 preview === null || preview === undefined || isUploading

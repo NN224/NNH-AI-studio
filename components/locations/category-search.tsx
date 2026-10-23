@@ -124,8 +124,10 @@ export function CategorySearch({
             </p>
             <div className="flex flex-wrap gap-1.5">
               {suggestedCategories.map((cat) => (
-                <button
+                <Button
                   key={cat.name}
+                  variant="chip"
+                  size="xs"
                   onClick={() => {
                     onChange({
                       displayName: cat.displayName,
@@ -133,10 +135,9 @@ export function CategorySearch({
                     });
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md bg-ui-3 hover:bg-amber-500/10 hover:text-amber-500 border border-ui-4 hover:border-amber-500/50 text-caption transition-all duration-200"
                 >
                   {cat.displayName}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

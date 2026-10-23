@@ -277,20 +277,22 @@ export function ReviewCardNew({
 
             {/* Collapsible Reply */}
             {hasReplyText && (
-              <button
+              <Button
+                variant="quiet"
+                size="auto"
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowReply(!showReply);
                 }}
-                className="flex items-center gap-1 text-ui-6 text-2xs hover:text-ui-8 transition-colors mb-2"
+                className="mb-2 gap-1 text-2xs font-normal"
               >
                 {showReply ? (
-                  <ChevronUp className="w-3 h-3" />
+                  <ChevronUp className="size-3" />
                 ) : (
-                  <ChevronDown className="w-3 h-3" />
+                  <ChevronDown className="size-3" />
                 )}
                 {showReply ? t("hide_reply") : t("view_reply")}
-              </button>
+              </Button>
             )}
 
             {showReply && hasReplyText && (

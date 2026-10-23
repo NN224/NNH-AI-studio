@@ -96,15 +96,17 @@ export function TagInput({
               className="px-3 py-1 text-sm font-normal"
             >
               <span>{tag}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="auto"
                 type="button"
                 onClick={() => handleRemove(idx)}
-                className="ms-2 rounded-sm p-0.5 hover:opacity-75 focus:outline-none"
+                className="ms-2 rounded-sm p-0.5"
                 aria-label={`Remove ${tag}`}
                 disabled={disabled}
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             </Badge>
           ))}
         </div>

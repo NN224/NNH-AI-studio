@@ -216,7 +216,7 @@ export function SemanticSearch({
     return Array.from({ length: 5 }, (_, i) => (
       <span
         key={i}
-        className={i < rating ? "text-yellow-400" : "text-gray-300"}
+        className={i < rating ? "text-yellow-400" : "text-ui-8"}
       >
         ★
       </span>
@@ -241,10 +241,10 @@ export function SemanticSearch({
                     })}
                   </Badge>
                 </div>
-                <p className="text-sm text-gray-600 mb-2">{result.text}</p>
+                <p className="text-sm text-ui-5 mb-2">{result.text}</p>
                 {result.reviewDate !== undefined &&
                   result.reviewDate !== "" && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-ui-6">
                       {new Date(result.reviewDate).toLocaleDateString()}
                     </p>
                   )}
@@ -275,7 +275,7 @@ export function SemanticSearch({
                     )}
                 </div>
                 <h4 className="font-medium mb-2">{result.question}</h4>
-                <p className="text-sm text-gray-600">{result.answer}</p>
+                <p className="text-sm text-ui-5">{result.answer}</p>
               </div>
             </div>
           </CardContent>
@@ -289,7 +289,7 @@ export function SemanticSearch({
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold">{t("title")}</h2>
-          <p className="text-gray-600">{t("description")}</p>
+          <p className="text-ui-5">{t("description")}</p>
         </div>
         {fromCache && (
           <Badge variant="secondary" className="flex items-center gap-1">
@@ -518,11 +518,11 @@ export function SemanticSearch({
         <Card>
           <CardContent className="pt-6">
             <div className="text-center py-8">
-              <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <AlertCircle className="w-12 h-12 text-ui-7 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-ui-2 mb-2">
                 {t("no_results")}
               </h3>
-              <p className="text-gray-600">{t("try_adjusting")}</p>
+              <p className="text-ui-5">{t("try_adjusting")}</p>
             </div>
           </CardContent>
         </Card>

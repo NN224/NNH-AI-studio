@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { MapPin, AlertCircle, Search, Plus, X, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
 import { getServiceAreaPlaces } from "@/lib/profile/service-area";
@@ -353,14 +354,16 @@ export function LocationSection({
             {searchResults.length > 0 && (
               <div className="space-y-1">
                 {searchResults.map((result) => (
-                  <button
+                  <Button
                     key={result.placeId}
+                    variant="row"
+                    size="auto"
                     onClick={() => {
                       handleAddPlace(result);
                     }}
-                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-ui-3/50 border border-border hover:border-primary/50 hover:bg-ui-3 transition-colors text-start"
+                    className="items-center gap-2 p-2"
                   >
-                    <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <Plus className="size-3.5 text-primary shrink-0" />
                     <div className="min-w-0">
                       <p className="text-xs text-ui-12 truncate">
                         {result.placeName}
@@ -369,7 +372,7 @@ export function LocationSection({
                         {result.description}
                       </p>
                     </div>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -378,16 +381,17 @@ export function LocationSection({
             {!hasSearchQuery && availableSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {availableSuggestions.slice(0, 4).map((area) => (
-                  <button
+                  <Button
                     key={area.placeId}
+                    variant="chip"
+                    size="xs"
                     onClick={() => {
                       handleAddPlace(area);
                     }}
-                    className="flex items-center gap-1 px-2 py-1 rounded-full border border-ui-5 hover:border-primary/50 hover:bg-primary/10 transition-colors text-2xs text-ui-12"
                   >
-                    <Plus className="h-3 w-3 text-primary" />
+                    <Plus className="size-3 text-primary" />
                     {area.placeName}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -411,16 +415,17 @@ export function LocationSection({
                           {place.placeName}
                         </span>
                       </div>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => {
                           if (canRemove) {
                             handleRemovePlace(placeId);
                           }
                         }}
-                        className="p-1 rounded text-ui-7 hover:text-red-400 hover:bg-red-500/10 transition-colors"
                       >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                        <X className="size-3.5" />
+                      </Button>
                     </div>
                   );
                 })}

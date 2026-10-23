@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type {
   AttributeGroup,
   AttributeMetadata,
@@ -66,14 +67,16 @@ export function AttributeGroupCard({
   return (
     <div className="rounded-2xl border border-border bg-ui-2/50 overflow-hidden">
       {/* Header button */}
-      <button
+      <Button
         type="button"
+        variant="row"
+        size="auto"
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 hover:bg-ui-12/5 transition-colors text-start"
+        className="flex items-center p-4"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className={cn("p-2.5 rounded-xl shrink-0", colorClass)}>
-            <Icon className="h-5 w-5" />
+            <Icon className="size-5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-ui-12 truncate">
@@ -111,12 +114,12 @@ export function AttributeGroupCard({
 
           <ChevronDown
             className={cn(
-              "h-5 w-5 text-ui-7 transition-transform duration-200",
+              "size-5 text-ui-7 transition-transform duration-200",
               isExpanded && "rotate-180",
             )}
           />
         </div>
-      </button>
+      </Button>
 
       {/* Group Attributes Body */}
       {isExpanded && (

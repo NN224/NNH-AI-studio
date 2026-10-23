@@ -467,13 +467,14 @@ export function UploadDialog({
                   {!isProcessing &&
                     item.status !== "success" &&
                     item.status !== "processing" && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => removeItem(item.id)}
-                        className="text-ui-6 hover:text-ui-8 p-1"
                       >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                        <X className="size-3.5" />
+                      </Button>
                     )}
                 </div>
               </div>

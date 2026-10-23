@@ -202,13 +202,13 @@ export function LanguageSwitcherMenuItem(): React.ReactElement {
   };
 
   return (
-    <button
+    <Button
       onClick={() => void handleToggle()}
       disabled={isPending}
+      variant="row"
+      size="auto"
       className={cn(
-        "flex w-full items-center gap-2 px-2 py-1.5 text-sm rounded-sm",
-        "hover:bg-accent hover:text-accent-foreground",
-        "cursor-pointer transition-colors",
+        "flex items-center px-2 py-1.5 cursor-pointer",
         isPending && "opacity-50",
       )}
     >
@@ -219,6 +219,6 @@ export function LanguageSwitcherMenuItem(): React.ReactElement {
       <span className="text-xs text-muted-foreground uppercase">
         {currentLocale === "en" ? "AR" : "EN"}
       </span>
-    </button>
+    </Button>
   );
 }
