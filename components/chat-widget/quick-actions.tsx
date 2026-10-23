@@ -65,7 +65,7 @@ export function QuickActions({
           <Button
             key={action.key}
             onClick={() => void onActionClick(t(action.promptKey as never))}
-            variant="chip"
+            variant="outline"
             size="auto"
             className={cn(
               "p-3 text-left",

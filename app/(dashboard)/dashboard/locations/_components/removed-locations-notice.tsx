@@ -81,7 +81,7 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
                 {loc.locationName || loc.googleLocationId}
               </span>
               <Button
-                variant="link"
+                variant="ghost"
                 size="auto"
                 disabled={restoringId === loc.googleLocationId}
                 onClick={() => handleRestore(loc.googleLocationId)}

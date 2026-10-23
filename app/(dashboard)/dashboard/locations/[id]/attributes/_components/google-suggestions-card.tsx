@@ -211,7 +211,7 @@ export function GoogleSuggestionsCard({
                 </Button>
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="outline"
                   disabled={isGoogleExpired || isRowBusy}
                   onClick={() => {
                     void handleAction(suggestion.attributeId, "mine");

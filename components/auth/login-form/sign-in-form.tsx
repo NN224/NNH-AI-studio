@@ -184,7 +184,7 @@ export function SignInForm({
             <Label htmlFor="password" className="text-xs font-medium text-ui-7">
               {t("password")}
             </Label>
-            <Button asChild variant="link" size="auto" className="text-xs">
+            <Button asChild variant="ghost" size="auto" className="text-xs">
               <Link href="/forgot-password">{t("forgot_password")}</Link>
             </Button>
           </div>
@@ -243,7 +243,7 @@ export function SignInForm({
       {/* Sign Up Link */}
       <p className="text-center text-sm text-ui-7">
         {t("dont_have_account")}{" "}
-        <Button variant="link" size="auto" onClick={onSwitchToSignup}>
+        <Button variant="ghost" size="auto" onClick={onSwitchToSignup}>
           {t("sign_up")}
         </Button>
       </p>

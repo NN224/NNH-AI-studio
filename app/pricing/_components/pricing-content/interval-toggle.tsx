@@ -30,7 +30,7 @@ export function IntervalToggle({
           role="radio"
           aria-checked={interval === option.value}
           onClick={() => onIntervalChange(option.value)}
-          variant="chip"
+          variant="outline"
           size="xs"
           className={cn(
             interval === option.value &&

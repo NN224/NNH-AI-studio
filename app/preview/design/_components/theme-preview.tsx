@@ -35,11 +35,11 @@ export function ThemePreview({
           </p>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="View">
-          <Button variant="chip" size="sm" aria-pressed={view === "compare"} onClick={() => setView("compare")}>
+          <Button variant="outline" size="sm" aria-pressed={view === "compare"} onClick={() => setView("compare")}>
             Compare candidates
           </Button>
           {THEMES.map((t) => (
-            <Button key={t.id} variant="chip" size="sm" aria-pressed={view === t.id} onClick={() => setView(t.id)}>
+            <Button key={t.id} variant="outline" size="sm" aria-pressed={view === t.id} onClick={() => setView(t.id)}>
               {t.name}
             </Button>
           ))}
@@ -48,7 +48,7 @@ export function ThemePreview({
 
       <nav className="mb-6 flex flex-wrap gap-2" aria-label="Screen">
         {screens.map((s) => (
-          <Button key={s.id} variant="chip" size="xs" aria-pressed={s.id === screenId} onClick={() => setScreenId(s.id)}>
+          <Button key={s.id} variant="outline" size="xs" aria-pressed={s.id === screenId} onClick={() => setScreenId(s.id)}>
             {s.name}
           </Button>
         ))}

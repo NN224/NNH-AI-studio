@@ -59,12 +59,12 @@ export function ServiceAreaEditor({
           {searchResults.map((result) => (
             <Button
               key={result.placeId}
-              variant="row"
+              variant="ghost"
               size="auto"
               onClick={() => {
                 onAddPlace(result);
               }}
-              className="items-center gap-2 p-2"
+              className="w-full justify-between whitespace-normal rounded-lg text-start font-normal items-center gap-2 p-2"
             >
               <Plus className="size-3.5 text-primary shrink-0" />
               <div className="min-w-0">
@@ -86,7 +86,7 @@ export function ServiceAreaEditor({
           {availableSuggestions.slice(0, 4).map((area) => (
             <Button
               key={area.placeId}
-              variant="chip"
+              variant="outline"
               size="xs"
               onClick={() => {
                 onAddPlace(area);

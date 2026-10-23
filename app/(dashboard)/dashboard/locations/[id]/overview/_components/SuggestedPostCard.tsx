@@ -238,7 +238,7 @@ export function SuggestedPostCard({
           <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
             <Button
               size="sm"
-              variant={postLanguage === "en" ? "secondary" : "ghost"}
+              variant={postLanguage === "en" ? "outline" : "ghost"}
               className="h-7 px-2.5 text-xs"
               onClick={() => setPostLanguage("en")}
               disabled={isRegenerating}
@@ -247,7 +247,7 @@ export function SuggestedPostCard({
             </Button>
             <Button
               size="sm"
-              variant={postLanguage === "ar" ? "secondary" : "ghost"}
+              variant={postLanguage === "ar" ? "outline" : "ghost"}
               className="h-7 px-2.5 text-xs"
               onClick={() => {
                 setPostLanguage("ar");

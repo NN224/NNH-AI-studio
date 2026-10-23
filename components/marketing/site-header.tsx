@@ -128,7 +128,7 @@ export function SiteHeader(): React.ReactElement {
             <LanguageSwitcherCompact />
 
             {user ? (
-              <Button asChild variant="neutral" size="xs">
+              <Button asChild variant="outline" size="xs">
                 <Link href="/dashboard" className="group relative rounded-full">
                   <span>{t("nav_dashboard")}</span>
                   <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
@@ -142,7 +142,7 @@ export function SiteHeader(): React.ReactElement {
                 >
                   {t("nav_login")}
                 </Link>
-                <Button asChild variant="neutral" size="xs">
+                <Button asChild variant="outline" size="xs">
                   <Link href="/signup" className="group relative rounded-full">
                     <span>{t("nav_start_free")}</span>
                     <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
@@ -216,7 +216,7 @@ export function SiteHeader(): React.ReactElement {
                 <div className="h-px bg-ui-3 my-2" />
 
                 {user ? (
-                  <Button asChild variant="neutral" size="lg">
+                  <Button asChild variant="outline" size="lg">
                     <Link
                       href="/dashboard"
                       onClick={() => setIsMobileMenuOpen(false)}

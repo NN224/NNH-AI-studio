@@ -29,7 +29,7 @@ export function BlogList({
         <div className="mb-8 flex flex-wrap gap-2">
           <Button
             asChild
-            variant="chip"
+            variant="outline"
             aria-pressed={
               activeCategory === null ||
               activeCategory === undefined ||
@@ -42,7 +42,7 @@ export function BlogList({
             <Button
               key={cat}
               asChild
-              variant="chip"
+              variant="outline"
               aria-pressed={activeCategory === cat}
             >
               <a href={`/blog?category=${cat}`}>

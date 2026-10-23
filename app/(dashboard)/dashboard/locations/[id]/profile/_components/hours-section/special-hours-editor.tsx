@@ -38,7 +38,7 @@ export function SpecialHoursEditor({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
       <CollapsibleTrigger asChild>
-        <Button variant="row" size="auto" className="items-center p-2">
+        <Button variant="ghost" size="auto" className="w-full justify-between whitespace-normal rounded-lg text-start font-normal items-center p-2">
           <div className="flex items-center gap-2">
             <Calendar className="size-3.5 text-brand-400" />
             <span className="text-xs font-medium text-brand-200">

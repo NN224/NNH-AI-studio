@@ -118,7 +118,7 @@ export function MarkdownRenderer({
 
             if (resolvedLink.isInternal) {
               return resolvedLink.isTabLink ? (
-                <Button asChild variant="neutral" size="auto" className="px-2 py-0.5">
+                <Button asChild variant="outline" size="auto" className="px-2 py-0.5">
                   <Link href={resolvedLink.href}>{children}</Link>
                 </Button>
               ) : (

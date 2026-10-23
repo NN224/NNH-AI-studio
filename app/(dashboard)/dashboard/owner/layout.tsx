@@ -171,7 +171,7 @@ export default function OwnerLayout({
                     return (
                       <Link key={j} href={item.href}>
                         <Button
-                          variant={isActive ? "secondary" : "ghost"}
+                          variant={isActive ? "outline" : "ghost"}
                           className={cn(
                             "w-full justify-start gap-3",
                             collapsed && "justify-center px-2",

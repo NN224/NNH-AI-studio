@@ -223,7 +223,7 @@ export function ProfileSection({
               className="hidden"
             />
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploadingAvatar || isLoading}

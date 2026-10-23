@@ -55,9 +55,9 @@ export function CategoryCard({
       {/* Category Header */}
       <Button
         onClick={onToggleCategory}
-        variant="row"
+        variant="ghost"
         size="auto"
-        className="flex items-center px-5 py-4"
+        className="flex items-center px-5 py-4 w-full justify-between whitespace-normal rounded-lg text-start font-normal"
       >
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-ui-3/80 flex items-center justify-center">

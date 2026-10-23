@@ -26,7 +26,7 @@ export default function TermsContent(): ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="quiet" size="auto" className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />
               {t("back_to_home")}

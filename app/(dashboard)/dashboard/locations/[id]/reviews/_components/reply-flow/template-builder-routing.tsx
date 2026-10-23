@@ -41,7 +41,7 @@ export function TemplateBuilderRoutingConditions({
                     {sentimentOptions.map((option) => (
                       <Button
                         key={option.value}
-                        variant="chip"
+                        variant="outline"
                         size="sm"
                         aria-pressed={
                           watchedValues.targetSentiment === option.value

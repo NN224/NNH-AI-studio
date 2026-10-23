@@ -96,9 +96,9 @@ export function MorePriorities({
               <Button
                 key={p.signalId}
                 asChild
-                variant="row"
+                variant="ghost"
                 size="auto"
-                className="group flex items-center gap-3 p-3.5"
+                className="w-full justify-between whitespace-normal rounded-lg text-start font-normal group flex items-center gap-3 p-3.5"
               >
                 <Link href={p.href}>
                   <div className="flex items-center gap-3 min-w-0">
@@ -128,7 +128,7 @@ export function MorePriorities({
 
       {/* Footer link to Audit */}
       <div className="pt-1">
-        <Button asChild variant="quiet" size="auto" className="group gap-1.5">
+        <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground group gap-1.5">
           <Link href={auditHref}>
             <span>{t("see_all_checks", { count: auditIssueCount })}</span>
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />

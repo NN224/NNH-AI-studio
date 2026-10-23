@@ -26,7 +26,7 @@ export function PasswordResetSuccess({
         {t("password_updated")}
       </h2>
       <p className="mb-6 text-sm text-ui-7">{t("password_reset_success")}</p>
-      <Button asChild variant="link" size="auto">
+      <Button asChild variant="ghost" size="auto">
         <Link href="/login">
           {t("sign_in_now")}
           <ArrowRight className="h-4 w-4" />

@@ -30,7 +30,7 @@ export function SuggestionChips({
           <Button
             key={suggestion.id}
             type="button"
-            variant="chip"
+            variant="outline"
             size="xs"
             onClick={() => onApply(suggestion)}
             className="group gap-1.5"

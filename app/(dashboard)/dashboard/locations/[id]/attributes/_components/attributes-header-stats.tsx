@@ -83,7 +83,7 @@ export function AttributesHeaderStats({
               <Button
                 key={tab.key}
                 type="button"
-                variant="chip"
+                variant="outline"
                 size="xs"
                 onClick={() => onFilterChange(tab.key as "all" | "set" | "missing")}
                 aria-pressed={activeFilter === tab.key}

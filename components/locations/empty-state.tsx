@@ -136,9 +136,9 @@ export function EmptyLocationsState({
 
             {/* Support Link */}
             <Button
-              variant="quiet"
+              variant="ghost"
               size="auto"
-              className="underline underline-offset-4"
+              className="underline underline-offset-4 text-muted-foreground hover:text-foreground"
               onClick={() => void onContactSupport?.()}
             >
               {t("empty_contact_support")}

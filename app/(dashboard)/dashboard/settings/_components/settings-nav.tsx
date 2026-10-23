@@ -63,7 +63,7 @@ export function SettingsMobileNav({
               <Button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                variant="chip"
+                variant="outline"
                 aria-pressed={isActive}
                 className="whitespace-nowrap"
               >
@@ -137,13 +137,14 @@ export function SettingsDesktopSidebar({
               <Button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                variant="row"
+                variant="ghost"
                 size="auto"
                 className={cn(
-                  "group flex items-center px-3 py-2 text-start border-s-[3px]",
+                  "w-full justify-between whitespace-normal rounded-lg text-start font-normal group flex items-center px-3 py-2 text-start border-s-[3px]",
                   isActive
                     ? "bg-primary/10 text-primary border-primary"
                     : "border-transparent",
+                  "w-full justify-between whitespace-normal rounded-lg text-start font-normal",
                 )}
               >
                 <Icon

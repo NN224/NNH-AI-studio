@@ -90,7 +90,7 @@ export function AttributeItem({
           <div className="inline-flex rounded-lg bg-ui-3/80 p-0.5 border border-border text-xs w-full sm:w-auto">
             <Button
               type="button"
-              variant="chip"
+              variant="outline"
               size="xs"
               disabled={disabled}
               onClick={() => onChange(true)}
@@ -101,7 +101,7 @@ export function AttributeItem({
             </Button>
             <Button
               type="button"
-              variant="chip"
+              variant="outline"
               size="xs"
               disabled={disabled}
               onClick={() => onChange(false)}
@@ -112,7 +112,7 @@ export function AttributeItem({
             </Button>
             <Button
               type="button"
-              variant="chip"
+              variant="outline"
               size="xs"
               disabled={disabled}
               onClick={() => onChange(null)}
@@ -192,7 +192,7 @@ export function AttributeItem({
                       <Button
                         key={optValue}
                         type="button"
-                        variant="row"
+                        variant="ghost"
                         size="auto"
                         onClick={() => {
                           if (isSelected) {
@@ -201,7 +201,7 @@ export function AttributeItem({
                             onChange([...selectedList, optValue]);
                           }
                         }}
-                        className="gap-3 px-3 py-2"
+                        className="w-full justify-between whitespace-normal rounded-lg text-start font-normal gap-3 px-3 py-2"
                       >
                         {isSelected ? (
                           <Check className="h-4 w-4 shrink-0 text-emerald-400" />

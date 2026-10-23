@@ -112,10 +112,10 @@ export function LocationHeaderSkeleton(): React.JSX.Element {
   return (
     <div className="flex items-center gap-4">
       <Button
-        variant="quiet"
+        variant="ghost"
         size="auto"
         onClick={() => router.push("/dashboard/locations")}
-        className="group"
+        className="text-muted-foreground hover:text-foreground group"
       >
         <ArrowLeft className="size-4 group-hover:text-foreground transition-colors" />
         <span className="text-sm font-medium">{t("locations")}</span>

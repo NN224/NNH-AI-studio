@@ -167,9 +167,9 @@ export function PricingContent({
           </Link>
           <Button
             asChild
-            variant="quiet"
+            variant="ghost"
             size="auto"
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <Link href="/">
               <ArrowLeft className="w-4 h-4 rtl:rotate-180" />

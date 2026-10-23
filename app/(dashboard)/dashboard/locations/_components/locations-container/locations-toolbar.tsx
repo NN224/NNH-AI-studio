@@ -36,7 +36,7 @@ export function LocationsToolbar({
       <div className="flex items-center gap-2">
         <div className="flex items-center bg-ui-2 border border-border rounded-lg p-1">
           <Button
-            variant="chip"
+            variant="outline"
             size="sm"
             onClick={() => onViewModeChange("list")}
             aria-pressed={viewMode === "list"}
@@ -45,7 +45,7 @@ export function LocationsToolbar({
             {t("list")}
           </Button>
           <Button
-            variant="chip"
+            variant="outline"
             size="sm"
             onClick={() => onViewModeChange("map")}
             aria-pressed={viewMode === "map"}

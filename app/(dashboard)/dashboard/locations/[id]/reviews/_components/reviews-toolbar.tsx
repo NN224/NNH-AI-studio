@@ -62,7 +62,7 @@ export function ReviewsToolbar({
               <Button
                 key={f}
                 type="button"
-                variant="chip"
+                variant="outline"
                 size="xs"
                 onClick={() => onFilterChange(f)}
                 role="tab"

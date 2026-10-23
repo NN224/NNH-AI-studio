@@ -184,7 +184,7 @@ function ForgotPasswordFormContent({
       </form>
 
       {/* Back to Sign In */}
-      <Button asChild variant="quiet" size="auto">
+      <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground">
         <Link
           href="/login"
           className="flex items-center justify-center gap-2"
@@ -221,7 +221,7 @@ function EmailSentSuccess({
         {t("reset_link_sent", { email })}
       </p>
       <p className="mb-6 text-xs text-ui-6">{t("check_spam")}</p>
-      <Button asChild variant="link" size="auto">
+      <Button asChild variant="ghost" size="auto">
         <Link href="/login">
           <ArrowLeft className="h-4 w-4" />
           {t("back_to_sign_in")}

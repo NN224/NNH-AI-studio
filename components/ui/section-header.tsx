@@ -33,7 +33,7 @@ export function SectionHeader({
         </div>
       </div>
       {action && (
-        <Button variant="link" size="auto" onClick={action.onClick} className="group">
+        <Button variant="ghost" size="auto" onClick={action.onClick} className="group">
           {action.label}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
         </Button>

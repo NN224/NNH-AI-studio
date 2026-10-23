@@ -61,10 +61,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 3. Light (white) look: the owner is leaning to it but has not decided.
 
 ## Next steps, in order
-1. Design system: Paper is the base; the `glass` candidate (liquid-glass pill buttons, plain
-   white page, quiet cards) was reworked on 2026-10-24 to match the owner's reference. Owner
-   reviews it on `/preview/design`; once approved, convert hand-built dashboard surfaces to
-   `Card` and apply it site-wide.
+1. Design system: glass theme follows `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`
+   (Button has four variants site-wide; one radius, one card elevation, AA primary text).
+   Owner reviews `/preview/design/kit?theme=glass`; next, apply it to the dashboard pages,
+   converting hand-built surfaces to `Card`.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return

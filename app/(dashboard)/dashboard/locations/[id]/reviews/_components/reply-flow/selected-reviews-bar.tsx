@@ -64,10 +64,10 @@ export function SelectedReviewsBar({
 
             {/* Remove button */}
             <Button
-              variant="quiet"
+              variant="ghost"
               size="auto"
               onClick={() => void onRemove(review.id)}
-              className="rounded p-0.5"
+              className="rounded p-0.5 text-muted-foreground hover:text-foreground"
             >
               <X className="size-3" />
             </Button>

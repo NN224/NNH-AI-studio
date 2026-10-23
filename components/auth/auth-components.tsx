@@ -30,7 +30,7 @@ export function TabSwitcher({
   return (
     <div className="flex p-1 mb-8 bg-ui-2/50 border border-ui-3 rounded-lg w-full">
       <Button
-        variant="chip"
+        variant="outline"
         size="xs"
         aria-pressed={activeTab === "signin"}
         onClick={() => setActiveTab("signin")}
@@ -39,7 +39,7 @@ export function TabSwitcher({
         {t("tab_sign_in")}
       </Button>
       <Button
-        variant="chip"
+        variant="outline"
         size="xs"
         aria-pressed={activeTab === "signup"}
         onClick={() => setActiveTab("signup")}

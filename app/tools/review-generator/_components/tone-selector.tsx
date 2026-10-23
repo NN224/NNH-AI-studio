@@ -29,7 +29,7 @@ export function ToneSelector({
             onClick={() => {
               onToneChange(t.value);
             }}
-            variant="chip"
+            variant="outline"
             size="auto"
             aria-pressed={tone === t.value}
             className="text-left px-3 py-2.5 whitespace-normal"
