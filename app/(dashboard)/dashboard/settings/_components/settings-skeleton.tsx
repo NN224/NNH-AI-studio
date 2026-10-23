@@ -1,4 +1,5 @@
 import React from "react";
+import { Card } from "@/components/ui/card";
 
 export function SettingsSkeleton(): React.ReactElement {
   return (
@@ -35,7 +36,7 @@ export function SettingsSkeleton(): React.ReactElement {
               <div className="h-6 w-24 bg-ui-3 rounded animate-pulse" />
               <div className="h-4 w-48 bg-ui-3/50 rounded animate-pulse" />
             </div>
-            <div className="bg-ui-2/30 rounded-xl border border-ui-12/5 p-5 space-y-4">
+            <Card size="compact" className="border-ui-12/5 p-5 space-y-4">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-ui-3 animate-pulse" />
                 <div className="flex-1 space-y-2">
@@ -43,7 +44,7 @@ export function SettingsSkeleton(): React.ReactElement {
                   <div className="h-3 w-40 bg-ui-3/50 rounded animate-pulse" />
                 </div>
               </div>
-            </div>
+            </Card>
             <div className="grid grid-cols-2 gap-4">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="space-y-2">

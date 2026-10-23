@@ -16,4 +16,3 @@ export const BRAND_DNA_LIMITS = {
   contactPhone: 30,
 } as const;
 
-export type BrandDnaLimits = typeof BRAND_DNA_LIMITS;

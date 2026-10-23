@@ -52,7 +52,7 @@ export interface PlanQuotas {
   briefDraftsPerRun: number;
 }
 
-export interface PlanConfig {
+interface PlanConfig {
   id: EffectivePlan;
   name: string;
   description: string;
@@ -91,7 +91,7 @@ const AGENCY_PRICE_ID: string = envValue(
   process.env.NEXT_PUBLIC_STRIPE_AGENCY_PRICE_ID,
 );
 
-export const LEGACY_STRIPE_PRICE_IDS: string[] = [
+const LEGACY_STRIPE_PRICE_IDS: string[] = [
   envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER),
   envValue(process.env.NEXT_PUBLIC_STRIPE_PRICE_GROWTH),
 ].filter((id) => id !== "");

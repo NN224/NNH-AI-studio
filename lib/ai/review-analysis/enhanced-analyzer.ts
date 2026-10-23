@@ -29,7 +29,7 @@ import type {
 // TYPES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-export interface EnhancedReviewAnalysis {
+interface EnhancedReviewAnalysis {
   // Language
   language: SupportedLanguage;
   languageConfidence: number;
@@ -50,7 +50,7 @@ export interface EnhancedReviewAnalysis {
   topics: string[];
 }
 
-export interface ReviewInput {
+interface ReviewInput {
   comment: string | null;
   starRating: number;
   reviewerName?: string;
@@ -80,9 +80,7 @@ const enhancedAnalysisSchema = z.object({
  * Quick analysis using rule-based detection
  * Use for simple cases or as fallback
  */
-export function analyzeReviewQuick(
-  review: ReviewInput,
-): EnhancedReviewAnalysis {
+function analyzeReviewQuick(review: ReviewInput): EnhancedReviewAnalysis {
   const text = review.comment ?? "";
 
   // Language detection
@@ -154,7 +152,7 @@ export function analyzeReviewQuick(
  * Full AI-powered review analysis
  * Use for complex reviews or when detailed insights are needed
  */
-export async function analyzeReviewWithAI(
+async function analyzeReviewWithAI(
   review: ReviewInput,
 ): Promise<EnhancedReviewAnalysis> {
   const text = review.comment ?? "";
@@ -269,32 +267,4 @@ export async function analyzeReviewSmart(
 
   // Use quick analysis for simple cases
   return analyzeReviewQuick(review);
-}
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// UTILITY: Convert Analysis to Template Variables
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-import type { TemplateVariables } from "@/lib/utils/template-resolver";
-
-/**
- * Convert review analysis to template variables
- * for use with the template resolver
- */
-export function analysisToTemplateVariables(
-  analysis: EnhancedReviewAnalysis,
-  reviewInput: ReviewInput,
-  businessName?: string,
-): TemplateVariables {
-  return {
-    reviewerName: reviewInput.reviewerName,
-    firstName: reviewInput.reviewerName?.split(" ")[0],
-    businessName,
-    rating: reviewInput.starRating,
-    stars: "⭐".repeat(reviewInput.starRating),
-    reviewSnippet: extractReviewSnippet(reviewInput.comment ?? "", 50),
-    staffName:
-      analysis.staffNames.length > 0 ? analysis.staffNames[0] : undefined,
-    reviewSummary: analysis.reviewSummary,
-  };
 }

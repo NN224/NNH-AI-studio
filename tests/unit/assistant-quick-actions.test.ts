@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   buildQuickActions,
   type QuickActionsState,
-} from "@/components/agent/quick-actions";
+} from "@/app/(dashboard)/dashboard/locations/[id]/_components/chat/quick-actions";
 
 describe("buildQuickActions", () => {
   it("prioritizes negative unreplied reviews over pending reviews", () => {

@@ -9,8 +9,9 @@ import {
   type LocationClaimConflictRecord,
 } from "@/app/actions/location-claim-conflicts";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
-export interface LocationClaimConflictsNoticeProps {
+interface LocationClaimConflictsNoticeProps {
   className?: string;
 }
 
@@ -43,11 +44,12 @@ export function LocationClaimConflictsNotice({
   }
 
   return (
-    <div
+    <Card
+      size="compact"
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-ui-8",
+        "gap-3 border-amber-500/20 bg-amber-500/10 text-ui-8",
         className,
       )}
     >
@@ -82,6 +84,6 @@ export function LocationClaimConflictsNotice({
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

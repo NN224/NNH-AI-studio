@@ -59,7 +59,7 @@ export const ACTIVITY_THRESHOLDS = {
   PHOTO_COUNT_WARNING: 10,
 } as const;
 
-export const REVIEW_THRESHOLDS = {
+const REVIEW_THRESHOLDS = {
   /** Below this, a profile has too little social proof to compete locally. */
   COUNT_CRITICAL: 10,
   COUNT_WARNING: 25,
@@ -77,7 +77,7 @@ export const REVIEW_THRESHOLDS = {
   NEGATIVE_UNREPLIED_CRITICAL_DAYS: 2,
 } as const;
 
-export const VISIBILITY_THRESHOLDS = {
+const VISIBILITY_THRESHOLDS = {
   VIEWS_CHANGE_WARNING: -20,
   VIEWS_CHANGE_CRITICAL: -40,
 } as const;
@@ -97,7 +97,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * mismatch is invisible to the compiler, so the boundary is widened here rather
  * than trusted.
  */
-export type TimestampInput = Date | string | number | null;
+type TimestampInput = Date | string | number | null;
 
 /** null when absent, and null when present but unreadable. */
 function daysSince(value: TimestampInput): number | null {
@@ -201,7 +201,7 @@ function round(value: number, places: number): number {
 // Activity
 // ============================================================================
 
-export interface ActivityInput {
+interface ActivityInput {
   lastPostAt: TimestampInput;
   lastPhotoAt: TimestampInput;
   lastSyncAt: TimestampInput;
@@ -270,7 +270,7 @@ export function buildActivitySignals(input: ActivityInput): AuditSignal[] {
 // Reviews
 // ============================================================================
 
-export interface ReviewInput {
+interface ReviewInput {
   totalReviews: number;
   unrepliedCount: number;
   averageRating: number | null;
@@ -438,7 +438,7 @@ export function buildReviewSignals(input: ReviewInput): AuditSignal[] {
 // Visibility
 // ============================================================================
 
-export interface VisibilityInput {
+interface VisibilityInput {
   currentViews: number | null;
   previousViews: number | null;
   change: number | null;

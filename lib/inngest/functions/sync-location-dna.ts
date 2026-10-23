@@ -42,7 +42,7 @@ export interface DnaDefaults {
   knowledgeBase?: string | null;
 }
 
-export type DnaUpdate = Partial<{
+type DnaUpdate = Partial<{
   businessType: string;
   keyServices: string[];
   voiceTone: "formal" | "casual" | "friendly" | "witty" | "empathetic";

@@ -1,11 +1,3 @@
-/**
- * Content for the free local SEO checklist (/tools/seo-checklist).
- * Item ids are stored in visitors' localStorage, so keep them stable; when an
- * item's meaning changes, give it a new id instead of reusing the old one.
- */
-
-export type ChecklistLocale = "en" | "ar";
-
 export type ChecklistCategoryId =
   | "gbp"
   | "onpage"

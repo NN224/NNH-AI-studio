@@ -1,9 +1,9 @@
-export interface ServiceAreaPlaceLike {
+interface ServiceAreaPlaceLike {
   placeId?: string | null;
   placeName?: string | null;
 }
 
-export interface ServiceAreaLike {
+interface ServiceAreaLike {
   businessType?:
     | "CUSTOMER_LOCATION_ONLY"
     | "CUSTOMER_AND_BUSINESS_LOCATION"
@@ -15,7 +15,7 @@ export interface ServiceAreaLike {
   regionCode?: string | null;
 }
 
-export interface NormalizedServiceArea {
+interface NormalizedServiceArea {
   businessType?: "CUSTOMER_LOCATION_ONLY" | "CUSTOMER_AND_BUSINESS_LOCATION";
   places?: { places?: Array<{ placeId?: string; placeName?: string }> };
   regionCode?: string;

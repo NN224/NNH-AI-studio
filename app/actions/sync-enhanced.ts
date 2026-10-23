@@ -408,12 +408,3 @@ export const checkSyncStatus = createSafeAction(
   },
 );
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Export Types for Client Components
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
-export type LocationSyncResult = Awaited<
-  ReturnType<typeof triggerLocationSync>
->;
-export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;

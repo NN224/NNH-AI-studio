@@ -51,7 +51,7 @@ export interface AttributeGroup {
   }>;
 }
 
-export interface SuggestedAttribute {
+interface SuggestedAttribute {
   attributeId: string;
   displayName: string;
   groupDisplayName: string;

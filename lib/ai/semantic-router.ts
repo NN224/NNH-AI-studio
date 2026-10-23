@@ -27,19 +27,19 @@ export type AgentType =
   | "profile"
   | "knowledge-base";
 
-export interface RouteResult {
+interface RouteResult {
   agent: AgentType;
   confidence: number;
   scores: Record<AgentType, number>;
   reasoning: string;
 }
 
-export interface IntentExample {
+interface IntentExample {
   text: string;
   embedding?: number[];
 }
 
-export interface IntentDefinition {
+interface IntentDefinition {
   agent: AgentType;
   description: string;
   examples: IntentExample[];
@@ -776,7 +776,7 @@ export interface ChatMessage {
   content: string;
 }
 
-export interface SharedContext {
+interface SharedContext {
   /** Last 2-3 messages for continuity */
   recentMessages: ChatMessage[];
   /** Previous agent (if switching) */
@@ -845,7 +845,7 @@ ${messagesText}
 // CLARIFICATION FOR LOW CONFIDENCE
 // =============================================================================
 
-export interface ClarificationSuggestion {
+interface ClarificationSuggestion {
   needsClarification: boolean;
   suggestedAgent: AgentType;
   alternativeAgents: AgentType[];

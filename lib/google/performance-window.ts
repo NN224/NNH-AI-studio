@@ -3,7 +3,7 @@
  * Pure helpers for window calculation, trailing-zero trimming, and percentage change.
  */
 
-export interface DailyPoint {
+interface DailyPoint {
   date: string;
   viewsTotal?: number;
   actionsTotal?: number;
@@ -156,7 +156,7 @@ export function fillMissingDays<T extends { date: string }>(
   return result;
 }
 
-export interface ViewsTrendComputation {
+interface ViewsTrendComputation {
   currentViews: number;
   previousViews: number;
   change: number | null;

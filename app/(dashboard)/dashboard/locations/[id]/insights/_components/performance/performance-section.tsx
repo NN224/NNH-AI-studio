@@ -22,7 +22,7 @@ import { logError } from "@/lib/logger";
 // Types
 // ============================================================================
 
-export type PerformanceResultWithStatus = InsightsPerformanceResult & {
+type PerformanceResultWithStatus = InsightsPerformanceResult & {
   hasData?: boolean;
 };
 

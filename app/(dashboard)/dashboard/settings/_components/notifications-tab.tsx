@@ -145,7 +145,7 @@ export function NotificationsTab(): React.JSX.Element {
           </h2>
           <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
         </div>
-        <Card className="bg-ui-2/30 border-ui-12/5 p-6">
+        <Card className="p-6">
           <div className="flex items-center justify-center py-6 gap-2 text-ui-7">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span className="text-sm">{t("loading")}</span>
@@ -164,7 +164,7 @@ export function NotificationsTab(): React.JSX.Element {
           </h2>
           <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
         </div>
-        <Card className="bg-ui-2/30 border-ui-12/5 p-6 space-y-4">
+        <Card className="p-6 space-y-4">
           <div className="flex items-center gap-2 text-red-400 text-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
@@ -175,7 +175,6 @@ export function NotificationsTab(): React.JSX.Element {
             onClick={() => {
               void loadSettings();
             }}
-            className="border-ui-12/10 hover:bg-ui-12/5"
           >
             {t("retry")}
           </Button>
@@ -193,7 +192,7 @@ export function NotificationsTab(): React.JSX.Element {
         <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
       </div>
 
-      <Card className="bg-ui-2/30 border-ui-12/5">
+      <Card>
         <CardHeader className="p-5 pb-3">
           <CardTitle className="text-sm font-medium text-ui-12">
             {t("card_title")}
@@ -203,7 +202,10 @@ export function NotificationsTab(): React.JSX.Element {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-0 space-y-3">
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
+          <Card
+            size="compact"
+            className="flex-row items-center justify-between gap-4 p-3.5"
+          >
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-urgent-reviews"
@@ -226,9 +228,12 @@ export function NotificationsTab(): React.JSX.Element {
                 void handleToggleUrgentReviews(checked);
               }}
             />
-          </div>
+          </Card>
 
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
+          <Card
+            size="compact"
+            className="flex-row items-center justify-between gap-4 p-3.5"
+          >
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-new-reviews"
@@ -251,9 +256,12 @@ export function NotificationsTab(): React.JSX.Element {
                 void handleToggleNewReviews(checked);
               }}
             />
-          </div>
+          </Card>
 
-          <div className="flex items-center justify-between p-3.5 rounded-lg bg-ui-2/50 border border-ui-12/5 gap-4">
+          <Card
+            size="compact"
+            className="flex-row items-center justify-between gap-4 p-3.5"
+          >
             <div className="space-y-0.5">
               <Label
                 htmlFor="email-weekly-report"
@@ -276,7 +284,7 @@ export function NotificationsTab(): React.JSX.Element {
                 void handleToggleWeeklyReport(checked);
               }}
             />
-          </div>
+          </Card>
 
           {userEmail ? (
             <p className="text-xs text-ui-6 pt-1">

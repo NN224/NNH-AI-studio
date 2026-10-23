@@ -1,4 +1,5 @@
 import type React from "react";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -322,7 +323,7 @@ export async function AuditReport({
           <User className="h-3.5 w-3.5" />
           {t("section_completeness")}
         </h2>
-        <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-4">
+        <Card size="compact" className="border-ui-12/5 p-4">
           <div className="flex items-baseline justify-between">
             <span className="text-sm text-ui-7">
               {profileScore.stats.completedFields}/
@@ -370,7 +371,7 @@ export async function AuditReport({
               })}
             </ul>
           )}
-        </div>
+        </Card>
       </section>
     </div>
   );

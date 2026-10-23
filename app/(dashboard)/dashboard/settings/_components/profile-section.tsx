@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { User, Camera, X, Loader2, Check, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   getAccountProfileAction,
   updateAccountProfile,
@@ -22,10 +23,18 @@ interface ProfileData {
 
 type MaybeActionState<T> = T | { success: boolean; data?: T; error?: string };
 
-function unwrapResult<T>(result: MaybeActionState<T>, fallbackError: string): T {
+function unwrapResult<T>(
+  result: MaybeActionState<T>,
+  fallbackError: string,
+): T {
   if (result && typeof result === "object" && "success" in result) {
-    const actionResult = result as { success: boolean; data?: T; error?: string };
-    if (!actionResult.success) throw new Error(actionResult.error || fallbackError);
+    const actionResult = result as {
+      success: boolean;
+      data?: T;
+      error?: string;
+    };
+    if (!actionResult.success)
+      throw new Error(actionResult.error || fallbackError);
     return actionResult.data as T;
   }
   return result as T;
@@ -38,7 +47,7 @@ const fileToBase64 = (file: File): Promise<string> =>
     reader.onload = (): void => {
       const res = reader.result;
       if (typeof res === "string") {
-        resolve(res.includes(",") ? res.split(",")[1] ?? res : res);
+        resolve(res.includes(",") ? (res.split(",")[1] ?? res) : res);
       } else {
         reject(new Error("Failed to read file"));
       }
@@ -70,7 +79,10 @@ export function ProfileSection({
     async function loadProfile(): Promise<void> {
       try {
         const result = await getAccountProfileAction();
-        const data = unwrapResult<ProfileData>(result, tCommon("action_failed"));
+        const data = unwrapResult<ProfileData>(
+          result,
+          tCommon("action_failed"),
+        );
         if (!cancelled && data) {
           setFirstName(data.firstName ?? "");
           setLastName(data.lastName ?? "");
@@ -85,7 +97,9 @@ export function ProfileSection({
       }
     }
     void loadProfile();
-    return (): void => { cancelled = true; };
+    return (): void => {
+      cancelled = true;
+    };
   }, [onProfileLoaded, tCommon]);
 
   const handleSaveProfile = async (): Promise<void> => {
@@ -107,13 +121,17 @@ export function ProfileSection({
     }
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+  const handleAvatarUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): Promise<void> => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const validTypes = ["image/jpeg", "image/png", "image/webp"];
     if (!validTypes.includes(file.type)) {
-      toast.error(t("invalid_file_type"), { description: t("upload_image_only") });
+      toast.error(t("invalid_file_type"), {
+        description: t("upload_image_only"),
+      });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
@@ -126,7 +144,10 @@ export function ProfileSection({
       const base64Data = await fileToBase64(file);
       const mimeType = file.type as "image/jpeg" | "image/png" | "image/webp";
       const result = await updateAvatarAction({ base64Data, mimeType });
-      const data = unwrapResult<{ avatarUrl: string }>(result, tCommon("action_failed"));
+      const data = unwrapResult<{ avatarUrl: string }>(
+        result,
+        tCommon("action_failed"),
+      );
       const newUrl = data?.avatarUrl ?? null;
       setAvatarUrl(newUrl);
       onProfileLoaded?.({ firstName, lastName, email, avatarUrl: newUrl });
@@ -158,7 +179,9 @@ export function ProfileSection({
   return (
     <section id="profile" className="space-y-5">
       <div>
-        <h2 className="text-lg font-medium text-ui-12 tracking-tight">{t("profile")}</h2>
+        <h2 className="text-lg font-medium text-ui-12 tracking-tight">
+          {t("profile")}
+        </h2>
         <p className="text-sm text-ui-6 mt-0.5">{t("profile_desc")}</p>
       </div>
 
@@ -166,9 +189,16 @@ export function ProfileSection({
         <div className="relative group">
           <div className="w-16 h-16 rounded-full bg-ui-3 flex items-center justify-center text-ui-12 font-medium border border-ui-12/10 overflow-hidden">
             {avatarUrl ? (
-              <img src={avatarUrl} alt={tCommon("avatar_alt")} className="w-full h-full object-cover" />
+              <img
+                src={avatarUrl}
+                alt={tCommon("avatar_alt")}
+                className="w-full h-full object-cover"
+              />
             ) : firstName ? (
-              <span className="text-xl">{firstName.charAt(0)}{lastName.charAt(0)}</span>
+              <span className="text-xl">
+                {firstName.charAt(0)}
+                {lastName.charAt(0)}
+              </span>
             ) : (
               <User className="w-7 h-7 text-ui-7" />
             )}
@@ -180,7 +210,9 @@ export function ProfileSection({
           )}
         </div>
         <div className="flex-1">
-          <h3 className="text-sm font-medium text-ui-12 mb-1">{t("profile_photo")}</h3>
+          <h3 className="text-sm font-medium text-ui-12 mb-1">
+            {t("profile_photo")}
+          </h3>
           <p className="text-xs text-ui-6 mb-2">{t("photo_format_hint")}</p>
           <div className="flex items-center gap-2">
             <input
@@ -219,26 +251,26 @@ export function ProfileSection({
           <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
             {t("first_name")}
           </label>
-          <input
+          <Input
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             placeholder={t("placeholder_first_name")}
             disabled={isLoading}
-            className="w-full bg-ui-2 border border-ui-12/10 hover:border-ui-12/20 rounded-lg px-3.5 py-2 text-sm text-ui-12 placeholder-ui-5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-50"
+            className="w-full py-2 text-sm"
           />
         </div>
         <div>
           <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
             {t("last_name")}
           </label>
-          <input
+          <Input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             placeholder={t("placeholder_last_name")}
             disabled={isLoading}
-            className="w-full bg-ui-2 border border-ui-12/10 hover:border-ui-12/20 rounded-lg px-3.5 py-2 text-sm text-ui-12 placeholder-ui-5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-50"
+            className="w-full py-2 text-sm"
           />
         </div>
         <div className="md:col-span-2">
@@ -246,12 +278,12 @@ export function ProfileSection({
             {t("email_address")}
           </label>
           <div className="relative">
-            <input
+            <Input
               type="email"
               value={email}
               readOnly
               disabled
-              className="w-full bg-ui-2/50 border border-ui-12/5 rounded-lg px-3.5 py-2 text-sm text-ui-6 cursor-not-allowed pe-10"
+              className="w-full py-2 text-sm cursor-not-allowed pe-10"
             />
             <div className="absolute inset-y-0 end-0 pe-3 flex items-center pointer-events-none">
               <Lock className="h-3.5 w-3.5 text-ui-5" />

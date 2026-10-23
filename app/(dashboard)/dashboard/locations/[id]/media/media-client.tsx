@@ -17,7 +17,7 @@ import { MediaGrid } from "./_components/media-grid";
 import { Lightbox } from "./_components/lightbox";
 import { DeleteDialog } from "./_components/delete-dialog";
 import { UploadDialog } from "./_components/upload-dialog";
-import { EmptyState } from "./_components/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { deletePhoto } from "@/app/actions/media";
 import type { MediaRow, MediaCategoryKey } from "./_components/types";
 
@@ -51,6 +51,7 @@ export function MediaClient({
       : mediaList.filter(
           (item) => item.category?.toUpperCase() === activeCategory,
         );
+  const isFiltered = activeCategory !== "ALL" && mediaList.length > 0;
 
   // Handle new uploaded photo from UploadDialog
   const handlePhotoUploaded = (newMedia: MediaRow): void => {
@@ -197,12 +198,35 @@ export function MediaClient({
       {/* Main Content Area */}
       {filteredItems.length === 0 ? (
         <EmptyState
-          isFiltered={activeCategory !== "ALL" && mediaList.length > 0}
-          onUploadClick={() => {
-            if (!isGoogleExpired) setIsUploadOpen(true);
-          }}
-          onClearFilter={() => setActiveCategory("ALL")}
-          canUpload={!isGoogleExpired}
+          bordered
+          className="min-h-[320px]"
+          icon={ImageIcon}
+          title={t("empty_title")}
+          description={
+            isFiltered ? t("empty_category_desc") : t("empty_all_desc")
+          }
+          actions={
+            <>
+              {isFiltered && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveCategory("ALL")}
+                >
+                  {t("category_all")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setIsUploadOpen(true)}
+                disabled={isGoogleExpired}
+              >
+                {t("upload_photos")}
+              </Button>
+            </>
+          }
         />
       ) : (
         <MediaGrid

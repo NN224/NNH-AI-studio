@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   Select,
-  CustomSelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -63,7 +63,7 @@ export function LocationSelectorWrapper({
               data-testid="location-select-value"
             />
           </SelectTrigger>
-          <CustomSelectContent data-testid="location-select-content">
+          <SelectContent data-testid="location-select-content">
             {locations.map((location) => (
               <SelectItem
                 key={location.id}
@@ -73,7 +73,7 @@ export function LocationSelectorWrapper({
                 {location.name}
               </SelectItem>
             ))}
-          </CustomSelectContent>
+          </SelectContent>
         </Select>
       </div>
 

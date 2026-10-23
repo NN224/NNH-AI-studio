@@ -44,7 +44,7 @@ import {
   ConnectGoogleHeading,
   SyncProgressDisplay,
   OnboardingProgressBar,
-} from "./components";
+} from "./_components";
 
 export function OnboardingClient(): React.ReactElement {
   const t = useTranslations("onboarding");

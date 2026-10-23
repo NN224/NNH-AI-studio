@@ -1,4 +1,4 @@
-export type ChangeType = "new" | "improved" | "fix" | "breaking";
+type ChangeType = "new" | "improved" | "fix" | "breaking";
 
 export interface ChangelogItem {
   type: ChangeType;

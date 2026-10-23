@@ -14,6 +14,9 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useLocale } from "next-intl";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
@@ -530,7 +533,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
         </div>
 
         {/* Input Form */}
-        <div className="rounded-2xl border border-ui-3 bg-ui-2/40 p-6 md:p-8 space-y-6">
+        <Card size="compact" className="p-6 md:p-8 space-y-6">
           {/* Star Rating */}
           <div>
             <label className="block text-sm font-medium text-ui-8 mb-3">
@@ -570,13 +573,13 @@ export function ReviewGeneratorClient(): React.ReactElement {
             >
               {copy.reviewTextLabel}
             </label>
-            <textarea
+            <Textarea
               id="review-text"
               placeholder={copy.reviewTextPlaceholder}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               rows={4}
-              className="w-full rounded-lg bg-ui-2/60 border border-ui-4 text-ui-12 placeholder:text-ui-6 px-4 py-3 text-sm focus:outline-none focus:border-brand-500/40 focus:ring-1 focus:ring-brand-500/20 resize-none"
+              className="w-full resize-none text-ui-12"
             />
             {reviewText.length > 0 && reviewText.trim().length < 10 && (
               <p className="text-xs text-ui-6 mt-1">
@@ -596,13 +599,13 @@ export function ReviewGeneratorClient(): React.ReactElement {
                 ({copy.optional})
               </span>
             </label>
-            <input
+            <Input
               id="biz-name"
               type="text"
               placeholder={copy.businessNamePlaceholder}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="w-full rounded-lg bg-ui-2/60 border border-ui-4 text-ui-12 placeholder:text-ui-6 px-4 py-3 h-12 text-sm focus:outline-none focus:border-brand-500/40 focus:ring-1 focus:ring-brand-500/20"
+              className="w-full text-ui-12"
             />
           </div>
 
@@ -640,7 +643,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
             <MessageSquare className="w-4 h-4 mr-2" />
             {copy.generateResponses}
           </Button>
-        </div>
+        </Card>
 
         {/* Trust Signals */}
         {!hasGenerated && (
@@ -687,55 +690,59 @@ export function ReviewGeneratorClient(): React.ReactElement {
               {responses.map((response, index) => (
                 <motion.div
                   key={response.id}
-                  className="rounded-xl border border-ui-3 bg-ui-2/30 p-5"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className="text-xs font-medium text-ui-6">
-                      {copy.variation} {index + 1}
-                    </span>
-                    <Button
-                      onClick={() =>
-                        void handleCopy(response.id, response.text)
-                      }
-                      variant="quiet"
-                      size="auto"
-                      className={`flex items-center gap-1.5 ${
-                        response.copied
-                          ? "text-emerald-400"
-                          : failedCopyId === response.id
-                            ? "text-red-400"
-                            : ""
-                      }`}
-                    >
-                      {response.copied ? (
-                        <>
-                          <Check className="size-3.5" />
-                          {copy.copied}
-                        </>
-                      ) : failedCopyId === response.id ? (
-                        <>
-                          <Copy className="size-3.5" />
-                          {copy.copyFailed}
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-3.5" />
-                          {copy.copy}
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap">
-                    {response.text}
-                  </p>
+                  <Card size="compact" className="p-5">
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <span className="text-xs font-medium text-ui-6">
+                        {copy.variation} {index + 1}
+                      </span>
+                      <Button
+                        onClick={() =>
+                          void handleCopy(response.id, response.text)
+                        }
+                        variant="quiet"
+                        size="auto"
+                        className={`flex items-center gap-1.5 ${
+                          response.copied
+                            ? "text-emerald-400"
+                            : failedCopyId === response.id
+                              ? "text-red-400"
+                              : ""
+                        }`}
+                      >
+                        {response.copied ? (
+                          <>
+                            <Check className="size-3.5" />
+                            {copy.copied}
+                          </>
+                        ) : failedCopyId === response.id ? (
+                          <>
+                            <Copy className="size-3.5" />
+                            {copy.copyFailed}
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" />
+                            {copy.copy}
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <p className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap">
+                      {response.text}
+                    </p>
+                  </Card>
                 </motion.div>
               ))}
 
               {/* CTA */}
-              <div className="mt-8 rounded-2xl border border-border bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center">
+              <Card
+                size="compact"
+                className="mt-8 bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center"
+              >
                 <div className="flex justify-center mb-4">
                   <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center">
                     <Sparkles className="w-6 h-6 text-brand-400" />
@@ -767,7 +774,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
                     </Button>
                   </Link>
                 </div>
-              </div>
+              </Card>
             </motion.div>
           )}
         </AnimatePresence>

@@ -3,7 +3,7 @@ interface AgentActionWithReviewPayload {
   actionData: unknown;
 }
 
-export interface ReplyReviewActionData {
+interface ReplyReviewActionData {
   reviewId: string | null;
   reviewerName: string | null;
   starRating: number | null;

@@ -10,6 +10,16 @@ import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { ArrowLeft, Mail, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useTranslations } from "next-intl";
 
 export default function ContactContent(): ReactElement {
@@ -133,7 +143,7 @@ export default function ContactContent(): ReactElement {
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-ui-2/30 border border-ui-3">
+            <Card size="compact" className="p-6">
               <h3 className="text-ui-12 font-medium mb-2">
                 {t("faq_cta_title")}
               </h3>
@@ -146,11 +156,11 @@ export default function ContactContent(): ReactElement {
               >
                 {t("faq_cta_link")}
               </Link>
-            </div>
+            </Card>
           </div>
 
           {/* Contact Form */}
-          <div className="bg-ui-2/30 border border-ui-3 rounded-2xl p-8">
+          <Card size="compact" className="p-8">
             <h2 className="text-xl font-medium text-ui-12 mb-6">
               {t("form_title")}
             </h2>
@@ -162,14 +172,14 @@ export default function ContactContent(): ReactElement {
                 >
                   {t("form_name")}
                 </label>
-                <input
+                <Input
                   type="text"
                   id="name"
                   name="name"
                   value={formData.name}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors"
+                  className="bg-black"
                   placeholder={t("form_name_placeholder")}
                 />
               </div>
@@ -181,14 +191,14 @@ export default function ContactContent(): ReactElement {
                 >
                   {t("form_email")}
                 </label>
-                <input
+                <Input
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors"
+                  className="bg-black"
                   placeholder={t("form_email_placeholder")}
                 />
               </div>
@@ -200,19 +210,24 @@ export default function ContactContent(): ReactElement {
                 >
                   {t("form_subject")}
                 </label>
-                <select
-                  id="subject"
+                <Select
                   name="subject"
                   value={formData.subject}
-                  onChange={handleFieldChange}
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 focus:outline-none focus:border-ui-4 transition-colors"
+                  onValueChange={(subject) =>
+                    setFormData((current) => ({ ...current, subject }))
+                  }
                 >
-                  <option value="general">{t("subject_general")}</option>
-                  <option value="support">{t("subject_support")}</option>
-                  <option value="billing">{t("subject_billing")}</option>
-                  <option value="feedback">{t("subject_feedback")}</option>
-                  <option value="other">{t("subject_other")}</option>
-                </select>
+                  <SelectTrigger id="subject" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="general">{t("subject_general")}</SelectItem>
+                    <SelectItem value="support">{t("subject_support")}</SelectItem>
+                    <SelectItem value="billing">{t("subject_billing")}</SelectItem>
+                    <SelectItem value="feedback">{t("subject_feedback")}</SelectItem>
+                    <SelectItem value="other">{t("subject_other")}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -222,14 +237,14 @@ export default function ContactContent(): ReactElement {
                 >
                   {t("form_message")}
                 </label>
-                <textarea
+                <Textarea
                   id="message"
                   name="message"
                   rows={5}
                   value={formData.message}
                   onChange={handleFieldChange}
                   required
-                  className="w-full px-4 py-2.5 rounded-lg bg-black border border-ui-3 text-ui-12 placeholder:text-ui-5 focus:outline-none focus:border-ui-4 transition-colors resize-none"
+                  className="bg-black resize-none"
                   placeholder={t("form_message_placeholder")}
                 />
               </div>
@@ -253,7 +268,7 @@ export default function ContactContent(): ReactElement {
                 </Link>
               </p>
             </form>
-          </div>
+          </Card>
         </div>
       </main>
 

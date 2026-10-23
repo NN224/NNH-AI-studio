@@ -28,7 +28,7 @@ const QUALITY = 82;
 /** Below this, re-encoding tends to cost more bytes than it saves. */
 const MIN_BYTES_TO_COMPRESS = 100 * 1024;
 
-export interface CompressedImage {
+interface CompressedImage {
   buffer: Buffer;
   contentType: string;
   /** True when the returned buffer is the compressed one. */

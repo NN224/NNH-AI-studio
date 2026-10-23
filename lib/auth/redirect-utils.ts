@@ -53,7 +53,7 @@ export function buildPostLoginPath(
   return appendQueryParam(safePath, "plan", planId ?? "");
 }
 
-export function getDefaultGoogleOAuthNextPath(
+function getDefaultGoogleOAuthNextPath(
   onboardingCompleted: boolean,
 ): string {
   return onboardingCompleted

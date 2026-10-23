@@ -12,14 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -53,30 +46,20 @@ export function EmptyLocationsState({
         transition={{ duration: 0.3, ease: "easeOut" }}
         className="mx-auto w-full max-w-md"
       >
-        <Card className="border-border/50 bg-card/50 shadow-sm backdrop-blur-sm">
-          <CardHeader className="pb-4 text-center">
-            {/* Icon */}
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted/50">
-              <Plug className="h-8 w-8 text-muted-foreground" />
-            </div>
-
-            <CardTitle className="text-xl font-semibold tracking-tight">
-              {t("empty_connect_title")}
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              {t("empty_connect_description")}
-            </CardDescription>
-          </CardHeader>
-
-          <CardFooter className="flex-col gap-3 pt-2">
+        <EmptyState
+          icon={Plug}
+          title={t("empty_connect_title")}
+          description={t("empty_connect_description")}
+          bordered
+          actions={
             <Button className="w-full" size="lg" asChild>
               <Link href="/dashboard/settings?tab=connected">
                 <Settings className="mr-2 h-4 w-4" />
                 {t("empty_go_to_settings")}
               </Link>
             </Button>
-          </CardFooter>
-        </Card>
+          }
+        />
       </motion.div>
     );
   }
@@ -89,23 +72,13 @@ export function EmptyLocationsState({
       transition={{ duration: 0.3, ease: "easeOut" }}
       className="mx-auto w-full max-w-md"
     >
-      <Card className="border-border/50 bg-card/50 shadow-sm backdrop-blur-sm">
-        <CardHeader className="pb-4 text-center">
-          {/* Icon */}
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary/20">
-            <MapPinOff className="h-8 w-8 text-muted-foreground" />
-          </div>
-
-          <CardTitle className="text-xl font-semibold tracking-tight">
-            {t("empty_no_verified_title")}
-          </CardTitle>
-          <CardDescription className="text-center text-sm text-muted-foreground">
-            {t("empty_no_verified_description")}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="pb-4">
-          <div className="flex flex-col gap-3">
+      <EmptyState
+        icon={MapPinOff}
+        title={t("empty_no_verified_title")}
+        description={t("empty_no_verified_description")}
+        bordered
+        actions={
+          <>
             {/* Primary Action */}
             <Button className="w-full" size="lg" asChild>
               <a
@@ -138,43 +111,41 @@ export function EmptyLocationsState({
                 </>
               )}
             </Button>
-          </div>
-        </CardContent>
 
-        <CardFooter className="flex-col gap-3 border-t border-border/50 pt-4">
-          {/* Continue to Dashboard (only shown in onboarding) */}
-          {showContinueOption && onContinue && (
+            {/* Continue to Dashboard (only shown in onboarding) */}
+            {showContinueOption && onContinue && (
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => void onContinue()}
+                disabled={isContinuing}
+              >
+                {isContinuing ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {t("continuing")}
+                  </>
+                ) : (
+                  <>
+                    {t("empty_continue_dashboard")}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            )}
+
+            {/* Support Link */}
             <Button
-              variant="ghost"
-              className="w-full"
-              onClick={() => void onContinue()}
-              disabled={isContinuing}
+              variant="quiet"
+              size="auto"
+              className="underline underline-offset-4"
+              onClick={() => void onContactSupport?.()}
             >
-              {isContinuing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("continuing")}
-                </>
-              ) : (
-                <>
-                  {t("empty_continue_dashboard")}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </>
-              )}
+              {t("empty_contact_support")}
             </Button>
-          )}
-
-          {/* Support Link */}
-          <Button
-            variant="quiet"
-            size="auto"
-            className="underline underline-offset-4"
-            onClick={() => void onContactSupport?.()}
-          >
-            {t("empty_contact_support")}
-          </Button>
-        </CardFooter>
-      </Card>
+          </>
+        }
+      />
     </motion.div>
   );
 }

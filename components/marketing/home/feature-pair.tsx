@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 // Same example venues as the hero phone, so the page tells one story.
 const POSTS = [
@@ -21,7 +22,7 @@ const RANKS = [
 ] as const;
 const MAX_REVIEWS = RANKS[0].reviews;
 
-function Card({
+function FeatureCard({
   title,
   body,
   children,
@@ -33,12 +34,12 @@ function Card({
   footer?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <article className="flex flex-col rounded-3xl border border-ui-12/[0.06] bg-ui-2/40 p-6 text-start md:p-8">
+    <Card size="compact" className="p-6 text-start md:p-8">
       <h2 className="text-2xl font-semibold leading-snug text-ui-12 text-balance">{title}</h2>
       <p className="mt-3 text-base leading-7 text-ui-7">{body}</p>
       <div className="mt-6 flex-1">{children}</div>
       {footer}
-    </article>
+    </Card>
   );
 }
 
@@ -51,7 +52,7 @@ export function FeaturePair(): React.JSX.Element {
   return (
     <section className="relative z-10 py-16 md:py-24">
       <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
-        <Card title={tp("title")} body={tp("body")}>
+        <FeatureCard title={tp("title")} body={tp("body")}>
           <div className="space-y-3">
             {POSTS.map((post) => (
               <div key={post.venue} className="flex items-center gap-3 rounded-2xl bg-ui-2 p-3">
@@ -71,9 +72,9 @@ export function FeaturePair(): React.JSX.Element {
               </div>
             ))}
           </div>
-        </Card>
+        </FeatureCard>
 
-        <Card
+        <FeatureCard
           title={tc("title")}
           body={tc("body")}
           footer={
@@ -117,7 +118,7 @@ export function FeaturePair(): React.JSX.Element {
               })}
             </ul>
           </div>
-        </Card>
+        </FeatureCard>
       </div>
     </section>
   );

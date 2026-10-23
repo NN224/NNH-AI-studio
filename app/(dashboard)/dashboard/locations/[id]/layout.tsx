@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Card } from "@/components/ui/card";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { getTranslations } from "next-intl/server";
 import { PauseCircle } from "lucide-react";
@@ -92,7 +93,7 @@ export default async function LocationDetailLayout({
         <div className="flex-1 flex flex-col min-h-0 overflow-auto">
           {isPaused && tPaused ? (
             <div className="flex-1 flex items-center justify-center p-6">
-              <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-ui-12/10 bg-ui-2/50 max-w-lg w-full">
+              <Card size="compact" className="flex flex-col items-center justify-center p-8 sm:p-12 text-center border-ui-12/10 max-w-lg w-full">
                 <div className="p-4 rounded-full bg-amber-500/10 border border-amber-500/20 mb-4 text-amber-400">
                   <PauseCircle className="h-10 w-10 text-amber-400" />
                 </div>
@@ -117,7 +118,7 @@ export default async function LocationDetailLayout({
                     <Link href="/dashboard/locations">{tPaused("back")}</Link>
                   </Button>
                 </div>
-              </div>
+              </Card>
             </div>
           ) : (
             children

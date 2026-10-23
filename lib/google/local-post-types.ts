@@ -49,7 +49,7 @@ export interface GoogleLocalPostOffer {
   termsConditions?: string;
 }
 
-export const EVENT_TITLE_MAX = 58;
+const EVENT_TITLE_MAX = 58;
 
 export function toGoogleDate(value: string): GoogleDate {
   const [year, month, day] = value.split("-").map(Number);

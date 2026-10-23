@@ -1,7 +1,6 @@
 import { escapeHtml, renderEmailLayout } from "@/lib/email/layout";
 
 const LOGIN_URL = "https://nnh.ae/login";
-const SETTINGS_URL = "https://nnh.ae/dashboard/settings";
 
 interface BuiltEmail {
   subject: string;
@@ -69,44 +68,3 @@ export function buildDisconnectEmail({
   return { subject, html };
 }
 
-/**
- * For accounts whose Google connection Google itself revoked (invalid_grant).
- * Not sent automatically; the owner decides when to send it.
- */
-export function buildReconnectEmail({
-  name,
-  locationNames,
-}: {
-  name: string | null;
-  locationNames: string[];
-}): BuiltEmail {
-  const subject = "Action needed: reconnect Google to NNH AI Studio";
-  // One line per location with dir="auto": Arabic and Latin names mixed in a
-  // single comma-separated line render in a scrambled order.
-  const list = locationNames
-    .map((l) => `<div dir="auto">${escapeHtml(l)}</div>`)
-    .join("");
-  const html = renderEmailLayout({
-    preheader: "Your reviews and posts stopped syncing. One click fixes it.",
-    title: "Please reconnect your Google account",
-    greeting: greetingFor(name),
-    paragraphs: [
-      "Google ended NNH AI Studio's access to your Business Profile, so new reviews and posts are no longer syncing and replies cannot be sent.",
-      "Reconnecting takes less than a minute: sign in, open Settings and press Reconnect.",
-    ],
-    highlight:
-      locationNames.length > 0
-        ? {
-            label:
-              locationNames.length > 1
-                ? "Locations affected"
-                : "Location affected",
-            value: list,
-          }
-        : undefined,
-    cta: { label: "Reconnect Google", url: SETTINGS_URL },
-    footnote:
-      "This usually happens when access is removed in your Google account settings or after a long period without use.",
-  });
-  return { subject, html };
-}

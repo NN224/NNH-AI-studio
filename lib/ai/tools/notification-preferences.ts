@@ -3,7 +3,7 @@ import type {
   NotificationSettings,
 } from "@/lib/services/notification-service";
 
-export type NotificationToolPreferences = {
+type NotificationToolPreferences = {
   emailEnabled: boolean;
   pushEnabled: boolean;
   dailyDigest: boolean;

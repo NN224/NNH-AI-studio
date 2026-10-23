@@ -47,8 +47,9 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "error",
 
       // TypeScript rules - WARN for gradual improvement
+      // Unused code is deleted, never left behind (docs/decisions/2026-10-23-component-organization.md).
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "@typescript-eslint/no-explicit-any": "warn",
@@ -92,8 +93,9 @@ export default tseslint.config(
       "components/ui/input.tsx",
     ],
     rules: {
+      // Unused code is deleted, never left behind (docs/decisions/2026-10-23-component-organization.md).
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "@typescript-eslint/no-explicit-any": "warn",

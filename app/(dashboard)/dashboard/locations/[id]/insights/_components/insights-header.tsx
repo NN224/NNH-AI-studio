@@ -24,7 +24,7 @@ import type { InsightsPeriod } from "@/lib/types/insights";
 // Re-export for backward compatibility
 export type { InsightsPeriod as Period } from "@/lib/types/insights";
 
-export interface InsightsHeaderProps {
+interface InsightsHeaderProps {
   period: InsightsPeriod;
   onPeriodChange: (period: InsightsPeriod) => void;
   onRefresh: () => void;

@@ -12,7 +12,7 @@ import type {
 } from "@/lib/profile/profile-changes-schema";
 import { logger } from "@/lib/logger";
 
-export type Database = typeof db;
+type Database = typeof db;
 
 function sanitizePayloadForLog(
   payload: Record<string, unknown>,

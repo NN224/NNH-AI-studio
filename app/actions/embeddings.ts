@@ -32,20 +32,6 @@ export type GenerateEmbeddingsActionResult = {
   failed?: number;
 };
 
-export type EmbeddingStatsResult = {
-  reviews: {
-    total: number;
-    withEmbeddings: number;
-    withoutEmbeddings: number;
-  };
-  knowledgeBase: {
-    total: number;
-    withEmbeddings: number;
-    withoutEmbeddings: number;
-  };
-  cache: { total: number; expired: number; active: number };
-};
-
 /**
  * Generate embeddings for reviews that don't have them yet
  */

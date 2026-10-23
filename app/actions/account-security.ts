@@ -9,7 +9,6 @@ import { eq } from "drizzle-orm";
 import {
   changePasswordSchema,
   checkUserHasPassword,
-  newPasswordSchema,
 } from "@/lib/account/password";
 
 const emptySecuritySchema = z

@@ -3,7 +3,6 @@ import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getSeoChecklistUiCopy } from "@/lib/seo-checklist-ui";
 import { SeoChecklistClient } from "./seo-checklist-client";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
@@ -37,7 +36,6 @@ export default async function SeoChecklistPage(): Promise<React.ReactElement> {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("seo");
   const alternates = buildAlternates("/tools/seo-checklist", locale);
-  const copy = getSeoChecklistUiCopy(locale === "ar" ? "ar" : "en");
   const webAppSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",

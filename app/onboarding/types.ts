@@ -56,8 +56,3 @@ export type SyncStepId =
 
 export type StepStatus = "complete" | "active" | "pending";
 
-export interface SyncStepConfig {
-  id: SyncStepId;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}

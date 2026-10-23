@@ -2,7 +2,7 @@
 // Barrel file for Insights components
 
 // Layout Components
-export { InsightsHeader, type Period } from "./insights-header";
+export { InsightsHeader, } from "./insights-header";
 export { StatsCards } from "./stats-cards";
 
 // Performance Tab Components

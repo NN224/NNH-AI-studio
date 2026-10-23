@@ -112,10 +112,6 @@ export const createReviewTemplateSchema = z
     path: ["minRating"],
   });
 
-export type CreateReviewTemplateInput = z.infer<
-  typeof createReviewTemplateSchema
->;
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // UPDATE TEMPLATE SCHEMA
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -162,10 +158,6 @@ export const updateReviewTemplateSchema = z
     },
   );
 
-export type UpdateReviewTemplateInput = z.infer<
-  typeof updateReviewTemplateSchema
->;
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // DELETE TEMPLATE SCHEMA
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -173,10 +165,6 @@ export type UpdateReviewTemplateInput = z.infer<
 export const deleteReviewTemplateSchema = z.object({
   templateId: z.string().uuid("Invalid template ID"),
 });
-
-export type DeleteReviewTemplateInput = z.infer<
-  typeof deleteReviewTemplateSchema
->;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET TEMPLATES SCHEMA
@@ -188,8 +176,6 @@ export const getReviewTemplatesSchema = z.object({
   sentiment: z.enum(targetSentiments).optional(),
   activeOnly: z.boolean().default(true),
 });
-
-export type GetReviewTemplatesInput = z.infer<typeof getReviewTemplatesSchema>;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // USE TEMPLATE SCHEMA
@@ -207,8 +193,6 @@ export const useReviewTemplateSchema = z.object({
   rating: z.number().int().min(1).max(5).optional(),
   reviewSnippet: z.string().max(200).optional(),
 });
-
-export type UseReviewTemplateInput = z.infer<typeof useReviewTemplateSchema>;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // HELPER: Determine sentiment from rating

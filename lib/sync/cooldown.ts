@@ -1,6 +1,6 @@
 // Manual "Refresh from Google" cooldown, per plan.
 
-export interface SyncCooldownDecision {
+interface SyncCooldownDecision {
   allowed: boolean;
   remainingMinutes: number;
   cooldownMinutes: number;

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, Star, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { LocationSyncButton } from "@/components/layout/location-sync-button";
+import { LocationSyncButton } from "./location-sync-button";
 import { BetaBadge } from "@/components/layout/beta-banner";
 import type { LocationBasicInfo } from "@/app/data/locations";
 

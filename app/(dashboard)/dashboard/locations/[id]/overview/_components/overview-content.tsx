@@ -22,7 +22,7 @@ import type {
   PostRegenerateHandler,
 } from "./SuggestedPostCard";
 
-export type BriefMode = "daily" | "weekly" | "none";
+type BriefMode = "daily" | "weekly" | "none";
 
 interface OverviewContentProps {
   location: LocationDetail;

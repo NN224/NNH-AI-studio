@@ -14,6 +14,7 @@
  */
 
 import { safeGoogleFetch, isGoogleApiError } from "./api-client";
+import { toGoogleDate, toGoogleTime } from "./local-post-types";
 
 // ============================================================================
 // Types
@@ -47,13 +48,13 @@ export interface LocalPostOffer {
   termsConditions?: string;
 }
 
-export interface GoogleDate {
+interface GoogleDate {
   year: number;
   month: number; // 1-12
   day: number; // 1-31
 }
 
-export interface GoogleTime {
+interface GoogleTime {
   hours: number; // 0-23
   minutes: number; // 0-59
   seconds?: number;
@@ -101,7 +102,7 @@ export interface LocalPost {
   offer?: LocalPostOffer;
 }
 
-export interface ListPostsResponse {
+interface ListPostsResponse {
   localPosts?: LocalPost[];
   nextPageToken?: string;
 }
@@ -111,26 +112,6 @@ export interface ListPostsResponse {
 // ============================================================================
 
 const BASE_URL = "https://mybusiness.googleapis.com/v4";
-
-/**
- * Parse date string (YYYY-MM-DD) to Google date object
- */
-function toGoogleDate(dateStr: string): GoogleDate {
-  const date = new Date(dateStr);
-  return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1, // Google uses 1-indexed months
-    day: date.getDate(),
-  };
-}
-
-/**
- * Parse time string (HH:MM) to Google time object
- */
-function toGoogleTime(timeStr: string): GoogleTime {
-  const [hours, minutes] = timeStr.split(":").map(Number);
-  return { hours, minutes };
-}
 
 /**
  * Build a valid parent resource name for the Posts API

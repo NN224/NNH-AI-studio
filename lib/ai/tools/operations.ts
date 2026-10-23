@@ -15,8 +15,6 @@ const voiceToneEnum = z.enum([
 ]);
 
 const languageStyleEnum = z.enum(["modern", "traditional", "direct"]);
-const reportFrequencyEnum = z.enum(["weekly", "biweekly", "monthly"]);
-
 export const UpdateBrandDnaPatchSchema = z
   .object({
     locationId: z.string().uuid(),
@@ -65,23 +63,6 @@ export const UpdateKnowledgeEntryToolSchema = z.object({
   answer: z.string().min(1).max(2000),
   category: z.string().max(100).optional(),
 });
-
-export const DeleteKnowledgeEntryToolSchema = z.object({
-  entryId: z.string().uuid(),
-});
-
-export const UpdateReportSettingsToolSchema = z
-  .object({
-    locationId: z.string().uuid(),
-    isActive: z.boolean(),
-    recipients: z.array(z.string().email()),
-    frequency: reportFrequencyEnum,
-  })
-  .refine((input) => input.isActive === false || input.recipients.length > 0, {
-    message:
-      "At least one recipient is required when report delivery is active",
-    path: ["recipients"],
-  });
 
 const attributeValueSchema = z.object({
   name: z.string().min(1),

@@ -5,7 +5,7 @@ export const HARD_RULE =
 
 export type PostAiTopic = "event" | "offer" | "menu" | "update";
 
-export interface MappedTopicContext {
+interface MappedTopicContext {
   topicType: PostTopicType;
   eventTitle?: string;
   offerDetails?: string;

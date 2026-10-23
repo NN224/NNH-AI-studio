@@ -1,6 +1,7 @@
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import {
@@ -147,7 +148,7 @@ export function BlogPostView({
           <div className="sticky top-24 space-y-8">
             {/* Table of Contents */}
             {headings.length > 0 && (
-              <div className="rounded-xl border border-ui-3 bg-ui-2/50 p-5">
+              <Card size="compact" className="p-5">
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-ui-7">
                   {copy.tableOfContents}
                 </h4>
@@ -162,12 +163,12 @@ export function BlogPostView({
                     </a>
                   ))}
                 </nav>
-              </div>
+              </Card>
             )}
 
             {/* Related Posts */}
             {relatedPosts.length > 0 && (
-              <div className="rounded-xl border border-ui-3 bg-ui-2/50 p-5">
+              <Card size="compact" className="p-5">
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-ui-7">
                   {copy.relatedPosts}
                 </h4>
@@ -182,7 +183,7 @@ export function BlogPostView({
                     </Link>
                   ))}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         </aside>

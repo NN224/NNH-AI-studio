@@ -1,6 +1,7 @@
 import type React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 /**
  * One homepage story: a claim on one side, the proof (what customers see on
@@ -61,7 +62,7 @@ export function VisualFrame({
 }): React.JSX.Element {
   return (
     <figure>
-      <div className="rounded-3xl border border-ui-12/[0.06] bg-ui-2/40 p-4 sm:p-6">{children}</div>
+      <Card size="compact" className="p-4 sm:p-6">{children}</Card>
       {caption !== undefined && (
         <figcaption className="mt-3 text-center text-xs text-ui-6">{caption}</figcaption>
       )}

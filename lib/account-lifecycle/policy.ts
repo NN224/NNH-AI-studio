@@ -1,11 +1,11 @@
-export const PAUSE_AFTER_INACTIVE_DAYS = 30;
+const PAUSE_AFTER_INACTIVE_DAYS = 30;
 export const DISCONNECT_AFTER_PAUSED_DAYS = 60;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type LifecycleAction = "none" | "pause" | "resume" | "disconnect";
 
-export interface LifecycleInput {
+interface LifecycleInput {
   plan: "free" | "pro" | "agency";
   hasConnectedGoogle: boolean;
   lastSignInAt: Date | null;

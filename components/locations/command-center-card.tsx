@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { getScoreColors } from "@/components/shared/profile-score";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
@@ -327,8 +328,11 @@ export function CommandCenterCard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-ui-2/50 border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
     >
+      <Card
+        size="compact"
+        className="overflow-hidden transition-all hover:border-primary/30"
+      >
       {/* Card Header */}
       <div className="flex items-center justify-between p-4 border-b border-ui-12/5">
         <div className="flex items-center gap-4">
@@ -569,6 +573,7 @@ export function CommandCenterCard({
           </span>
         </div>
       </div>
+      </Card>
     </motion.div>
   );
 }

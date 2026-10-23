@@ -1,8 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import {
   ACTIVITY_THRESHOLDS,
-  REVIEW_THRESHOLDS,
-  VISIBILITY_THRESHOLDS,
   buildActivitySignals,
   buildReviewSignals,
   buildVisibilitySignals,

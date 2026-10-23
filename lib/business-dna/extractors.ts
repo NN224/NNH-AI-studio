@@ -286,7 +286,7 @@ function extractKeyServices(
 /**
  * Extract SEO keywords from location data
  */
-export function extractKeywords(
+function extractKeywords(
   locationName: string,
   description?: string | null,
   category?: string | null,

@@ -22,7 +22,7 @@ export interface GoogleAttributeSuggestion {
   google: LocationAttribute | null;
 }
 
-export interface UseGoogleSuggestionsOptions {
+interface UseGoogleSuggestionsOptions {
   locationId: string;
   isGoogleExpired?: boolean;
   onApplied?: () => void | Promise<void>;

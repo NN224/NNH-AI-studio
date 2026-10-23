@@ -32,7 +32,7 @@ import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 // Types
 // ============================================================================
 
-export type BriefMode = "daily" | "weekly" | "none";
+type BriefMode = "daily" | "weekly" | "none";
 
 interface LocationOverviewClientProps {
   location: LocationDetail;

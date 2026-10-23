@@ -25,9 +25,9 @@ export const CreatePostSchema = z.object({
     .nullable(),
 });
 
-export type CreatePostInput = z.infer<typeof CreatePostSchema>;
+type CreatePostInput = z.infer<typeof CreatePostSchema>;
 
-export interface CreatePostResult {
+interface CreatePostResult {
   success: boolean;
   locationId: string;
   message: string;

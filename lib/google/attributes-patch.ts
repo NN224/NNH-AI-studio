@@ -10,7 +10,7 @@
  * - unset: true includes attribute in attributeMask with only { name, valueType } and no values
  */
 
-export interface AttributePatchInputItem {
+interface AttributePatchInputItem {
   name: string;
   valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
   values?: Array<string | boolean>;
@@ -24,7 +24,7 @@ export interface AttributePatchInputItem {
   unset?: boolean;
 }
 
-export interface AttributesPatchResult {
+interface AttributesPatchResult {
   attributeMask: string;
   body: {
     attributes: Array<Record<string, unknown>>;

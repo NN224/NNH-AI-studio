@@ -208,14 +208,14 @@ function detectPatterns(original: string, edited: string): DetectedPattern[] {
 // Public API
 // ============================================================================
 
-export interface LearnFromEditOptions {
+interface LearnFromEditOptions {
   locationId: string;
   originalDraft: string;
   editedDraft: string;
   reviewId: string;
 }
 
-export interface LearnFromEditResult {
+interface LearnFromEditResult {
   success: boolean;
   data?: {
     similarity: number;

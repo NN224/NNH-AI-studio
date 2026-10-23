@@ -21,7 +21,7 @@ export const CATEGORY_ORDER: Record<GroupCategory, number> = {
   other: 8,
 };
 
-export function classifyAttributeId(attrId: string): GroupCategory {
+function classifyAttributeId(attrId: string): GroupCategory {
   const id = attrId.toLowerCase();
 
   // Accessibility (wheelchair, accessibility)

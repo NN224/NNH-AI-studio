@@ -9,7 +9,7 @@ export interface ReviewSentimentRow {
   } | null | unknown;
 }
 
-export interface CalculateSentimentOptions {
+interface CalculateSentimentOptions {
   daysBack?: number;
   now?: Date;
   windowStart?: Date;

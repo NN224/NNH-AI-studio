@@ -1,10 +1,10 @@
-export type ReviewGeneratorLocale = "en" | "ar";
-export type ReviewGeneratorTone =
+type ReviewGeneratorLocale = "en" | "ar";
+type ReviewGeneratorTone =
   | "professional"
   | "friendly"
   | "empathetic"
   | "brief";
-export type ReviewGeneratorReviewType = "positive" | "mixed" | "negative";
+type ReviewGeneratorReviewType = "positive" | "mixed" | "negative";
 
 interface ReviewGeneratorFaq {
   question: string;

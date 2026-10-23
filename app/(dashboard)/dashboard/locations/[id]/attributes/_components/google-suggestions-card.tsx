@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { LocationAttribute } from "@/app/actions/attributes";
 import {
   useGoogleSuggestions,
@@ -118,7 +119,10 @@ export function GoogleSuggestionsCard({
   };
 
   return (
-    <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 sm:p-5 space-y-4">
+    <Card
+      size="compact"
+      className="border-blue-500/20 bg-blue-500/5 sm:p-5 space-y-4"
+    >
       {/* Header */}
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
@@ -135,7 +139,10 @@ export function GoogleSuggestionsCard({
       </div>
 
       {/* Suggestion Rows */}
-      <div className="divide-y divide-ui-3/80 rounded-xl border border-ui-3 bg-ui-2/60 overflow-hidden">
+      <Card
+        size="compact"
+        className="divide-y divide-ui-3/80 bg-ui-2/60 overflow-hidden p-0"
+      >
         {suggestions.map((suggestion) => {
           const isRowBusy =
             activeAction?.attributeId === suggestion.attributeId;
@@ -220,7 +227,7 @@ export function GoogleSuggestionsCard({
             </div>
           );
         })}
-      </div>
-    </div>
+      </Card>
+    </Card>
   );
 }

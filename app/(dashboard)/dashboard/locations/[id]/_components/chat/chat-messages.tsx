@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
+import { ToolMessageRenderer } from "./tool-message-renderer";
 
 // ============================================================================
 // Types
@@ -9,9 +9,9 @@ import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 
 import type { UIMessage as BaseUIMessage } from "../../_hooks/use-chat-management";
 
-export type UIMessage = BaseUIMessage;
+type UIMessage = BaseUIMessage;
 
-export interface ChatMessagesProps {
+interface ChatMessagesProps {
   /**
    * Array of chat messages to display
    */

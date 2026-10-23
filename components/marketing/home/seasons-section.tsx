@@ -3,6 +3,7 @@
 import type React from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 const SEASONS = ["ramadan", "eid", "national_day"] as const;
 
@@ -20,7 +21,7 @@ export function SeasonsSection(): React.JSX.Element {
 
         <ul className="mt-12 grid gap-4 text-start sm:grid-cols-3">
           {SEASONS.map((season) => (
-            <li key={season} className="rounded-2xl border border-ui-12/[0.06] bg-ui-2 p-5">
+            <Card key={season} size="compact" className="p-5">
               <p className="text-lg font-semibold text-ui-12">{t(`items.${season}.name`)}</p>
               <p className="mt-1 text-sm text-ui-7">{t(`items.${season}.when`)}</p>
               <p className="mt-4 text-sm tabular-nums text-ui-9">{t(`items.${season}.hours`)}</p>
@@ -28,7 +29,7 @@ export function SeasonsSection(): React.JSX.Element {
                 <Check className="size-3.5" aria-hidden="true" />
                 {t("saved")}
               </p>
-            </li>
+            </Card>
           ))}
         </ul>
       </div>

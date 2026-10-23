@@ -21,6 +21,7 @@ import {
   Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useLocale } from "next-intl";
 import {
@@ -321,7 +322,7 @@ export function SeoChecklistClient(): React.ReactElement {
         </div>
 
         {/* Overall Progress */}
-        <div className="mb-8 p-5 rounded-xl border border-ui-3 bg-ui-2/30">
+        <Card size="compact" className="mb-8 p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-ui-12">
               {copy.overallProgress}
@@ -362,7 +363,7 @@ export function SeoChecklistClient(): React.ReactElement {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Categories */}
         <div className="space-y-4">
@@ -385,9 +386,10 @@ export function SeoChecklistClient(): React.ReactElement {
                     : "text-ui-5";
 
             return (
-              <div
+              <Card
                 key={category.id}
-                className="rounded-xl border border-ui-3 bg-ui-2/30 overflow-hidden"
+                size="compact"
+                className="overflow-hidden"
               >
                 {/* Category Header */}
                 <Button
@@ -532,13 +534,16 @@ export function SeoChecklistClient(): React.ReactElement {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </Card>
             );
           })}
         </div>
 
         {/* CTA Section */}
-        <div className="mt-12 rounded-2xl border border-border bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center">
+        <Card
+          size="compact"
+          className="mt-12 bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center"
+        >
           <div className="flex justify-center mb-4">
             <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center">
               <Sparkles className="w-6 h-6 text-brand-400" />
@@ -570,7 +575,7 @@ export function SeoChecklistClient(): React.ReactElement {
               </Button>
             </Link>
           </div>
-        </div>
+        </Card>
 
         {/* Reset Confirmation Modal */}
         <AnimatePresence>
@@ -582,34 +587,36 @@ export function SeoChecklistClient(): React.ReactElement {
               exit={{ opacity: 0 }}
             >
               <motion.div
-                className="w-full max-w-sm rounded-2xl border border-ui-3 bg-ui-2 p-6"
+                className="w-full max-w-sm"
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
               >
-                <h4 className="text-lg font-semibold text-ui-12 mb-2">
-                  {copy.resetTitle}
-                </h4>
-                <p className="text-sm text-ui-7 mb-4">
-                  {copy.resetDescription}
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleReset}
-                    className="flex-1 bg-red-500 hover:bg-red-600 text-ui-12"
-                  >
-                    {copy.resetAll}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setShowResetConfirm(false);
-                    }}
-                    variant="ghost"
-                    className="flex-1 text-ui-7 hover:text-ui-12"
-                  >
-                    {copy.cancel}
-                  </Button>
-                </div>
+                <Card size="compact" className="p-6">
+                  <h4 className="text-lg font-semibold text-ui-12 mb-2">
+                    {copy.resetTitle}
+                  </h4>
+                  <p className="text-sm text-ui-7 mb-4">
+                    {copy.resetDescription}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleReset}
+                      className="flex-1 bg-red-500 hover:bg-red-600 text-ui-12"
+                    >
+                      {copy.resetAll}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setShowResetConfirm(false);
+                      }}
+                      variant="ghost"
+                      className="flex-1 text-ui-7 hover:text-ui-12"
+                    >
+                      {copy.cancel}
+                    </Button>
+                  </div>
+                </Card>
               </motion.div>
             </motion.div>
           )}

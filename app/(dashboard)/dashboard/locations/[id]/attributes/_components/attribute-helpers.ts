@@ -18,7 +18,7 @@ export function isSocialAttribute(attributeId: string): boolean {
   return SOCIAL_ATTR_IDS.has(cleanId);
 }
 
-export function humanizeAttributeId(id: string): string {
+function humanizeAttributeId(id: string): string {
   if (!id) return "";
   let clean = id;
   if (clean.includes("/attributes/")) {

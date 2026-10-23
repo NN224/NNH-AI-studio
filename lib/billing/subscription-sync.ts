@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 export const ACTIVE_SUBSCRIPTION_STATUSES: ReadonlySet<Stripe.Subscription.Status> =
   new Set<Stripe.Subscription.Status>(["active", "trialing", "past_due"]);
 
-export type SubscriptionSyncAction = "apply" | "downgrade";
+type SubscriptionSyncAction = "apply" | "downgrade";
 
 /**
  * Decide how to sync a subscription from its CURRENT Stripe status (always

@@ -1,9 +1,9 @@
-export interface LocalMediaItem {
+interface LocalMediaItem {
   googleMediaId: string;
   createdAt: Date;
 }
 
-export interface FindOrphanedMediaIdsParams {
+interface FindOrphanedMediaIdsParams {
   local: LocalMediaItem[];
   googleIds: string[];
   complete: boolean;

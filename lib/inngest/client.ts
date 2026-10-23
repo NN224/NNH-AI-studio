@@ -232,14 +232,10 @@ const eventSchemas = new EventSchemas().fromRecord<{
  * Inngest Client Instance
  * Configured with strict event schemas for type-safety
  */
-export const inngest = new Inngest({
-  id: "nnh-ai-studio",
-  schemas: eventSchemas,
-});
-
 /**
  * Type-safe event schemas export
  * Use this for sendEvent calls throughout the application
+ * @public used through import("@/lib/inngest/client").InngestEvents in lib/safe-action.ts
  */
 export type InngestEvents = {
   "app/cron.sync_all": {
@@ -354,3 +350,9 @@ export type InngestEvents = {
   // Embedding Processor Events
   // Admin Events
 };
+
+export const inngest = new Inngest({
+  id: "nnh-ai-studio",
+  schemas: eventSchemas,
+});
+

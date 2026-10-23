@@ -647,7 +647,7 @@ export const updateReviewDraft = createSafeAction(
 export const approveSuggestedPost = createSafeAction(
   approveSuggestedPostSchema,
   async (input, ctx) => {
-    const { user, db, requestId, helpers } = ctx;
+    const { user, db, requestId } = ctx;
 
     try {
       // 1. Fetch the suggested post with ownership verification

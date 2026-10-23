@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Copy, Check, MessageCircle, QrCode, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toSafeFilename } from "@/lib/utils";
 
@@ -68,7 +69,7 @@ export function ReviewLinkPanel({
 
   if (variant === "compact") {
     return (
-      <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-4">
+      <Card size="compact">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
             <Input
@@ -156,12 +157,12 @@ export function ReviewLinkPanel({
             </p>
           </div>
         )}
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-5">
+    <Card size="compact" className="p-5">
       <div className="grid gap-6 md:grid-cols-[1fr,auto] md:items-start">
         <div className="space-y-4 min-w-0">
           <div>
@@ -253,6 +254,6 @@ export function ReviewLinkPanel({
           </p>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -16,7 +16,7 @@ export const SOCIAL_ATTRIBUTE_IDS = {
   whatsapp: "url_whatsapp",
 } as const;
 
-export type SupportedSocialPlatform = keyof typeof SOCIAL_ATTRIBUTE_IDS;
+type SupportedSocialPlatform = keyof typeof SOCIAL_ATTRIBUTE_IDS;
 
 /**
  * Inverse mapping of Google Business Profile attribute IDs to internal platform keys.
@@ -32,17 +32,17 @@ export const ATTRIBUTE_TO_PLATFORM: Readonly<
   ),
 );
 
-export interface SocialAttributeItem {
+interface SocialAttributeItem {
   name: string;
   uriValues: Array<{ uri: string }>;
 }
 
-export interface SocialAttributesBody {
+interface SocialAttributesBody {
   name: string;
   attributes: SocialAttributeItem[];
 }
 
-export interface SocialAttributesPatch {
+interface SocialAttributesPatch {
   attributeMask: string;
   body: SocialAttributesBody;
 }

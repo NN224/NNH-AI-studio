@@ -31,13 +31,12 @@ import type {
   SupportedLanguage,
   TargetSentiment,
 } from "@/lib/validations/review-templates";
-import type { EnhancedReviewAnalysis } from "./enhanced-analyzer";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // TYPES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-export interface TemplateRouteInput {
+interface TemplateRouteInput {
   // Required
   profileId: string;
   starRating: number;
@@ -51,7 +50,7 @@ export interface TemplateRouteInput {
   variables?: TemplateVariables;
 }
 
-export interface TemplateRouteResult {
+interface TemplateRouteResult {
   success: boolean;
   template: ReviewTemplate | null;
   resolvedContent: string | null;
@@ -314,40 +313,3 @@ export async function routeToTemplate(
 // CONVENIENCE FUNCTION
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-/**
- * Get smart template response from review analysis
- *
- * Combines analysis results with template routing for a complete solution
- */
-export async function getSmartTemplateResponse(
-  profileId: string,
-  analysis: EnhancedReviewAnalysis,
-  reviewInput: {
-    starRating: number;
-    reviewerName?: string;
-    businessName?: string;
-    comment?: string;
-  },
-  locationId?: string,
-): Promise<TemplateRouteResult> {
-  // Build variables from analysis
-  const variables: TemplateVariables = {
-    reviewerName: reviewInput.reviewerName,
-    firstName: reviewInput.reviewerName?.split(" ")[0],
-    businessName: reviewInput.businessName,
-    rating: reviewInput.starRating,
-    stars: "⭐".repeat(reviewInput.starRating),
-    reviewSnippet: analysis.reviewSummary,
-    staffName: analysis.staffNames[0],
-    reviewSummary: analysis.reviewSummary,
-  };
-
-  return routeToTemplate({
-    profileId,
-    starRating: reviewInput.starRating,
-    locationId,
-    sentiment: analysis.sentiment,
-    language: analysis.language,
-    variables,
-  });
-}

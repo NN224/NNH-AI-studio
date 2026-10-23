@@ -37,7 +37,7 @@ export interface TemplateVariables {
   [key: string]: string | number | undefined;
 }
 
-export interface ResolveOptions {
+interface ResolveOptions {
   language: SupportedLanguage;
   variables?: TemplateVariables;
   fallbackLanguage?: SupportedLanguage;
@@ -67,7 +67,7 @@ export interface ResolveResult {
  * @param text Text containing Spintax patterns
  * @returns Text with Spintax resolved to random selections
  */
-export function resolveSpintax(text: string): { text: string; count: number } {
+function resolveSpintax(text: string): { text: string; count: number } {
   let count = 0;
   const spintaxPattern = /\{([^{}]+)\}/g;
 
@@ -107,7 +107,7 @@ const VARIABLE_PATTERN = /\{\{([a-zA-Z_]+)\}\}/g;
  * @param language Language for time-based greetings
  * @returns Object with resolved text and list of replaced variables
  */
-export function resolveVariables(
+function resolveVariables(
   text: string,
   variables: TemplateVariables,
   language: SupportedLanguage = "en",
@@ -191,7 +191,7 @@ export function resolveVariables(
  * @param fallbackLanguage Fallback language if preferred not available
  * @returns Selected language content array and which language was used
  */
-export function selectLanguageContent(
+function selectLanguageContent(
   content: TemplateContent,
   language: SupportedLanguage,
   fallbackLanguage: SupportedLanguage = "en",
@@ -227,7 +227,7 @@ export function selectLanguageContent(
 /**
  * Select a random variant from an array
  */
-export function selectRandomVariant(variants: string[]): string {
+function selectRandomVariant(variants: string[]): string {
   if (variants.length === 0) return "";
   const randomIndex = Math.floor(Math.random() * variants.length);
   return variants[randomIndex];
@@ -429,7 +429,7 @@ const NEGATIVE_WORDS_AR = [
   "فاشل",
 ];
 
-export type TextSentiment = "positive" | "negative" | "neutral";
+type TextSentiment = "positive" | "negative" | "neutral";
 
 /**
  * Quick sentiment detection from text

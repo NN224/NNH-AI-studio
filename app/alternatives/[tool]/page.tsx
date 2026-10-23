@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -190,9 +191,10 @@ export default async function AlternativePage({
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {data.topFeatures.map((feature) => (
-              <div
+              <Card
                 key={feature.name}
-                className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6 transition-all hover:border-ui-4"
+                size="compact"
+                className="p-6 transition-all hover:border-ui-4"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
                   <svg
@@ -215,7 +217,7 @@ export default async function AlternativePage({
                 <p className="text-sm text-ui-7 leading-relaxed">
                   {feature.description}
                 </p>
-              </div>
+              </Card>
             ))}
           </div>
         </div>
@@ -227,11 +229,11 @@ export default async function AlternativePage({
           <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {formatAlternativeTemplate(copy.pricingComparison, data.tool)}
           </h2>
-          <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-8">
+          <Card size="compact" className="p-8">
             <p className="text-ui-7 leading-relaxed">
               {data.pricingComparison}
             </p>
-          </div>
+          </Card>
         </div>
       </section>
 

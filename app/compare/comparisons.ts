@@ -1,17 +1,17 @@
 export type FeatureRating = "yes" | "no" | "partial" | "coming-soon" | string;
 
-export interface Feature {
+interface Feature {
   name: string;
   nnh: FeatureRating;
   competitor: FeatureRating;
 }
 
-export interface FAQItem {
+interface FAQItem {
   question: string;
   answer: string;
 }
 
-export interface ComparisonData {
+interface ComparisonData {
   competitor: string;
   competitorUrl: string;
   tagline: string;

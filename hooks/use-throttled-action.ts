@@ -11,7 +11,7 @@ import { logWarn } from "@/lib/logger";
 /**
  * Configuration options for throttling behavior
  */
-export interface ThrottleOptions {
+interface ThrottleOptions {
   /** Minimum time between calls in ms (default: 1000) */
   delay?: number;
   /** Whether to call action on leading edge (default: false) */

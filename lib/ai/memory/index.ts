@@ -28,9 +28,9 @@ const EMBEDDING_DIMENSIONS = 768;
 // =============================================================================
 
 export type MemoryType = "preference" | "decision" | "pattern" | "insight";
-export type MemorySource = "explicit" | "inferred" | "observed";
+type MemorySource = "explicit" | "inferred" | "observed";
 
-export interface MemoryValue {
+interface MemoryValue {
   [key: string]: unknown;
 }
 
@@ -141,22 +141,6 @@ export async function getMemoriesByType(
         eq(businessMemory.memoryType, memoryType),
       ),
     )
-    .orderBy(desc(businessMemory.usageCount));
-  const rows = limit === undefined ? await query : await query.limit(limit);
-  return rows.map(withoutEmbedding);
-}
-
-/**
- * Get all memories for a location
- */
-export async function getAllMemories(
-  locationId: string,
-  limit?: number,
-): Promise<BusinessMemory[]> {
-  const query = db
-    .select(memoryColumns)
-    .from(businessMemory)
-    .where(eq(businessMemory.locationId, locationId))
     .orderBy(desc(businessMemory.usageCount));
   const rows = limit === undefined ? await query : await query.limit(limit);
   return rows.map(withoutEmbedding);
@@ -306,19 +290,6 @@ export async function getRelevantMemories(
 // =============================================================================
 // PREFERENCE HELPERS
 // =============================================================================
-
-/**
- * Get a specific preference value
- */
-export async function getPreference<T = MemoryValue>(
-  locationId: string,
-  key: string,
-  defaultValue?: T,
-): Promise<T | null> {
-  const memory = await getMemory(locationId, key);
-  if (!memory) return defaultValue ?? null;
-  return memory.value as T;
-}
 
 /**
  * Set a preference value

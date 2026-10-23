@@ -19,8 +19,6 @@ import {
   buildLocationContext,
   buildMinimalLocationContext,
   type LocationContext,
-  type EnhancedBusinessDNA,
-  type ProfileScoreContext,
 } from "./context-builder";
 import {
   getSpecialistPrompt,
@@ -30,12 +28,7 @@ import {
 import { getVisitorModePrompt } from "./widget-mode";
 
 // Re-export types for external use
-export type {
-  LocationContext,
-  EnhancedBusinessDNA,
-  ProfileScoreContext,
-  SpecialistMode,
-};
+export type { LocationContext };
 export { getSpecialistModeFromTab };
 
 /**
@@ -50,7 +43,7 @@ export type AgentMode =
 /**
  * Options for building prompts
  */
-export interface BuildPromptOptions {
+interface BuildPromptOptions {
   mode: AgentMode;
   locationContext?: LocationContext;
   includeToolsGuide?: boolean;

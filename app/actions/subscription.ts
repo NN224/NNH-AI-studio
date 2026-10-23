@@ -7,7 +7,7 @@ import {
   type Entitlements,
 } from "@/app/data/subscription";
 
-export type ClientEntitlements = Omit<Entitlements, "profileId">;
+type ClientEntitlements = Omit<Entitlements, "profileId">;
 
 export const getEntitlementsAction = createSafeAction(
   z.object({}),

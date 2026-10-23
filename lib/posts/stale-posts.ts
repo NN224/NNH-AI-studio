@@ -3,7 +3,7 @@
  * Identifies local posts that were deleted directly on Google Business Profile.
  */
 
-export interface FindStalePostIdsParams {
+interface FindStalePostIdsParams {
   localPosts: Array<{ id: string; googlePostId: string | null }>;
   googlePostNames: string[];
   fetchComplete: boolean;

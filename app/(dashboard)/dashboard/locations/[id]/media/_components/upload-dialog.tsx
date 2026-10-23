@@ -12,9 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
-  CustomSelectContent as SelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -65,7 +66,13 @@ interface QueueItem {
   id: string;
   file: File;
   previewUrl: string;
-  status: "pending" | "resizing" | "uploading" | "success" | "processing" | "error";
+  status:
+    | "pending"
+    | "resizing"
+    | "uploading"
+    | "success"
+    | "processing"
+    | "error";
   error?: string;
   category: UploadCategory;
   description: string;
@@ -187,7 +194,8 @@ export function UploadDialog({
 
     for (let i = 0; i < queue.length; i++) {
       const current = queue[i];
-      if (current.status === "success" || current.status === "processing") continue;
+      if (current.status === "success" || current.status === "processing")
+        continue;
 
       // Step 1: Resizing
       setQueue((prev) =>
@@ -352,9 +360,7 @@ export function UploadDialog({
             disabled={isProcessing}
           />
           <UploadCloud className="h-8 w-8 mx-auto text-ui-7 mb-2" />
-          <p className="text-xs font-medium text-ui-9">
-            {t("drag_drop_text")}
-          </p>
+          <p className="text-xs font-medium text-ui-9">{t("drag_drop_text")}</p>
           <p className="text-caption text-ui-6 mt-1">
             {t("file_requirements")}
           </p>
@@ -414,7 +420,7 @@ export function UploadDialog({
                         ))}
                       </SelectContent>
                     </Select>
-                    <input
+                    <Input
                       type="text"
                       value={item.description}
                       maxLength={DESCRIPTION_MAX}
@@ -424,7 +430,7 @@ export function UploadDialog({
                       disabled={!isEditable(item)}
                       placeholder={t("photo_description_placeholder")}
                       aria-label={t("photo_description")}
-                      className="h-8 w-full rounded-md border border-ui-3 bg-ui-2 px-2.5 text-sm sm:text-xs text-ui-9 placeholder:text-ui-6 disabled:opacity-60"
+                      className="h-8 w-full text-sm sm:text-xs"
                     />
                   </div>
                 </div>

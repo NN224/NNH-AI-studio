@@ -144,4 +144,3 @@ export interface LocationSettings {
 }
 
 // Re-export for convenience
-export type { LocationAddress as Address, RegularHours as BusinessHours };

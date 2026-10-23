@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import { AlertCircle, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   getAccountSecurityInfoAction,
   changePasswordAction,
@@ -18,7 +20,10 @@ interface SecurityInfo {
 
 type MaybeActionState<T> = T | { success: boolean; data?: T; error?: string };
 
-function unwrapResult<T>(result: MaybeActionState<T>, fallbackError: string): T {
+function unwrapResult<T>(
+  result: MaybeActionState<T>,
+  fallbackError: string,
+): T {
   if (result && typeof result === "object" && "success" in result) {
     const actionResult = result as {
       success: boolean;
@@ -51,7 +56,10 @@ export function SecuritySection(): React.JSX.Element {
     async function loadSecurityInfo(): Promise<void> {
       try {
         const result = await getAccountSecurityInfoAction();
-        const data = unwrapResult<SecurityInfo>(result, tCommon("action_failed"));
+        const data = unwrapResult<SecurityInfo>(
+          result,
+          tCommon("action_failed"),
+        );
         if (!cancelled && data) {
           setSecurityInfo(data);
         }
@@ -128,7 +136,7 @@ export function SecuritySection(): React.JSX.Element {
         <p className="text-sm text-ui-6 mt-0.5">{t("security_desc")}</p>
       </div>
 
-      <div className="bg-ui-2/30 rounded-xl border border-ui-12/5 p-5 space-y-4">
+      <Card size="compact" className="border-ui-12/5 p-5 space-y-4">
         {!isLoading && !hasPassword && (
           <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400">
             <Shield className="w-5 h-5 flex-shrink-0 mt-0.5" />
@@ -144,12 +152,12 @@ export function SecuritySection(): React.JSX.Element {
               <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
                 {t("current_password")}
               </label>
-              <input
+              <Input
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 disabled={isLoading}
-                className="w-full bg-ui-2 border border-ui-12/10 hover:border-ui-12/20 rounded-lg px-3.5 py-2 text-sm text-ui-12 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-50"
+                className="w-full py-2 text-sm"
               />
             </div>
           )}
@@ -158,12 +166,12 @@ export function SecuritySection(): React.JSX.Element {
             <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
               {t("new_password")}
             </label>
-            <input
+            <Input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               disabled={isLoading}
-              className="w-full bg-ui-2 border border-ui-12/10 hover:border-ui-12/20 rounded-lg px-3.5 py-2 text-sm text-ui-12 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-50"
+              className="w-full py-2 text-sm"
             />
           </div>
 
@@ -171,12 +179,12 @@ export function SecuritySection(): React.JSX.Element {
             <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
               {t("confirm_password")}
             </label>
-            <input
+            <Input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={isLoading}
-              className="w-full bg-ui-2 border border-ui-12/10 hover:border-ui-12/20 rounded-lg px-3.5 py-2 text-sm text-ui-12 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-50"
+              className="w-full py-2 text-sm"
             />
           </div>
         </div>
@@ -187,7 +195,7 @@ export function SecuritySection(): React.JSX.Element {
             <p className="text-sm text-red-400">{passwordError}</p>
           </div>
         )}
-      </div>
+      </Card>
 
       <div className="pt-3 flex justify-end border-t border-ui-12/5">
         <Button

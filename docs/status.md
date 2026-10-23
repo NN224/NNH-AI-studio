@@ -37,6 +37,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   `scripts/check-design-tokens.sh` blocks new hardcoded colours. Buttons unified on
   `components/ui/button.tsx` (2026-10-23). Next: the owner picks the new look.
 
+- Component cleanup: `.scratch/component-cleanup/plan.md` (stages 1-3 done; 16 large files split; 24 UI and 45 server files still over 400 lines).
+
 ## Waiting on the owner
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
    Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.

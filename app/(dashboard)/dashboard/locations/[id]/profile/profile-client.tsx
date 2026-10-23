@@ -2,7 +2,6 @@
 
 import { goToPublicPage } from "@/lib/i18n/navigate";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Loader2,
   AlertTriangle,
@@ -19,7 +18,7 @@ import {
   LocationSection,
   BrandingSection,
   SocialSection,
-} from "./components";
+} from "./_components";
 
 // ============================================================================
 // Props
@@ -45,7 +44,6 @@ export function ProfileClient({
   auditIssueCount,
 }: ProfileClientProps): React.JSX.Element {
   const t = useTranslations("profile");
-  const router = useRouter();
 
   const { data, updateSection, isUpdating } = useProfileData(
     locationId,

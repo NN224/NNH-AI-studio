@@ -1,4 +1,4 @@
-export interface MergeSyncedReplyInput {
+interface MergeSyncedReplyInput {
   googleReply?: string | null;
   localReply?: string | null;
   localIsReplied?: boolean | null;
@@ -6,7 +6,7 @@ export interface MergeSyncedReplyInput {
   now?: Date;
 }
 
-export interface MergedSyncedReply {
+interface MergedSyncedReply {
   reply: string | null;
   isReplied: boolean;
 }

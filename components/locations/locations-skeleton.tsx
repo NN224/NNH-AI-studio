@@ -1,12 +1,14 @@
 import type React from "react";
+import { Card } from "@/components/ui/card";
 
 export function LocationsSkeleton(): React.ReactElement {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div
+        <Card
           key={i}
-          className="relative overflow-hidden rounded-xl border border-border bg-ui-2/50 p-5"
+          size="compact"
+          className="relative overflow-hidden p-5"
         >
           {/* Status indicator skeleton */}
           <div className="absolute right-4 top-4 flex items-center gap-2">
@@ -55,7 +57,7 @@ export function LocationsSkeleton(): React.ReactElement {
 
           {/* Shimmer overlay */}
           <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-ui-12/5 to-transparent" />
-        </div>
+        </Card>
       ))}
     </div>
   );

@@ -465,9 +465,7 @@ function IntegrationCard({
   };
 
   return (
-    <div
-      className={`p-4 rounded-lg border ${getStatusColor(integration.status)}`}
-    >
+    <Card size="compact" className={getStatusColor(integration.status)}>
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
@@ -510,7 +508,7 @@ function IntegrationCard({
           )}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -533,8 +531,9 @@ function IntegrationCardLarge({
   };
 
   return (
-    <div
-      className={`p-6 rounded-lg border ${getStatusColor(integration.status)}`}
+    <Card
+      size="compact"
+      className={`p-6 ${getStatusColor(integration.status)}`}
     >
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
@@ -604,6 +603,6 @@ function IntegrationCardLarge({
             </div>
           ))}
       </div>
-    </div>
+    </Card>
   );
 }

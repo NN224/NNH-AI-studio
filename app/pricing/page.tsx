@@ -40,6 +40,17 @@ export default async function PricingPage(): Promise<React.ReactElement> {
   const alternates = buildAlternates("/pricing", locale);
   const entitlements = await getEntitlements();
   const hasPaidPlan = entitlements.plan !== "free";
+  const tFaq = await getTranslations("pricing_page");
+  // The FAQ answers are collapsed on the page; this keeps them readable for search engines.
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [1, 2, 3, 4].map((num) => ({
+      "@type": "Question",
+      name: tFaq(`faq_q${num}`),
+      acceptedAnswer: { "@type": "Answer", text: tFaq(`faq_a${num}`) },
+    })),
+  };
 
   const pricingSchema = {
     "@context": "https://schema.org",
@@ -91,6 +102,7 @@ export default async function PricingPage(): Promise<React.ReactElement> {
   return (
     <>
       <JsonLd data={pricingSchema} />
+      <JsonLd data={faqSchema} />
       <PricingContent hasPaidPlan={hasPaidPlan} />
     </>
   );

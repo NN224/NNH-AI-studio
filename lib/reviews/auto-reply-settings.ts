@@ -3,7 +3,7 @@ export interface AutoReplyFlags {
   autoReplyNegative: boolean;
 }
 
-export interface NormalizedAutoReplyFlags extends AutoReplyFlags {
+interface NormalizedAutoReplyFlags extends AutoReplyFlags {
   usedFallbackScope: boolean;
 }
 

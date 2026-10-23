@@ -33,5 +33,3 @@ export const agentTools = {
   ...operationsTools,
 };
 
-// Export tool names as a type
-export type AgentToolName = keyof typeof agentTools;

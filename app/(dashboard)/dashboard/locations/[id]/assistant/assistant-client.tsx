@@ -3,13 +3,13 @@
 import { useCallback, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChatInterface } from "../_components/chat";
+import { ChatInterface } from "../_components/chat/chat-interface";
 import { useChatManagement } from "../_hooks/use-chat-management";
 import { useUserPlan } from "@/hooks/use-user-plan";
-import { AIUpgradePrompt } from "@/components/billing";
+import { AIUpgradePrompt } from "../_components/chat/ai-upgrade-prompt";
 import { postReply } from "@/app/actions/reviews";
 import { isErrorCode } from "@/lib/errors";
-import type { LocationStats } from "@/components/agent/empty-chat-state";
+import type { LocationStats } from "../_components/chat/empty-chat-state";
 import {
   executeApprovedAgentToolAction,
   type ApprovedAgentToolActionInput,

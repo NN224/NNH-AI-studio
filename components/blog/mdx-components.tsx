@@ -1,4 +1,13 @@
 import type React from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import type { MDXComponents } from "mdx/types";
@@ -139,7 +148,7 @@ export const mdxComponents: MDXComponents = {
 
   pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
     <pre
-      className="my-6 overflow-x-auto rounded-lg border border-ui-3 bg-ui-1 p-4 text-sm"
+      className="my-6 overflow-x-auto rounded-lg border border-border bg-ui-1 p-4 text-sm"
       {...props}
     >
       {children}
@@ -160,26 +169,35 @@ export const mdxComponents: MDXComponents = {
   hr: () => <hr className="my-8 border-ui-3" />,
 
   table: ({ children, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
-    <div className="my-6 overflow-x-auto rounded-lg border border-ui-3">
-      <table className="w-full text-sm text-ui-8" {...props}>
+    <Card size="compact" className="my-6 overflow-hidden p-0">
+      <Table className="text-ui-8" {...props}>
         {children}
-      </table>
-    </div>
+      </Table>
+    </Card>
+  ),
+
+  thead: ({ children, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
+    <TableHeader {...props}>{children}</TableHeader>
+  ),
+
+  tbody: ({ children, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
+    <TableBody {...props}>{children}</TableBody>
+  ),
+
+  tr: ({ children, ...props }: React.HTMLAttributes<HTMLTableRowElement>) => (
+    <TableRow {...props}>{children}</TableRow>
   ),
 
   th: ({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
-    <th
-      className="border-b border-ui-3 bg-ui-2 px-4 py-3 text-left font-semibold text-ui-12"
-      {...props}
-    >
+    <TableHead className="bg-ui-2 px-4 py-3 text-sm font-semibold text-foreground" {...props}>
       {children}
-    </th>
+    </TableHead>
   ),
 
   td: ({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
-    <td className="border-b border-ui-3/50 px-4 py-3" {...props}>
+    <TableCell className="px-4 py-3" {...props}>
       {children}
-    </td>
+    </TableCell>
   ),
 
   strong: ({ children, ...props }: React.HTMLAttributes<HTMLElement>) => (

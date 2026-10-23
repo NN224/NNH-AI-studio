@@ -1,4 +1,4 @@
-export type GbpAuditLocale = "en" | "ar";
+type GbpAuditLocale = "en" | "ar";
 
 interface GbpAuditFaq {
   question: string;

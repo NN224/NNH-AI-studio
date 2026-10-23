@@ -10,7 +10,11 @@
     "lib/inngest/functions/index.ts",
     "scripts/**/*.ts"
   ],
-  "project": ["**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/*.spec.{ts,tsx}"],
+  "project": [
+    "**/*.{ts,tsx}",
+    "!**/*.test.{ts,tsx}",
+    "!**/*.spec.{ts,tsx}"
+  ],
   "ignore": [
     "**/*.test.{ts,tsx}",
     "**/*.spec.{ts,tsx}",
@@ -23,9 +27,15 @@
     "tailwindcss-animate",
     "sharp",
     "postcss",
-    "eslint-config-next"
+    "eslint-config-next",
+    "tailwindcss",
+    "lint-staged",
+    "@types/google.maps",
+    "server-only"
   ],
-  "ignoreBinaries": ["concurrently"],
+  "ignoreBinaries": [
+    "concurrently"
+  ],
   "next": {
     "entry": [
       "app/**/{page,layout,loading,not-found,error,global-error,route,default,template}.{ts,tsx}",

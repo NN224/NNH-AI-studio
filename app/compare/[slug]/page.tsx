@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
+import { FaqList } from "@/components/ui/faq-list";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
 import { getAllComparisonSlugs, getComparisonBySlug } from "../comparisons";
-import type { FeatureRating } from "../comparisons";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
+import { FeatureCell } from "./_components/feature-cell";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -55,78 +65,6 @@ export async function generateMetadata({
       alternateLocale: locale === "ar" ? "en_US" : "ar_AE",
     },
   };
-}
-
-function FeatureCell({
-  value,
-  locale,
-}: {
-  value: FeatureRating;
-  locale: "en" | "ar";
-}): React.ReactElement {
-  const copy = getCompareUiCopy(locale);
-
-  if (value === "yes") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-emerald-400">
-        <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
-          <path
-            fillRule="evenodd"
-            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-            clipRule="evenodd"
-          />
-        </svg>
-        {copy.yes}
-      </span>
-    );
-  }
-  if (value === "no") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-red-400">
-        <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
-          <path
-            fillRule="evenodd"
-            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-            clipRule="evenodd"
-          />
-        </svg>
-        {copy.no}
-      </span>
-    );
-  }
-  if (value === "partial") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-amber-400">
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 20 20">
-          <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" />
-          <path
-            d="M6 10h8"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-        {copy.partial}
-      </span>
-    );
-  }
-  if (value === "coming-soon") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-blue-400">
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 20 20">
-          <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" />
-          <path
-            d="M10 6v4l3 3"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-        {copy.comingSoon}
-      </span>
-    );
-  }
-  return <span className="text-ui-8 text-sm">{value}</span>;
 }
 
 export default async function ComparisonPage({
@@ -209,9 +147,7 @@ export default async function ComparisonPage({
               </Link>
             </li>
             <li>/</li>
-            <li className="text-ui-8">
-              NNH AI Studio vs {data.competitor}
-            </li>
+            <li className="text-ui-8">NNH AI Studio vs {data.competitor}</li>
           </ol>
         </div>
       </nav>
@@ -256,44 +192,44 @@ export default async function ComparisonPage({
           <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.featureComparison}
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-ui-3">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-ui-3 bg-ui-2/80">
-                  <th className="text-left py-4 px-6 text-sm font-medium text-ui-7 w-[40%]">
+          <Card size="compact" className="overflow-hidden p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-ui-2/80 hover:bg-ui-2/80">
+                  <TableHead className="w-[40%] px-6 py-4 text-sm">
                     {copy.feature}
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-primary w-[30%]">
+                  </TableHead>
+                  <TableHead className="w-[30%] px-6 py-4 text-sm text-primary">
                     NNH AI Studio
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-ui-7 w-[30%]">
+                  </TableHead>
+                  <TableHead className="w-[30%] px-6 py-4 text-sm">
                     {data.competitor}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.features.map((feature, index) => (
-                  <tr
+                  <TableRow
                     key={feature.name}
-                    className={`border-b border-ui-3/50 ${index % 2 === 0 ? "bg-ui-2/30" : "bg-transparent"}`}
+                    className={index % 2 === 0 ? "bg-ui-2/30" : undefined}
                   >
-                    <td className="py-4 px-6 text-sm font-medium text-ui-12">
+                    <TableCell className="px-6 py-4 text-sm font-medium text-foreground">
                       {feature.name}
-                    </td>
-                    <td className="py-4 px-6">
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
                       <FeatureCell value={feature.nnh} locale={contentLocale} />
-                    </td>
-                    <td className="py-4 px-6">
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
                       <FeatureCell
                         value={feature.competitor}
                         locale={contentLocale}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </Card>
         </div>
       </section>
 
@@ -320,22 +256,22 @@ export default async function ComparisonPage({
             {copy.pricingComparison}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6">
+            <Card size="compact" className="border-primary/30 bg-primary/5 p-6">
               <h3 className="text-lg font-semibold text-primary mb-3">
                 NNH AI Studio
               </h3>
               <p className="text-ui-7 text-sm leading-relaxed">
                 {data.nnhPricing}
               </p>
-            </div>
-            <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6">
+            </Card>
+            <Card size="compact" className="p-6">
               <h3 className="text-lg font-semibold text-ui-12 mb-3">
                 {data.competitor}
               </h3>
               <p className="text-ui-7 text-sm leading-relaxed">
                 {data.competitorPricing}
               </p>
-            </div>
+            </Card>
           </div>
         </div>
       </section>
@@ -344,22 +280,22 @@ export default async function ComparisonPage({
       <section className="relative z-10 pb-20">
         <div className="max-w-4xl mx-auto px-6">
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6">
+            <Card size="compact" className="border-primary/30 bg-primary/5 p-6">
               <h2 className="text-xl font-semibold text-primary mb-4">
                 {copy.whoShouldChooseNnh}
               </h2>
               <p className="text-ui-7 text-sm leading-relaxed">
                 {data.whoShouldChooseNnh}
               </p>
-            </div>
-            <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6">
+            </Card>
+            <Card size="compact" className="p-6">
               <h2 className="text-xl font-semibold text-ui-12 mb-4">
                 {copy.whoShouldChooseCompetitorPrefix} {data.competitor}?
               </h2>
               <p className="text-ui-7 text-sm leading-relaxed">
                 {data.whoShouldChooseCompetitor}
               </p>
-            </div>
+            </Card>
           </div>
         </div>
       </section>
@@ -370,34 +306,7 @@ export default async function ComparisonPage({
           <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.faqTitle}
           </h2>
-          <div className="space-y-4">
-            {data.faqs.map((faq, index) => (
-              <details
-                key={index}
-                className="group rounded-xl border border-ui-3 bg-ui-2/50 overflow-hidden"
-              >
-                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-ui-12 font-medium hover:bg-ui-2/80 transition-colors">
-                  {faq.question}
-                  <svg
-                    className="h-5 w-5 text-ui-6 transition-transform group-open:rotate-180 shrink-0 ml-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </summary>
-                <div className="px-6 pb-4 text-sm text-ui-7 leading-relaxed">
-                  {faq.answer}
-                </div>
-              </details>
-            ))}
-          </div>
+          <FaqList items={data.faqs} />
         </div>
       </section>
 

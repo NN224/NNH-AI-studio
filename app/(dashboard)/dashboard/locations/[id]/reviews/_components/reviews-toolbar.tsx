@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Select,
-  CustomSelectContent as SelectContent,
+  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,

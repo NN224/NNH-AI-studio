@@ -11,7 +11,7 @@ export interface LocationClaimConflictRecord {
   detectedAt: Date;
 }
 
-export async function getOwnedLocationClaimConflicts(
+async function getOwnedLocationClaimConflicts(
   db: ActionContext["db"],
   profileId: string,
 ): Promise<LocationClaimConflictRecord[]> {

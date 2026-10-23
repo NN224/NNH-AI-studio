@@ -1,4 +1,4 @@
-export interface ResizedImageResult {
+interface ResizedImageResult {
   base64Data: string;
   mimeType: "image/jpeg";
   width: number;
@@ -7,7 +7,7 @@ export interface ResizedImageResult {
   fileName: string;
 }
 
-export type ResizeErrorCode =
+type ResizeErrorCode =
   | "error_invalid_type"
   | "error_too_small"
   | "error_too_large";

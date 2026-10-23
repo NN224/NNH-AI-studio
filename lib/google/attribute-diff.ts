@@ -12,7 +12,7 @@
 
 import type { LocationAttribute } from "@/lib/db/schema";
 
-export interface AttributeDiffItem {
+interface AttributeDiffItem {
   attributeId: string;
   current: LocationAttribute | null;
   google: LocationAttribute | null;

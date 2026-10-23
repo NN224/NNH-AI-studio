@@ -1,4 +1,4 @@
-export type AlternativesLocale = "en" | "ar";
+type AlternativesLocale = "en" | "ar";
 
 const ALTERNATIVES_UI_COPY = {
   en: {

@@ -4,7 +4,7 @@ import type React from "react";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { PageSkeleton } from "@/components/locations/shared";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
 import type { LocationReviewsResult } from "@/app/data/reviews";
 import { logError } from "@/lib/logger";

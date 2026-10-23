@@ -1,6 +1,6 @@
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 
-export interface IncomingChatMessage {
+interface IncomingChatMessage {
   role: "user" | "assistant" | "system";
   content?: string;
   parts?: Array<{
