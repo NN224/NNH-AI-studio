@@ -17,6 +17,8 @@
 @import "../styles/utilities.css";
 @import "../styles/responsive.css";
 @import "../styles/marketing.css";
+/* Theme candidate: frosted surfaces for data-theme="glass" (owner preview). */
+@import "../styles/glass-surfaces.css";
 
 @custom-variant dark (&:is(.dark *):not(:is([data-mode="light"] *)));
 

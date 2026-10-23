@@ -2,45 +2,14 @@
    Theme candidates (owner preview, 2026-10-23). Each theme only overrides the values in
    colors.css and radius.css; every page follows because all UI reads these tokens.
    Turned on by data-theme on <html> (set from ?theme= on a page, see app/layout.tsx).
+   Sand (warm light) was dropped after the owner chose Paper.
    data-mode="light" switches off Tailwind `dark:` variants for the light themes.
    =================================== */
 
-/* A. Sand: warm light. Limestone canvas, white cards, ink text, orange for actions only. */
-[data-theme="sand"] {
-  color-scheme: light;
-  --ui-0: 246 243 237;
-  --ui-1: 242 238 231;
-  --ui-2: 255 255 255;
-  --ui-3: 232 227 218;
-  --ui-4: 212 206 195;
-  --ui-5: 181 174 162;
-  --ui-6: 120 113 102;
-  --ui-7: 92 86 77;
-  --ui-8: 68 63 56;
-  --ui-9: 54 50 44;
-  --ui-10: 42 38 33;
-  --ui-11: 33 30 26;
-  --ui-12: 26 23 20;
-
-  --brand-200: oklch(42% 0.12 40);
-  --brand-300: oklch(50% 0.15 42);
-  --brand-400: oklch(58% 0.18 45);
-  --brand-500: oklch(66% 0.2 46);
-  --brand-600: oklch(58% 0.19 42);
-  --brand-950: oklch(97% 0.02 70);
-
-  --primary: 240 98 0;
-  --primary-foreground: 20 14 8;
-  --accent: 214 82 0;
-  --muted: 240 236 229;
-  --secondary: 240 236 229;
-  --secondary-foreground: 54 50 44;
-  --input: 255 255 255;
-  --radius: 0.875rem;
-}
-
-/* B. Paper: cool light. Crisp near-white, visible hairline borders, deep ink text, denser feel. */
-[data-theme="paper"] {
+/* Paper: cool light. Crisp near-white, hairline borders, deep ink text. The owner's pick
+   (2026-10-23). Glass uses the same palette with frosted surfaces (styles/glass-surfaces.css). */
+[data-theme="paper"],
+[data-theme="glass"] {
   color-scheme: light;
   --ui-0: 244 246 249;
   --ui-1: 239 242 246;
@@ -73,7 +42,7 @@
   --radius: 0.5rem;
 }
 
-/* C. Night: refined dark. Charcoal instead of pure black, softer steps, off-white text. */
+/* Night: refined dark. Charcoal instead of pure black, softer steps, off-white text. */
 [data-theme="night"] {
   color-scheme: dark;
   --ui-0: 10 10 12;

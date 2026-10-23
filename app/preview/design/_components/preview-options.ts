@@ -1,4 +1,4 @@
-export type ThemeId = "current" | "sand" | "paper" | "night";
+export type ThemeId = "current" | "paper" | "glass" | "night";
 
 interface ThemeOption {
   id: ThemeId;
@@ -9,8 +9,8 @@ interface ThemeOption {
 /** The three candidates (styles/tokens/themes.css) plus the live look for comparison. */
 export const THEMES: ThemeOption[] = [
   { id: "current", name: "Current", summary: "What nnh.ae looks like today." },
-  { id: "sand", name: "Sand", summary: "Warm light: limestone canvas, white cards, softer corners." },
   { id: "paper", name: "Paper", summary: "Cool light: crisp white, hairline borders, tighter corners." },
+  { id: "glass", name: "Glass", summary: "Paper colours with frosted cards and metallic pill buttons." },
   { id: "night", name: "Night", summary: "Refined dark: charcoal surfaces, softer contrast steps." },
 ];
 
@@ -24,6 +24,7 @@ interface ScreenOption {
 
 export function getScreens(locationId: string | null): ScreenOption[] {
   const base: ScreenOption[] = [
+    { id: "kit", name: "Components", path: "/preview/design/kit" },
     { id: "home", name: "Home", path: "/" },
     { id: "pricing", name: "Pricing", path: "/pricing" },
     { id: "locations", name: "Locations", path: "/dashboard/locations" },
