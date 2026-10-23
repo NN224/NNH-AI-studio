@@ -130,12 +130,12 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Theme preview (owner only, /preview/design): ?theme=sand|paper|night applies a
+        {/* Theme preview (owner only, /preview/design): ?theme=paper|glass|night applies a
             candidate theme to this page before paint. No effect without the parameter. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=new URLSearchParams(location.search).get('theme');var m={sand:'light',paper:'light',night:'dark'};if(m[t]){var h=document.documentElement;h.setAttribute('data-theme',t);h.setAttribute('data-mode',m[t]);}}catch(e){}",
+              "try{var t=new URLSearchParams(location.search).get('theme');var m={paper:'light',glass:'light',night:'dark'};if(m[t]){var h=document.documentElement;h.setAttribute('data-theme',t);h.setAttribute('data-mode',m[t]);}}catch(e){}",
           }}
         />
       </head>
