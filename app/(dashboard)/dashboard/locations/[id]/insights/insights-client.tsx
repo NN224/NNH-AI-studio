@@ -75,7 +75,7 @@ export function InsightsClient({
 
   return (
     <div
-      className="flex flex-col h-full overflow-auto bg-background print:h-auto print:overflow-visible print:bg-white print:text-black"
+      className="flex flex-col h-full overflow-auto bg-background print:h-auto print:overflow-visible print:bg-ui-12 print:text-black"
       id="insights-dashboard-content"
     >
       {/* Expired Google warning banner */}

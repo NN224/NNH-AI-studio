@@ -275,7 +275,7 @@ export function ReviewsClient({
       />
 
       {/* Reviews inbox container */}
-      <div className="bg-zinc-900/30 border border-border rounded-xl overflow-hidden">
+      <div className="bg-ui-2/30 border border-border rounded-xl overflow-hidden">
         {/* Toolbar */}
         <ReviewsToolbar
           filter={filter}

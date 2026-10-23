@@ -323,7 +323,7 @@ export function SemanticSearch({
                   <p className="text-green-600">
                     {t("with_embeddings")}: {stats.reviews?.withEmbeddings ?? 0}
                   </p>
-                  <p className="text-orange-600">
+                  <p className="text-brand-600">
                     {t("without_embeddings")}:{" "}
                     {stats.reviews?.withoutEmbeddings ?? 0}
                   </p>
@@ -358,7 +358,7 @@ export function SemanticSearch({
                     {t("with_embeddings")}:{" "}
                     {stats.knowledgeBase?.withEmbeddings ?? 0}
                   </p>
-                  <p className="text-orange-600">
+                  <p className="text-brand-600">
                     {t("without_embeddings")}:{" "}
                     {stats.knowledgeBase?.withoutEmbeddings ?? 0}
                   </p>

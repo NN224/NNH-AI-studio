@@ -181,7 +181,7 @@ export function getGroupCategoryVisuals(category: GroupCategory): {
         colorClass: "text-purple-400 bg-purple-500/10",
       };
     case "dining":
-      return { icon: Utensils, colorClass: "text-orange-400 bg-orange-500/10" };
+      return { icon: Utensils, colorClass: "text-brand-400 bg-brand-500/10" };
     case "payments":
       return {
         icon: CreditCard,
@@ -198,6 +198,6 @@ export function getGroupCategoryVisuals(category: GroupCategory): {
       };
     case "other":
     default:
-      return { icon: Sparkles, colorClass: "text-zinc-400 bg-zinc-500/10" };
+      return { icon: Sparkles, colorClass: "text-ui-7 bg-ui-6/10" };
   }
 }

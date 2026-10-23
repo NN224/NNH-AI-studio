@@ -50,18 +50,18 @@ function MetricPill({
   };
 
   return (
-    <div className="flex-1 min-w-0 bg-zinc-800/40 border border-white/5 rounded-xl p-3 lg:p-4">
+    <div className="flex-1 min-w-0 bg-ui-3/40 border border-ui-12/5 rounded-xl p-3 lg:p-4">
       <div className="flex items-center gap-2 mb-2">
-        <Icon className="w-4 h-4 text-zinc-500" />
-        <span className="text-xs text-zinc-500 truncate">{label}</span>
+        <Icon className="w-4 h-4 text-ui-6" />
+        <span className="text-xs text-ui-6 truncate">{label}</span>
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-xl lg:text-2xl font-bold text-white font-mono tabular-nums">
+        <span className="text-xl lg:text-2xl font-bold text-ui-12 font-mono tabular-nums">
           {formatVal(current)}
         </span>
         {change === null ? (
-          <span className="text-xs font-medium text-zinc-500">—</span>
+          <span className="text-xs font-medium text-ui-6">—</span>
         ) : change !== 0 ? (
           <span
             className={cn(
@@ -72,12 +72,12 @@ function MetricPill({
             {change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(change))}%
           </span>
         ) : (
-          <span className="text-xs font-medium text-zinc-500">0%</span>
+          <span className="text-xs font-medium text-ui-6">0%</span>
         )}
       </div>
 
       {previous !== null && previous !== undefined && (
-        <p className="text-[11px] text-zinc-600 mt-1 font-mono">
+        <p className="text-caption text-ui-5 mt-1 font-mono">
           {formatVal(previous)} {t("last_week_short")}
         </p>
       )}
@@ -146,7 +146,7 @@ export function MetricsStrip({
     <div>
       {/* Period label */}
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs text-zinc-600">
+        <span className="text-xs text-ui-5">
           {t("compared_to_last_week")}
         </span>
       </div>
@@ -189,7 +189,7 @@ export function MetricsStrip({
 
       {/* When comparison is null, display a one-line note */}
       {comparison === null && (
-        <p className="text-xs text-zinc-500 mt-2">{t("metrics_sync_note")}</p>
+        <p className="text-xs text-ui-6 mt-2">{t("metrics_sync_note")}</p>
       )}
     </div>
   );

@@ -14,19 +14,19 @@ export default function AttributesLoading(): React.JSX.Element {
 
       {/* Stats Cards Skeleton (grid-cols-1 sm:grid-cols-3) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-border bg-zinc-900/50">
+        <Card className="border-border bg-ui-2/50">
           <CardContent className="p-4 space-y-2">
             <Skeleton className="h-8 w-16" />
             <Skeleton className="h-3 w-28" />
           </CardContent>
         </Card>
-        <Card className="border-border bg-zinc-900/50">
+        <Card className="border-border bg-ui-2/50">
           <CardContent className="p-4 space-y-2">
             <Skeleton className="h-8 w-16" />
             <Skeleton className="h-3 w-28" />
           </CardContent>
         </Card>
-        <Card className="border-border bg-zinc-900/50">
+        <Card className="border-border bg-ui-2/50">
           <CardContent className="p-4 space-y-2">
             <Skeleton className="h-8 w-16" />
             <Skeleton className="h-3 w-28" />
@@ -43,7 +43,7 @@ export default function AttributesLoading(): React.JSX.Element {
       {/* Group Card Skeletons */}
       <div className="space-y-4">
         {[1, 2, 3].map((idx) => (
-          <Card key={idx} className="border-border bg-zinc-900/50">
+          <Card key={idx} className="border-border bg-ui-2/50">
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Skeleton className="h-10 w-10 rounded-xl" />

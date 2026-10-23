@@ -210,15 +210,15 @@ function TimeSelect({
 }): React.JSX.Element {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-[70px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-[10px] px-2">
+      <SelectTrigger className="w-[70px] h-7 bg-ui-3/50 border-ui-4 text-ui-12 text-2xs px-2">
         <SelectValue />
       </SelectTrigger>
-      <CustomSelectContent className="max-h-[200px] bg-zinc-900 border-zinc-700">
+      <CustomSelectContent className="max-h-[200px] bg-ui-2 border-ui-4">
         {options.map((opt) => (
           <SelectItem
             key={opt.value}
             value={opt.value}
-            className="text-zinc-300 text-xs"
+            className="text-ui-8 text-xs"
           >
             {opt.label}
           </SelectItem>
@@ -452,13 +452,13 @@ export function HoursSection({
                 "w-2 h-2 rounded-full",
                 currentStatus.isOpen
                   ? "bg-emerald-500 animate-pulse"
-                  : "bg-zinc-500",
+                  : "bg-ui-6",
               )}
             />
             <span
               className={cn(
                 "text-xs",
-                currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400",
+                currentStatus.isOpen ? "text-emerald-400" : "text-ui-7",
               )}
             >
               {currentStatus.isOpen ? t("open") : t("closed")}
@@ -474,7 +474,7 @@ export function HoursSection({
               <button
                 key={template.name}
                 onClick={() => applyTemplate(template)}
-                className="px-2.5 py-1 text-[10px] bg-zinc-800 border border-zinc-700 rounded hover:border-primary/50 transition-colors text-white"
+                className="px-2.5 py-1 text-2xs bg-ui-3 border border-ui-4 rounded hover:border-primary/50 transition-colors text-ui-12"
               >
                 {template.name}
               </button>
@@ -491,8 +491,8 @@ export function HoursSection({
                   className={cn(
                     "rounded-lg border p-2 transition-colors",
                     daySchedule.isOpen
-                      ? "bg-zinc-800/50 border-border"
-                      : "bg-zinc-900/50 border-border",
+                      ? "bg-ui-3/50 border-border"
+                      : "bg-ui-2/50 border-border",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -505,7 +505,7 @@ export function HoursSection({
                       <span
                         className={cn(
                           "text-xs font-medium min-w-8 shrink-0",
-                          daySchedule.isOpen ? "text-white" : "text-zinc-500",
+                          daySchedule.isOpen ? "text-ui-12" : "text-ui-6",
                         )}
                       >
                         {getDayShortName(day.value)}
@@ -523,7 +523,7 @@ export function HoursSection({
                               }
                               options={TIME_OPTIONS}
                             />
-                            <span className="text-zinc-600 text-[10px]">-</span>
+                            <span className="text-ui-5 text-2xs">-</span>
                             <TimeSelect
                               value={period.close}
                               onChange={(v) =>
@@ -532,14 +532,14 @@ export function HoursSection({
                               options={CLOSE_TIME_OPTIONS}
                             />
                             {isOvernightPeriod(period.open, period.close) && (
-                              <span className="text-[10px] text-amber-400 font-medium px-1 whitespace-nowrap">
+                              <span className="text-2xs text-amber-400 font-medium px-1 whitespace-nowrap">
                                 {t("until_next_day", { time: period.close })}
                               </span>
                             )}
                             {daySchedule.periods.length > 1 && (
                               <button
                                 onClick={() => removePeriod(day.value, idx)}
-                                className="p-0.5 text-zinc-500 hover:text-red-400"
+                                className="p-0.5 text-ui-6 hover:text-red-400"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -548,21 +548,21 @@ export function HoursSection({
                         ))}
                         <button
                           onClick={() => addPeriod(day.value)}
-                          className="p-1 text-zinc-500 hover:text-white hover:bg-zinc-700/50 rounded"
+                          className="p-1 text-ui-6 hover:text-ui-12 hover:bg-ui-4/50 rounded"
                           title={t("add_time_slot")}
                         >
                           <Plus className="h-3 w-3" />
                         </button>
                         <button
                           onClick={() => copyToAllDays(day.value)}
-                          className="p-1 text-zinc-500 hover:text-white hover:bg-zinc-700/50 rounded"
+                          className="p-1 text-ui-6 hover:text-ui-12 hover:bg-ui-4/50 rounded"
                           title={t("copy_to_all_days")}
                         >
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
                     ) : (
-                      <span className="text-[10px] text-zinc-500">
+                      <span className="text-2xs text-ui-6">
                         {t("closed")}
                       </span>
                     )}
@@ -578,21 +578,21 @@ export function HoursSection({
             onOpenChange={setSpecialHoursOpen}
           >
             <CollapsibleTrigger asChild>
-              <button className="w-full flex items-center justify-between p-2 bg-orange-950/30 border border-border rounded-lg hover:border-primary/40 transition-colors">
+              <button className="w-full flex items-center justify-between p-2 bg-brand-950/30 border border-border rounded-lg hover:border-primary/40 transition-colors">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-orange-400" />
-                  <span className="text-xs font-medium text-orange-200">
+                  <Calendar className="h-3.5 w-3.5 text-brand-400" />
+                  <span className="text-xs font-medium text-brand-200">
                     {t("special_hours")}
                   </span>
                   {specialDays.length > 0 && (
-                    <span className="text-[10px] bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
+                    <span className="text-2xs bg-brand-500/20 text-brand-300 px-1.5 py-0.5 rounded">
                       {specialDays.length}
                     </span>
                   )}
                 </div>
                 <ChevronDown
                   className={cn(
-                    "h-3.5 w-3.5 text-orange-400 transition-transform",
+                    "h-3.5 w-3.5 text-brand-400 transition-transform",
                     specialHoursOpen && "rotate-180",
                   )}
                 />
@@ -602,7 +602,7 @@ export function HoursSection({
               {specialDays.map((sd) => (
                 <div
                   key={sd.id}
-                  className="p-2 bg-zinc-800/30 border border-border rounded-lg space-y-2"
+                  className="p-2 bg-ui-3/30 border border-border rounded-lg space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <Input
@@ -611,11 +611,11 @@ export function HoursSection({
                       onChange={(e) =>
                         updateSpecialDay(sd.id, { date: e.target.value })
                       }
-                      className="w-[130px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-xs"
+                      className="w-[130px] h-7 bg-ui-3/50 border-ui-4 text-ui-12 text-xs"
                     />
                     <button
                       onClick={() => removeSpecialDay(sd.id)}
-                      className="p-1 text-zinc-500 hover:text-red-400"
+                      className="p-1 text-ui-6 hover:text-red-400"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -626,9 +626,9 @@ export function HoursSection({
                       onCheckedChange={(checked) =>
                         updateSpecialDay(sd.id, { isClosed: !checked })
                       }
-                      className="data-[state=checked]:bg-orange-500 scale-75"
+                      className="data-[state=checked]:bg-brand-500 scale-75"
                     />
-                    <span className="text-[10px] text-zinc-400">
+                    <span className="text-2xs text-ui-7">
                       {sd.isClosed ? t("closed") : t("open")}
                     </span>
                     {!sd.isClosed && (
@@ -640,7 +640,7 @@ export function HoursSection({
                           }
                           options={TIME_OPTIONS}
                         />
-                        <span className="text-zinc-600 text-[10px]">-</span>
+                        <span className="text-ui-5 text-2xs">-</span>
                         <TimeSelect
                           value={sd.closeTime}
                           onChange={(v) =>
@@ -657,7 +657,7 @@ export function HoursSection({
                 variant="outline"
                 size="sm"
                 onClick={addSpecialDay}
-                className="w-full border-dashed border-zinc-700 text-zinc-400 hover:text-white text-xs h-8"
+                className="w-full border-dashed border-ui-4 text-ui-7 hover:text-ui-12 text-xs h-8"
               >
                 <Plus className="h-3.5 w-3.5 me-1" />
                 {t("add_special_date")}
@@ -683,13 +683,13 @@ export function HoursSection({
               {currentStatus.isOpen ? (
                 <Sun className="h-5 w-5 text-emerald-400" />
               ) : (
-                <Moon className="h-5 w-5 text-zinc-400" />
+                <Moon className="h-5 w-5 text-ui-7" />
               )}
               <div>
                 <p
                   className={cn(
                     "text-sm font-medium",
-                    currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400",
+                    currentStatus.isOpen ? "text-emerald-400" : "text-ui-7",
                   )}
                 >
                   {currentStatus.isOpen ? t("open_now") : t("currently_closed")}
@@ -727,27 +727,27 @@ export function HoursSection({
                 >
                   <p
                     className={cn(
-                      "text-[10px] font-medium mb-1",
+                      "text-2xs font-medium mb-1",
                       today ? "text-primary" : "text-muted-foreground",
                     )}
                   >
                     {getDayShortName(day.value)}
                   </p>
                   {isClosed ? (
-                    <p className="text-[10px] text-zinc-500">{t("closed")}</p>
+                    <p className="text-2xs text-ui-6">{t("closed")}</p>
                   ) : is24Hours ? (
-                    <p className="text-[10px] text-emerald-400">
+                    <p className="text-2xs text-emerald-400">
                       {t("open_24_hours")}
                     </p>
                   ) : (
                     <div className="space-y-0.5">
                       {dayPeriods.map((period, i) => (
-                        <p key={i} className="text-[10px] text-foreground">
+                        <p key={i} className="text-2xs text-foreground">
                           {formatTime(period.openTime)}
                           <br />
                           {formatTime(period.closeTime)}
                           {isGooglePeriodOvernight(period) && (
-                            <span className="block text-[9px] text-amber-400 font-medium">
+                            <span className="block text-3xs text-amber-400 font-medium">
                               {t("next_day")}
                             </span>
                           )}
@@ -762,7 +762,7 @@ export function HoursSection({
 
           {/* Special Hours */}
           {hasSpecialHours && (
-            <div className="mt-3 pt-3 border-t border-white/5">
+            <div className="mt-3 pt-3 border-t border-ui-12/5">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="text-xs text-muted-foreground">
@@ -777,7 +777,7 @@ export function HoursSection({
                     <div
                       key={i}
                       className={cn(
-                        "px-2 py-1 rounded text-[10px]",
+                        "px-2 py-1 rounded text-2xs",
                         isClosed
                           ? "bg-red-500/10 text-red-400"
                           : "bg-muted text-foreground",
@@ -791,7 +791,7 @@ export function HoursSection({
                   );
                 })}
                 {specialHours.length > 3 && (
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-2xs text-muted-foreground">
                     {t("more_special_hours", {
                       count: specialHours.length - 3,
                     })}

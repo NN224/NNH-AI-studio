@@ -67,7 +67,7 @@ export function SyncProgressDisplay({
       <motion.div
         initial={{ scale: 0.95 }}
         animate={{ scale: 1 }}
-        className="relative bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 overflow-hidden"
+        className="relative bg-ui-2/80 border border-ui-3 rounded-2xl p-6 overflow-hidden"
       >
         {/* Animated background glow */}
         <div className="absolute inset-0 pointer-events-none">
@@ -92,7 +92,7 @@ export function SyncProgressDisplay({
           {/* Progress Bar with percentage */}
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-zinc-400">
+              <span className="text-sm text-ui-7">
                 {isComplete
                   ? t("sync_complete_label") || "Sync Complete"
                   : t("sync_progress")}
@@ -103,7 +103,7 @@ export function SyncProgressDisplay({
                 animate={{ scale: 1, opacity: 1 }}
                 className={cn(
                   "text-2xl font-bold",
-                  isComplete ? "text-emerald-500" : "text-white",
+                  isComplete ? "text-emerald-500" : "text-ui-12",
                 )}
               >
                 {syncProgress.progress}%
@@ -112,7 +112,7 @@ export function SyncProgressDisplay({
 
             {/* Enhanced progress bar */}
             <div
-              className="h-3 bg-zinc-800 rounded-full overflow-hidden"
+              className="h-3 bg-ui-3 rounded-full overflow-hidden"
               role="progressbar"
               aria-valuenow={syncProgress.progress}
               aria-valuemin={0}
@@ -127,7 +127,7 @@ export function SyncProgressDisplay({
                   "h-full rounded-full relative",
                   isComplete
                     ? "bg-gradient-to-r from-emerald-500 to-emerald-400"
-                    : "bg-gradient-to-r from-primary via-orange-500 to-primary",
+                    : "bg-gradient-to-r from-primary via-brand-500 to-primary",
                 )}
               >
                 {/* Shimmer effect */}
@@ -139,7 +139,7 @@ export function SyncProgressDisplay({
                       repeat: Infinity,
                       ease: "linear",
                     }}
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-ui-12/20 to-transparent"
                   />
                 )}
               </motion.div>
@@ -166,7 +166,7 @@ export function SyncProgressDisplay({
                           "h-full origin-left",
                           status === "complete" || status === "active"
                             ? "bg-emerald-500"
-                            : "bg-zinc-700",
+                            : "bg-ui-4",
                         )}
                       />
                     </div>
@@ -188,7 +188,7 @@ export function SyncProgressDisplay({
                           "bg-emerald-500 shadow-lg shadow-emerald-500/30",
                         status === "active" &&
                           "bg-primary shadow-lg shadow-primary/30",
-                        status === "pending" && "bg-zinc-800",
+                        status === "pending" && "bg-ui-3",
                       )}
                     >
                       <AnimatePresence mode="wait">
@@ -204,7 +204,7 @@ export function SyncProgressDisplay({
                             }}
                           >
                             <Check
-                              className="w-4 h-4 text-white"
+                              className="w-4 h-4 text-ui-12"
                               strokeWidth={3}
                             />
                           </motion.div>
@@ -218,19 +218,19 @@ export function SyncProgressDisplay({
                               ease: "linear",
                             }}
                           >
-                            <Loader2 className="w-4 h-4 text-white" />
+                            <Loader2 className="w-4 h-4 text-ui-12" />
                           </motion.div>
                         ) : (
-                          <Icon className="w-4 h-4 text-zinc-500" />
+                          <Icon className="w-4 h-4 text-ui-6" />
                         )}
                       </AnimatePresence>
                     </motion.div>
                     <span
                       className={cn(
-                        "text-[10px] mt-1.5 font-medium whitespace-nowrap",
+                        "text-2xs mt-1.5 font-medium whitespace-nowrap",
                         status === "active" && "text-primary",
                         status === "complete" && "text-emerald-500",
-                        status === "pending" && "text-zinc-600",
+                        status === "pending" && "text-ui-5",
                       )}
                     >
                       {step.label}
@@ -317,7 +317,7 @@ function StatCard({
       transition={{ delay }}
       whileHover={{ y: -2 }}
       className={cn(
-        "bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 text-center",
+        "bg-ui-2/50 border border-ui-3 rounded-xl p-4 text-center",
         value > 0 && `shadow-lg ${colors.glow}`,
       )}
     >
@@ -333,11 +333,11 @@ function StatCard({
         key={value}
         initial={{ scale: 1.3 }}
         animate={{ scale: 1 }}
-        className="text-2xl font-bold text-white"
+        className="text-2xl font-bold text-ui-12"
       >
         {value}
       </motion.div>
-      <div className="text-xs text-zinc-500 mt-0.5">{label}</div>
+      <div className="text-xs text-ui-6 mt-0.5">{label}</div>
     </motion.div>
   );
 }
@@ -371,7 +371,7 @@ function StatusMessage({
         "flex items-center gap-3 px-4 py-3 rounded-xl",
         isComplete
           ? "bg-emerald-500/10 border border-emerald-500/20"
-          : "bg-zinc-900/50 border border-zinc-800",
+          : "bg-ui-2/50 border border-ui-3",
       )}
     >
       <motion.div
@@ -396,13 +396,13 @@ function StatusMessage({
         <span
           className={cn(
             "font-semibold text-sm",
-            isComplete ? "text-emerald-500" : "text-white",
+            isComplete ? "text-emerald-500" : "text-ui-12",
           )}
         >
           {getMessage()}
         </span>
         {!isComplete && (
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-ui-6 mt-0.5">
             {t("sync_patience_message") ||
               "This usually takes less than a minute"}
           </p>

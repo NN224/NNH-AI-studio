@@ -35,7 +35,7 @@ export function LocationLimitNotice({
       aria-live="polite"
       className={cn(
         "flex items-center gap-4 p-4 rounded-xl",
-        "bg-zinc-900/60 border border-white/10 text-zinc-300",
+        "bg-ui-2/60 border border-ui-12/10 text-ui-8",
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function LocationLimitNotice({
         <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0 text-blue-400">
           <Info className="w-5 h-5" aria-hidden="true" />
         </div>
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-ui-8">
           {t("plan_covers", { count: locationLimit.max })}
         </p>
       </div>

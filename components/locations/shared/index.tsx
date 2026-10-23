@@ -34,11 +34,11 @@ export function SectionHeader({
           </div>
         )}
         <div>
-          <h3 className="text-base font-semibold text-white">{title}</h3>
+          <h3 className="text-base font-semibold text-ui-12">{title}</h3>
           {description !== null &&
             description !== undefined &&
             description !== "" && (
-              <p className="text-sm text-zinc-500 mt-0.5">{description}</p>
+              <p className="text-sm text-ui-6 mt-0.5">{description}</p>
             )}
         </div>
       </div>
@@ -78,9 +78,9 @@ export function Card({
     <Component
       onClick={onClick}
       className={cn(
-        "rounded-xl border border-border bg-zinc-900/50 p-4",
+        "rounded-xl border border-border bg-ui-2/50 p-4",
         hoverable &&
-          "hover:border-primary/30 hover:bg-zinc-900/80 transition-all cursor-pointer",
+          "hover:border-primary/30 hover:bg-ui-2/80 transition-all cursor-pointer",
         onClick && "w-full text-start",
         className,
       )}
@@ -112,11 +112,11 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
-      <div className="p-4 rounded-full bg-zinc-900 mb-4">
-        <Icon className="h-8 w-8 text-zinc-500" />
+      <div className="p-4 rounded-full bg-ui-2 mb-4">
+        <Icon className="h-8 w-8 text-ui-6" />
       </div>
-      <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>
-      <p className="text-sm text-zinc-500 max-w-sm mb-4">{description}</p>
+      <h3 className="text-lg font-semibold text-ui-12 mb-2">{title}</h3>
+      <p className="text-sm text-ui-6 max-w-sm mb-4">{description}</p>
       {action && (
         <button
           onClick={action.onClick}
@@ -138,7 +138,7 @@ interface SkeletonProps {
 }
 
 function Skeleton({ className }: SkeletonProps): React.JSX.Element {
-  return <div className={cn("animate-pulse bg-zinc-800 rounded", className)} />;
+  return <div className={cn("animate-pulse bg-ui-3 rounded", className)} />;
 }
 
 export function PageSkeleton(): React.JSX.Element {

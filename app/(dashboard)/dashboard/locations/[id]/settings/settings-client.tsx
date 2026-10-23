@@ -63,47 +63,47 @@ function SettingsSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-border bg-zinc-900/30 overflow-hidden">
+    <div className="rounded-xl border border-border bg-ui-2/30 overflow-hidden">
       <div
         className={cn(
           "flex items-center justify-between p-4",
-          collapsible && "cursor-pointer hover:bg-white/5",
+          collapsible && "cursor-pointer hover:bg-ui-12/5",
         )}
         onClick={() => collapsible && setIsOpen(!isOpen)}
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-white/5">
+          <div className="p-2 rounded-lg bg-ui-12/5">
             <Icon className="h-5 w-5 text-primary" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium text-white">{title}</h3>
+              <h3 className="text-sm font-medium text-ui-12">{title}</h3>
               {badge !== null &&
                 badge !== undefined &&
                 (badge ?? "") !== "" && (
                   <span
                     className={cn(
-                      "px-2 py-0.5 text-[10px] font-medium rounded-full",
+                      "px-2 py-0.5 text-2xs font-medium rounded-full",
                       badgeVariant === "success" &&
                         "bg-emerald-500/10 text-emerald-400",
                       badgeVariant === "warning" &&
                         "bg-amber-500/10 text-amber-400",
                       badgeVariant === "default" &&
-                        "bg-zinc-500/10 text-zinc-400",
+                        "bg-ui-6/10 text-ui-7",
                     )}
                   >
                     {badge}
                   </span>
                 )}
             </div>
-            <p className="text-xs text-zinc-500">{description}</p>
+            <p className="text-xs text-ui-6">{description}</p>
           </div>
         </div>
         {collapsible &&
           (isOpen ? (
-            <ChevronUp className="h-4 w-4 text-zinc-500" />
+            <ChevronUp className="h-4 w-4 text-ui-6" />
           ) : (
-            <ChevronDown className="h-4 w-4 text-zinc-500" />
+            <ChevronDown className="h-4 w-4 text-ui-6" />
           ))}
       </div>
       {(!collapsible || isOpen) && (
@@ -225,7 +225,7 @@ export function SettingsClient({
       )}
 
       {/* Top Notice: AI Writing vs Google Profile */}
-      <div className="rounded-xl border border-border bg-zinc-900/30 p-4 text-xs sm:text-sm text-zinc-400">
+      <div className="rounded-xl border border-border bg-ui-2/30 p-4 text-xs sm:text-sm text-ui-7">
         <p>
           {t("ai_settings_notice_text")}{" "}
           <Link
@@ -260,10 +260,10 @@ export function SettingsClient({
       {/* ═══════════════════════════════════════════════════════
           NOTIFICATIONS NOTICE
       ═══════════════════════════════════════════════════════ */}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ui-6">
         <Link
           href="/dashboard/settings?tab=notifications"
-          className="text-zinc-400 hover:text-white underline underline-offset-4 transition-colors"
+          className="text-ui-7 hover:text-ui-12 underline underline-offset-4 transition-colors"
         >
           {t("email_alerts_account_settings_notice")}
         </Link>
@@ -280,7 +280,7 @@ export function SettingsClient({
         defaultOpen={true}
       >
         <div className="space-y-3">
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-ui-7">
             {lastSyncAt
               ? t("last_sync", {
                   date: new Date(lastSyncAt).toLocaleDateString(locale, {
@@ -321,7 +321,7 @@ export function SettingsClient({
             <h3 className="text-sm font-medium text-red-400">
               {t("danger_zone")}
             </h3>
-            <p className="text-xs text-zinc-500">{t("danger_zone_desc")}</p>
+            <p className="text-xs text-ui-6">{t("danger_zone_desc")}</p>
           </div>
         </div>
 
@@ -334,15 +334,15 @@ export function SettingsClient({
               {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="bg-zinc-900 border-border">
+          <AlertDialogContent className="bg-ui-2 border-border">
             <AlertDialogHeader>
-              <AlertDialogTitle className="flex items-center gap-2 text-white">
+              <AlertDialogTitle className="flex items-center gap-2 text-ui-12">
                 <AlertTriangle className="h-5 w-5 text-red-400" />
                 {t("remove_location_confirm_title")}
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-zinc-400">
+              <AlertDialogDescription className="text-ui-7">
                 {t("remove_location_confirm_desc")}{" "}
-                <strong className="text-white">{locationName}</strong>?
+                <strong className="text-ui-12">{locationName}</strong>?
                 <br />
                 <br />
                 {t("remove_location_warning")}
@@ -356,13 +356,13 @@ export function SettingsClient({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700">
+              <AlertDialogCancel className="bg-ui-3 border-ui-4 text-ui-12 hover:bg-ui-4">
                 {t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => void handleRemoveLocation()}
                 disabled={isDeleting}
-                className="bg-red-500 text-white hover:bg-red-600"
+                className="bg-red-500 text-ui-12 hover:bg-red-600"
               >
                 {isDeleting ? (
                   <>

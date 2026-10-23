@@ -32,17 +32,19 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   public chat widget end to end.
 
 ## In progress
-- Design system: `.scratch/design-system/plan.md`. Waiting for the owner's go.
+- Design system: `.scratch/design-system/plan.md`. Done 2026-10-23: every colour and small
+  text size in the UI comes from `styles/tokens/`; verified identical to the live site;
+  `scripts/check-design-tokens.sh` blocks new hardcoded colours. Next: the owner picks the
+  new look (light or dark), then buttons and the remaining greys move with it.
 
 ## Waiting on the owner
-1. Go for the design system work.
-2. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
+1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
    Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.
-3. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
-4. Light (white) look: the owner is leaning to it but has not decided.
+2. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
+3. Light (white) look: the owner is leaning to it but has not decided.
 
 ## Next steps, in order
-1. Design system (after the owner's go).
+1. Design system: the new look, once the owner decides (see Waiting on the owner, item 3).
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return

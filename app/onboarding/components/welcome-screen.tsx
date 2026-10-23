@@ -106,11 +106,11 @@ export function WelcomeScreen({
         >
           <h1
             id="welcome-title"
-            className="text-4xl lg:text-5xl font-bold text-white mb-4 tracking-tight"
+            className="text-4xl lg:text-5xl font-bold text-ui-12 mb-4 tracking-tight"
           >
             {t("welcome_title") || "Welcome to NNH AI Studio"}
           </h1>
-          <p className="text-lg lg:text-xl text-zinc-400 mb-12 max-w-lg mx-auto">
+          <p className="text-lg lg:text-xl text-ui-7 mb-12 max-w-lg mx-auto">
             {t("welcome_subtitle") ||
               "Your AI-powered assistant for managing Google Business Profile reviews and more."}
           </p>
@@ -134,17 +134,17 @@ export function WelcomeScreen({
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.7 + index * 0.1 }}
                 whileHover={{ y: -4, scale: 1.02 }}
-                className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-5 text-left hover:border-zinc-700 transition-colors"
+                className="bg-ui-2/50 border border-ui-3 rounded-xl p-5 text-left hover:border-ui-4 transition-colors"
               >
                 <div
                   className={`w-10 h-10 rounded-lg ${feature.bgColor} flex items-center justify-center mb-3`}
                 >
                   <Icon className={`w-5 h-5 ${feature.color}`} />
                 </div>
-                <h3 className="font-semibold text-white text-sm mb-1">
+                <h3 className="font-semibold text-ui-12 text-sm mb-1">
                   {t(feature.titleKey) || feature.titleKey}
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-ui-6">
                   {t(feature.descKey) || feature.descKey}
                 </p>
               </motion.div>
@@ -161,7 +161,7 @@ export function WelcomeScreen({
           <Button
             onClick={onGetStarted}
             size="lg"
-            className="bg-white hover:bg-zinc-100 text-black font-semibold px-10 h-14 text-lg shadow-xl shadow-white/10 hover:shadow-white/20 transition-all"
+            className="bg-ui-12 hover:bg-ui-10 text-black font-semibold px-10 h-14 text-lg shadow-xl shadow-ui-12/10 hover:shadow-ui-12/20 transition-all"
           >
             {t("welcome_get_started") || "Get Started"}
             <ArrowRight className="w-5 h-5 ml-2" />
@@ -173,18 +173,18 @@ export function WelcomeScreen({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.2 }}
-          className="mt-10 flex items-center justify-center gap-6 text-zinc-600 text-sm"
+          className="mt-10 flex items-center justify-center gap-6 text-ui-5 text-sm"
         >
           <div className="flex items-center gap-1.5">
             <Shield className="w-4 h-4" />
             <span>{t("welcome_badge_secure") || "Secure"}</span>
           </div>
-          <div className="h-4 w-px bg-zinc-800" />
+          <div className="h-4 w-px bg-ui-3" />
           <div className="flex items-center gap-1.5">
             <Zap className="w-4 h-4" />
             <span>{t("welcome_badge_fast") || "Fast Setup"}</span>
           </div>
-          <div className="h-4 w-px bg-zinc-800" />
+          <div className="h-4 w-px bg-ui-3" />
           <div className="flex items-center gap-1.5">
             <Star className="w-4 h-4" />
             <span>{t("welcome_badge_free") || "Free Trial"}</span>
@@ -206,10 +206,10 @@ export function WelcomeHeading(): React.ReactElement {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 10 }}
     >
-      <h1 className="text-3xl lg:text-4xl font-semibold text-white tracking-tight mb-4">
+      <h1 className="text-3xl lg:text-4xl font-semibold text-ui-12 tracking-tight mb-4">
         {t("welcome_title") || "Welcome to NNH AI Studio"}
       </h1>
-      <p className="text-zinc-400 text-lg mb-8">
+      <p className="text-ui-7 text-lg mb-8">
         {t("welcome_subtitle") ||
           "Let's set up your AI-powered business assistant."}
       </p>

@@ -56,7 +56,7 @@ export default async function BlogPage({
       : allPosts;
 
   return (
-    <div className="min-h-screen bg-[#09090b]">
+    <div className="min-h-screen bg-ui-1">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-32 sm:px-6 lg:px-8">
         <BlogHeader locale={currentLocale} />

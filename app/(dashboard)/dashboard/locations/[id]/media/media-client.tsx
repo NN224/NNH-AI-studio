@@ -98,21 +98,21 @@ export function MediaClient({
   return (
     <div className="w-full p-6 pb-24 space-y-6 max-w-7xl mx-auto">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-zinc-800/60">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-ui-3/60">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-border text-primary shrink-0">
             <ImageIcon className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-white tracking-tight">
+              <h2 className="text-xl font-bold text-ui-12 tracking-tight">
                 {t("photo_gallery")}
               </h2>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700/50">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-ui-3 text-ui-7 border border-ui-4/50">
                 {t("photos_count", { count: mediaList.length })}
               </span>
             </div>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-xs text-ui-7 mt-0.5">
               {t("manage_photos_for", { name: locationName })}
             </p>
           </div>
@@ -124,10 +124,10 @@ export function MediaClient({
             variant="outline"
             size="sm"
             asChild
-            className="h-9 px-3 text-xs border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:text-white hover:bg-zinc-800 gap-1.5"
+            className="h-9 px-3 text-xs border-ui-3 bg-ui-2/60 text-ui-8 hover:text-ui-12 hover:bg-ui-3 gap-1.5"
           >
             <Link href={`/dashboard/locations/${locationId}/profile#branding`}>
-              <Sparkles className="h-3.5 w-3.5 text-zinc-400" />
+              <Sparkles className="h-3.5 w-3.5 text-ui-7" />
               <span>{t("edit_logo_cover")}</span>
             </Link>
           </Button>

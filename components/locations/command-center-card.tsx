@@ -168,7 +168,7 @@ function renderStars(rating: number): ReactElement[] {
         "w-4 h-4",
         i < fullStars
           ? "text-amber-400 fill-amber-400"
-          : "text-zinc-600 fill-zinc-600",
+          : "text-ui-5 fill-ui-5",
       )}
     />
   ));
@@ -191,9 +191,9 @@ function StatCard({
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
+    <div className="p-4 hover:bg-ui-12/5 transition-colors cursor-pointer">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
+        <span className="text-ui-6 text-xs font-medium uppercase tracking-wider">
           {label}
         </span>
         {trend !== null &&
@@ -206,7 +206,7 @@ function StatCard({
                 "flex items-center gap-0.5 text-xs",
                 trend === "up" && "text-emerald-400",
                 trend === "down" && "text-red-400",
-                trend === "neutral" && "text-zinc-400",
+                trend === "neutral" && "text-ui-7",
               )}
             >
               {trend === "up" && <ArrowUp className="w-3 h-3" />}
@@ -216,9 +216,9 @@ function StatCard({
           )}
       </div>
       <div className="flex items-baseline gap-2 mb-1">
-        <span className="text-3xl font-bold text-white">{value}</span>
+        <span className="text-3xl font-bold text-ui-12">{value}</span>
         {suffix !== null && suffix !== undefined && suffix !== "" && (
-          <span className="text-zinc-500 text-sm">{suffix}</span>
+          <span className="text-ui-6 text-sm">{suffix}</span>
         )}
       </div>
       {children}
@@ -327,14 +327,14 @@ export function CommandCenterCard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-zinc-900/50 border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
+      className="bg-ui-2/50 border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between p-4 border-b border-white/5">
+      <div className="flex items-center justify-between p-4 border-b border-ui-12/5">
         <div className="flex items-center gap-4">
           {/* Logo & Image Stack */}
           <div className="relative">
-            <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800">
+            <div className="w-16 h-16 rounded-xl overflow-hidden bg-ui-3">
               {(location.coverUrl ?? location.metadata?.coverUrl ?? "") !==
               "" ? (
                 <Image
@@ -353,7 +353,7 @@ export function CommandCenterCard({
               )}
             </div>
             {(location.logoUrl ?? location.metadata?.logoUrl ?? "") !== "" && (
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-ui-2 border-2 border-ui-3 overflow-hidden">
                 <Image
                   src={(location.logoUrl ?? location.metadata?.logoUrl)!}
                   alt={tCommon("logo_alt")}
@@ -368,17 +368,17 @@ export function CommandCenterCard({
           {/* Info */}
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-white font-semibold line-clamp-1">
+              <h3 className="text-ui-12 font-semibold line-clamp-1">
                 {location.locationName}
               </h3>
               {isPaused ? (
-                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <span className="px-2 py-0.5 text-2xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   {tPaused("badge")}
                 </span>
               ) : (
                 <span
                   className={cn(
-                    "px-2 py-0.5 text-[10px] font-semibold rounded-full",
+                    "px-2 py-0.5 text-2xs font-semibold rounded-full",
                     statusBadge.color,
                   )}
                 >
@@ -390,28 +390,28 @@ export function CommandCenterCard({
               {location.primaryCategory !== null &&
                 location.primaryCategory !== undefined &&
                 location.primaryCategory !== "" && (
-                  <span className="text-zinc-500">
+                  <span className="text-ui-6">
                     {location.primaryCategory}
                   </span>
                 )}
-              <span className="text-zinc-700">•</span>
-              <span className="text-zinc-400 flex items-center gap-1">
+              <span className="text-ui-4">•</span>
+              <span className="text-ui-7 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
                 {formatAddress(location.address, t)}
               </span>
               {openStatus && (
                 <>
-                  <span className="text-zinc-700">•</span>
+                  <span className="text-ui-4">•</span>
                   <span
                     className={cn(
                       "flex items-center gap-1",
-                      openStatus.isOpen ? "text-emerald-400" : "text-zinc-500",
+                      openStatus.isOpen ? "text-emerald-400" : "text-ui-6",
                     )}
                   >
                     <span
                       className={cn(
                         "w-1.5 h-1.5 rounded-full",
-                        openStatus.isOpen ? "bg-emerald-400" : "bg-zinc-500",
+                        openStatus.isOpen ? "bg-emerald-400" : "bg-ui-6",
                       )}
                     />
                     {openStatus.text}
@@ -427,7 +427,7 @@ export function CommandCenterCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
+            className="h-9 w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5"
             onClick={() => void handleSync()}
             disabled={isSyncing || isPaused}
             title={t("sync_this_location")}
@@ -437,7 +437,7 @@ export function CommandCenterCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
+            className="h-9 w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5"
             title={t("settings")}
             asChild
           >
@@ -454,7 +454,7 @@ export function CommandCenterCard({
             </Button>
           ) : (
             <Button
-              className="bg-primary hover:bg-primary/90 text-white"
+              className="bg-primary hover:bg-primary/90 text-ui-12"
               asChild
             >
               <Link href={`/dashboard/locations/${location.id}/overview`}>
@@ -466,7 +466,7 @@ export function CommandCenterCard({
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-x divide-white/5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-x divide-ui-12/5">
         {/* Rating */}
         <StatCard
           label={t("rating")}
@@ -500,7 +500,7 @@ export function CommandCenterCard({
           trend={getTrendDirection(performance?.viewsTrend)}
           trendValue={formatTrendValue(performance?.viewsTrend)}
         >
-          <div className="flex items-center gap-1 text-zinc-500">
+          <div className="flex items-center gap-1 text-ui-6">
             <Eye className="w-3 h-3" />
             <span className="text-xs">{t("maps_and_search")}</span>
           </div>
@@ -518,16 +518,16 @@ export function CommandCenterCard({
           trend={getTrendDirection(performance?.actionsTrend)}
           trendValue={formatTrendValue(performance?.actionsTrend)}
         >
-          <div className="flex items-center gap-1 text-zinc-500">
+          <div className="flex items-center gap-1 text-ui-6">
             <MousePointerClick className="w-3 h-3" />
             <span className="text-xs">{t("calls_clicks_dir")}</span>
           </div>
         </StatCard>
 
         {/* Profile Score */}
-        <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
+        <div className="p-4 hover:bg-ui-12/5 transition-colors cursor-pointer">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
+            <span className="text-ui-6 text-xs font-medium uppercase tracking-wider">
               {t("profile")}
             </span>
             <span className={cn("text-xs", scoreColors.text)}>
@@ -539,7 +539,7 @@ export function CommandCenterCard({
               {profileScore.percentage}%
             </span>
           </div>
-          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="h-2 bg-ui-3 rounded-full overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${profileScore.percentage}%` }}
@@ -551,12 +551,12 @@ export function CommandCenterCard({
       </div>
 
       {/* Quick Actions Bar */}
-      <div className="p-3 bg-zinc-800/30 border-t border-white/5 flex items-center justify-between">
+      <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex items-center justify-between">
         <div className={cn("flex items-center gap-2", isPaused && "invisible")}>
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            className="h-8 px-3 bg-ui-4 hover:bg-ui-5 text-ui-8 text-xs font-medium"
             asChild
           >
             <Link href={`/dashboard/locations/${location.id}/reviews`}>
@@ -567,7 +567,7 @@ export function CommandCenterCard({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            className="h-8 px-3 bg-ui-4 hover:bg-ui-5 text-ui-8 text-xs font-medium"
             asChild
           >
             <Link href={`/dashboard/locations/${location.id}/profile`}>
@@ -577,7 +577,7 @@ export function CommandCenterCard({
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-2 text-xs text-ui-6">
           <span>
             {location.lastSyncAt !== null && location.lastSyncAt !== undefined
               ? t("last_synced", {

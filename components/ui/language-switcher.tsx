@@ -95,9 +95,9 @@ function LanguageSwitcher({
           className={cn(
             "gap-2",
             variant === "minimal" &&
-              "border-0 bg-transparent hover:bg-white/10",
+              "border-0 bg-transparent hover:bg-ui-12/10",
             variant === "ghost" &&
-              "text-zinc-400 hover:text-white hover:bg-white/10",
+              "text-ui-7 hover:text-ui-12 hover:bg-ui-12/10",
             isPending && "opacity-50",
             className,
           )}
@@ -112,7 +112,7 @@ function LanguageSwitcher({
             <span
               className={cn(
                 "uppercase font-medium",
-                size === "sm" ? "text-[10px]" : "text-xs",
+                size === "sm" ? "text-2xs" : "text-xs",
               )}
             >
               {currentLocale}

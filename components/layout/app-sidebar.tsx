@@ -182,7 +182,7 @@ export function AppSidebar({
                       className={cn(
                         "flex items-center rounded-lg text-sm font-medium transition-colors",
                         isActive
-                          ? "bg-orange-500/20 text-orange-400"
+                          ? "bg-brand-500/20 text-brand-400"
                           : "text-muted-foreground hover:bg-accent hover:text-foreground",
                         isCollapsed
                           ? "justify-center px-2 py-2 w-full"
@@ -250,7 +250,7 @@ export function FloatingSidebar({
 
   return (
     <TooltipProvider>
-      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/95 border border-border rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)] backdrop-blur-xl">
+      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-ui-1/95 border border-border rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)] backdrop-blur-xl">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -263,8 +263,8 @@ export function FloatingSidebar({
                   className={cn(
                     "h-10 w-10 rounded-full grid place-items-center transition-all",
                     active
-                      ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
-                      : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
+                      ? "bg-brand-500/20 text-brand-400 shadow-lg shadow-brand-500/25 border border-brand-500/50"
+                      : "text-ui-7 hover:text-brand-400 hover:bg-brand-500/10",
                   )}
                 >
                   <Icon className="h-5 w-5" />
@@ -293,8 +293,8 @@ export function FloatingSidebar({
                       className={cn(
                         "h-10 w-10 rounded-full grid place-items-center transition-all",
                         active
-                          ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
-                          : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
+                          ? "bg-brand-500/20 text-brand-400 shadow-lg shadow-brand-500/25 border border-brand-500/50"
+                          : "text-ui-7 hover:text-brand-400 hover:bg-brand-500/10",
                       )}
                     >
                       <Icon className="h-5 w-5" />
@@ -320,7 +320,7 @@ export function FloatingSidebar({
                   size="icon"
                   className={cn(
                     "h-10 w-10 rounded-full grid place-items-center transition-all",
-                    "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
+                    "text-ui-7 hover:text-brand-400 hover:bg-brand-500/10",
                   )}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -398,7 +398,7 @@ export function MobileSidebarContent({
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-orange-500/20 text-orange-400"
+                    ? "bg-brand-500/20 text-brand-400"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >

@@ -10,9 +10,9 @@ export default function PrivacyContent(): ReactElement {
   const t = useTranslations("legal");
 
   return (
-    <div className="min-h-screen bg-[#020202] text-zinc-300">
+    <div className="min-h-screen bg-ui-0 text-ui-8">
       {/* Header */}
-      <header className="border-b border-zinc-900">
+      <header className="border-b border-ui-2">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Image
@@ -21,13 +21,13 @@ export default function PrivacyContent(): ReactElement {
               width={24}
               height={24}
             />
-            <span className="text-white font-medium text-sm">
+            <span className="text-ui-12 font-medium text-sm">
               NNH AI Studio
             </span>
           </Link>
           <Link
             href="/"
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             {t("back_to_home")}
@@ -37,29 +37,29 @@ export default function PrivacyContent(): ReactElement {
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-6 py-16">
-        <h1 className="text-3xl font-semibold text-white mb-2">
+        <h1 className="text-3xl font-semibold text-ui-12 mb-2">
           {t("privacy_title")}
         </h1>
-        <p className="text-zinc-500 text-sm mb-12">{t("last_updated")}</p>
+        <p className="text-ui-6 text-sm mb-12">{t("last_updated")}</p>
 
         <div className="prose prose-invert prose-zinc max-w-none space-y-8">
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section1_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed">
+            <p className="text-ui-7 leading-relaxed">
               {t("privacy_section1_content")}
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section2_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
+            <p className="text-ui-7 leading-relaxed mb-4">
               {t("privacy_section2_intro")}
             </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
+            <ul className="list-disc list-inside text-ui-7 space-y-2 ml-4">
               <li>{t("privacy_collect_account")}</li>
               <li>{t("privacy_collect_google")}</li>
               <li>{t("privacy_collect_business")}</li>
@@ -68,13 +68,13 @@ export default function PrivacyContent(): ReactElement {
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section3_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
+            <p className="text-ui-7 leading-relaxed mb-4">
               {t("privacy_section3_intro")}
             </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
+            <ul className="list-disc list-inside text-ui-7 space-y-2 ml-4">
               <li>{t("privacy_use_provide")}</li>
               <li>{t("privacy_use_sync")}</li>
               <li>{t("privacy_use_ai")}</li>
@@ -84,40 +84,40 @@ export default function PrivacyContent(): ReactElement {
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section4_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed">
+            <p className="text-ui-7 leading-relaxed">
               {t("privacy_section4_content")}
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section5_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed">
+            <p className="text-ui-7 leading-relaxed">
               {t("privacy_section5_content")}
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section6_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed">
+            <p className="text-ui-7 leading-relaxed">
               {t("privacy_section6_content")}
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section7_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed mb-4">
+            <p className="text-ui-7 leading-relaxed mb-4">
               {t("privacy_section7_intro")}
             </p>
-            <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
+            <ul className="list-disc list-inside text-ui-7 space-y-2 ml-4">
               <li>{t("privacy_rights_access")}</li>
               <li>{t("privacy_rights_correct")}</li>
               <li>{t("privacy_rights_delete")}</li>
@@ -127,10 +127,10 @@ export default function PrivacyContent(): ReactElement {
           </section>
 
           <section>
-            <h2 className="text-xl font-medium text-white mb-4">
+            <h2 className="text-xl font-medium text-ui-12 mb-4">
               {t("privacy_section8_title")}
             </h2>
-            <p className="text-zinc-400 leading-relaxed">
+            <p className="text-ui-7 leading-relaxed">
               {t("privacy_section8_content")}{" "}
               <a
                 href="mailto:support@nnh.ae"
@@ -144,16 +144,16 @@ export default function PrivacyContent(): ReactElement {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-900 py-8">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-zinc-600">
+      <footer className="border-t border-ui-2 py-8">
+        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
-            <Link href="/terms" className="hover:text-white transition-colors">
+            <Link href="/terms" className="hover:text-ui-12 transition-colors">
               {t("terms_of_service")}
             </Link>
             <Link
               href="/contact"
-              className="hover:text-white transition-colors"
+              className="hover:text-ui-12 transition-colors"
             >
               {t("contact")}
             </Link>

@@ -37,7 +37,7 @@ export function SiteFooter(): React.ReactElement {
   };
 
   return (
-    <footer className="border-t border-zinc-900 bg-[#020202] pt-16 pb-12 text-sm relative z-10">
+    <footer className="border-t border-ui-2 bg-ui-0 pt-16 pb-12 text-sm relative z-10">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -56,16 +56,16 @@ export function SiteFooter(): React.ReactElement {
                 height={28}
                 className="w-7 h-7"
               />
-              <span className="text-white font-medium tracking-tight">
+              <span className="text-ui-12 font-medium tracking-tight">
                 NNH AI Studio
               </span>
             </Link>
-            <p className="text-xs text-zinc-500 max-w-xs mb-6">
+            <p className="text-xs text-ui-6 max-w-xs mb-6">
               {t("footer_brand_desc")}
             </p>
             <a
               href="mailto:support@nnh.ae"
-              className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-xs"
+              className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-xs"
             >
               <Mail className="w-3.5 h-3.5" />
               support@nnh.ae
@@ -74,10 +74,10 @@ export function SiteFooter(): React.ReactElement {
 
           {/* Product Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">
+            <h4 className="font-medium text-ui-12 mb-4">
               {t("footer_product")}
             </h4>
-            <ul className="space-y-2.5 text-zinc-500">
+            <ul className="space-y-2.5 text-ui-6">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -93,10 +93,10 @@ export function SiteFooter(): React.ReactElement {
 
           {/* Resources Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">
+            <h4 className="font-medium text-ui-12 mb-4">
               {t("footer_resources")}
             </h4>
-            <ul className="space-y-2.5 text-zinc-500">
+            <ul className="space-y-2.5 text-ui-6">
               {footerLinks.resources.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -112,10 +112,10 @@ export function SiteFooter(): React.ReactElement {
 
           {/* Company Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">
+            <h4 className="font-medium text-ui-12 mb-4">
               {t("footer_company")}
             </h4>
-            <ul className="space-y-2.5 text-zinc-500">
+            <ul className="space-y-2.5 text-ui-6">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -131,8 +131,8 @@ export function SiteFooter(): React.ReactElement {
 
           {/* Legal Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">{t("footer_legal")}</h4>
-            <ul className="space-y-2.5 text-zinc-500">
+            <h4 className="font-medium text-ui-12 mb-4">{t("footer_legal")}</h4>
+            <ul className="space-y-2.5 text-ui-6">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -148,19 +148,19 @@ export function SiteFooter(): React.ReactElement {
         </motion.div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-zinc-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-xs text-zinc-600">
+        <div className="border-t border-ui-2 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-xs text-ui-5">
             © {currentYear} NNH AI Studio. {t("footer_all_rights_reserved")}
           </p>
           <Link
             href="/status"
-            className="flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
+            className="flex items-center gap-2 px-3 py-1 rounded-full bg-ui-2 border border-ui-3 hover:border-ui-4 transition-colors"
           >
             <div className="relative w-2 h-2">
               <div className="absolute w-full h-full bg-green-500 rounded-full animate-pulse" />
               <div className="relative w-full h-full bg-green-500 rounded-full" />
             </div>
-            <span className="text-[10px] font-mono text-zinc-400">
+            <span className="text-2xs font-mono text-ui-7">
               {t("footer_all_systems_operational")}
             </span>
           </Link>

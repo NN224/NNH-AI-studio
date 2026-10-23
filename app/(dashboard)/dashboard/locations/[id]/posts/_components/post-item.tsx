@@ -116,7 +116,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-[11px]"
+            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-caption"
           >
             {t("status_live")}
           </Badge>
@@ -125,7 +125,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-amber-500/30 bg-amber-500/10 text-amber-500 text-[11px]"
+            className="border-amber-500/30 bg-amber-500/10 text-amber-500 text-caption"
           >
             {t("status_processing")}
           </Badge>
@@ -134,7 +134,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-destructive/30 bg-destructive/10 text-destructive text-[11px]"
+            className="border-destructive/30 bg-destructive/10 text-destructive text-caption"
           >
             {t("status_rejected")}
           </Badge>
@@ -143,7 +143,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-purple-500/30 bg-purple-500/10 text-purple-400 text-[11px]"
+            className="border-purple-500/30 bg-purple-500/10 text-purple-400 text-caption"
           >
             {t("status_scheduled")}
           </Badge>
@@ -152,14 +152,14 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-muted bg-muted/40 text-muted-foreground text-[11px]"
+            className="border-muted bg-muted/40 text-muted-foreground text-caption"
           >
             {t("status_expired")}
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="text-[11px]">
+          <Badge variant="outline" className="text-caption">
             {state}
           </Badge>
         );
@@ -200,7 +200,7 @@ export function PostItem({
               {post.topicType === "EVENT" && (
                 <Badge
                   variant="outline"
-                  className="border-blue-500/30 bg-blue-500/10 text-blue-500 text-[11px]"
+                  className="border-blue-500/30 bg-blue-500/10 text-blue-500 text-caption"
                 >
                   {t("badge_event")}
                 </Badge>
@@ -208,7 +208,7 @@ export function PostItem({
               {post.topicType === "OFFER" && (
                 <Badge
                   variant="outline"
-                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-[11px]"
+                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-caption"
                 >
                   {t("badge_offer")}
                 </Badge>

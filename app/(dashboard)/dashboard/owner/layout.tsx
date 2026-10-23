@@ -122,7 +122,7 @@ export default function OwnerLayout({
       {/* Sidebar */}
       <aside
         className={cn(
-          "border-r bg-zinc-950/50 transition-all duration-300 flex flex-col",
+          "border-r bg-ui-1/50 transition-all duration-300 flex flex-col",
           collapsed ? "w-16" : "w-64",
         )}
       >
@@ -135,7 +135,7 @@ export default function OwnerLayout({
               </div>
               <div>
                 <h2 className="text-sm font-semibold">{t("admin_panel")}</h2>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   {t("owner_only")}
                 </p>
               </div>
@@ -161,7 +161,7 @@ export default function OwnerLayout({
             {sidebarItems.map((section, i) => (
               <div key={i}>
                 {!collapsed && (
-                  <h3 className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3 className="mb-2 px-3 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {t(section.titleKey)}
                   </h3>
                 )}

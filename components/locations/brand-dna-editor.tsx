@@ -70,7 +70,7 @@ export function BrandDNAEditor({
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-500 text-white shadow-sm">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-pink-500 text-ui-12 shadow-sm">
             <Sparkles className="size-6" />
           </div>
           <div>

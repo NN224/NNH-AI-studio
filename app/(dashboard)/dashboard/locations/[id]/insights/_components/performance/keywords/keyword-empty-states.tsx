@@ -47,11 +47,11 @@ export function SearchKeywordsSkeleton({ t }: EmptyStatesProps): React.JSX.Eleme
 export function EmptyState({ t }: EmptyStatesProps): React.JSX.Element {
   return (
     <div className="text-center py-8">
-      <div className="w-12 h-12 mx-auto rounded-full bg-zinc-800 flex items-center justify-center mb-3">
-        <Search className="w-6 h-6 text-zinc-500" />
+      <div className="w-12 h-12 mx-auto rounded-full bg-ui-3 flex items-center justify-center mb-3">
+        <Search className="w-6 h-6 text-ui-6" />
       </div>
-      <p className="text-sm text-zinc-500">{t("no_search_keywords")}</p>
-      <p className="text-xs text-zinc-600 mt-1">
+      <p className="text-sm text-ui-6">{t("no_search_keywords")}</p>
+      <p className="text-xs text-ui-5 mt-1">
         {t("no_search_keywords_desc")}
       </p>
     </div>

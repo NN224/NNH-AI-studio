@@ -47,7 +47,7 @@ export function OnboardingProgressBar({
     >
       {/* Progress bar */}
       <div
-        className="h-1 bg-zinc-900"
+        className="h-1 bg-ui-2"
         role="progressbar"
         aria-valuenow={Math.round(progress)}
         aria-valuemin={0}
@@ -58,12 +58,12 @@ export function OnboardingProgressBar({
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="h-full bg-gradient-to-r from-primary to-orange-500"
+          className="h-full bg-gradient-to-r from-primary to-brand-500"
         />
       </div>
 
       {/* Navigation bar */}
-      <div className="bg-black/80 backdrop-blur-sm border-b border-zinc-800/50">
+      <div className="bg-black/80 backdrop-blur-sm border-b border-ui-3/50">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           {/* Back button */}
           <div className="w-24">
@@ -72,7 +72,7 @@ export function OnboardingProgressBar({
                 onClick={onBack}
                 variant="ghost"
                 size="sm"
-                className="text-zinc-500 hover:text-white gap-1.5 -ml-2"
+                className="text-ui-6 hover:text-ui-12 gap-1.5 -ml-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {t("back") || "Back"}
@@ -94,7 +94,7 @@ export function OnboardingProgressBar({
                     <div
                       className={cn(
                         "w-8 h-0.5 transition-colors duration-300",
-                        isComplete ? "bg-primary" : "bg-zinc-800",
+                        isComplete ? "bg-primary" : "bg-ui-3",
                       )}
                     />
                   )}
@@ -109,7 +109,7 @@ export function OnboardingProgressBar({
                         isComplete && "bg-primary text-primary-foreground",
                         isActive &&
                           "bg-primary/20 text-primary border border-primary",
-                        !isComplete && !isActive && "bg-zinc-800 text-zinc-500",
+                        !isComplete && !isActive && "bg-ui-3 text-ui-6",
                       )}
                     >
                       {isComplete ? "✓" : index + 1}
@@ -117,9 +117,9 @@ export function OnboardingProgressBar({
                     <span
                       className={cn(
                         "text-xs font-medium hidden sm:block transition-colors duration-300",
-                        isActive && "text-white",
+                        isActive && "text-ui-12",
                         isComplete && "text-primary",
-                        !isActive && !isComplete && "text-zinc-600",
+                        !isActive && !isComplete && "text-ui-5",
                       )}
                     >
                       {getStepLabel(step)}

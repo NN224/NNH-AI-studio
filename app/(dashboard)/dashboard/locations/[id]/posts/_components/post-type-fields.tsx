@@ -187,7 +187,7 @@ export function PostTypeFields({
                   className="text-xs text-muted-foreground flex items-center justify-between"
                 >
                   <span>{t("start_time_label")}</span>
-                  <span className="text-[11px]">({t("optional")})</span>
+                  <span className="text-caption">({t("optional")})</span>
                 </Label>
                 <Input
                   id="post-start-time"
@@ -228,7 +228,7 @@ export function PostTypeFields({
                   className="text-xs text-muted-foreground flex items-center justify-between"
                 >
                   <span>{t("end_time_label")}</span>
-                  <span className="text-[11px]">({t("optional")})</span>
+                  <span className="text-caption">({t("optional")})</span>
                 </Label>
                 <Input
                   id="post-end-time"
@@ -256,7 +256,7 @@ export function PostTypeFields({
                     className="text-sm font-medium flex items-center justify-between"
                   >
                     <span>{t("coupon_code_label")}</span>
-                    <span className="text-[11px] text-muted-foreground font-normal">
+                    <span className="text-caption text-muted-foreground font-normal">
                       ({t("optional")})
                     </span>
                   </Label>
@@ -280,7 +280,7 @@ export function PostTypeFields({
                     className="text-sm font-medium flex items-center justify-between"
                   >
                     <span>{t("redeem_url_label")}</span>
-                    <span className="text-[11px] text-muted-foreground font-normal">
+                    <span className="text-caption text-muted-foreground font-normal">
                       ({t("optional")})
                     </span>
                   </Label>
@@ -306,7 +306,7 @@ export function PostTypeFields({
                   className="text-sm font-medium flex items-center justify-between"
                 >
                   <span>{t("terms_label")}</span>
-                  <span className="text-[11px] text-muted-foreground font-normal">
+                  <span className="text-caption text-muted-foreground font-normal">
                     ({t("optional")})
                   </span>
                 </Label>

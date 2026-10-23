@@ -16,7 +16,7 @@ export function ChatLoading(): React.JSX.Element {
           key={delay}
           aria-hidden="true"
           style={{ animationDelay: `${delay}ms` }}
-          className="size-1.5 rounded-full bg-zinc-500 animate-pulse motion-reduce:animate-none"
+          className="size-1.5 rounded-full bg-ui-6 animate-pulse motion-reduce:animate-none"
         />
       ))}
       <span className="sr-only">{t("ai_thinking")}</span>

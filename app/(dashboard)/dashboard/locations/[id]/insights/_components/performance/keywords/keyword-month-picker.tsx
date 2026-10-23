@@ -62,7 +62,7 @@ export function KeywordMonthPicker({
 
   return (
     <select
-      className="text-sm bg-zinc-800 border border-zinc-700 rounded-lg ps-3 pe-8 py-1.5 text-zinc-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="text-sm bg-ui-3 border border-ui-4 rounded-lg ps-3 pe-8 py-1.5 text-ui-8 focus:outline-none focus:ring-2 focus:ring-indigo-500"
       aria-label={t("select_month")}
       value={
         selectedMonth !== null

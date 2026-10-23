@@ -42,10 +42,10 @@ export function ReviewsToolbar({
     <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-3">
       {/* Title & Filters */}
       <div className="flex items-center gap-3">
-        <h3 className="text-white font-semibold text-sm">{t("all_reviews")}</h3>
+        <h3 className="text-ui-12 font-semibold text-sm">{t("all_reviews")}</h3>
 
         <div
-          className="flex bg-zinc-800/60 rounded-lg p-0.5 border border-border"
+          className="flex bg-ui-3/60 rounded-lg p-0.5 border border-border"
           role="tablist"
           aria-label={t("review_filters")}
         >
@@ -69,8 +69,8 @@ export function ReviewsToolbar({
                 className={cn(
                   "px-2.5 py-1 text-xs font-medium rounded-md transition-colors",
                   filter === f
-                    ? "bg-zinc-700 text-white shadow-sm"
-                    : "text-zinc-400 hover:text-white",
+                    ? "bg-ui-4 text-ui-12 shadow-sm"
+                    : "text-ui-7 hover:text-ui-12",
                 )}
               >
                 {f === "negative" && (
@@ -102,7 +102,7 @@ export function ReviewsToolbar({
             "text-xs gap-1.5 h-8",
             selectionMode
               ? "bg-primary text-black hover:bg-primary/90"
-              : "border-border text-zinc-300 hover:bg-zinc-800",
+              : "border-border text-ui-8 hover:bg-ui-3",
           )}
         >
           <CheckSquare className="w-3.5 h-3.5" />
@@ -111,13 +111,13 @@ export function ReviewsToolbar({
 
         {/* Search input with RTL-safe start/ps positioning and iOS zoom fix */}
         <div className="relative flex-1 min-w-[8rem] sm:flex-none">
-          <Search className="w-3.5 h-3.5 text-zinc-500 absolute start-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-ui-6 absolute start-2.5 top-1/2 -translate-y-1/2" />
           <Input
             type="text"
             placeholder={t("search")}
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="w-full sm:w-44 bg-zinc-800/50 border-border rounded-lg ps-8 pe-3 py-1.5 text-sm sm:text-xs text-white placeholder-zinc-500"
+            className="w-full sm:w-44 bg-ui-3/50 border-border rounded-lg ps-8 pe-3 py-1.5 text-sm sm:text-xs text-ui-12 placeholder-ui-6"
           />
         </div>
 
@@ -126,8 +126,8 @@ export function ReviewsToolbar({
           value={sortBy}
           onValueChange={(v) => onSortByChange(v as SortBy)}
         >
-          <SelectTrigger className="w-full sm:w-[140px] h-8 bg-zinc-800/50 border-border text-sm sm:text-xs text-zinc-300">
-            <ArrowUpDown className="w-3 h-3 me-1.5 text-zinc-500" />
+          <SelectTrigger className="w-full sm:w-[140px] h-8 bg-ui-3/50 border-border text-sm sm:text-xs text-ui-8">
+            <ArrowUpDown className="w-3 h-3 me-1.5 text-ui-6" />
             <SelectValue placeholder={t("sort_by")} />
           </SelectTrigger>
           <SelectContent>

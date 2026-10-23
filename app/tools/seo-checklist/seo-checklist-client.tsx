@@ -302,18 +302,18 @@ export function SeoChecklistClient(): React.ReactElement {
       >
         {/* Hero */}
         <div className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-sm font-medium mb-6">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             {formatSeoChecklistTemplate(copy.heroBadge, { count: TOTAL_ITEMS })}
           </span>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-ui-12 mb-4 tracking-tight">
             {copy.heroTitle}
             <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-600">
               {copy.heroHighlight}
             </span>
           </h1>
-          <p className="text-lg text-zinc-400 max-w-lg mx-auto leading-relaxed">
+          <p className="text-lg text-ui-7 max-w-lg mx-auto leading-relaxed">
             {formatSeoChecklistTemplate(copy.heroDescription, {
               count: TOTAL_ITEMS,
             })}
@@ -321,16 +321,16 @@ export function SeoChecklistClient(): React.ReactElement {
         </div>
 
         {/* Overall Progress */}
-        <div className="mb-8 p-5 rounded-xl border border-zinc-800 bg-zinc-900/30">
+        <div className="mb-8 p-5 rounded-xl border border-ui-3 bg-ui-2/30">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-white">
+            <span className="text-sm font-medium text-ui-12">
               {copy.overallProgress}
             </span>
             <span className={`text-sm font-bold ${progressTextColor}`}>
               {checkedItems.size} / {TOTAL_ITEMS} ({overallProgress}%)
             </span>
           </div>
-          <div className="w-full h-3 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="w-full h-3 bg-ui-3 rounded-full overflow-hidden">
             <motion.div
               className={`h-full rounded-full ${progressColor}`}
               initial={{ width: 0 }}
@@ -344,7 +344,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 onClick={handleExportPdf}
                 variant="outline"
                 size="sm"
-                className="border-zinc-700 text-zinc-300 hover:border-orange-500/40 text-xs h-8"
+                className="border-ui-4 text-ui-8 hover:border-brand-500/40 text-xs h-8"
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" />
                 {copy.exportPdf}
@@ -355,7 +355,7 @@ export function SeoChecklistClient(): React.ReactElement {
                 }}
                 variant="ghost"
                 size="sm"
-                className="text-zinc-500 hover:text-red-400 text-xs h-8"
+                className="text-ui-6 hover:text-red-400 text-xs h-8"
               >
                 <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                 {copy.reset}
@@ -382,27 +382,27 @@ export function SeoChecklistClient(): React.ReactElement {
                   ? "text-yellow-400"
                   : catPct > 0
                     ? "text-red-400"
-                    : "text-zinc-600";
+                    : "text-ui-5";
 
             return (
               <div
                 key={category.id}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/30 overflow-hidden"
+                className="rounded-xl border border-ui-3 bg-ui-2/30 overflow-hidden"
               >
                 {/* Category Header */}
                 <button
                   onClick={() => toggleCategory(category.id)}
-                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-zinc-800/20 transition-colors"
+                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-ui-3/20 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-zinc-800/80 flex items-center justify-center">
-                      <Icon className="w-4 h-4 text-zinc-400" />
+                    <div className="w-9 h-9 rounded-lg bg-ui-3/80 flex items-center justify-center">
+                      <Icon className="w-4 h-4 text-ui-7" />
                     </div>
                     <div className="text-left">
-                      <span className="font-medium text-white block">
+                      <span className="font-medium text-ui-12 block">
                         {category.title}
                       </span>
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-ui-6">
                         {formatSeoChecklistTemplate(copy.completed, {
                           done: catChecked,
                           total: category.items.length,
@@ -415,16 +415,16 @@ export function SeoChecklistClient(): React.ReactElement {
                       {catPct}%
                     </span>
                     {isCollapsed ? (
-                      <ChevronDown className="w-4 h-4 text-zinc-500" />
+                      <ChevronDown className="w-4 h-4 text-ui-6" />
                     ) : (
-                      <ChevronUp className="w-4 h-4 text-zinc-500" />
+                      <ChevronUp className="w-4 h-4 text-ui-6" />
                     )}
                   </div>
                 </button>
 
                 {/* Category Progress Bar */}
                 <div className="px-5 pb-1">
-                  <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="w-full h-1 bg-ui-3 rounded-full overflow-hidden">
                     <motion.div
                       className={`h-full rounded-full ${
                         catPct >= 66
@@ -449,7 +449,7 @@ export function SeoChecklistClient(): React.ReactElement {
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className="divide-y divide-zinc-800/30">
+                      <div className="divide-y divide-ui-3/30">
                         {category.items.map((item) => {
                           const isChecked = checkedItems.has(item.id);
                           const isExpanded = expandedItems.has(item.id);
@@ -467,7 +467,7 @@ export function SeoChecklistClient(): React.ReactElement {
                                     {isChecked ? (
                                       <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                                     ) : (
-                                      <Circle className="w-5 h-5 text-zinc-600" />
+                                      <Circle className="w-5 h-5 text-ui-5" />
                                     )}
                                   </motion.div>
                                 </button>
@@ -479,8 +479,8 @@ export function SeoChecklistClient(): React.ReactElement {
                                     <span
                                       className={`text-sm leading-relaxed ${
                                         isChecked
-                                          ? "text-zinc-300 line-through decoration-zinc-600"
-                                          : "text-zinc-400"
+                                          ? "text-ui-8 line-through decoration-ui-5"
+                                          : "text-ui-7"
                                       }`}
                                     >
                                       {item.label}
@@ -491,7 +491,7 @@ export function SeoChecklistClient(): React.ReactElement {
                                   onClick={() => {
                                     toggleHowTo(item.id);
                                   }}
-                                  className="flex-shrink-0 text-zinc-600 hover:text-zinc-400 transition-colors"
+                                  className="flex-shrink-0 text-ui-5 hover:text-ui-7 transition-colors"
                                   title={copy.howTo}
                                 >
                                   <Info className="w-4 h-4" />
@@ -506,9 +506,9 @@ export function SeoChecklistClient(): React.ReactElement {
                                     transition={{ duration: 0.2 }}
                                     className="overflow-hidden"
                                   >
-                                    <div className="mx-5 mb-3 p-3 bg-zinc-800/30 rounded-lg">
-                                      <p className="text-xs text-zinc-400 leading-relaxed">
-                                        <span className="text-orange-400 font-medium">
+                                    <div className="mx-5 mb-3 p-3 bg-ui-3/30 rounded-lg">
+                                      <p className="text-xs text-ui-7 leading-relaxed">
+                                        <span className="text-brand-400 font-medium">
                                           {copy.howToPrefix}
                                         </span>{" "}
                                         {item.howTo}
@@ -530,23 +530,23 @@ export function SeoChecklistClient(): React.ReactElement {
         </div>
 
         {/* CTA Section */}
-        <div className="mt-12 rounded-2xl border border-border bg-gradient-to-br from-orange-500/5 to-transparent p-8 md:p-10 text-center">
+        <div className="mt-12 rounded-2xl border border-border bg-gradient-to-br from-brand-500/5 to-transparent p-8 md:p-10 text-center">
           <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-orange-400" />
+            <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-brand-400" />
             </div>
           </div>
-          <h3 className="text-2xl font-bold text-white mb-3">
+          <h3 className="text-2xl font-bold text-ui-12 mb-3">
             {copy.ctaTitle}
           </h3>
-          <p className="text-zinc-400 max-w-lg mx-auto mb-6 leading-relaxed">
+          <p className="text-ui-7 max-w-lg mx-auto mb-6 leading-relaxed">
             {copy.ctaDescription}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/signup">
               <Button
                 size="lg"
-                className="h-12 px-8 bg-orange-500 hover:bg-orange-600 text-white font-semibold"
+                className="h-12 px-8 bg-brand-500 hover:bg-brand-600 text-ui-12 font-semibold"
               >
                 {copy.ctaPrimary}
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -556,7 +556,7 @@ export function SeoChecklistClient(): React.ReactElement {
               <Button
                 size="lg"
                 variant="ghost"
-                className="h-12 px-8 text-zinc-400 hover:text-white"
+                className="h-12 px-8 text-ui-7 hover:text-ui-12"
               >
                 {copy.ctaSecondary}
               </Button>
@@ -574,21 +574,21 @@ export function SeoChecklistClient(): React.ReactElement {
               exit={{ opacity: 0 }}
             >
               <motion.div
-                className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6"
+                className="w-full max-w-sm rounded-2xl border border-ui-3 bg-ui-2 p-6"
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
               >
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className="text-lg font-semibold text-ui-12 mb-2">
                   {copy.resetTitle}
                 </h4>
-                <p className="text-sm text-zinc-400 mb-4">
+                <p className="text-sm text-ui-7 mb-4">
                   {copy.resetDescription}
                 </p>
                 <div className="flex gap-2">
                   <Button
                     onClick={handleReset}
-                    className="flex-1 bg-red-500 hover:bg-red-600 text-white"
+                    className="flex-1 bg-red-500 hover:bg-red-600 text-ui-12"
                   >
                     {copy.resetAll}
                   </Button>
@@ -597,7 +597,7 @@ export function SeoChecklistClient(): React.ReactElement {
                       setShowResetConfirm(false);
                     }}
                     variant="ghost"
-                    className="flex-1 text-zinc-400 hover:text-white"
+                    className="flex-1 text-ui-7 hover:text-ui-12"
                   >
                     {copy.cancel}
                   </Button>

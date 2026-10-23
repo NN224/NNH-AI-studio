@@ -159,10 +159,10 @@ export function BasicInfoSection({
             <Input
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="bg-zinc-900 border-white/10"
+              className="bg-ui-2 border-ui-12/10"
             />
             {businessName.trim() !== (data.locationName ?? "").trim() && (
-              <p className="text-[10px] text-amber-400 mt-1">
+              <p className="text-2xs text-amber-400 mt-1">
                 {t("business_name_change_warning")}
               </p>
             )}
@@ -237,7 +237,7 @@ export function BasicInfoSection({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+971 4 123 4567"
-                className="ps-10 bg-zinc-900 border-white/10"
+                className="ps-10 bg-ui-2 border-ui-12/10"
               />
             </div>
           </div>
@@ -254,7 +254,7 @@ export function BasicInfoSection({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder={t("placeholder_website")}
-                className="ps-10 bg-zinc-900 border-white/10"
+                className="ps-10 bg-ui-2 border-ui-12/10"
               />
             </div>
           </div>

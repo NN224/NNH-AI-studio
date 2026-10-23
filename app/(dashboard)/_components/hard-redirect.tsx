@@ -17,5 +17,5 @@ export function HardRedirect({ to }: { to: string }): React.ReactElement {
     window.location.replace(to);
   }, [to]);
 
-  return <div className="min-h-screen bg-zinc-950" aria-busy="true" />;
+  return <div className="min-h-screen bg-ui-1" aria-busy="true" />;
 }

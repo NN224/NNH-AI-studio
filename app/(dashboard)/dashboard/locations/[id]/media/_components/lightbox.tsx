@@ -155,17 +155,17 @@ export function Lightbox({
           {item.category && (
             <Badge
               variant="secondary"
-              className="bg-zinc-800/90 text-zinc-200 border-zinc-700 text-xs px-2.5 py-1 truncate"
+              className="bg-ui-3/90 text-ui-9 border-ui-4 text-xs px-2.5 py-1 truncate"
             >
               {categoryLabel(item.category)}
             </Badge>
           )}
           {formattedDate && (
-            <span className="hidden sm:inline text-xs text-zinc-400">
+            <span className="hidden sm:inline text-xs text-ui-7">
               {formattedDate}
             </span>
           )}
-          <span className="text-xs text-zinc-400 font-medium px-2 py-0.5 rounded-full bg-zinc-900/80 border border-zinc-800">
+          <span className="text-xs text-ui-7 font-medium px-2 py-0.5 rounded-full bg-ui-2/80 border border-ui-3">
             {t("photo_counter", {
               current: activeIndex + 1,
               total: items.length,
@@ -180,7 +180,7 @@ export function Lightbox({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 transition-colors gap-1.5"
+              className="inline-flex items-center justify-center h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium text-ui-8 hover:text-ui-12 bg-ui-2/80 hover:bg-ui-3 transition-colors gap-1.5"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t("view_original")}</span>
@@ -205,7 +205,7 @@ export function Lightbox({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="h-8 w-8 sm:h-9 sm:w-9 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-full"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-3 rounded-full"
             aria-label={t("close")}
           >
             <X className="h-5 w-5" />
@@ -229,7 +229,7 @@ export function Lightbox({
           disabled={!hasPrev}
           aria-label={t("previous_photo")}
           className={cn(
-            "absolute start-2 sm:start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-white border border-zinc-700/50 backdrop-blur-sm transition-opacity",
+            "absolute start-2 sm:start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-ui-12 border border-ui-4/50 backdrop-blur-sm transition-opacity",
             !hasPrev && "opacity-0 pointer-events-none",
           )}
         >
@@ -260,7 +260,7 @@ export function Lightbox({
           disabled={!hasNext}
           aria-label={t("next_photo")}
           className={cn(
-            "absolute end-2 sm:end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-white border border-zinc-700/50 backdrop-blur-sm transition-opacity",
+            "absolute end-2 sm:end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-ui-12 border border-ui-4/50 backdrop-blur-sm transition-opacity",
             !hasNext && "opacity-0 pointer-events-none",
           )}
         >
@@ -271,7 +271,7 @@ export function Lightbox({
       {/* Bottom spacer / info */}
       <div className="h-3 sm:h-4 text-center">
         {item.description && (
-          <p className="text-xs text-zinc-400 truncate max-w-lg mx-auto">
+          <p className="text-xs text-ui-7 truncate max-w-lg mx-auto">
             {item.description}
           </p>
         )}

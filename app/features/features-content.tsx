@@ -94,9 +94,9 @@ export default function FeaturesContent(): React.ReactElement {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020202] text-zinc-300">
+    <div className="min-h-screen bg-ui-0 text-ui-8">
       {/* Header */}
-      <header className="border-b border-zinc-900">
+      <header className="border-b border-ui-2">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Image
@@ -105,13 +105,13 @@ export default function FeaturesContent(): React.ReactElement {
               width={24}
               height={24}
             />
-            <span className="text-white font-medium text-sm">
+            <span className="text-ui-12 font-medium text-sm">
               NNH AI Studio
             </span>
           </Link>
           <Link
             href="/"
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             {t("back")}
@@ -121,30 +121,30 @@ export default function FeaturesContent(): React.ReactElement {
 
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-6">
+        <span className="inline-block px-3 py-1 rounded-full bg-ui-2 border border-ui-3 text-caption font-medium text-ui-7 uppercase tracking-wider mb-6">
           {t("badge")}
         </span>
-        <h1 className="text-4xl md:text-5xl font-semibold text-white mb-6 tracking-tight">
+        <h1 className="text-4xl md:text-5xl font-semibold text-ui-12 mb-6 tracking-tight">
           {t("hero_title_line1")}
           <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-300">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-brand-300">
             {t("hero_title_line2")}
           </span>
         </h1>
-        <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-10">
+        <p className="text-lg text-ui-7 max-w-2xl mx-auto mb-10">
           {t("hero_description")}
         </p>
         <div className="flex justify-center gap-4">
           <Link
             href="/signup"
-            className="h-11 px-7 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)] inline-flex items-center gap-2"
+            className="h-11 px-7 rounded-full bg-primary hover:bg-primary/90 text-ui-12 text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)] inline-flex items-center gap-2"
           >
             {t("cta_trial")}
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/pricing"
-            className="h-11 px-7 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white text-sm font-medium transition-all inline-flex items-center"
+            className="h-11 px-7 rounded-full bg-ui-2 border border-ui-3 text-ui-8 hover:text-ui-12 text-sm font-medium transition-all inline-flex items-center"
           >
             {t("cta_pricing")}
           </Link>
@@ -157,24 +157,24 @@ export default function FeaturesContent(): React.ReactElement {
           {mainFeatures.map((feature) => (
             <div
               key={feature.title}
-              className="p-8 rounded-2xl bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all"
+              className="p-8 rounded-2xl bg-ui-2/30 border border-ui-3 hover:border-ui-4 transition-all"
             >
               <div
                 className={`w-12 h-12 rounded-xl ${feature.color} flex items-center justify-center mb-6`}
               >
                 <feature.icon className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-semibold text-white mb-3">
+              <h2 className="text-xl font-semibold text-ui-12 mb-3">
                 {feature.title}
               </h2>
-              <p className="text-zinc-400 mb-6 leading-relaxed">
+              <p className="text-ui-7 mb-6 leading-relaxed">
                 {feature.description}
               </p>
               <ul className="space-y-2">
                 {feature.benefits.map((benefit) => (
                   <li
                     key={benefit}
-                    className="flex items-center gap-3 text-sm text-zinc-300"
+                    className="flex items-center gap-3 text-sm text-ui-8"
                   >
                     <Check className="w-4 h-4 text-primary flex-shrink-0" />
                     {benefit}
@@ -188,20 +188,20 @@ export default function FeaturesContent(): React.ReactElement {
 
       {/* Additional Features Grid */}
       <section className="max-w-6xl mx-auto px-6 pb-20">
-        <h2 className="text-2xl font-semibold text-white mb-8 text-center">
+        <h2 className="text-2xl font-semibold text-ui-12 mb-8 text-center">
           {t("more_title")}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {additionalFeatures.map((feature) => (
             <div
               key={feature.title}
-              className="p-5 rounded-xl bg-zinc-900/20 border border-zinc-800/50 hover:border-zinc-700 transition-all"
+              className="p-5 rounded-xl bg-ui-2/20 border border-ui-3/50 hover:border-ui-4 transition-all"
             >
-              <feature.icon className="w-5 h-5 text-zinc-500 mb-3" />
-              <h3 className="text-sm font-medium text-white mb-1">
+              <feature.icon className="w-5 h-5 text-ui-6 mb-3" />
+              <h3 className="text-sm font-medium text-ui-12 mb-1">
                 {feature.title}
               </h3>
-              <p className="text-xs text-zinc-500">{feature.description}</p>
+              <p className="text-xs text-ui-6">{feature.description}</p>
             </div>
           ))}
         </div>
@@ -209,14 +209,14 @@ export default function FeaturesContent(): React.ReactElement {
 
       {/* CTA */}
       <section className="max-w-4xl mx-auto px-6 pb-20 text-center">
-        <div className="p-10 rounded-2xl bg-gradient-to-b from-primary/10 to-zinc-900/50 border border-primary/20">
-          <h2 className="text-2xl font-semibold text-white mb-4">
+        <div className="p-10 rounded-2xl bg-gradient-to-b from-primary/10 to-ui-2/50 border border-primary/20">
+          <h2 className="text-2xl font-semibold text-ui-12 mb-4">
             {t("cta_ready_title")}
           </h2>
-          <p className="text-zinc-400 mb-8">{t("cta_ready_desc")}</p>
+          <p className="text-ui-7 mb-8">{t("cta_ready_desc")}</p>
           <Link
             href="/signup"
-            className="h-11 px-8 rounded-full bg-white text-black hover:bg-zinc-200 text-sm font-medium transition-all inline-flex items-center gap-2"
+            className="h-11 px-8 rounded-full bg-ui-12 text-black hover:bg-ui-9 text-sm font-medium transition-all inline-flex items-center gap-2"
           >
             {t("cta_trial")}
             <ArrowRight className="w-4 h-4" />
@@ -225,25 +225,25 @@ export default function FeaturesContent(): React.ReactElement {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-900 py-8">
-        <div className="max-w-6xl mx-auto px-6 flex justify-between items-center text-xs text-zinc-600">
+      <footer className="border-t border-ui-2 py-8">
+        <div className="max-w-6xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
             <Link
               href="/pricing"
-              className="hover:text-white transition-colors"
+              className="hover:text-ui-12 transition-colors"
             >
               {t("footer_pricing")}
             </Link>
             <Link
               href="/contact"
-              className="hover:text-white transition-colors"
+              className="hover:text-ui-12 transition-colors"
             >
               {t("footer_contact")}
             </Link>
             <Link
               href="/privacy"
-              className="hover:text-white transition-colors"
+              className="hover:text-ui-12 transition-colors"
             >
               {t("footer_privacy")}
             </Link>

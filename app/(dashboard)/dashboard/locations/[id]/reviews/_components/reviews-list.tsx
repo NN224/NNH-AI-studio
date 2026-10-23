@@ -78,7 +78,7 @@ export function ReviewsList({
           isFetching={isFetching}
           fetchNextPage={fetchNextPage}
           loadingIndicator={
-            <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
+            <div className="flex items-center justify-center gap-2 py-4 text-ui-7">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm">{t("loading_more")}</span>
             </div>

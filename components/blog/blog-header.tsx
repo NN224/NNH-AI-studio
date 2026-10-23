@@ -11,10 +11,10 @@ export function BlogHeader({
 
   return (
     <div className="mb-12 text-center">
-      <h1 className="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
+      <h1 className="mb-4 text-4xl font-bold tracking-tight text-ui-12 md:text-5xl">
         {copy.headerTitle}
       </h1>
-      <p className="mx-auto max-w-2xl text-lg text-zinc-400">
+      <p className="mx-auto max-w-2xl text-lg text-ui-7">
         {copy.headerDescription}
       </p>
     </div>

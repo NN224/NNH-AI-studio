@@ -186,7 +186,7 @@ export default async function BlogPostPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b]">
+    <div className="min-h-screen bg-ui-1">
       <SiteHeader />
       <JsonLd data={articleSchema} />
       <JsonLd data={breadcrumbSchema} />

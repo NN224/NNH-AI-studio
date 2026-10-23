@@ -363,10 +363,10 @@ export function AutoReplySettingsPanel({
 
   if (isLoading) {
     return (
-      <div className="bg-zinc-900/30 border rounded-xl p-4">
+      <div className="bg-ui-2/30 border rounded-xl p-4">
         <div className="flex items-center gap-3">
-          <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
-          <span className="text-sm text-zinc-400">{t("loading")}</span>
+          <Loader2 className="w-4 h-4 animate-spin text-ui-7" />
+          <span className="text-sm text-ui-7">{t("loading")}</span>
         </div>
       </div>
     );
@@ -375,7 +375,7 @@ export function AutoReplySettingsPanel({
   return (
     <div
       className={cn(
-        "bg-zinc-900/30 border rounded-xl overflow-hidden transition-colors",
+        "bg-ui-2/30 border rounded-xl overflow-hidden transition-colors",
         state.enabled ? "bg-emerald-500/5" : "",
       )}
     >
@@ -391,7 +391,7 @@ export function AutoReplySettingsPanel({
               "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0",
               state.enabled
                 ? "bg-emerald-500/20 text-emerald-400"
-                : "bg-zinc-800 text-zinc-400",
+                : "bg-ui-3 text-ui-7",
             )}
           >
             {state.enabled ? (
@@ -403,19 +403,19 @@ export function AutoReplySettingsPanel({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-white">
+              <span className="text-xs font-medium text-ui-12">
                 {t("title")}
               </span>
               {state.enabled && (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-emerald-500/30 text-emerald-400 bg-emerald-500/10"
+                  className="text-2xs border-emerald-500/30 text-emerald-400 bg-emerald-500/10"
                 >
                   {t("active")}
                 </Badge>
               )}
             </div>
-            <p className="text-[10px] text-zinc-400 mt-0.5 leading-tight">
+            <p className="text-2xs text-ui-7 mt-0.5 leading-tight">
               {state.enabled
                 ? scopeDescription(state.scope, t)
                 : t("subtitle_off")}
@@ -424,7 +424,7 @@ export function AutoReplySettingsPanel({
 
           <ChevronDown
             className={cn(
-              "w-4 h-4 text-zinc-500 transition-transform flex-shrink-0",
+              "w-4 h-4 text-ui-6 transition-transform flex-shrink-0",
               isExpanded && "rotate-180",
             )}
           />
@@ -447,7 +447,7 @@ export function AutoReplySettingsPanel({
               <p className="font-semibold text-amber-400">
                 {tPlan("upgrade_required_title")}
               </p>
-              <p className="text-zinc-400 text-[11px] mt-0.5">
+              <p className="text-ui-7 text-caption mt-0.5">
                 {tPlan("upgrade_required_desc")}{" "}
                 {t.has("free_plan_drafts_note")
                   ? t("free_plan_drafts_note")
@@ -470,13 +470,13 @@ export function AutoReplySettingsPanel({
       {isExpanded && (
         <div
           className={cn(
-            "px-3 pb-3 pt-1 border-t border-white/5 space-y-2.5",
+            "px-3 pb-3 pt-1 border-t border-ui-12/5 space-y-2.5",
             !state.enabled && "opacity-50 pointer-events-none",
           )}
         >
           {/* Scope Selector */}
           <div>
-            <Label className="text-[11px] text-zinc-300 mb-1.5 block">
+            <Label className="text-caption text-ui-8 mb-1.5 block">
               {t("scope_label")}
             </Label>
             <RadioGroup
@@ -492,13 +492,13 @@ export function AutoReplySettingsPanel({
                   "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
                   state.scope === "all"
                     ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-white/10 hover:border-white/20 bg-zinc-900/30",
+                    : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
                 )}
               >
                 <RadioGroupItem value="all" id="scope-all" className="mt-0.5" />
                 <div className="flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-white">
+                    <span className="text-xs font-medium text-ui-12">
                       {t("scope_all_title")}
                     </span>
                     <div className="flex gap-0.5">
@@ -510,12 +510,12 @@ export function AutoReplySettingsPanel({
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-ui-7 mt-0.5">
                     {t("scope_all_desc")}
                   </p>
                   <div className="flex items-center gap-1 mt-1.5">
                     <ShieldCheck className="w-3 h-3 text-amber-400" />
-                    <span className="text-[10px] text-amber-400">
+                    <span className="text-2xs text-amber-400">
                       {t("negative_approval_note")}
                     </span>
                   </div>
@@ -529,7 +529,7 @@ export function AutoReplySettingsPanel({
                   "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
                   state.scope === "positive_only"
                     ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-white/10 hover:border-white/20 bg-zinc-900/30",
+                    : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
                 )}
               >
                 <RadioGroupItem
@@ -539,7 +539,7 @@ export function AutoReplySettingsPanel({
                 />
                 <div className="flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-white">
+                    <span className="text-xs font-medium text-ui-12">
                       {t("scope_positive_title")}
                     </span>
                     <div className="flex gap-0.5">
@@ -551,7 +551,7 @@ export function AutoReplySettingsPanel({
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-ui-7 mt-0.5">
                     {t("scope_positive_desc")}
                   </p>
                 </div>
@@ -564,7 +564,7 @@ export function AutoReplySettingsPanel({
                   "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
                   state.scope === "negative_only"
                     ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-white/10 hover:border-white/20 bg-zinc-900/30",
+                    : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
                 )}
               >
                 <RadioGroupItem
@@ -574,7 +574,7 @@ export function AutoReplySettingsPanel({
                 />
                 <div className="flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-white">
+                    <span className="text-xs font-medium text-ui-12">
                       {t("scope_negative_title")}
                     </span>
                     <div className="flex gap-0.5">
@@ -586,12 +586,12 @@ export function AutoReplySettingsPanel({
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-ui-7 mt-0.5">
                     {t("scope_negative_desc")}
                   </p>
                   <div className="flex items-center gap-1 mt-1.5">
                     <ShieldCheck className="w-3 h-3 text-amber-400" />
-                    <span className="text-[10px] text-amber-400">
+                    <span className="text-2xs text-amber-400">
                       {t("always_requires_approval")}
                     </span>
                   </div>
@@ -603,30 +603,30 @@ export function AutoReplySettingsPanel({
           {/* Sample Reply Preview */}
           {state.enabled && (
             <div className="space-y-1.5">
-              <Label className="text-[11px] text-zinc-300 flex items-center gap-1.5">
+              <Label className="text-caption text-ui-8 flex items-center gap-1.5">
                 <Eye className="w-3 h-3" />
                 {t("preview_label")}
               </Label>
-              <div className="bg-zinc-900/50 border border-border rounded-lg p-2.5">
+              <div className="bg-ui-2/50 border border-border rounded-lg p-2.5">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                  <span className="text-zinc-500 text-[10px] ms-1">
+                  <span className="text-ui-6 text-2xs ms-1">
                     {t("sample_review")}
                   </span>
                 </div>
-                <p className="text-zinc-500 text-[10px] italic mb-2">
+                <p className="text-ui-6 text-2xs italic mb-2">
                   &quot;{t("sample_review_text")}&quot;
                 </p>
                 <div className="border-s-2 border-emerald-500/50 ps-2">
-                  <p className="text-zinc-400 text-[10px] leading-relaxed">
+                  <p className="text-ui-7 text-2xs leading-relaxed">
                     {t("sample_reply_text")}
                   </p>
                 </div>
-                <p className="text-zinc-600 text-[9px] mt-1.5">
+                <p className="text-ui-5 text-3xs mt-1.5">
                   {t("preview_note")}
                 </p>
               </div>
@@ -636,26 +636,26 @@ export function AutoReplySettingsPanel({
           {/* Auto-Reply Stats */}
           {autoReplyStats && state.enabled && (
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-zinc-900/50 rounded-lg p-2 text-center">
+              <div className="bg-ui-2/50 rounded-lg p-2 text-center">
                 <span className="text-emerald-400 text-lg font-bold block">
                   {autoReplyStats.repliesSentToday}
                 </span>
-                <span className="text-zinc-500 text-[10px]">
+                <span className="text-ui-6 text-2xs">
                   {t("sent_today")}
                 </span>
               </div>
-              <div className="bg-zinc-900/50 rounded-lg p-2 text-center">
+              <div className="bg-ui-2/50 rounded-lg p-2 text-center">
                 <span
                   className={cn(
                     "text-lg font-bold block",
                     autoReplyStats.pendingApproval > 0
                       ? "text-amber-400"
-                      : "text-zinc-400",
+                      : "text-ui-7",
                   )}
                 >
                   {autoReplyStats.pendingApproval}
                 </span>
-                <span className="text-zinc-500 text-[10px]">
+                <span className="text-ui-6 text-2xs">
                   {t("pending_approval")}
                 </span>
               </div>
@@ -665,7 +665,7 @@ export function AutoReplySettingsPanel({
           {/* Info callout */}
           <div className="flex items-start gap-1.5 p-2 rounded-lg bg-blue-500/5 border border-blue-500/20">
             <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
-            <p className="text-[10px] leading-tight text-blue-300/80">
+            <p className="text-2xs leading-tight text-blue-300/80">
               {t("how_it_works")}
             </p>
           </div>
@@ -674,13 +674,13 @@ export function AutoReplySettingsPanel({
 
       {/* Unreplied Reviews Dialog */}
       <Dialog open={showUnrepliedDialog} onOpenChange={setShowUnrepliedDialog}>
-        <DialogContent className="sm:max-w-md bg-zinc-900 border-border">
+        <DialogContent className="sm:max-w-md bg-ui-2 border-border">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white">
+            <DialogTitle className="flex items-center gap-2 text-ui-12">
               <MessageSquarePlus className="w-5 h-5 text-emerald-400" />
               {t("unreplied_dialog_title")}
             </DialogTitle>
-            <DialogDescription className="text-zinc-400">
+            <DialogDescription className="text-ui-7">
               {t("unreplied_dialog_description", {
                 count: unrepliedData?.count ?? 0,
               })}
@@ -689,7 +689,7 @@ export function AutoReplySettingsPanel({
 
           {unrepliedData && (
             <div className="py-3 space-y-2">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-ui-3/50">
                 <div className="flex items-center gap-2">
                   <div className="flex">
                     {[4, 5].map((s) => (
@@ -699,7 +699,7 @@ export function AutoReplySettingsPanel({
                       />
                     ))}
                   </div>
-                  <span className="text-xs text-zinc-300">
+                  <span className="text-xs text-ui-8">
                     {t("positive_reviews")}
                   </span>
                 </div>
@@ -711,7 +711,7 @@ export function AutoReplySettingsPanel({
                 </Badge>
               </div>
 
-              <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-800/50">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-ui-3/50">
                 <div className="flex items-center gap-2">
                   <div className="flex">
                     {[1, 2, 3].map((s) => (
@@ -721,7 +721,7 @@ export function AutoReplySettingsPanel({
                       />
                     ))}
                   </div>
-                  <span className="text-xs text-zinc-300">
+                  <span className="text-xs text-ui-8">
                     {t("negative_reviews")}
                   </span>
                 </div>
@@ -736,7 +736,7 @@ export function AutoReplySettingsPanel({
               {unrepliedData.negativeCount > 0 && (
                 <div className="flex items-center gap-1.5 mt-2 text-amber-400">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span className="text-[10px]">
+                  <span className="text-2xs">
                     {t("negative_will_need_approval")}
                   </span>
                 </div>
@@ -751,7 +751,7 @@ export function AutoReplySettingsPanel({
                 void handleSkipUnreplied();
               }}
               disabled={isProcessingUnreplied}
-              className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+              className="flex-1 border-ui-4 text-ui-8 hover:bg-ui-3"
             >
               {t("skip_unreplied")}
             </Button>
@@ -760,7 +760,7 @@ export function AutoReplySettingsPanel({
                 void handleReplyToUnreplied();
               }}
               disabled={isProcessingUnreplied}
-              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-ui-12"
             >
               {isProcessingUnreplied ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

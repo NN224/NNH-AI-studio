@@ -68,14 +68,14 @@ export function ReviewLinkPanel({
 
   if (variant === "compact") {
     return (
-      <div className="rounded-xl border border-white/5 bg-zinc-900/40 p-4">
+      <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
             <Input
               readOnly
               value={reviewUrl}
               aria-label={t("review_link_label")}
-              className="h-9 border-white/10 bg-zinc-950/60 font-mono text-xs text-zinc-300 selection:bg-brand/30"
+              className="h-9 border-ui-12/10 bg-ui-1/60 font-mono text-xs text-ui-8 selection:bg-brand/30"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -84,7 +84,7 @@ export function ReviewLinkPanel({
               variant="secondary"
               size="sm"
               onClick={handleCopy}
-              className="gap-1.5 text-xs border border-white/10 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
               aria-label={t("copy")}
             >
               {copied ? (
@@ -98,7 +98,7 @@ export function ReviewLinkPanel({
               asChild
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs border-white/10 bg-transparent text-zinc-200 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
+              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
             >
               <a
                 href={whatsappUrl}
@@ -117,7 +117,7 @@ export function ReviewLinkPanel({
               onClick={() => setShowQr((prev) => !prev)}
               aria-expanded={showQr}
               aria-controls="compact-qr-panel"
-              className="gap-1.5 text-xs border-white/10 bg-transparent text-zinc-200 hover:border-brand/50 hover:bg-brand/10 hover:text-brand"
+              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-brand/50 hover:bg-brand/10 hover:text-brand"
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{showQr ? t("hide_qr") : t("show_qr")}</span>
@@ -129,9 +129,9 @@ export function ReviewLinkPanel({
           <div
             id="compact-qr-panel"
             ref={qrRef}
-            className="mt-4 flex flex-col items-center justify-center rounded-lg border border-white/5 bg-zinc-950/40 p-4"
+            className="mt-4 flex flex-col items-center justify-center rounded-lg border border-ui-12/5 bg-ui-1/40 p-4"
           >
-            <div className="rounded-lg bg-white p-3 shadow-md">
+            <div className="rounded-lg bg-ui-12 p-3 shadow-md">
               <QRCodeCanvas
                 value={reviewUrl}
                 size={180}
@@ -141,7 +141,7 @@ export function ReviewLinkPanel({
                 marginSize={2}
               />
             </div>
-            <p className="mt-2.5 max-w-[200px] truncate text-center text-xs font-medium text-zinc-300">
+            <p className="mt-2.5 max-w-[200px] truncate text-center text-xs font-medium text-ui-8">
               {locationName}
             </p>
             <Button
@@ -149,12 +149,12 @@ export function ReviewLinkPanel({
               variant="secondary"
               size="sm"
               onClick={handleDownloadQr}
-              className="mt-3 gap-1.5 text-xs border border-white/10 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="mt-3 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{t("download_qr")}</span>
             </Button>
-            <p className="mt-2 text-center text-xs text-zinc-500">
+            <p className="mt-2 text-center text-xs text-ui-6">
               {t("qr_tip")}
             </p>
           </div>
@@ -164,14 +164,14 @@ export function ReviewLinkPanel({
   }
 
   return (
-    <div className="rounded-xl border border-white/5 bg-zinc-900/40 p-5">
+    <div className="rounded-xl border border-ui-12/5 bg-ui-2/40 p-5">
       <div className="grid gap-6 md:grid-cols-[1fr,auto] md:items-start">
         <div className="space-y-4 min-w-0">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-ui-10">
               {t("panel_title")}
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1 text-xs leading-relaxed text-ui-7">
               {t("panel_description")}
             </p>
           </div>
@@ -179,7 +179,7 @@ export function ReviewLinkPanel({
           <div className="space-y-1.5">
             <label
               htmlFor="review-link-input"
-              className="text-xs font-medium text-zinc-400"
+              className="text-xs font-medium text-ui-7"
             >
               {t("review_link_label")}
             </label>
@@ -189,14 +189,14 @@ export function ReviewLinkPanel({
                 readOnly
                 value={reviewUrl}
                 aria-label={t("review_link_label")}
-                className="h-9 border-white/10 bg-zinc-950/60 font-mono text-xs text-zinc-300 selection:bg-brand/30"
+                className="h-9 border-ui-12/10 bg-ui-1/60 font-mono text-xs text-ui-8 selection:bg-brand/30"
               />
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={handleCopy}
-                className="shrink-0 gap-1.5 text-xs border border-white/10 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                className="shrink-0 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
                 aria-label={t("copy")}
               >
                 {copied ? (
@@ -214,7 +214,7 @@ export function ReviewLinkPanel({
               asChild
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs border-white/10 bg-transparent text-zinc-200 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
+              className="gap-1.5 text-xs border-ui-12/10 bg-transparent text-ui-9 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-400"
             >
               <a
                 href={whatsappUrl}
@@ -231,9 +231,9 @@ export function ReviewLinkPanel({
 
         <div
           ref={qrRef}
-          className="flex flex-col items-center justify-center rounded-xl border border-white/5 bg-zinc-950/40 p-4 shrink-0"
+          className="flex flex-col items-center justify-center rounded-xl border border-ui-12/5 bg-ui-1/40 p-4 shrink-0"
         >
-          <div className="rounded-lg bg-white p-3 shadow-md">
+          <div className="rounded-lg bg-ui-12 p-3 shadow-md">
             <QRCodeCanvas
               value={reviewUrl}
               size={180}
@@ -243,7 +243,7 @@ export function ReviewLinkPanel({
               marginSize={2}
             />
           </div>
-          <p className="mt-2.5 max-w-[200px] truncate text-center text-xs font-medium text-zinc-300">
+          <p className="mt-2.5 max-w-[200px] truncate text-center text-xs font-medium text-ui-8">
             {locationName}
           </p>
           <Button
@@ -251,12 +251,12 @@ export function ReviewLinkPanel({
             variant="secondary"
             size="sm"
             onClick={handleDownloadQr}
-            className="mt-3 gap-1.5 text-xs border border-white/10 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+            className="mt-3 gap-1.5 text-xs border border-ui-12/10 bg-ui-3 text-ui-9 hover:bg-ui-4"
           >
             <Download className="h-3.5 w-3.5" />
             <span>{t("download_qr")}</span>
           </Button>
-          <p className="mt-2 text-center text-xs text-zinc-500">
+          <p className="mt-2 text-center text-xs text-ui-6">
             {t("qr_tip")}
           </p>
         </div>

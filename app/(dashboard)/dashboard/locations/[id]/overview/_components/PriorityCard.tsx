@@ -150,8 +150,8 @@ export function PriorityCard({
       className={cn(
         "relative overflow-hidden rounded-2xl border p-5 lg:p-6 transition-all",
         isCritical
-          ? "border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-zinc-900/90 to-zinc-950 shadow-lg shadow-rose-950/20"
-          : "border-amber-500/30 bg-gradient-to-br from-amber-950/25 via-zinc-900/90 to-zinc-950 shadow-lg shadow-amber-950/20",
+          ? "border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-ui-2/90 to-ui-1 shadow-lg shadow-rose-950/20"
+          : "border-amber-500/30 bg-gradient-to-br from-amber-950/25 via-ui-2/90 to-ui-1 shadow-lg shadow-amber-950/20",
       )}
     >
       {/* Decorative top accent line */}
@@ -159,7 +159,7 @@ export function PriorityCard({
         className={cn(
           "absolute top-0 inset-x-0 h-1",
           isCritical
-            ? "bg-gradient-to-r from-rose-500 via-orange-500 to-rose-600"
+            ? "bg-gradient-to-r from-rose-500 via-brand-500 to-rose-600"
             : "bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600",
         )}
       />
@@ -199,10 +199,10 @@ export function PriorityCard({
 
         {/* Headline & Why it matters */}
         <div className="space-y-1.5">
-          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">
+          <h2 className="text-xl sm:text-2xl font-bold text-ui-12 tracking-tight leading-snug">
             {headline}
           </h2>
-          <p className="text-sm sm:text-base text-zinc-300 dark:text-zinc-300 leading-relaxed max-w-3xl">
+          <p className="text-sm sm:text-base text-ui-8 dark:text-ui-8 leading-relaxed max-w-3xl">
             {why}
           </p>
         </div>
@@ -219,7 +219,7 @@ export function PriorityCard({
             ) : (
               <Button
                 asChild
-                className="bg-amber-600 hover:bg-amber-500 text-white font-medium"
+                className="bg-amber-600 hover:bg-amber-500 text-ui-12 font-medium"
               >
                 <Link href={`/dashboard/locations/${locationId}/audit`}>
                   {t("action_open_audit")}
@@ -230,7 +230,7 @@ export function PriorityCard({
           ) : priority.action === "reply_negative" ? (
             <Button
               asChild
-              className="bg-rose-600 hover:bg-rose-500 text-white font-medium"
+              className="bg-rose-600 hover:bg-rose-500 text-ui-12 font-medium"
             >
               <Link href={`/dashboard/locations/${locationId}/reviews`}>
                 {t("action_reply_now")}
@@ -251,7 +251,7 @@ export function PriorityCard({
               <Button
                 asChild
                 variant="outline"
-                className="border-white/10 hover:bg-white/5 text-zinc-200"
+                className="border-ui-12/10 hover:bg-ui-12/5 text-ui-9"
               >
                 <Link href={priority.href}>{t("action_see_performance")}</Link>
               </Button>

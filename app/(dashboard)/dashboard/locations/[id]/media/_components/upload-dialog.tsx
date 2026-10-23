@@ -293,19 +293,19 @@ export function UploadDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="bg-zinc-950 border-zinc-800 text-white max-w-xl sm:max-h-[85vh] flex flex-col p-6">
+      <DialogContent className="bg-ui-1 border-ui-3 text-ui-12 max-w-xl sm:max-h-[85vh] flex flex-col p-6">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-lg font-semibold text-white">
+          <DialogTitle className="text-lg font-semibold text-ui-12">
             {t("upload_dialog_title")}
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400">
+          <DialogDescription className="text-xs text-ui-7">
             {t("upload_dialog_desc")}
           </DialogDescription>
         </DialogHeader>
 
         {/* Category Selector */}
         <div className="space-y-1.5 py-2">
-          <label className="text-xs font-medium text-zinc-300">
+          <label className="text-xs font-medium text-ui-8">
             {t("default_category")}
           </label>
           <Select
@@ -315,10 +315,10 @@ export function UploadDialog({
             }
             disabled={isProcessing}
           >
-            <SelectTrigger className="w-full bg-zinc-900 border-zinc-800 text-zinc-200">
+            <SelectTrigger className="w-full bg-ui-2 border-ui-3 text-ui-9">
               <SelectValue placeholder={t("select_category")} />
             </SelectTrigger>
-            <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
+            <SelectContent className="bg-ui-2 border-ui-3 text-ui-9">
               {UPLOAD_CATEGORIES.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
                   {t(cat.labelKey)}
@@ -339,7 +339,7 @@ export function UploadDialog({
             "border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors",
             isDragging
               ? "border-primary bg-primary/10"
-              : "border-zinc-800 hover:border-zinc-700 bg-zinc-900/40",
+              : "border-ui-3 hover:border-ui-4 bg-ui-2/40",
           )}
         >
           <input
@@ -351,11 +351,11 @@ export function UploadDialog({
             onChange={(e) => handleFilesSelected(e.target.files)}
             disabled={isProcessing}
           />
-          <UploadCloud className="h-8 w-8 mx-auto text-zinc-400 mb-2" />
-          <p className="text-xs font-medium text-zinc-200">
+          <UploadCloud className="h-8 w-8 mx-auto text-ui-7 mb-2" />
+          <p className="text-xs font-medium text-ui-9">
             {t("drag_drop_text")}
           </p>
-          <p className="text-[11px] text-zinc-500 mt-1">
+          <p className="text-caption text-ui-6 mt-1">
             {t("file_requirements")}
           </p>
         </div>
@@ -366,10 +366,10 @@ export function UploadDialog({
             {queue.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start gap-3 p-2.5 rounded-lg bg-zinc-900/70 border border-zinc-800/80 text-xs"
+                className="flex items-start gap-3 p-2.5 rounded-lg bg-ui-2/70 border border-ui-3/80 text-xs"
               >
                 {/* Thumbnail */}
-                <div className="relative w-10 h-10 rounded bg-zinc-800 shrink-0 overflow-hidden">
+                <div className="relative w-10 h-10 rounded bg-ui-3 shrink-0 overflow-hidden">
                   <Image
                     src={item.previewUrl}
                     alt={item.file.name}
@@ -381,14 +381,14 @@ export function UploadDialog({
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-zinc-200 truncate">
+                  <p className="font-medium text-ui-9 truncate">
                     {item.file.name}
                   </p>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-caption text-ui-6">
                     {Math.round(item.file.size / 1024)} KB
                   </p>
                   {item.error && (
-                    <p className="text-[11px] text-red-400 truncate mt-0.5">
+                    <p className="text-caption text-red-400 truncate mt-0.5">
                       {item.error}
                     </p>
                   )}
@@ -402,11 +402,11 @@ export function UploadDialog({
                     >
                       <SelectTrigger
                         aria-label={t("photo_category")}
-                        className="h-8 w-full bg-zinc-900 border-zinc-800 text-sm sm:text-xs text-zinc-200"
+                        className="h-8 w-full bg-ui-2 border-ui-3 text-sm sm:text-xs text-ui-9"
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
+                      <SelectContent className="bg-ui-2 border-ui-3 text-ui-9">
                         {UPLOAD_CATEGORIES.map((cat) => (
                           <SelectItem key={cat.value} value={cat.value}>
                             {t(cat.labelKey)}
@@ -424,7 +424,7 @@ export function UploadDialog({
                       disabled={!isEditable(item)}
                       placeholder={t("photo_description_placeholder")}
                       aria-label={t("photo_description")}
-                      className="h-8 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 text-sm sm:text-xs text-zinc-200 placeholder:text-zinc-500 disabled:opacity-60"
+                      className="h-8 w-full rounded-md border border-ui-3 bg-ui-2 px-2.5 text-sm sm:text-xs text-ui-9 placeholder:text-ui-6 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -432,30 +432,30 @@ export function UploadDialog({
                 {/* Status indicator */}
                 <div className="shrink-0 flex items-center gap-2">
                   {item.status === "pending" && (
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-caption text-ui-7">
                       {t("status_pending")}
                     </span>
                   )}
                   {item.status === "resizing" && (
-                    <span className="text-[11px] text-amber-400 flex items-center gap-1.5">
+                    <span className="text-caption text-amber-400 flex items-center gap-1.5">
                       <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
                       <span>{t("step_resizing")}</span>
                     </span>
                   )}
                   {item.status === "uploading" && (
-                    <span className="text-[11px] text-primary flex items-center gap-1.5">
+                    <span className="text-caption text-primary flex items-center gap-1.5">
                       <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
                       <span>{t("step_uploading")}</span>
                     </span>
                   )}
                   {item.status === "processing" && (
-                    <span className="text-[11px] text-amber-300 flex items-center gap-1.5 max-w-[220px] text-end leading-tight">
+                    <span className="text-caption text-amber-300 flex items-center gap-1.5 max-w-[220px] text-end leading-tight">
                       <Clock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       <span>{t("step_processing")}</span>
                     </span>
                   )}
                   {item.status === "success" && (
-                    <span className="text-[11px] text-emerald-400 flex items-center gap-1">
+                    <span className="text-caption text-emerald-400 flex items-center gap-1">
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
                       <span>{t("step_done")}</span>
                     </span>
@@ -470,7 +470,7 @@ export function UploadDialog({
                       <button
                         type="button"
                         onClick={() => removeItem(item.id)}
-                        className="text-zinc-500 hover:text-zinc-300 p-1"
+                        className="text-ui-6 hover:text-ui-8 p-1"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -481,14 +481,14 @@ export function UploadDialog({
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-zinc-800/80">
+        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-ui-3/80">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => handleOpenChange(false)}
             disabled={isProcessing}
-            className="border-zinc-800 text-zinc-300 hover:text-white"
+            className="border-ui-3 text-ui-8 hover:text-ui-12"
           >
             {completedCount > 0 && pendingCount === 0
               ? t("close")

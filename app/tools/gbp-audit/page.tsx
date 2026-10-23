@@ -72,7 +72,7 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
       <JsonLd data={webAppSchema} />
       <JsonLd data={faqSchema} />
 
@@ -87,13 +87,13 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
 
       <section className="relative z-10 pt-32 pb-20 px-6">
         <div className="max-w-xl mx-auto flex flex-col items-center gap-6 text-center">
-          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/[0.04] ring-1 ring-white/10 text-xs font-medium text-zinc-300">
+          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-ui-12/[0.04] ring-1 ring-ui-12/10 text-xs font-medium text-ui-8">
             {copy.heroBadge}
           </span>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-white">
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-ui-12">
             {copy.heroTitle}
           </h1>
-          <p className="text-lg text-zinc-400 leading-relaxed">
+          <p className="text-lg text-ui-7 leading-relaxed">
             {copy.heroDescription}
           </p>
           <div className="w-full text-start">
@@ -103,9 +103,9 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
       </section>
 
       {/* FAQ Section */}
-      <section className="relative z-10 py-20 px-6 border-t border-zinc-800/50">
+      <section className="relative z-10 py-20 px-6 border-t border-ui-3/50">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-white mb-12 text-center">
+          <h2 className="text-3xl font-bold text-ui-12 mb-12 text-center">
             {copy.faqTitle}
           </h2>
           <div className="space-y-6">
@@ -117,12 +117,12 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
             ).map((faq) => (
               <details
                 key={faq.name}
-                className="group rounded-xl border border-zinc-800 bg-zinc-900/30 overflow-hidden"
+                className="group rounded-xl border border-ui-3 bg-ui-2/30 overflow-hidden"
               >
-                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-white font-medium hover:bg-zinc-900/50 transition-colors list-none">
+                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-ui-12 font-medium hover:bg-ui-2/50 transition-colors list-none">
                   {faq.name}
                   <svg
-                    className="w-5 h-5 text-zinc-500 group-open:rotate-180 transition-transform"
+                    className="w-5 h-5 text-ui-6 group-open:rotate-180 transition-transform"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -135,7 +135,7 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
                     />
                   </svg>
                 </summary>
-                <div className="px-6 pb-4 text-zinc-400 leading-relaxed">
+                <div className="px-6 pb-4 text-ui-7 leading-relaxed">
                   {faq.acceptedAnswer.text}
                 </div>
               </details>

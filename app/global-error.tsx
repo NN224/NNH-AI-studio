@@ -91,7 +91,7 @@ export default function GlobalError({
             </svg>
           </div>
 
-          <h1 className="text-2xl font-bold text-white mb-3">
+          <h1 className="text-2xl font-bold text-ui-12 mb-3">
             {t.title}
           </h1>
 
@@ -108,7 +108,7 @@ export default function GlobalError({
           <div className="space-y-3">
             <button
               onClick={reset}
-              className="w-full px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors"
+              className="w-full px-6 py-3 bg-brand-500 hover:bg-brand-600 text-ui-12 font-medium rounded-lg transition-colors"
             >
               {t.tryAgain}
             </button>

@@ -140,9 +140,9 @@ export function ReviewsDialogs({
           open={autoReplyModalOpen}
           onOpenChange={onAutoReplyModalOpenChange}
         >
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-zinc-950 border-border text-white">
+          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-ui-1 border-border text-ui-12">
             <DialogHeader>
-              <DialogTitle className="text-white">
+              <DialogTitle className="text-ui-12">
                 {t("auto_reply_dialog_title")}
               </DialogTitle>
             </DialogHeader>

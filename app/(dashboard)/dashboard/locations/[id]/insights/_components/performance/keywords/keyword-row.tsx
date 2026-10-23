@@ -134,7 +134,7 @@ export function KeywordRow({
         "group relative flex items-center gap-3 p-3 rounded-xl transition-colors",
         config.bg,
         relevance === "irrelevant" && "opacity-50 hover:opacity-80",
-        relevance !== "irrelevant" && "hover:bg-zinc-800/40",
+        relevance !== "irrelevant" && "hover:bg-ui-3/40",
       )}
     >
       {/* Rank Number */}
@@ -154,7 +154,7 @@ export function KeywordRow({
             <span
               className={cn(
                 "text-sm font-medium truncate",
-                relevance === "irrelevant" ? "text-zinc-500" : "text-zinc-100",
+                relevance === "irrelevant" ? "text-ui-6" : "text-ui-10",
               )}
               title={keyword}
             >
@@ -180,10 +180,10 @@ export function KeywordRow({
 
           {/* Right side: stats + actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-sm font-semibold text-zinc-300 tabular-nums">
+            <span className="text-sm font-semibold text-ui-8 tabular-nums">
               {isBelowThreshold ? "< 15" : impressions.toLocaleString()}
             </span>
-            <span className="text-[10px] text-zinc-600 font-medium w-8 text-end tabular-nums">
+            <span className="text-2xs text-ui-5 font-medium w-8 text-end tabular-nums">
               {isBelowThreshold ? "—" : `${percentage}%`}
             </span>
 
@@ -195,7 +195,7 @@ export function KeywordRow({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 text-zinc-500 hover:text-zinc-300 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-zinc-400"
+                    className="h-6 w-6 p-0 text-ui-6 hover:text-ui-8 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ui-7"
                     aria-label={t("change_tag")}
                   >
                     <Tag className="w-3 h-3" />
@@ -258,7 +258,7 @@ export function KeywordRow({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 w-6 p-0 text-zinc-500 hover:text-red-400 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-red-400"
+                      className="h-6 w-6 p-0 text-ui-6 hover:text-red-400 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-red-400"
                       onClick={() => onHide(keywordId)}
                       aria-label={t("hide_keyword")}
                     >
@@ -275,7 +275,7 @@ export function KeywordRow({
         </div>
 
         {/* Progress Bar (0 width for below threshold) */}
-        <div className="h-1 bg-zinc-800/80 rounded-full overflow-hidden">
+        <div className="h-1 bg-ui-3/80 rounded-full overflow-hidden">
           <motion.div
             className={cn("h-full bg-gradient-to-r rounded-full", config.bar)}
             initial={{ width: 0 }}

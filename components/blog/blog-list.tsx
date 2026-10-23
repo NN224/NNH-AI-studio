@@ -32,8 +32,8 @@ export function BlogList({
               activeCategory === null ||
               activeCategory === undefined ||
               activeCategory === ""
-                ? "bg-orange-500 text-white"
-                : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white"
+                ? "bg-brand-500 text-ui-12"
+                : "bg-ui-3 text-ui-7 hover:bg-ui-4 hover:text-ui-12"
             }`}
           >
             {copy.allCategories}
@@ -44,8 +44,8 @@ export function BlogList({
               href={`/blog?category=${cat}`}
               className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                 activeCategory === cat
-                  ? "bg-orange-500 text-white"
-                  : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white"
+                  ? "bg-brand-500 text-ui-12"
+                  : "bg-ui-3 text-ui-7 hover:bg-ui-4 hover:text-ui-12"
               }`}
             >
               {getBlogCategoryLabel(cat, locale)}
@@ -56,7 +56,7 @@ export function BlogList({
 
       {posts.length === 0 ? (
         <div className="py-20 text-center">
-          <p className="text-lg text-zinc-400">{copy.noPosts}</p>
+          <p className="text-lg text-ui-7">{copy.noPosts}</p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -69,7 +69,7 @@ function StatusBadge({
   }
   if (status === "disconnected") {
     return (
-      <Badge variant="outline" className="border-zinc-500/50 bg-zinc-500/10 text-zinc-400">
+      <Badge variant="outline" className="border-ui-6/50 bg-ui-6/10 text-ui-7">
         <AlertCircle className="me-1 h-3 w-3" />
         {t("disconnected")}
       </Badge>
@@ -181,7 +181,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white shadow-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-ui-12 shadow-sm">
                 <GoogleIcon className="h-6 w-6" />
               </div>
               <div className="space-y-1">

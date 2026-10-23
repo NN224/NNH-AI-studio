@@ -80,7 +80,15 @@ else
     echo -e "${GREEN}✅ Hygiene: No empty directories found${NC}"
 fi
 
-# 6. Check for REST API CRUD
+# 6. Check design tokens (no hardcoded colours in converted files)
+echo -e "\n${YELLOW}🔍 Checking design tokens...${NC}"
+if bash scripts/check-design-tokens.sh; then
+    echo -e "${GREEN}✅ Design tokens: OK${NC}"
+else
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+fi
+
+# 7. Check for REST API CRUD
 echo -e "\n${YELLOW}🔍 Checking for forbidden REST API CRUD routes...${NC}"
 REST_ROUTES=$(find app/api -name "route.ts" | grep -vE "auth|webhooks|stripe|inngest|health|status|chat|places|internal|agent|autonomous|semantic-search|notifications|admin|google|locations|reviews" | wc -l)
 if [ "$REST_ROUTES" -gt 0 ]; then

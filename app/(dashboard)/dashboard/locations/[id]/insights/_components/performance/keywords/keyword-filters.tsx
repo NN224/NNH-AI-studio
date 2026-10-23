@@ -37,11 +37,11 @@ export function KeywordFilters({
           "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
           tagFilter === "all" && !showHidden
             ? "bg-indigo-500/20 border border-indigo-500/30"
-            : "bg-zinc-800/40 border border-zinc-700/40 hover:bg-zinc-700/40",
+            : "bg-ui-3/40 border border-ui-4/40 hover:bg-ui-4/40",
         )}
       >
-        <Filter className="w-3 h-3 text-zinc-400" />
-        <span className="text-[11px] text-zinc-300 font-medium">
+        <Filter className="w-3 h-3 text-ui-7" />
+        <span className="text-caption text-ui-8 font-medium">
           {t("filter_all")}
         </span>
       </button>
@@ -62,10 +62,10 @@ export function KeywordFilters({
           )}
         >
           <TrendingUp className="w-3 h-3 text-emerald-400" />
-          <span className="text-[11px] text-emerald-300 font-medium">
+          <span className="text-caption text-emerald-300 font-medium">
             {t("keyword_relevant")}
           </span>
-          <span className="text-[10px] text-emerald-400/60 font-mono">
+          <span className="text-2xs text-emerald-400/60 font-mono">
             {relevanceCounts.relevant}
           </span>
         </button>
@@ -87,10 +87,10 @@ export function KeywordFilters({
           )}
         >
           <MapPin className="w-3 h-3 text-amber-400" />
-          <span className="text-[11px] text-amber-300 font-medium">
+          <span className="text-caption text-amber-300 font-medium">
             {t("keyword_location")}
           </span>
-          <span className="text-[10px] text-amber-400/60 font-mono">
+          <span className="text-2xs text-amber-400/60 font-mono">
             {relevanceCounts.location}
           </span>
         </button>
@@ -112,10 +112,10 @@ export function KeywordFilters({
           )}
         >
           <Eye className="w-3 h-3 text-purple-400" />
-          <span className="text-[11px] text-purple-300 font-medium">
+          <span className="text-caption text-purple-300 font-medium">
             {t("keyword_competitor")}
           </span>
-          <span className="text-[10px] text-purple-400/60 font-mono">
+          <span className="text-2xs text-purple-400/60 font-mono">
             {relevanceCounts.competitor}
           </span>
         </button>
@@ -137,10 +137,10 @@ export function KeywordFilters({
           )}
         >
           <AlertTriangle className="w-3 h-3 text-red-400" />
-          <span className="text-[11px] text-red-300 font-medium">
+          <span className="text-caption text-red-300 font-medium">
             {t("keyword_irrelevant")}
           </span>
-          <span className="text-[10px] text-red-400/60 font-mono">
+          <span className="text-2xs text-red-400/60 font-mono">
             {relevanceCounts.irrelevant}
           </span>
         </button>
@@ -157,15 +157,15 @@ export function KeywordFilters({
           className={cn(
             "flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors",
             showHidden
-              ? "bg-zinc-500/20 border border-border"
-              : "bg-zinc-800/40 border border-border hover:bg-zinc-700/40",
+              ? "bg-ui-6/20 border border-border"
+              : "bg-ui-3/40 border border-border hover:bg-ui-4/40",
           )}
         >
-          <EyeOff className="w-3 h-3 text-zinc-400" />
-          <span className="text-[11px] text-zinc-300 font-medium">
+          <EyeOff className="w-3 h-3 text-ui-7" />
+          <span className="text-caption text-ui-8 font-medium">
             {t("hidden")}
           </span>
-          <span className="text-[10px] text-zinc-400/60 font-mono">
+          <span className="text-2xs text-ui-7/60 font-mono">
             {relevanceCounts.hidden}
           </span>
         </button>

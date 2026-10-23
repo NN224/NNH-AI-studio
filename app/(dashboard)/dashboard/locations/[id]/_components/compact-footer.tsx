@@ -15,19 +15,19 @@ export function CompactFooter(): React.JSX.Element | null {
   if (pathname.endsWith("/assistant")) return null;
 
   return (
-    <div className="shrink-0 px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-500">
+    <div className="shrink-0 px-4 py-2 border-t border-ui-12/5 flex items-center justify-between text-2xs text-ui-6">
       <div className="flex items-center gap-3">
         <Link
           href="/dashboard"
-          className="hover:text-zinc-300 transition-colors"
+          className="hover:text-ui-8 transition-colors"
         >
           © {currentYear} {tCommon("app_name")}
         </Link>
         <span>•</span>
-        <Link href="/privacy" className="hover:text-zinc-300 transition-colors">
+        <Link href="/privacy" className="hover:text-ui-8 transition-colors">
           {t("privacy")}
         </Link>
-        <Link href="/terms" className="hover:text-zinc-300 transition-colors">
+        <Link href="/terms" className="hover:text-ui-8 transition-colors">
           {t("terms")}
         </Link>
       </div>

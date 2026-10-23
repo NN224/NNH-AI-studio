@@ -284,9 +284,9 @@ export function SettingsClient(): React.JSX.Element {
   if (isLoading) return <SettingsSkeleton />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950">
-      <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 backdrop-blur-xl shrink-0 sticky top-0 z-10">
-        <h1 className="text-lg font-medium text-white tracking-tight">
+    <div className="min-h-screen flex flex-col bg-ui-1">
+      <header className="h-14 border-b border-ui-12/5 flex items-center px-6 bg-ui-1/50 backdrop-blur-xl shrink-0 sticky top-0 z-10">
+        <h1 className="text-lg font-medium text-ui-12 tracking-tight">
           {t("settings_title")}
         </h1>
       </header>
@@ -322,13 +322,13 @@ export function SettingsClient(): React.JSX.Element {
           subscriptionTier={subscriptionTier}
         />
 
-        <div className="flex-1 bg-zinc-950 p-5 md:p-8 lg:pe-16">
+        <div className="flex-1 bg-ui-1 p-5 md:p-8 lg:pe-16">
           <div className="max-w-5xl mx-auto space-y-10">
             <ProfileSection onProfileLoaded={handleProfileLoaded} />
             <SecuritySection />
             <section
               id="notifications"
-              className="space-y-5 pt-8 border-t border-white/5"
+              className="space-y-5 pt-8 border-t border-ui-12/5"
             >
               <NotificationsTab />
             </section>

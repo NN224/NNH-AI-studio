@@ -110,7 +110,7 @@ function getSentimentVariant(sentiment: TargetSentiment): string {
     case "negative":
       return "bg-rose-500/10 text-rose-700 dark:text-rose-300";
     default:
-      return "bg-zinc-500/10 text-zinc-700 dark:text-zinc-300";
+      return "bg-ui-6/10 text-ui-4 dark:text-ui-8";
   }
 }
 
@@ -421,13 +421,13 @@ export function TemplateSelector({
       return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
     }
 
-    return "bg-zinc-500/10 text-zinc-700 dark:text-zinc-300";
+    return "bg-ui-6/10 text-ui-4 dark:text-ui-8";
   };
 
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-gradient-to-br from-orange-500/10 via-background to-blue-500/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
+        "rounded-2xl border border-border bg-gradient-to-br from-brand-500/10 via-background to-blue-500/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
         className,
       )}
     >
@@ -467,7 +467,7 @@ export function TemplateSelector({
                     variant="outline"
                     size="sm"
                     disabled={disabled || isApplying}
-                    className="gap-2 border-border hover:border-border hover:bg-orange-500/10"
+                    className="gap-2 border-border hover:border-border hover:bg-brand-500/10"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     {t("browse_templates")}
@@ -496,7 +496,7 @@ export function TemplateSelector({
                           {recommendation.template.isDefault === true && (
                             <Badge
                               variant="secondary"
-                              className="text-[10px] h-4 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              className="text-2xs h-4 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                             >
                               {t("default")}
                             </Badge>
@@ -512,7 +512,7 @@ export function TemplateSelector({
                           </span>
                           <span
                             className={cn(
-                              "rounded-full px-1.5 py-0.5 text-[10px]",
+                              "rounded-full px-1.5 py-0.5 text-2xs",
                               getSentimentVariant(
                                 recommendation.template
                                   .targetSentiment as TargetSentiment,
@@ -548,7 +548,7 @@ export function TemplateSelector({
               variant="outline"
               size="sm"
               onClick={onManageTemplates}
-              className="gap-2 border-border hover:border-border hover:bg-orange-500/10"
+              className="gap-2 border-border hover:border-border hover:bg-brand-500/10"
             >
               <Settings2 className="h-3.5 w-3.5" />
               {t("manage_templates")}
@@ -561,7 +561,7 @@ export function TemplateSelector({
             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
           </div>
         ) : loadError ? (
-          <div className="rounded-xl border border-dashed border-border bg-zinc-900/50 p-5 text-sm">
+          <div className="rounded-xl border border-dashed border-border bg-ui-2/50 p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 font-medium">
@@ -584,7 +584,7 @@ export function TemplateSelector({
             </div>
           </div>
         ) : suggestedTemplates.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-zinc-900/50 p-5 text-sm">
+          <div className="rounded-xl border border-dashed border-border bg-ui-2/50 p-5 text-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <p className="font-medium">{t("no_templates")}</p>
@@ -610,9 +610,9 @@ export function TemplateSelector({
             {recommendedTemplate !== undefined && (
               <div
                 className={cn(
-                  "rounded-2xl border border-border bg-zinc-900/80 p-4 shadow-sm",
+                  "rounded-2xl border border-border bg-ui-2/80 p-4 shadow-sm",
                   selectedTemplateId === recommendedTemplate.template.id &&
-                    "border-border ring-1 ring-orange-500/40",
+                    "border-border ring-1 ring-brand-500/40",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -721,7 +721,7 @@ export function TemplateSelector({
                       <Badge
                         key={`${recommendedTemplate.template.id}-${reason}`}
                         variant="outline"
-                        className="border-border bg-orange-500/5 text-[11px]"
+                        className="border-border bg-brand-500/5 text-caption"
                       >
                         {reason}
                       </Badge>
@@ -756,9 +756,9 @@ export function TemplateSelector({
                   <div
                     key={recommendation.template.id}
                     className={cn(
-                      "rounded-2xl border border-border bg-zinc-900/70 p-4",
+                      "rounded-2xl border border-border bg-ui-2/70 p-4",
                       selectedTemplateId === recommendation.template.id &&
-                        "border-border ring-1 ring-orange-500/30",
+                        "border-border ring-1 ring-brand-500/30",
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -784,7 +784,7 @@ export function TemplateSelector({
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="outline" className="text-caption">
                             {getRatingDisplay(
                               recommendation.template.minRating,
                               recommendation.template.maxRating,
@@ -793,7 +793,7 @@ export function TemplateSelector({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "border-transparent text-[11px]",
+                              "border-transparent text-caption",
                               getSentimentVariant(
                                 recommendation.template
                                   .targetSentiment as TargetSentiment,
@@ -807,7 +807,7 @@ export function TemplateSelector({
                           {recommendation.primaryReason}
                         </p>
                         {recommendation.lastUsedLabel !== null && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-caption text-muted-foreground">
                             {t("last_used", {
                               time: recommendation.lastUsedLabel,
                             })}

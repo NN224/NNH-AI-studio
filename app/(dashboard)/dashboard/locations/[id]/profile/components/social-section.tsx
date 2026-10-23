@@ -27,33 +27,33 @@ import { useTranslations } from "next-intl";
 // ============================================================================
 
 const socialPlatforms = [
-  { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-[#1877F2]" },
+  { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-social-facebook" },
   {
     key: "instagram",
     name: "Instagram",
     Icon: Instagram,
-    color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]",
+    color: "bg-gradient-to-br from-social-instagram-1 via-social-instagram-2 to-social-instagram-3",
   },
   {
     key: "twitter",
     name: "X",
     Icon: Twitter,
-    color: "bg-black border border-white/20",
+    color: "bg-black border border-ui-12/20",
   },
-  { key: "youtube", name: "YouTube", Icon: Youtube, color: "bg-[#FF0000]" },
-  { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-[#0A66C2]" },
-  { key: "pinterest", name: "Pinterest", Icon: PinIcon, color: "bg-[#E60023]" },
+  { key: "youtube", name: "YouTube", Icon: Youtube, color: "bg-social-youtube" },
+  { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-social-linkedin" },
+  { key: "pinterest", name: "Pinterest", Icon: PinIcon, color: "bg-social-pinterest" },
   {
     key: "tiktok",
     name: "TikTok",
     Icon: Music2,
-    color: "bg-black border border-white/20",
+    color: "bg-black border border-ui-12/20",
   },
   {
     key: "whatsapp",
     name: "WhatsApp",
     Icon: MessageCircle,
-    color: "bg-[#25D366]",
+    color: "bg-social-whatsapp",
   },
 ] as const;
 
@@ -144,12 +144,12 @@ export function SocialSection({
                   color,
                 )}
               >
-                <Icon className="w-3 h-3 text-white" />
+                <Icon className="w-3 h-3 text-ui-12" />
               </div>
             );
           })}
           {connectedCount > 4 && (
-            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-[10px] font-medium">
+            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-2xs font-medium">
               +{connectedCount - 4}
             </div>
           )}
@@ -165,11 +165,11 @@ export function SocialSection({
           />
 
           {/* Tips */}
-          <div className="rounded-lg bg-zinc-800/30 p-3">
-            <h4 className="text-xs font-medium text-zinc-300 mb-1.5">
+          <div className="rounded-lg bg-ui-3/30 p-3">
+            <h4 className="text-xs font-medium text-ui-8 mb-1.5">
               {t("why_add_social_profiles")}
             </h4>
-            <ul className="text-[10px] text-zinc-500 space-y-0.5">
+            <ul className="text-2xs text-ui-6 space-y-0.5">
               <li>{t("social_tip_1")}</li>
               <li>{t("social_tip_2")}</li>
               <li>{t("social_tip_3")}</li>
@@ -198,12 +198,12 @@ export function SocialSection({
                   !hasProfile && "opacity-40",
                 )}
               >
-                <Icon className="w-4 h-4 text-white" />
+                <Icon className="w-4 h-4 text-ui-12" />
               </div>
               <div className="min-w-0">
                 <p
                   className={cn(
-                    "text-[10px] font-medium truncate",
+                    "text-2xs font-medium truncate",
                     hasProfile ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -211,7 +211,7 @@ export function SocialSection({
                 </p>
                 <p
                   className={cn(
-                    "text-[9px]",
+                    "text-3xs",
                     hasProfile ? "text-success" : "text-muted-foreground",
                   )}
                 >

@@ -167,11 +167,11 @@ export function TabsNavigation({
     <div className="relative">
       {/* Left fade indicator */}
       {canScrollLeft && (
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-r from-zinc-950 to-transparent" />
+        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-r from-ui-1 to-transparent" />
       )}
       {/* Right fade indicator */}
       {canScrollRight && (
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-l from-zinc-950 to-transparent" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-l from-ui-1 to-transparent" />
       )}
       <nav
         ref={navRef}
@@ -190,7 +190,7 @@ export function TabsNavigation({
                 "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 snap-start normal-case",
                 isActive
                   ? "text-brand"
-                  : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5",
+                  : "text-ui-6 hover:text-ui-8 hover:bg-ui-12/5",
               )}
             >
               <Icon

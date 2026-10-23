@@ -143,17 +143,17 @@ export function BillingSection({
   };
 
   const planStyles: Record<EffectivePlan, { icon: React.JSX.Element; card: string; iconBg: string }> = {
-    free: { icon: <Shield className="w-6 h-6" />, card: "from-zinc-700/20 to-zinc-800/10 border-zinc-600/30", iconBg: "bg-zinc-700/20 text-zinc-400" },
+    free: { icon: <Shield className="w-6 h-6" />, card: "from-ui-4/20 to-ui-3/10 border-ui-5/30", iconBg: "bg-ui-4/20 text-ui-7" },
     pro: { icon: <Sparkles className="w-6 h-6" />, card: "from-primary/20 to-primary/10 border-primary/30", iconBg: "bg-primary/20 text-primary" },
     agency: { icon: <Building2 className="w-6 h-6" />, card: "from-purple-500/20 to-purple-600/10 border-purple-500/30", iconBg: "bg-purple-500/20 text-purple-400" },
   };
   const planStyle = planStyles[effectivePlan];
 
   return (
-    <section id="billing" className="space-y-5 pt-8 border-t border-white/5">
+    <section id="billing" className="space-y-5 pt-8 border-t border-ui-12/5">
       <div>
-        <h2 className="text-lg font-medium text-white tracking-tight">{t("billing")}</h2>
-        <p className="text-sm text-zinc-500 mt-0.5">{t("billing_desc")}</p>
+        <h2 className="text-lg font-medium text-ui-12 tracking-tight">{t("billing")}</h2>
+        <p className="text-sm text-ui-6 mt-0.5">{t("billing_desc")}</p>
       </div>
 
       <div className={cn("bg-gradient-to-br rounded-xl border p-6 relative overflow-hidden", planStyle.card)}>
@@ -165,21 +165,21 @@ export function BillingSection({
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">{t("current_plan")}</span>
+                <span className="text-xs font-semibold text-ui-7 tracking-wider uppercase">{t("current_plan")}</span>
                 {isActive && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
+                  <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-green-500/10 text-green-400 border border-green-500/20">
                     {t("billing_active")}
                   </span>
                 )}
               </div>
-              <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
+              <h3 className="text-2xl font-semibold text-ui-12 flex items-center gap-2">
                 {tPlan(subscriptionTier)}
                 {isPro && <Crown className="w-5 h-5 text-primary" />}
               </h3>
-              <p className="text-sm text-zinc-400 mt-1">{tPricing(`${effectivePlan}_desc`)}</p>
+              <p className="text-sm text-ui-7 mt-1">{tPricing(`${effectivePlan}_desc`)}</p>
 
               {isPaid && (
-                <p className="text-sm text-zinc-300 mt-3">
+                <p className="text-sm text-ui-8 mt-3">
                   {locationsAllowed === Infinity
                     ? t("billing_feature_locations_unlimited")
                     : t("billing_feature_locations", { count: locationsAllowed })}
@@ -187,12 +187,12 @@ export function BillingSection({
               )}
               {currentTotalCents > 0 && (
                 <div className="mt-1">
-                  <span className="text-2xl font-bold text-white">{formatUsd(currentTotalCents)}</span>
-                  <span className="text-zinc-400 text-sm">/{isYearly ? t("billing_year") : t("billing_month")}</span>
+                  <span className="text-2xl font-bold text-ui-12">{formatUsd(currentTotalCents)}</span>
+                  <span className="text-ui-7 text-sm">/{isYearly ? t("billing_year") : t("billing_month")}</span>
                 </div>
               )}
               {isPerLocationBilling && (
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="text-xs text-ui-6 mt-1">
                   {isYearly
                     ? `${formatUsd(PRO_PRICING.firstLocationYearly)}/${t("billing_year")} ${tPricing("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationYearly)}/${t("billing_year")} ${tPricing("additional_location_price")}`
                     : `${formatUsd(PRO_PRICING.firstLocationMonthly)}/${t("billing_month")} ${tPricing("first_location_price")} · +${formatUsd(PRO_PRICING.additionalLocationMonthly)}/${t("billing_month")} ${tPricing("additional_location_price")}`}
@@ -200,7 +200,7 @@ export function BillingSection({
               )}
 
               {isActive && stripeCurrentPeriodEnd && (
-                <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1">
+                <p className="text-xs text-ui-6 mt-2 flex items-center gap-1">
                   <Clock className="w-3 h-3" />
                   {stripeCancelAtPeriodEnd ? t("billing_cancels") : t("billing_renews")}{" "}
                   {formatDate(stripeCurrentPeriodEnd)}
@@ -222,7 +222,7 @@ export function BillingSection({
                 {t("billing_manage")}
               </Button>
             ) : isPaid && !hasStripeCustomer ? (
-              <div className="p-3 rounded-lg bg-zinc-900/60 border border-white/5 text-xs text-zinc-400">
+              <div className="p-3 rounded-lg bg-ui-2/60 border border-ui-12/5 text-xs text-ui-7">
                 <p>
                   {t("plan_managed_by_nnh")}{" "}
                   <Link href="/contact" className="text-primary hover:underline font-medium inline-block">
@@ -245,20 +245,20 @@ export function BillingSection({
               </Button>
             )}
 
-            <Button asChild variant="ghost" className="w-full text-zinc-400">
+            <Button asChild variant="ghost" className="w-full text-ui-7">
               <Link href="/pricing">{t("billing_view_plans")}</Link>
             </Button>
           </div>
         </div>
 
-        <div className="mt-6 pt-6 border-t border-white/5">
-          <h4 className="text-xs font-semibold text-zinc-400 tracking-wider uppercase mb-3">{t("billing_your_features")}</h4>
+        <div className="mt-6 pt-6 border-t border-ui-12/5">
+          <h4 className="text-xs font-semibold text-ui-7 tracking-wider uppercase mb-3">{t("billing_your_features")}</h4>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {enabledFeatures.map((feature) => {
               const labelKey = getFeatureLabelKey(feature, effectivePlan);
               if (labelKey === undefined) return null;
               return (
-                <div key={feature} className="flex items-center gap-2 text-sm text-zinc-300">
+                <div key={feature} className="flex items-center gap-2 text-sm text-ui-8">
                   <Check className="w-4 h-4 text-green-400" />
                   {tPricing(labelKey)}
                 </div>
@@ -268,7 +268,7 @@ export function BillingSection({
         </div>
 
         {!isPaid && (
-          <div className="mt-6 pt-6 border-t border-white/5 space-y-4">
+          <div className="mt-6 pt-6 border-t border-ui-12/5 space-y-4">
             <div className="grid gap-2 md:grid-cols-3">
               {METERED_QUOTAS.map((quota) => {
                 const label = quota === "aiRepliesPerMonth"
@@ -278,9 +278,9 @@ export function BillingSection({
                     : tAgent("tab_posts");
                 const limit = quotas[quota];
                 return (
-                  <div key={quota} className="rounded-lg border border-white/5 bg-zinc-900/40 p-3">
-                    <p className="text-sm text-zinc-300">{label}</p>
-                    <p className="text-xs text-zinc-500 mt-0.5">
+                  <div key={quota} className="rounded-lg border border-ui-12/5 bg-ui-2/40 p-3">
+                    <p className="text-sm text-ui-8">{label}</p>
+                    <p className="text-xs text-ui-6 mt-0.5">
                       {Number.isFinite(limit) ? tPlan("usage_meter", { used: usage[quota], limit }) : tPlan("usage_unlimited")}
                     </p>
                   </div>
@@ -290,8 +290,8 @@ export function BillingSection({
             <div className="flex items-start gap-3 p-4 bg-primary/5 rounded-lg border border-border">
               <Sparkles className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <h4 className="text-sm font-medium text-white mb-1">{t("billing_unlock_title")}</h4>
-                <p className="text-xs text-zinc-400">{tPlan("upgrade_required_desc")}</p>
+                <h4 className="text-sm font-medium text-ui-12 mb-1">{t("billing_unlock_title")}</h4>
+                <p className="text-xs text-ui-7">{tPlan("upgrade_required_desc")}</p>
                 <Link href="/pricing" className="inline-flex items-center gap-1 text-xs font-medium text-primary mt-2 hover:underline">
                   {tPlan("upgrade_cta")}
                   <ArrowRight className="w-3 h-3" />

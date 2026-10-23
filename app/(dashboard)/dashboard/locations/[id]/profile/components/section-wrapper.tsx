@@ -153,14 +153,14 @@ export function SectionWrapper({
 
       {/* Content */}
       {isExpanded && (
-        <div className="border-t border-white/5">
+        <div className="border-t border-ui-12/5">
           {isEditing ? (
             /* Edit Mode */
             <div className="p-4">
               {editContent}
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-white/5">
+              <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-ui-12/5">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -232,7 +232,7 @@ export function InfoRow({
   const hasValue = value !== null && value !== undefined && value !== "";
 
   return (
-    <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+    <div className="flex items-center justify-between py-2 border-b border-ui-12/5 last:border-0">
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
         <span

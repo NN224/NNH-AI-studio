@@ -89,7 +89,7 @@ export function SiteHeader(): React.ReactElement {
         transition={{ duration: 0.5 }}
         className={`fixed top-0 w-full z-50 h-14 transition-all duration-300 ${
           isScrolled || isMobileMenuOpen
-            ? "bg-[#050505]/95 backdrop-blur-xl border-b border-white/5"
+            ? "bg-ui-0/95 backdrop-blur-xl border-b border-ui-12/5"
             : "bg-transparent"
         }`}
       >
@@ -103,7 +103,7 @@ export function SiteHeader(): React.ReactElement {
               height={28}
               className="w-7 h-7"
             />
-            <span className="text-white font-medium tracking-tight text-sm">
+            <span className="text-ui-12 font-medium tracking-tight text-sm">
               NNH AI Studio
             </span>
           </Link>
@@ -114,7 +114,7 @@ export function SiteHeader(): React.ReactElement {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-xs text-zinc-400 hover:text-white transition-colors font-medium"
+                className="text-xs text-ui-7 hover:text-ui-12 transition-colors font-medium"
               >
                 {link.label}
               </Link>
@@ -129,25 +129,25 @@ export function SiteHeader(): React.ReactElement {
             {user ? (
               <Link
                 href="/dashboard"
-                className="group relative px-4 py-1.5 rounded-full bg-zinc-100 hover:bg-white text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
+                className="group relative px-4 py-1.5 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
               >
                 <span>{t("nav_dashboard")}</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-zinc-600" />
+                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="text-xs text-zinc-400 hover:text-white transition-colors font-medium"
+                  className="text-xs text-ui-7 hover:text-ui-12 transition-colors font-medium"
                 >
                   {t("nav_login")}
                 </Link>
                 <Link
                   href="/signup"
-                  className="group relative px-4 py-1.5 rounded-full bg-zinc-100 hover:bg-white text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
+                  className="group relative px-4 py-1.5 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
                 >
                   <span>{t("nav_start_free")}</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-zinc-600" />
+                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
                 </Link>
               </>
             )}
@@ -156,7 +156,7 @@ export function SiteHeader(): React.ReactElement {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden z-10 p-2 -mr-2 text-zinc-400 hover:text-white transition-colors"
+            className="md:hidden z-10 p-2 -mr-2 text-ui-7 hover:text-ui-12 transition-colors"
             aria-label={isMobileMenuOpen ? t("close_menu") : t("open_menu")}
           >
             {isMobileMenuOpen ? (
@@ -190,7 +190,7 @@ export function SiteHeader(): React.ReactElement {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.2, delay: 0.1 }}
-              className="absolute top-14 left-0 right-0 bg-[#0A0A0A] border-b border-zinc-800 p-6"
+              className="absolute top-14 left-0 right-0 bg-ui-1 border-b border-ui-3 p-6"
             >
               <div className="flex flex-col gap-4">
                 {navLinks.map((link) => (
@@ -198,7 +198,7 @@ export function SiteHeader(): React.ReactElement {
                     key={link.href}
                     href={link.href}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-base text-zinc-300 hover:text-white transition-colors font-medium py-2"
+                    className="text-base text-ui-8 hover:text-ui-12 transition-colors font-medium py-2"
                   >
                     {link.label}
                   </Link>
@@ -206,19 +206,19 @@ export function SiteHeader(): React.ReactElement {
 
                 {/* Language Switcher - Mobile */}
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-base text-zinc-300 font-medium">
+                  <span className="text-base text-ui-8 font-medium">
                     {t("nav_language")}
                   </span>
                   <LanguageSwitcherCompact />
                 </div>
 
-                <div className="h-px bg-zinc-800 my-2" />
+                <div className="h-px bg-ui-3 my-2" />
 
                 {user ? (
                   <Link
                     href="/dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full py-3 rounded-full bg-zinc-100 hover:bg-white text-black text-sm font-medium transition-all text-center"
+                    className="w-full py-3 rounded-full bg-ui-10 hover:bg-ui-12 text-black text-sm font-medium transition-all text-center"
                   >
                     {t("nav_go_to_dashboard")}
                   </Link>
@@ -227,14 +227,14 @@ export function SiteHeader(): React.ReactElement {
                     <Link
                       href="/login"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full py-3 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-medium transition-all text-center hover:bg-zinc-800"
+                      className="w-full py-3 rounded-full bg-ui-2 border border-ui-3 text-ui-8 text-sm font-medium transition-all text-center hover:bg-ui-3"
                     >
                       {t("nav_login")}
                     </Link>
                     <Link
                       href="/signup"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full py-3 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all text-center"
+                      className="w-full py-3 rounded-full bg-primary hover:bg-primary/90 text-ui-12 text-sm font-medium transition-all text-center"
                     >
                       {t("start_free_trial")}
                     </Link>

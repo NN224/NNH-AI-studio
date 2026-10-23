@@ -47,7 +47,7 @@ export function LocationClaimConflictsNotice({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-zinc-300",
+        "flex flex-col gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-ui-8",
         className,
       )}
     >
@@ -59,14 +59,14 @@ export function LocationClaimConflictsNotice({
           <h4 className="text-sm font-semibold text-amber-200">
             {t("title")}
           </h4>
-          <p className="text-xs text-zinc-300 leading-relaxed">
+          <p className="text-xs text-ui-8 leading-relaxed">
             {t("body")}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             {conflicts.map((conflict) => (
               <span
                 key={conflict.googleLocationId}
-                className="inline-flex items-center rounded-md border border-white/10 bg-zinc-900/80 px-2.5 py-1 text-xs font-medium text-zinc-200 truncate max-w-[240px]"
+                className="inline-flex items-center rounded-md border border-ui-12/10 bg-ui-2/80 px-2.5 py-1 text-xs font-medium text-ui-9 truncate max-w-[240px]"
               >
                 {conflict.locationName || t("unnamed")}
               </span>

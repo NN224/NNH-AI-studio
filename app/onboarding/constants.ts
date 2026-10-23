@@ -23,7 +23,7 @@ export const BUSINESS_TYPES: readonly BusinessTypeConfig[] = [
     icon: UtensilsCrossed,
     labelKey: "business_type_restaurant",
     descKey: "business_type_restaurant_desc",
-    color: "bg-orange-500/10 text-orange-500 border-orange-500/30",
+    color: "bg-brand-500/10 text-brand-500 border-brand-500/30",
   },
   {
     id: "retail",

@@ -95,7 +95,7 @@ export function BusinessTypeStep({
               {isSelected && (
                 <motion.div
                   layoutId="selectedGlow"
-                  className="absolute -inset-0.5 bg-gradient-to-r from-primary via-orange-500 to-primary rounded-xl opacity-75 blur-sm"
+                  className="absolute -inset-0.5 bg-gradient-to-r from-primary via-brand-500 to-primary rounded-xl opacity-75 blur-sm"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 0.6 }}
                   transition={{ duration: 0.3 }}
@@ -106,12 +106,12 @@ export function BusinessTypeStep({
                 className={cn(
                   "relative cursor-pointer rounded-xl border p-4 transition-all duration-300 overflow-hidden",
                   isSelected
-                    ? "border-primary/50 bg-zinc-900 shadow-xl"
-                    : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900",
+                    ? "border-primary/50 bg-ui-2 shadow-xl"
+                    : "border-ui-3 bg-ui-2/50 hover:border-ui-4 hover:bg-ui-2",
                 )}
               >
                 {/* Subtle shine effect on hover */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-ui-12/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
 
                 <div className="relative flex items-center gap-4">
                   {/* Icon with enhanced styling */}
@@ -137,10 +137,10 @@ export function BusinessTypeStep({
 
                   {/* Text content */}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-white text-base truncate">
+                    <h3 className="font-semibold text-ui-12 text-base truncate">
                       {t(type.labelKey) || type.labelKey}
                     </h3>
-                    <p className="text-sm text-zinc-500 truncate">
+                    <p className="text-sm text-ui-6 truncate">
                       {t(type.descKey) || type.descKey}
                     </p>
                   </div>
@@ -155,8 +155,8 @@ export function BusinessTypeStep({
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     className="flex-shrink-0"
                   >
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-orange-500 flex items-center justify-center shadow-lg shadow-primary/30">
-                      <Check className="h-4 w-4 text-white" strokeWidth={3} />
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-brand-500 flex items-center justify-center shadow-lg shadow-primary/30">
+                      <Check className="h-4 w-4 text-ui-12" strokeWidth={3} />
                     </div>
                   </motion.div>
                 </div>
@@ -179,8 +179,8 @@ export function BusinessTypeStep({
           className={cn(
             "w-full font-semibold h-14 text-base mt-2 transition-all duration-300",
             selectedType !== null
-              ? "bg-white hover:bg-zinc-100 text-black shadow-xl shadow-white/10"
-              : "bg-zinc-800 hover:bg-zinc-700 text-zinc-400",
+              ? "bg-ui-12 hover:bg-ui-10 text-black shadow-xl shadow-ui-12/10"
+              : "bg-ui-3 hover:bg-ui-4 text-ui-7",
           )}
         >
           {isSaving ? (
@@ -203,7 +203,7 @@ export function BusinessTypeStep({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6 }}
-        className="text-center text-xs text-zinc-600"
+        className="text-center text-xs text-ui-5"
       >
         {t("step1_helper") || "You can change this later in settings"}
       </motion.p>
@@ -227,7 +227,7 @@ export function BusinessTypeHeading(): React.ReactElement {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="inline-flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-full text-xs text-zinc-500 mb-4"
+        className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-2 border border-ui-3 rounded-full text-xs text-ui-6 mb-4"
       >
         <span className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center font-semibold">
           1
@@ -235,10 +235,10 @@ export function BusinessTypeHeading(): React.ReactElement {
         <span>{t("step_indicator") || "Step 1 of 2"}</span>
       </motion.div>
 
-      <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight mb-3">
+      <h1 className="text-3xl lg:text-4xl font-bold text-ui-12 tracking-tight mb-3">
         {t("step1_title") || "What's your business?"}
       </h1>
-      <p className="text-zinc-400 text-lg">
+      <p className="text-ui-7 text-lg">
         {t("step1_subtitle") ||
           "We'll customize your AI assistant based on your industry."}
       </p>

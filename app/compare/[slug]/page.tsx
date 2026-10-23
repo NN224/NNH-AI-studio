@@ -125,7 +125,7 @@ function FeatureCell({
       </span>
     );
   }
-  return <span className="text-zinc-300 text-sm">{value}</span>;
+  return <span className="text-ui-8 text-sm">{value}</span>;
 }
 
 export default async function ComparisonPage({
@@ -176,7 +176,7 @@ export default async function ComparisonPage({
   };
 
   return (
-    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
       <JsonLd data={comparisonSchema} />
       <JsonLd data={faqSchema} />
 
@@ -192,9 +192,9 @@ export default async function ComparisonPage({
       {/* Breadcrumb */}
       <nav className="relative z-10 pt-28 pb-4">
         <div className="max-w-5xl mx-auto px-6">
-          <ol className="flex items-center gap-2 text-sm text-zinc-500">
+          <ol className="flex items-center gap-2 text-sm text-ui-6">
             <li>
-              <Link href="/" className="hover:text-zinc-300 transition-colors">
+              <Link href="/" className="hover:text-ui-8 transition-colors">
                 {copy.home}
               </Link>
             </li>
@@ -202,13 +202,13 @@ export default async function ComparisonPage({
             <li>
               <Link
                 href="/compare"
-                className="hover:text-zinc-300 transition-colors"
+                className="hover:text-ui-8 transition-colors"
               >
                 {copy.compare}
               </Link>
             </li>
             <li>/</li>
-            <li className="text-zinc-300">
+            <li className="text-ui-8">
               NNH AI Studio vs {data.competitor}
             </li>
           </ol>
@@ -223,27 +223,27 @@ export default async function ComparisonPage({
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 text-primary font-bold text-lg">
                 NNH
               </div>
-              <span className="text-sm font-medium text-white">
+              <span className="text-sm font-medium text-ui-12">
                 NNH AI Studio
               </span>
             </div>
             <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold text-zinc-500">VS</span>
+              <span className="text-2xl font-bold text-ui-6">VS</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-lg">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ui-3 border border-ui-4 text-ui-8 font-bold text-lg">
                 {data.competitor.charAt(0)}
               </div>
-              <span className="text-sm font-medium text-white">
+              <span className="text-sm font-medium text-ui-12">
                 {data.competitor}
               </span>
             </div>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-semibold text-white tracking-tight mb-6">
+          <h1 className="text-3xl md:text-5xl font-semibold text-ui-12 tracking-tight mb-6">
             NNH AI Studio vs {data.competitor}
           </h1>
-          <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
+          <p className="text-lg text-ui-7 max-w-2xl mx-auto">
             {data.heroSubtitle}
           </p>
         </div>
@@ -252,20 +252,20 @@ export default async function ComparisonPage({
       {/* Feature Comparison Table */}
       <section className="relative z-10 pb-20">
         <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.featureComparison}
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-zinc-800">
+          <div className="overflow-x-auto rounded-2xl border border-ui-3">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-zinc-800 bg-zinc-900/80">
-                  <th className="text-left py-4 px-6 text-sm font-medium text-zinc-400 w-[40%]">
+                <tr className="border-b border-ui-3 bg-ui-2/80">
+                  <th className="text-left py-4 px-6 text-sm font-medium text-ui-7 w-[40%]">
                     {copy.feature}
                   </th>
                   <th className="text-left py-4 px-6 text-sm font-medium text-primary w-[30%]">
                     NNH AI Studio
                   </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-zinc-400 w-[30%]">
+                  <th className="text-left py-4 px-6 text-sm font-medium text-ui-7 w-[30%]">
                     {data.competitor}
                   </th>
                 </tr>
@@ -274,9 +274,9 @@ export default async function ComparisonPage({
                 {data.features.map((feature, index) => (
                   <tr
                     key={feature.name}
-                    className={`border-b border-zinc-800/50 ${index % 2 === 0 ? "bg-zinc-900/30" : "bg-transparent"}`}
+                    className={`border-b border-ui-3/50 ${index % 2 === 0 ? "bg-ui-2/30" : "bg-transparent"}`}
                   >
-                    <td className="py-4 px-6 text-sm font-medium text-white">
+                    <td className="py-4 px-6 text-sm font-medium text-ui-12">
                       {feature.name}
                     </td>
                     <td className="py-4 px-6">
@@ -299,12 +299,12 @@ export default async function ComparisonPage({
       {/* Key Differences */}
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.keyDifferences}
           </h2>
           <div className="space-y-6">
             {data.keyDifferences.map((paragraph, index) => (
-              <p key={index} className="text-zinc-400 leading-relaxed">
+              <p key={index} className="text-ui-7 leading-relaxed">
                 {paragraph}
               </p>
             ))}
@@ -315,7 +315,7 @@ export default async function ComparisonPage({
       {/* Pricing Comparison */}
       <section className="relative z-10 pb-20">
         <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.pricingComparison}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
@@ -323,15 +323,15 @@ export default async function ComparisonPage({
               <h3 className="text-lg font-semibold text-primary mb-3">
                 NNH AI Studio
               </h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <p className="text-ui-7 text-sm leading-relaxed">
                 {data.nnhPricing}
               </p>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6">
+              <h3 className="text-lg font-semibold text-ui-12 mb-3">
                 {data.competitor}
               </h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <p className="text-ui-7 text-sm leading-relaxed">
                 {data.competitorPricing}
               </p>
             </div>
@@ -347,15 +347,15 @@ export default async function ComparisonPage({
               <h2 className="text-xl font-semibold text-primary mb-4">
                 {copy.whoShouldChooseNnh}
               </h2>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <p className="text-ui-7 text-sm leading-relaxed">
                 {data.whoShouldChooseNnh}
               </p>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-              <h2 className="text-xl font-semibold text-white mb-4">
+            <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6">
+              <h2 className="text-xl font-semibold text-ui-12 mb-4">
                 {copy.whoShouldChooseCompetitorPrefix} {data.competitor}?
               </h2>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <p className="text-ui-7 text-sm leading-relaxed">
                 {data.whoShouldChooseCompetitor}
               </p>
             </div>
@@ -366,19 +366,19 @@ export default async function ComparisonPage({
       {/* FAQ */}
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {copy.faqTitle}
           </h2>
           <div className="space-y-4">
             {data.faqs.map((faq, index) => (
               <details
                 key={index}
-                className="group rounded-xl border border-zinc-800 bg-zinc-900/50 overflow-hidden"
+                className="group rounded-xl border border-ui-3 bg-ui-2/50 overflow-hidden"
               >
-                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-white font-medium hover:bg-zinc-900/80 transition-colors">
+                <summary className="flex items-center justify-between cursor-pointer px-6 py-4 text-ui-12 font-medium hover:bg-ui-2/80 transition-colors">
                   {faq.question}
                   <svg
-                    className="h-5 w-5 text-zinc-500 transition-transform group-open:rotate-180 shrink-0 ml-4"
+                    className="h-5 w-5 text-ui-6 transition-transform group-open:rotate-180 shrink-0 ml-4"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -391,7 +391,7 @@ export default async function ComparisonPage({
                     />
                   </svg>
                 </summary>
-                <div className="px-6 pb-4 text-sm text-zinc-400 leading-relaxed">
+                <div className="px-6 pb-4 text-sm text-ui-7 leading-relaxed">
                   {faq.answer}
                 </div>
               </details>
@@ -405,23 +405,23 @@ export default async function ComparisonPage({
         <div className="max-w-4xl mx-auto px-6 relative">
           <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
           <div className="relative text-center py-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 mb-4">
               {copy.ctaTitle}
             </h2>
-            <p className="text-zinc-400 mb-8 max-w-xl mx-auto">
+            <p className="text-ui-7 mb-8 max-w-xl mx-auto">
               {copy.ctaDescriptionPrefix} {data.competitor}{" "}
               {copy.ctaDescriptionSuffix}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/pricing"
-                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
               >
                 {copy.tryFree}
               </Link>
               <Link
                 href="/compare"
-                className="inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/50 px-8 py-3 text-sm font-medium text-zinc-300 transition-all hover:bg-zinc-800 hover:border-zinc-600"
+                className="inline-flex items-center justify-center rounded-full border border-ui-4 bg-ui-2/50 px-8 py-3 text-sm font-medium text-ui-8 transition-all hover:bg-ui-3 hover:border-ui-5"
               >
                 {copy.viewAllComparisons}
               </Link>

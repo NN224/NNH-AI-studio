@@ -103,8 +103,8 @@ export function CategorySearch({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-10 w-full justify-between border-amber-500/20 bg-zinc-900/50 text-start font-normal hover:bg-zinc-900",
-            !value && "text-zinc-500",
+            "h-10 w-full justify-between border-amber-500/20 bg-ui-2/50 text-start font-normal hover:bg-ui-2",
+            !value && "text-ui-6",
           )}
         >
           <span className="truncate">
@@ -114,12 +114,12 @@ export function CategorySearch({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[400px] p-0 bg-zinc-900 border-zinc-800"
+        className="w-[400px] p-0 bg-ui-2 border-ui-3"
         align="start"
       >
         {suggestedCategories.length > 0 && search.length === 0 && (
-          <div className="p-3 border-b border-zinc-800">
-            <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2 tracking-wider">
+          <div className="p-3 border-b border-ui-3">
+            <p className="text-2xs uppercase font-bold text-ui-6 mb-2 tracking-wider">
               {t("suggested_categories")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -133,7 +133,7 @@ export function CategorySearch({
                     });
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded-md bg-zinc-800 hover:bg-amber-500/10 hover:text-amber-500 border border-zinc-700 hover:border-amber-500/50 text-[11px] transition-all duration-200"
+                  className="px-2 py-1 rounded-md bg-ui-3 hover:bg-amber-500/10 hover:text-amber-500 border border-ui-4 hover:border-amber-500/50 text-caption transition-all duration-200"
                 >
                   {cat.displayName}
                 </button>
@@ -142,13 +142,13 @@ export function CategorySearch({
           </div>
         )}
         <Command className="bg-transparent">
-          <div className="flex items-center border-b border-zinc-800 px-3">
+          <div className="flex items-center border-b border-ui-3 px-3">
             <Search className="me-2 h-4 w-4 shrink-0 opacity-50" />
             <input
               placeholder={t("search_categories")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="flex h-11 w-full bg-transparent py-3 text-sm outline-none placeholder:text-zinc-500"
+              className="flex h-11 w-full bg-transparent py-3 text-sm outline-none placeholder:text-ui-6"
             />
             {isLoading && (
               <Loader2 className="h-4 w-4 animate-spin opacity-50" />
@@ -159,10 +159,10 @@ export function CategorySearch({
               <CommandEmpty>{t("no_categories_found")}</CommandEmpty>
             )}
             {search.length < 2 && (
-              <p className="p-4 text-sm text-zinc-500 text-center">
+              <p className="p-4 text-sm text-ui-6 text-center">
                 {t("type_to_search")}
                 <br />
-                <span className="text-xs text-zinc-600">
+                <span className="text-xs text-ui-5">
                   {t("search_hint")}
                 </span>
               </p>
@@ -181,7 +181,7 @@ export function CategorySearch({
                       setOpen(false);
                       setSearch("");
                     }}
-                    className="cursor-pointer hover:bg-zinc-800"
+                    className="cursor-pointer hover:bg-ui-3"
                   >
                     <Check
                       className={cn(

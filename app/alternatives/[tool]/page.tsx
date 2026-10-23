@@ -105,7 +105,7 @@ export default async function AlternativePage({
   };
 
   return (
-    <main className="min-h-screen bg-[#020202] text-zinc-300 selection:bg-primary/20 selection:text-orange-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
       <JsonLd data={pageSchema} />
       <JsonLd data={softwareSchema} />
 
@@ -121,9 +121,9 @@ export default async function AlternativePage({
       {/* Breadcrumb */}
       <nav className="relative z-10 pt-28 pb-4">
         <div className="max-w-5xl mx-auto px-6">
-          <ol className="flex items-center gap-2 text-sm text-zinc-500">
+          <ol className="flex items-center gap-2 text-sm text-ui-6">
             <li>
-              <Link href="/" className="hover:text-zinc-300 transition-colors">
+              <Link href="/" className="hover:text-ui-8 transition-colors">
                 {copy.home}
               </Link>
             </li>
@@ -131,13 +131,13 @@ export default async function AlternativePage({
             <li>
               <Link
                 href="/compare"
-                className="hover:text-zinc-300 transition-colors"
+                className="hover:text-ui-8 transition-colors"
               >
                 {copy.compare}
               </Link>
             </li>
             <li>/</li>
-            <li className="text-zinc-300">
+            <li className="text-ui-8">
               {formatAlternativeLabel(data.tool, contentLocale)}
             </li>
           </ol>
@@ -150,15 +150,15 @@ export default async function AlternativePage({
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
             {formatAlternativeLabel(data.tool, contentLocale)}
           </span>
-          <h1 className="text-3xl md:text-5xl font-semibold text-white tracking-tight mb-6">
+          <h1 className="text-3xl md:text-5xl font-semibold text-ui-12 tracking-tight mb-6">
             {data.heroTitle}
           </h1>
-          <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-8">
+          <p className="text-lg text-ui-7 max-w-2xl mx-auto mb-8">
             {data.heroSubtitle}
           </p>
           <Link
             href="/pricing"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
           >
             {copy.ctaPrimary}
           </Link>
@@ -168,12 +168,12 @@ export default async function AlternativePage({
       {/* Why Switch Section */}
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {formatAlternativeTemplate(copy.whySwitch, data.tool)}
           </h2>
           <div className="space-y-6">
             {data.whySwitch.map((paragraph, index) => (
-              <p key={index} className="text-zinc-400 leading-relaxed">
+              <p key={index} className="text-ui-7 leading-relaxed">
                 {paragraph}
               </p>
             ))}
@@ -184,17 +184,17 @@ export default async function AlternativePage({
       {/* Top Features */}
       <section className="relative z-10 pb-20">
         <div className="max-w-5xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-4">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-4">
             {copy.topFeaturesTitle}
           </h2>
-          <p className="text-zinc-400 text-center mb-10 max-w-2xl mx-auto">
+          <p className="text-ui-7 text-center mb-10 max-w-2xl mx-auto">
             {copy.topFeaturesDescription}
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {data.topFeatures.map((feature) => (
               <div
                 key={feature.name}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 transition-all hover:border-zinc-700"
+                className="rounded-2xl border border-ui-3 bg-ui-2/50 p-6 transition-all hover:border-ui-4"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
                   <svg
@@ -211,10 +211,10 @@ export default async function AlternativePage({
                     />
                   </svg>
                 </div>
-                <h3 className="text-base font-semibold text-white mb-2">
+                <h3 className="text-base font-semibold text-ui-12 mb-2">
                   {feature.name}
                 </h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">
+                <p className="text-sm text-ui-7 leading-relaxed">
                   {feature.description}
                 </p>
               </div>
@@ -226,11 +226,11 @@ export default async function AlternativePage({
       {/* Pricing Comparison */}
       <section className="relative z-10 pb-20">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-white text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
             {formatAlternativeTemplate(copy.pricingComparison, data.tool)}
           </h2>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-8">
-            <p className="text-zinc-400 leading-relaxed">
+          <div className="rounded-2xl border border-ui-3 bg-ui-2/50 p-8">
+            <p className="text-ui-7 leading-relaxed">
               {data.pricingComparison}
             </p>
           </div>
@@ -242,23 +242,23 @@ export default async function AlternativePage({
         <div className="max-w-4xl mx-auto px-6 relative">
           <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
           <div className="relative text-center py-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 mb-4">
               {data.ctaText}
             </h2>
-            <p className="text-zinc-400 mb-8 max-w-xl mx-auto">
+            <p className="text-ui-7 mb-8 max-w-xl mx-auto">
               {copy.ctaDescriptionPrefix} {data.tool}
               {copy.ctaDescriptionSuffix}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/pricing"
-                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
+                className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-ui-12 transition-all hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25"
               >
                 {copy.ctaPrimary}
               </Link>
               <Link
                 href="/compare"
-                className="inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/50 px-8 py-3 text-sm font-medium text-zinc-300 transition-all hover:bg-zinc-800 hover:border-zinc-600"
+                className="inline-flex items-center justify-center rounded-full border border-ui-4 bg-ui-2/50 px-8 py-3 text-sm font-medium text-ui-8 transition-all hover:bg-ui-3 hover:border-ui-5"
               >
                 {copy.viewAllComparisons}
               </Link>

@@ -315,13 +315,13 @@ export function LocationSection({
         <div className="space-y-4">
           {/* Address Info (Read-Only) */}
           {hasAddress && (
-            <div className="p-3 bg-muted/30 rounded-lg border border-white/5">
-              <p className="text-[10px] text-muted-foreground mb-1">
+            <div className="p-3 bg-muted/30 rounded-lg border border-ui-12/5">
+              <p className="text-2xs text-muted-foreground mb-1">
                 {t("address_managed_on_google")}
               </p>
               <p className="text-sm text-foreground">{formattedAddress}</p>
               {hasCoordinates && (
-                <p className="text-[10px] text-muted-foreground mt-1">
+                <p className="text-2xs text-muted-foreground mt-1">
                   {parseFloat(latitude).toFixed(6)},{" "}
                   {parseFloat(longitude).toFixed(6)}
                 </p>
@@ -337,15 +337,15 @@ export function LocationSection({
 
             {/* Search Input */}
             <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ui-6" />
               <Input
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder={t("search_area")}
-                className="bg-zinc-900 border-white/10 ps-10"
+                className="bg-ui-2 border-ui-12/10 ps-10"
               />
               {isSearching && (
-                <Loader2 className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 animate-spin" />
+                <Loader2 className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ui-6 animate-spin" />
               )}
             </div>
 
@@ -358,14 +358,14 @@ export function LocationSection({
                     onClick={() => {
                       handleAddPlace(result);
                     }}
-                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50 border border-border hover:border-primary/50 hover:bg-zinc-800 transition-colors text-start"
+                    className="w-full flex items-center gap-2 p-2 rounded-lg bg-ui-3/50 border border-border hover:border-primary/50 hover:bg-ui-3 transition-colors text-start"
                   >
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-xs text-white truncate">
+                      <p className="text-xs text-ui-12 truncate">
                         {result.placeName}
                       </p>
-                      <p className="text-[10px] text-zinc-500 truncate">
+                      <p className="text-2xs text-ui-6 truncate">
                         {result.description}
                       </p>
                     </div>
@@ -383,7 +383,7 @@ export function LocationSection({
                     onClick={() => {
                       handleAddPlace(area);
                     }}
-                    className="flex items-center gap-1 px-2 py-1 rounded-full border border-zinc-600 hover:border-primary/50 hover:bg-primary/10 transition-colors text-[10px] text-white"
+                    className="flex items-center gap-1 px-2 py-1 rounded-full border border-ui-5 hover:border-primary/50 hover:bg-primary/10 transition-colors text-2xs text-ui-12"
                   >
                     <Plus className="h-3 w-3 text-primary" />
                     {area.placeName}
@@ -407,7 +407,7 @@ export function LocationSection({
                     >
                       <div className="flex items-center gap-2">
                         <MapPin className="h-3.5 w-3.5 text-primary" />
-                        <span className="text-xs text-white">
+                        <span className="text-xs text-ui-12">
                           {place.placeName}
                         </span>
                       </div>
@@ -417,7 +417,7 @@ export function LocationSection({
                             handleRemovePlace(placeId);
                           }
                         }}
-                        className="p-1 rounded text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                        className="p-1 rounded text-ui-7 hover:text-red-400 hover:bg-red-500/10 transition-colors"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -427,8 +427,8 @@ export function LocationSection({
               </div>
             ) : (
               <div className="text-center py-4 border border-dashed border-border rounded-lg">
-                <MapPin className="h-5 w-5 text-zinc-600 mx-auto mb-1" />
-                <p className="text-[10px] text-zinc-500">
+                <MapPin className="h-5 w-5 text-ui-5 mx-auto mb-1" />
+                <p className="text-2xs text-ui-6">
                   {t("no_service_areas_selected")}
                 </p>
               </div>

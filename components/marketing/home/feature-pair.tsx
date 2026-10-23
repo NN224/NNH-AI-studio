@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // Same example venues as the hero phone, so the page tells one story.
 const POSTS = [
-  { venue: "restaurant", kind: "offer", thumb: "from-orange-600 via-red-700" },
+  { venue: "restaurant", kind: "offer", thumb: "from-brand-600 via-red-700" },
   { venue: "nightclub", kind: "event", thumb: "from-violet-600 via-indigo-800" },
   { venue: "cafe", kind: "update", thumb: "from-amber-700 via-stone-700" },
 ] as const;
@@ -32,9 +32,9 @@ function Card({
   footer?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <article className="flex flex-col rounded-3xl border border-white/[0.06] bg-zinc-900/40 p-6 text-start md:p-8">
-      <h2 className="text-2xl font-semibold leading-snug text-white text-balance">{title}</h2>
-      <p className="mt-3 text-base leading-7 text-zinc-400">{body}</p>
+    <article className="flex flex-col rounded-3xl border border-ui-12/[0.06] bg-ui-2/40 p-6 text-start md:p-8">
+      <h2 className="text-2xl font-semibold leading-snug text-ui-12 text-balance">{title}</h2>
+      <p className="mt-3 text-base leading-7 text-ui-7">{body}</p>
       <div className="mt-6 flex-1">{children}</div>
       {footer}
     </article>
@@ -53,19 +53,19 @@ export function FeaturePair(): React.JSX.Element {
         <Card title={tp("title")} body={tp("body")}>
           <div className="space-y-3">
             {POSTS.map((post) => (
-              <div key={post.venue} className="flex items-center gap-3 rounded-2xl bg-[#18191b] p-3">
+              <div key={post.venue} className="flex items-center gap-3 rounded-2xl bg-ui-2 p-3">
                 <div
-                  className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${post.thumb} to-zinc-900`}
+                  className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${post.thumb} to-ui-2`}
                   aria-hidden="true"
                 >
-                  <Sparkles className="size-5 text-white/80" />
+                  <Sparkles className="size-5 text-ui-12/80" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-caption text-ui-6">
                     {tp(`kind_${post.kind}`)} · {tv(`${post.venue}.name`)}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-sm font-medium text-zinc-100">{tv(`${post.venue}.post_title`)}</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">{tv(`${post.venue}.post_schedule`)}</p>
+                  <p className="mt-0.5 line-clamp-2 text-sm font-medium text-ui-10">{tv(`${post.venue}.post_title`)}</p>
+                  <p className="mt-0.5 text-xs text-ui-7">{tv(`${post.venue}.post_schedule`)}</p>
                 </div>
               </div>
             ))}
@@ -85,11 +85,11 @@ export function FeaturePair(): React.JSX.Element {
             </a>
           }
         >
-          <div className="rounded-2xl bg-[#18191b] p-5">
+          <div className="rounded-2xl bg-ui-2 p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm text-zinc-300">{tc("rank_line")}</p>
-              <p className="text-3xl font-bold text-white">
-                #6<span className="text-base font-medium text-zinc-500"> / 17</span>
+              <p className="text-sm text-ui-8">{tc("rank_line")}</p>
+              <p className="text-3xl font-bold text-ui-12">
+                #6<span className="text-base font-medium text-ui-6"> / 17</span>
               </p>
             </div>
             <ul className="mt-5 space-y-3">
@@ -97,14 +97,14 @@ export function FeaturePair(): React.JSX.Element {
                 const you = row.key === "you";
                 return (
                   <li key={row.key} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-xs">
-                    <span className={cn(you ? "font-semibold text-white" : "text-zinc-400")}>{tc(`rows.${row.key}`)}</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                    <span className={cn(you ? "font-semibold text-ui-12" : "text-ui-7")}>{tc(`rows.${row.key}`)}</span>
+                    <span className="h-2 overflow-hidden rounded-full bg-ui-3">
                       <span
-                        className={cn("block h-full rounded-full", you ? "bg-primary" : "bg-zinc-500")}
+                        className={cn("block h-full rounded-full", you ? "bg-primary" : "bg-ui-6")}
                         style={{ width: `${(row.reviews / MAX_REVIEWS) * 100}%` }}
                       />
                     </span>
-                    <span className={cn("tabular-nums", you ? "text-white" : "text-zinc-400")}>
+                    <span className={cn("tabular-nums", you ? "text-ui-12" : "text-ui-7")}>
                       {row.reviews.toLocaleString("en")} · {row.rating.toFixed(1)}★
                     </span>
                   </li>

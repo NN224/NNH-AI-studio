@@ -95,7 +95,7 @@ export function MorePriorities({
               <Link
                 key={p.signalId}
                 href={p.href}
-                className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-800/40 border border-white/5 hover:border-white/10 hover:bg-zinc-800/60 transition-colors group"
+                className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-ui-3/40 border border-ui-12/5 hover:border-ui-12/10 hover:bg-ui-3/60 transition-colors group"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -108,11 +108,11 @@ export function MorePriorities({
                   >
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="text-sm font-medium text-zinc-200 truncate">
+                  <span className="text-sm font-medium text-ui-9 truncate">
                     {headline}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-zinc-400 group-hover:text-zinc-200 shrink-0">
+                <div className="flex items-center gap-1.5 text-xs text-ui-7 group-hover:text-ui-9 shrink-0">
                   <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
                 </div>
               </Link>
@@ -125,7 +125,7 @@ export function MorePriorities({
       <div className="pt-1">
         <Link
           href={auditHref}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors group"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ui-7 hover:text-ui-9 transition-colors group"
         >
           <span>{t("see_all_checks", { count: auditIssueCount })}</span>
           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />

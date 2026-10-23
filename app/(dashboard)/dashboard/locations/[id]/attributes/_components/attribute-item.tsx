@@ -51,7 +51,7 @@ export function AttributeItem({
           ? "border-primary/40 bg-primary/5"
           : isSet
             ? "border-emerald-500/20 bg-emerald-500/5"
-            : "border-border bg-zinc-900/30 hover:border-zinc-700/60",
+            : "border-border bg-ui-2/30 hover:border-ui-4/60",
       )}
     >
       {/* Top / Left: Status Indicator & Attribute Name */}
@@ -61,14 +61,14 @@ export function AttributeItem({
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
           </div>
         ) : (
-          <div className="h-6 w-6 shrink-0 rounded-full border-2 border-dashed border-zinc-700" />
+          <div className="h-6 w-6 shrink-0 rounded-full border-2 border-dashed border-ui-4" />
         )}
 
         <div className="min-w-0 flex-1">
           <p
             className={cn(
               "text-sm font-medium truncate",
-              isSet || isModified ? "text-white" : "text-zinc-400",
+              isSet || isModified ? "text-ui-12" : "text-ui-7",
             )}
             title={displayName}
           >
@@ -77,7 +77,7 @@ export function AttributeItem({
         </div>
 
         {isModified && (
-          <Badge className="bg-primary/20 text-primary border-0 text-[10px] shrink-0">
+          <Badge className="bg-primary/20 text-primary border-0 text-2xs shrink-0">
             {t("changed")}
           </Badge>
         )}
@@ -87,7 +87,7 @@ export function AttributeItem({
       <div className="shrink-0 w-full sm:w-auto">
         {/* BOOL: Tri-state segmented control (Yes / No / Not set) */}
         {metadata.valueType === "BOOL" && (
-          <div className="inline-flex rounded-lg bg-zinc-800/80 p-0.5 border border-border text-xs w-full sm:w-auto">
+          <div className="inline-flex rounded-lg bg-ui-3/80 p-0.5 border border-border text-xs w-full sm:w-auto">
             <button
               type="button"
               disabled={disabled}
@@ -96,7 +96,7 @@ export function AttributeItem({
                 "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
                 value === true
                   ? "bg-emerald-500 text-black shadow-sm font-semibold"
-                  : "text-zinc-400 hover:text-white disabled:opacity-50",
+                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
               )}
             >
               {t("yes")}
@@ -108,8 +108,8 @@ export function AttributeItem({
               className={cn(
                 "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
                 value === false
-                  ? "bg-red-500 text-white shadow-sm font-semibold"
-                  : "text-zinc-400 hover:text-white disabled:opacity-50",
+                  ? "bg-red-500 text-ui-12 shadow-sm font-semibold"
+                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
               )}
             >
               {t("no")}
@@ -121,8 +121,8 @@ export function AttributeItem({
               className={cn(
                 "flex-1 sm:flex-initial px-3 py-1.5 rounded-md font-medium transition-all",
                 value === null
-                  ? "bg-zinc-700 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-white disabled:opacity-50",
+                  ? "bg-ui-4 text-ui-12 shadow-sm"
+                  : "text-ui-7 hover:text-ui-12 disabled:opacity-50",
               )}
             >
               {t("not_set")}
@@ -139,10 +139,10 @@ export function AttributeItem({
               onChange(val === "__not_set__" ? "" : val);
             }}
           >
-            <SelectTrigger className="w-full sm:w-[180px] h-9 bg-zinc-800/60 border-zinc-700 text-sm">
+            <SelectTrigger className="w-full sm:w-[180px] h-9 bg-ui-3/60 border-ui-4 text-sm">
               <SelectValue placeholder={t("select")} />
             </SelectTrigger>
-            <CustomSelectContent className="bg-zinc-900 border-zinc-700">
+            <CustomSelectContent className="bg-ui-2 border-ui-4">
               <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
               {metadata.valueMetadata
                 ?.filter(
@@ -168,18 +168,18 @@ export function AttributeItem({
                 variant="outline"
                 size="sm"
                 disabled={disabled}
-                className="w-full sm:w-auto h-9 border-zinc-700 bg-zinc-800/60 gap-2 justify-between"
+                className="w-full sm:w-auto h-9 border-ui-4 bg-ui-3/60 gap-2 justify-between"
               >
                 <span>
                   {t("n_selected", {
                     count: Array.isArray(value) ? value.length : 0,
                   })}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-ui-7" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-72 p-2 bg-zinc-900 border-zinc-700"
+              className="w-72 p-2 bg-ui-2 border-ui-4"
               align="end"
             >
               <div className="space-y-1 max-h-64 overflow-y-auto">
@@ -209,7 +209,7 @@ export function AttributeItem({
                           "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-start transition-colors",
                           isSelected
                             ? "bg-emerald-500/20 text-emerald-300 font-medium"
-                            : "text-zinc-400 hover:bg-zinc-800",
+                            : "text-ui-7 hover:bg-ui-3",
                         )}
                       >
                         {isSelected ? (
@@ -234,7 +234,7 @@ export function AttributeItem({
             value={typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value)}
             placeholder={t("enter_url")}
-            className="w-full sm:w-[220px] h-9 bg-zinc-800/60 border-zinc-700 text-sm"
+            className="w-full sm:w-[220px] h-9 bg-ui-3/60 border-ui-4 text-sm"
           />
         )}
       </div>

@@ -105,7 +105,7 @@ export function LoginForm({
             height={32}
             className="w-8 h-8"
           />
-          <span className="text-white font-semibold tracking-tight text-lg">
+          <span className="text-ui-12 font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
         </div>
@@ -142,7 +142,7 @@ export function LoginForm({
 
       {/* Footer */}
       <div className="mt-8 text-center">
-        <p className="text-[10px] text-zinc-600">
+        <p className="text-2xs text-ui-5">
           © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
@@ -236,10 +236,10 @@ function SignInForm({
       className="space-y-5"
     >
       <div className="space-y-1 text-center lg:text-left">
-        <h1 className="text-2xl tracking-tight text-white font-semibold">
+        <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("welcome_back_title")}
         </h1>
-        <p className="text-sm text-zinc-500">{t("enter_credentials")}</p>
+        <p className="text-sm text-ui-6">{t("enter_credentials")}</p>
       </div>
 
       {/* Error Message */}
@@ -259,10 +259,10 @@ function SignInForm({
       <button
         onClick={() => void handleGoogleLogin()}
         disabled={isGoogleLoading || isPending}
-        className="w-full flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed border border-zinc-800 text-white text-sm font-medium h-10 rounded-md transition-colors"
+        className="w-full flex items-center justify-center gap-2 bg-ui-2 hover:bg-ui-3 disabled:opacity-50 disabled:cursor-not-allowed border border-ui-3 text-ui-12 text-sm font-medium h-10 rounded-md transition-colors"
       >
         {isGoogleLoading ? (
-          <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-ui-12/20 border-t-ui-12 rounded-full animate-spin" />
         ) : (
           <Chrome className="h-4 w-4" />
         )}
@@ -272,10 +272,10 @@ function SignInForm({
       {/* Divider */}
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-zinc-800" />
+          <span className="w-full border-t border-ui-3" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-zinc-600">
+          <span className="bg-black px-2 text-ui-5">
             {t("or_continue_with")}
           </span>
         </div>
@@ -290,17 +290,17 @@ function SignInForm({
         className="space-y-4"
       >
         <div className="space-y-1">
-          <Label htmlFor="email" className="text-xs font-medium text-zinc-400">
+          <Label htmlFor="email" className="text-xs font-medium text-ui-7">
             {t("email")}
           </Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="email"
               type="email"
               placeholder={t("placeholder_email")}
               {...register("email")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email && (
@@ -312,7 +312,7 @@ function SignInForm({
           <div className="flex items-center justify-between">
             <Label
               htmlFor="password"
-              className="text-xs font-medium text-zinc-400"
+              className="text-xs font-medium text-ui-7"
             >
               {t("password")}
             </Label>
@@ -324,18 +324,18 @@ function SignInForm({
             </Link>
           </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 pr-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -355,11 +355,11 @@ function SignInForm({
             id="remember"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-            className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-primary focus:ring-primary focus:ring-offset-0"
+            className="w-4 h-4 rounded border-ui-4 bg-ui-2 text-primary focus:ring-primary focus:ring-offset-0"
           />
           <label
             htmlFor="remember"
-            className="text-xs text-zinc-500 select-none cursor-pointer"
+            className="text-xs text-ui-6 select-none cursor-pointer"
           >
             {t("remember_me")}
           </label>
@@ -374,7 +374,7 @@ function SignInForm({
       </form>
 
       {/* Sign Up Link */}
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-ui-7">
         {t("dont_have_account")}{" "}
         <button
           onClick={onSwitchToSignup}
@@ -469,10 +469,10 @@ function SignUpForm({
       className="space-y-5"
     >
       <div className="space-y-1 text-center lg:text-left">
-        <h1 className="text-2xl tracking-tight text-white font-semibold">
+        <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("create_account_title")}
         </h1>
-        <p className="text-sm text-zinc-500">{t("start_optimizing")}</p>
+        <p className="text-sm text-ui-6">{t("start_optimizing")}</p>
       </div>
 
       {/* Error Message */}
@@ -492,10 +492,10 @@ function SignUpForm({
       <button
         onClick={() => void handleGoogleSignup()}
         disabled={isGoogleLoading || isPending}
-        className="w-full flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed border border-zinc-800 text-white text-sm font-medium h-10 rounded-md transition-colors"
+        className="w-full flex items-center justify-center gap-2 bg-ui-2 hover:bg-ui-3 disabled:opacity-50 disabled:cursor-not-allowed border border-ui-3 text-ui-12 text-sm font-medium h-10 rounded-md transition-colors"
       >
         {isGoogleLoading ? (
-          <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-ui-12/20 border-t-ui-12 rounded-full animate-spin" />
         ) : (
           <Chrome className="h-4 w-4" />
         )}
@@ -505,10 +505,10 @@ function SignUpForm({
       {/* Divider */}
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-zinc-800" />
+          <span className="w-full border-t border-ui-3" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-zinc-600">
+          <span className="bg-black px-2 text-ui-5">
             {t("or_sign_up_with")}
           </span>
         </div>
@@ -525,18 +525,18 @@ function SignUpForm({
         <div className="space-y-1">
           <Label
             htmlFor="fullName"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("full_name")}
           </Label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="fullName"
               type="text"
               placeholder={t("placeholder_full_name")}
               {...register("fullName")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.fullName !== undefined && (
@@ -547,18 +547,18 @@ function SignUpForm({
         <div className="space-y-1">
           <Label
             htmlFor="signup-email"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("work_email")}
           </Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="signup-email"
               type="email"
               placeholder={t("placeholder_work_email")}
               {...register("email")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email !== undefined && (
@@ -569,23 +569,23 @@ function SignUpForm({
         <div className="space-y-1">
           <Label
             htmlFor="signup-password"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="signup-password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 pr-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -603,23 +603,23 @@ function SignUpForm({
         <div className="space-y-1">
           <Label
             htmlFor="confirmPassword"
-            className="text-xs font-medium text-zinc-400"
+            className="text-xs font-medium text-ui-7"
           >
             {t("confirm_password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("confirmPassword")}
-              className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 pr-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-6 hover:text-ui-8 transition-colors"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -643,23 +643,23 @@ function SignUpForm({
             onChange={(e) => {
               setAcceptTerms(e.target.checked);
             }}
-            className="w-4 h-4 mt-0.5 rounded border-zinc-700 bg-zinc-900 text-primary focus:ring-primary focus:ring-offset-0"
+            className="w-4 h-4 mt-0.5 rounded border-ui-4 bg-ui-2 text-primary focus:ring-primary focus:ring-offset-0"
           />
           <label
             htmlFor="terms"
-            className="text-xs text-zinc-500 leading-tight"
+            className="text-xs text-ui-6 leading-tight"
           >
             {t("agree_to")}{" "}
             <Link
               href="/terms"
-              className="text-zinc-300 hover:text-white underline decoration-zinc-600"
+              className="text-ui-8 hover:text-ui-12 underline decoration-ui-5"
             >
               {t("terms_of_service")}
             </Link>{" "}
             {t("and")}{" "}
             <Link
               href="/privacy"
-              className="text-zinc-300 hover:text-white underline decoration-zinc-600"
+              className="text-ui-8 hover:text-ui-12 underline decoration-ui-5"
             >
               {t("privacy_policy")}
             </Link>
@@ -679,7 +679,7 @@ function SignUpForm({
       </form>
 
       {/* Sign In Link */}
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-ui-7">
         {t("already_have_account")}{" "}
         <button
           onClick={onSwitchToSignin}
@@ -703,10 +703,10 @@ function SignUpSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
         <Check className="h-8 w-8 text-green-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">
+      <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("check_your_email")}
       </h2>
-      <p className="mb-6 text-sm text-zinc-400">{t("confirmation_sent")}</p>
+      <p className="mb-6 text-sm text-ui-7">{t("confirmation_sent")}</p>
       <Link
         href="/login"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
