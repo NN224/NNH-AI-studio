@@ -4,7 +4,7 @@
 
 CONVERTED=(app components hooks)
 # Drawings of Google's own apps keep Google's colours on purpose.
-EXCLUDED='^(components/marketing/hero-v2/phone-scene\.tsx|components/reviews/live-mobile-preview\.tsx):'
+EXCLUDED='^(components/marketing/hero-v2/phone-scene(\.tsx|/[a-z-]+\.tsx?)|app/\(dashboard\)/dashboard/locations/\[id\]/reviews/_components/reply-flow/live-mobile-preview\.tsx):'
 
 PATTERN='\b(bg|text|border(-[trblxyse])?|ring(-offset)?|divide|placeholder|from|via|to|fill|stroke|outline|shadow|decoration|caret|accent)-(zinc-[0-9]+|white|orange-[0-9]+)\b|\[#[0-9a-fA-F]{3,8}\]|text-\[(9|10|11|15)px\]'
 

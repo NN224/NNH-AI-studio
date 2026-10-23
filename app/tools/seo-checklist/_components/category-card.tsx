@@ -1,0 +1,140 @@
+"use client";
+
+import type React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { formatSeoChecklistTemplate } from "@/lib/seo-checklist-ui";
+import { ChecklistItem } from "./checklist-item";
+import type { ChecklistCategory } from "./checklist-categories";
+import type { SeoChecklistCopy } from "./types";
+
+interface CategoryCardProps {
+  category: ChecklistCategory;
+  copy: SeoChecklistCopy;
+  checkedItems: Set<string>;
+  expandedItems: Set<string>;
+  isCollapsed: boolean;
+  onToggleCategory: () => void;
+  onToggleItem: (id: string) => void;
+  onToggleHowTo: (id: string) => void;
+}
+
+export function CategoryCard({
+  category,
+  copy,
+  checkedItems,
+  expandedItems,
+  isCollapsed,
+  onToggleCategory,
+  onToggleItem,
+  onToggleHowTo,
+}: CategoryCardProps): React.ReactElement {
+  const Icon = category.icon;
+  const catChecked = category.items.filter((item) =>
+    checkedItems.has(item.id),
+  ).length;
+  const catPct = Math.round(
+    (catChecked / category.items.length) * 100,
+  );
+  const catColor =
+    catPct >= 66
+      ? "text-emerald-400"
+      : catPct >= 33
+        ? "text-yellow-400"
+        : catPct > 0
+          ? "text-red-400"
+          : "text-ui-5";
+
+  return (
+    <Card
+      size="compact"
+      className="overflow-hidden"
+    >
+      {/* Category Header */}
+      <Button
+        onClick={onToggleCategory}
+        variant="row"
+        size="auto"
+        className="flex items-center px-5 py-4"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-ui-3/80 flex items-center justify-center">
+            <Icon className="w-4 h-4 text-ui-7" />
+          </div>
+          <div className="text-left">
+            <span className="font-medium text-ui-12 block">
+              {category.title}
+            </span>
+            <span className="text-xs text-ui-6">
+              {formatSeoChecklistTemplate(copy.completed, {
+                done: catChecked,
+                total: category.items.length,
+              })}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm font-medium ${catColor}`}>
+            {catPct}%
+          </span>
+          {isCollapsed ? (
+            <ChevronDown className="w-4 h-4 text-ui-6" />
+          ) : (
+            <ChevronUp className="w-4 h-4 text-ui-6" />
+          )}
+        </div>
+      </Button>
+
+      {/* Category Progress Bar */}
+      <div className="px-5 pb-1">
+        <div className="w-full h-1 bg-ui-3 rounded-full overflow-hidden">
+          <motion.div
+            className={`h-full rounded-full ${
+              catPct >= 66
+                ? "bg-emerald-500"
+                : catPct >= 33
+                  ? "bg-yellow-500"
+                  : "bg-red-500"
+            }`}
+            animate={{ width: `${catPct}%` }}
+            transition={{ duration: 0.3 }}
+          />
+        </div>
+      </div>
+
+      {/* Items */}
+      <AnimatePresence>
+        {!isCollapsed && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="divide-y divide-ui-3/30">
+              {category.items.map((item) => (
+                <ChecklistItem
+                  key={item.id}
+                  item={item}
+                  isChecked={checkedItems.has(item.id)}
+                  isExpanded={expandedItems.has(item.id)}
+                  howToTitle={copy.howTo}
+                  howToPrefix={copy.howToPrefix}
+                  onToggle={() => {
+                    onToggleItem(item.id);
+                  }}
+                  onToggleHowTo={() => {
+                    onToggleHowTo(item.id);
+                  }}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Card>
+  );
+}

@@ -4,7 +4,7 @@ import React from "react";
 import { Loader2, Send, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
+import { SelectedReviewsBar } from "./reply-flow/selected-reviews-bar";
 import type { SelectedReview } from "@/lib/types/reviews";
 
 interface ReviewsSelectionBarProps {

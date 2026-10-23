@@ -16,7 +16,7 @@ import { CategoryFilter } from "./_components/category-filter";
 import { MediaGrid } from "./_components/media-grid";
 import { Lightbox } from "./_components/lightbox";
 import { DeleteDialog } from "./_components/delete-dialog";
-import { UploadDialog } from "./_components/upload-dialog";
+import { UploadDialog } from "./_components/upload-dialog/upload-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deletePhoto } from "@/app/actions/media";
 import type { MediaRow, MediaCategoryKey } from "./_components/types";

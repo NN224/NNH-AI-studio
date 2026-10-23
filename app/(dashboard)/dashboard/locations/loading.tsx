@@ -1,4 +1,4 @@
-import { LocationsSkeleton } from "@/components/locations";
+import { LocationsSkeleton } from "./_components/locations-skeleton";
 
 export default function LocationsLoading(): React.ReactElement {
   return (

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { PostComposer } from "./_components/post-composer";
+import { PostComposer } from "./_components/post-composer/post-composer";
 import { PostList } from "./_components/post-list";
 import {
   type TopicType,

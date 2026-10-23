@@ -1,0 +1,97 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { RefreshCw, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import type { LocationData } from "../location-card";
+import type { LocationLimit } from "@/app/data/locations";
+import { formatTimeAgo } from "./helpers";
+
+interface LocationsHeaderProps {
+  initialLocations: LocationData[];
+  locationLimit?: LocationLimit | null;
+  isSyncing: boolean;
+  onSyncAll: () => void;
+}
+
+export function LocationsHeader({
+  initialLocations,
+  locationLimit,
+  isSyncing,
+  onSyncAll,
+}: LocationsHeaderProps): React.JSX.Element {
+  const t = useTranslations("locations");
+  // One button for the whole page; its target depends on the account state.
+  const addAction = locationLimit?.addAction ?? {
+    kind: "import" as const,
+    href: "/onboarding?add=true",
+  };
+
+  // Check if all synced
+  const allSynced = initialLocations.every(
+    (loc) =>
+      loc.lastSyncAt !== null &&
+      loc.lastSyncAt !== undefined &&
+      loc.isSyncing !== true,
+  );
+  const lastSyncTime = initialLocations.reduce<Date | null>(
+    (latest, location) => {
+      if (location.lastSyncAt === null || location.lastSyncAt === undefined) {
+        return latest;
+      }
+
+      const syncedAt = new Date(location.lastSyncAt);
+      if (latest === null || syncedAt > latest) {
+        return syncedAt;
+      }
+
+      return latest;
+    },
+    null,
+  );
+
+  return (
+    <div className="flex items-start justify-between">
+      <div>
+        <div className="flex items-center gap-3 mb-1">
+          <h1 className="text-2xl font-semibold text-ui-12">
+            {t("locations")}
+          </h1>
+          {allSynced && (
+            <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-medium rounded-full flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+              {t("all_synced")}
+            </span>
+          )}
+        </div>
+        <p className="text-ui-6 text-sm">
+          {lastSyncTime
+            ? t("last_updated", { time: formatTimeAgo(lastSyncTime, t) })
+            : t("manage_locations")}
+        </p>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          onClick={onSyncAll}
+          disabled={isSyncing}
+        >
+          <RefreshCw
+            className={cn("w-4 h-4 mr-2", isSyncing && "animate-spin")}
+          />
+          {isSyncing ? t("syncing") : t("sync_all")}
+        </Button>
+        <Button asChild>
+          <Link href={addAction.href}>
+            <Plus className="w-4 h-4 mr-2" />
+            {t(`add_action_${addAction.kind}`)}
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}

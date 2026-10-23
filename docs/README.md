@@ -17,6 +17,7 @@ If something you want to write has no place below, ask the owner before inventin
 | What was done on a day | `docs/log/` (one file per day) | `YYYY-MM-DD.md` |
 | A planned piece of work, spec or backlog item | `.scratch/<feature>/` | `spec.md` or `plan.md` |
 | How-to guides that stay true (style, setup) | `docs/guides/` | `short-topic.md` |
+| Which folder draws which page | `docs/guides/ui-map.md` | fixed |
 | Database migrations | `drizzle/` | `NNNN_short_topic.sql` |
 
 ## Rules for records

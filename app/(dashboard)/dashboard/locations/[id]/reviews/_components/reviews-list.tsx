@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { ReviewCardNew } from "@/components/reviews/review-card-new";
+import { ReviewCardNew } from "./reply-flow/review-card-new/review-card-new";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import { type Review, type Stats, hasDraftReply } from "../_types";
 

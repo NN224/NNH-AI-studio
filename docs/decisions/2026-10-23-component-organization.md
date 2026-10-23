@@ -25,3 +25,15 @@ dead files. Cards, fields and empty screens were built by hand in dozens of file
 ## How to apply
 New UI uses only the building blocks above; `scripts/check-design-tokens.sh` blocks raw
 colours and raw buttons and will grow to block the other hand-built copies.
+
+## Addendum 2026-10-23: every page owns its look
+The owner will redesign whole pages and tabs, not only colours. So:
+- Each page or dashboard tab keeps everything that only it shows in its own `_components`
+  folder, one file per section (header, stats, list, each dialog). Redesigning a page means
+  editing that folder only.
+- `components/<area>/` keeps only pieces used by two or more pages; `components/ui/` keeps
+  the base building blocks; `components/layout/` the dashboard shell.
+- A page never imports another page's `_components`. If two pages need it, it moves to
+  `components/<area>/`.
+- The map of which folder draws which page: `docs/guides/ui-map.md`.
+
