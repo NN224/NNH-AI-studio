@@ -10,12 +10,26 @@ const SCOPES = [
 ];
 
 /**
+ * The URL Google sends the user back to after the Business Profile consent screen.
+ * In local development it follows the origin the browser is on (localhost:5050), because
+ * the nonce cookie and the session live there; otherwise it is GOOGLE_REDIRECT_URI.
+ * The same value must be used to start the flow and to exchange the code.
+ */
+export function getGoogleRedirectUri(requestOrigin?: string | null): string {
+  if (process.env.NODE_ENV === "development" && requestOrigin) {
+    return `${requestOrigin.replace(/\/$/, "")}/auth/callback`;
+  }
+  return process.env.GOOGLE_REDIRECT_URI ?? "";
+}
+
+/**
  * Initialize and return the OAuth2 client instance
  */
-export function getOAuth2Client(): InstanceType<typeof google.auth.OAuth2> {
+export function getOAuth2Client(
+  redirectUri: string = getGoogleRedirectUri(),
+): InstanceType<typeof google.auth.OAuth2> {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
 
   if (
     (clientId ?? "") === "" ||
@@ -33,9 +47,9 @@ export function getOAuth2Client(): InstanceType<typeof google.auth.OAuth2> {
 /**
  * Generate the Google OAuth2 authorization URL
  */
-export function getAuthUrl(state?: string): string {
+export function getAuthUrl(state?: string, redirectUri?: string): string {
   try {
-    const oauth2Client = getOAuth2Client();
+    const oauth2Client = getOAuth2Client(redirectUri);
 
     return oauth2Client.generateAuthUrl({
       access_type: "offline", // Required to get refresh_token
@@ -53,14 +67,17 @@ export function getAuthUrl(state?: string): string {
 /**
  * Exchange authorization code for tokens (With Error Handling)
  */
-export async function exchangeCodeForTokens(code: string): Promise<{
+export async function exchangeCodeForTokens(
+  code: string,
+  redirectUri?: string,
+): Promise<{
   access_token?: string | null;
   refresh_token?: string | null;
   expiry_date?: number | null;
   scope?: string;
 }> {
   try {
-    const oauth2Client = getOAuth2Client();
+    const oauth2Client = getOAuth2Client(redirectUri);
     const { tokens } = await oauth2Client.getToken(code);
     return tokens;
   } catch (error) {

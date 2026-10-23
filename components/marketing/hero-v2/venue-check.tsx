@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { VenueCheckResponse } from "@/app/api/places/venue-check/route";
 import { VenueCheckResult } from "./venue-check-result";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { Loader2, AlertCircle } from "lucide-react";
 
 interface Prediction {
@@ -47,7 +49,9 @@ export function VenueCheck(): React.JSX.Element {
     let cancelled = false;
     setIsSearching(true);
 
-    fetch(`/api/places/business-autocomplete?query=${encodeURIComponent(trimmed)}`)
+    fetch(
+      `/api/places/business-autocomplete?query=${encodeURIComponent(trimmed)}`,
+    )
       .then(async (res) => {
         if (!res.ok) throw new Error("Autocomplete request failed");
         return res.json() as Promise<{ predictions?: Prediction[] }>;
@@ -90,28 +94,31 @@ export function VenueCheck(): React.JSX.Element {
     };
   }, []);
 
-  const handleSelect = useCallback(async (prediction: Prediction) => {
-    setIsOpen(false);
-    setQuery(prediction.name);
-    setStatus("loading");
-    setError(null);
+  const handleSelect = useCallback(
+    async (prediction: Prediction) => {
+      setIsOpen(false);
+      setQuery(prediction.name);
+      setStatus("loading");
+      setError(null);
 
-    try {
-      const res = await fetch(
-        `/api/places/venue-check?placeId=${encodeURIComponent(prediction.placeId)}`,
-      );
+      try {
+        const res = await fetch(
+          `/api/places/venue-check?placeId=${encodeURIComponent(prediction.placeId)}`,
+        );
 
-      if (!res.ok) {
-        throw new Error(`Venue check failed: ${res.status}`);
+        if (!res.ok) {
+          throw new Error(`Venue check failed: ${res.status}`);
+        }
+
+        setResult((await res.json()) as VenueCheckResponse);
+        setStatus("result");
+      } catch {
+        setError(t("error_reach_google"));
+        setStatus("error");
       }
-
-      setResult((await res.json()) as VenueCheckResponse);
-      setStatus("result");
-    } catch {
-      setError(t("error_reach_google"));
-      setStatus("error");
-    }
-  }, [t]);
+    },
+    [t],
+  );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -119,10 +126,14 @@ export function VenueCheck(): React.JSX.Element {
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIndex((prev) => (prev < predictions.length - 1 ? prev + 1 : 0));
+        setActiveIndex((prev) =>
+          prev < predictions.length - 1 ? prev + 1 : 0,
+        );
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setActiveIndex((prev) => (prev > 0 ? prev - 1 : predictions.length - 1));
+        setActiveIndex((prev) =>
+          prev > 0 ? prev - 1 : predictions.length - 1,
+        );
       } else if (e.key === "Enter") {
         if (activeIndex >= 0 && activeIndex < predictions.length) {
           e.preventDefault();
@@ -151,7 +162,11 @@ export function VenueCheck(): React.JSX.Element {
   }, []);
 
   return (
-    <div ref={containerRef} id="venue-check" className="w-full max-w-xl relative scroll-mt-32">
+    <div
+      ref={containerRef}
+      id="venue-check"
+      className="w-full max-w-xl relative scroll-mt-32"
+    >
       <AnimatePresence mode="wait">
         {status === "loading" && (
           <motion.div
@@ -160,33 +175,38 @@ export function VenueCheck(): React.JSX.Element {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.25 }}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md relative overflow-hidden"
+            className="w-full"
           >
-            {/* Shimmer overlay */}
-            <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/[0.05] to-transparent pointer-events-none" />
+            <Card
+              size="compact"
+              className="relative w-full overflow-hidden p-6 backdrop-blur-md"
+            >
+              {/* Shimmer overlay */}
+              <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-ui-12/[0.05] to-transparent pointer-events-none" />
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-2.5 flex-1">
-                <div className="h-6 w-3/4 rounded-lg bg-white/10 animate-pulse" />
-                <div className="h-4 w-1/2 rounded-md bg-white/5 animate-pulse" />
-                <div className="h-4 w-1/3 rounded-md bg-white/5 animate-pulse" />
-              </div>
-              <div className="h-20 w-20 rounded-full bg-white/10 shrink-0 animate-pulse" />
-            </div>
-
-            <div className="mt-6 space-y-3 pt-6 border-t border-white/5">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="h-5 w-5 rounded-full bg-white/10 shrink-0 animate-pulse" />
-                  <div className="h-4 w-4/5 rounded-md bg-white/5 animate-pulse" />
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2.5 flex-1">
+                  <div className="h-6 w-3/4 rounded-lg bg-ui-12/10 animate-pulse" />
+                  <div className="h-4 w-1/2 rounded-md bg-ui-12/5 animate-pulse" />
+                  <div className="h-4 w-1/3 rounded-md bg-ui-12/5 animate-pulse" />
                 </div>
-              ))}
-            </div>
+                <div className="h-20 w-20 rounded-full bg-ui-12/10 shrink-0 animate-pulse" />
+              </div>
 
-            <div className="mt-6 pt-4 flex gap-3">
-              <div className="h-11 w-36 rounded-xl bg-white/10 animate-pulse" />
-              <div className="h-11 w-24 rounded-xl bg-white/5 animate-pulse" />
-            </div>
+              <div className="mt-6 space-y-3 pt-6 border-t border-ui-12/5">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="h-5 w-5 rounded-full bg-ui-12/10 shrink-0 animate-pulse" />
+                    <div className="h-4 w-4/5 rounded-md bg-ui-12/5 animate-pulse" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-6 pt-4 flex gap-3">
+                <div className="h-11 w-36 rounded-xl bg-ui-12/10 animate-pulse" />
+                <div className="h-11 w-24 rounded-xl bg-ui-12/5 animate-pulse" />
+              </div>
+            </Card>
           </motion.div>
         )}
 
@@ -231,7 +251,7 @@ export function VenueCheck(): React.JSX.Element {
               </div>
 
               {/* Combobox Input */}
-              <input
+              <Input
                 ref={inputRef}
                 type="text"
                 role="combobox"
@@ -251,12 +271,12 @@ export function VenueCheck(): React.JSX.Element {
                   if (predictions.length > 0) setIsOpen(true);
                 }}
                 placeholder={t("placeholder")}
-                className="w-full h-14 ps-12 pe-10 rounded-2xl bg-white/[0.04] ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#FF6B00] text-white placeholder:text-zinc-500 transition-all text-base shadow-sm"
+                className="h-14 w-full ps-12 pe-10 text-base text-ui-12"
               />
 
               {/* Loading spinner in input */}
               {isSearching && (
-                <div className="absolute end-4 top-1/2 -translate-y-1/2 text-zinc-500">
+                <div className="absolute end-4 top-1/2 -translate-y-1/2 text-ui-6">
                   <Loader2 className="h-4 w-4 animate-spin" />
                 </div>
               )}
@@ -267,7 +287,7 @@ export function VenueCheck(): React.JSX.Element {
                   id="venue-autocomplete-list"
                   role="listbox"
                   aria-label={t("venue_suggestions")}
-                  className="absolute top-full start-0 end-0 mt-2 z-50 rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-xl shadow-2xl overflow-hidden py-1 max-h-80 overflow-y-auto"
+                  className="absolute top-full start-0 end-0 mt-2 z-50 rounded-2xl border border-ui-12/10 bg-ui-2/95 backdrop-blur-xl shadow-2xl overflow-hidden py-1 max-h-80 overflow-y-auto"
                 >
                   {predictions.map((p, idx) => (
                     <li
@@ -279,14 +299,14 @@ export function VenueCheck(): React.JSX.Element {
                       onClick={() => void handleSelect(p)}
                       className={`px-4 py-3 cursor-pointer text-start transition-colors flex flex-col justify-center ${
                         idx === activeIndex
-                          ? "bg-white/[0.08]"
-                          : "hover:bg-white/[0.04]"
+                          ? "bg-ui-12/[0.08]"
+                          : "hover:bg-ui-12/[0.04]"
                       }`}
                     >
-                      <span className="font-semibold text-white text-sm line-clamp-1">
+                      <span className="font-semibold text-ui-12 text-sm line-clamp-1">
                         {p.name}
                       </span>
-                      <span className="text-xs text-zinc-400 line-clamp-1 mt-0.5">
+                      <span className="text-xs text-ui-7 line-clamp-1 mt-0.5">
                         {p.address}
                       </span>
                     </li>
@@ -296,16 +316,19 @@ export function VenueCheck(): React.JSX.Element {
             </div>
 
             {/* Muted line under input */}
-            <div className="mt-2.5 ps-1 text-xs text-zinc-500 flex items-center gap-1.5">
+            <div className="mt-2.5 ps-1 text-xs text-ui-6 flex items-center gap-1.5">
               <span>{t("subtext")}</span>
             </div>
 
             {/* Gentle error message */}
             {error && (
-              <div className="mt-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+              <Card
+                size="compact"
+                className="mt-3 flex-row items-center gap-2 border-red-500/20 bg-red-500/10 p-3 text-xs text-red-400"
+              >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
-              </div>
+              </Card>
             )}
           </div>
         )}

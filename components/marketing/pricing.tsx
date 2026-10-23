@@ -6,6 +6,8 @@ import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Check, Sparkles, Building2, Zap, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PRO_PRICING } from "@/lib/config/subscription-plans";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -146,16 +148,14 @@ export function Pricing(): React.ReactElement {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-border text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-ui-2 border border-border text-caption font-medium text-ui-7 uppercase tracking-wider mb-4">
             {t("pricing_badge")}
           </span>
-          <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
+          <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 tracking-tight mb-4">
             {t("pricing_title")}{" "}
-            <span className="text-zinc-500">
-              {t("pricing_title_highlight")}
-            </span>
+            <span className="text-ui-6">{t("pricing_title_highlight")}</span>
           </h2>
-          <p className="text-zinc-400 max-w-xl mx-auto">
+          <p className="text-ui-7 max-w-xl mx-auto">
             {tPage("pricing_description")}
           </p>
         </motion.div>
@@ -169,89 +169,88 @@ export function Pricing(): React.ReactElement {
           className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8"
         >
           {plans.map((plan) => (
-            <motion.div
-              key={plan.id}
-              variants={fadeInUp}
-              className={`relative rounded-2xl p-6 lg:p-8 flex flex-col ${
-                plan.highlighted
-                  ? "bg-gradient-to-b from-primary/10 to-zinc-900/50 border-2 border-primary/30 shadow-[0_0_40px_rgba(255,107,0,0.15)]"
-                  : "bg-zinc-900/30 border border-border hover:border-zinc-700"
-              } transition-all duration-300`}
-            >
+            <motion.div key={plan.id} variants={fadeInUp} className="relative">
               {/* Badge */}
               {plan.badge !== null &&
               plan.badge !== undefined &&
               plan.badge !== "" ? (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-2xs font-bold uppercase tracking-wider">
                     {plan.badge}
                   </span>
                 </div>
               ) : null}
 
-              {/* Icon */}
-              <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 ${
+              <Card
+                size="compact"
+                className={`h-full p-6 lg:p-8 ${
                   plan.highlighted
-                    ? "bg-primary/20 text-primary"
-                    : "bg-zinc-800 text-zinc-400"
-                }`}
+                    ? "border-2 border-primary/30 bg-gradient-to-b from-primary/10 to-ui-2/50 shadow-[0_0_40px_rgba(255,107,0,0.15)]"
+                    : "hover:border-ui-4"
+                } transition-all duration-300`}
               >
-                <plan.icon className="w-6 h-6" />
-              </div>
+                {/* Icon */}
+                <div
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 ${
+                    plan.highlighted
+                      ? "bg-primary/20 text-primary"
+                      : "bg-ui-3 text-ui-7"
+                  }`}
+                >
+                  <plan.icon className="w-6 h-6" />
+                </div>
 
-              {/* Plan Name & Description */}
-              <h3 className="text-xl font-semibold text-white mb-1">
-                {plan.name}
-              </h3>
-              <p className="text-sm text-zinc-500 mb-6">{plan.description}</p>
+                {/* Plan Name & Description */}
+                <h3 className="text-xl font-semibold text-ui-12 mb-1">
+                  {plan.name}
+                </h3>
+                <p className="text-sm text-ui-6 mb-6">{plan.description}</p>
 
-              {/* Price */}
-              <div className="mb-6">
-                <span className="text-4xl font-bold text-white">
-                  {plan.price}
-                </span>
-                <span className="text-zinc-500 text-sm">{plan.period}</span>
-                {plan.priceNote !== "" ? (
-                  <p className="text-xs text-zinc-500 mt-2">{plan.priceNote}</p>
-                ) : null}
-              </div>
+                {/* Price */}
+                <div className="mb-6">
+                  <span className="text-4xl font-bold text-ui-12">
+                    {plan.price}
+                  </span>
+                  <span className="text-ui-6 text-sm">{plan.period}</span>
+                  {plan.priceNote !== "" ? (
+                    <p className="text-xs text-ui-6 mt-2">{plan.priceNote}</p>
+                  ) : null}
+                </div>
 
-              {/* Features */}
-              <ul className="space-y-3 mb-8 flex-grow">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature.key}
-                    className="flex items-start gap-3 text-sm text-zinc-300"
-                  >
-                    <Check
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${
-                        plan.highlighted ? "text-primary" : "text-zinc-600"
-                      }`}
-                    />
-                    <span className="flex-1 flex items-center justify-between gap-2">
-                      <span>{feature.text}</span>
-                      {feature.comingSoon && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700/50 shrink-0">
-                          {tPage("coming_soon")}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                {/* Features */}
+                <ul className="space-y-3 mb-8 flex-grow">
+                  {plan.features.map((feature) => (
+                    <li
+                      key={feature.key}
+                      className="flex items-start gap-3 text-sm text-ui-8"
+                    >
+                      <Check
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${
+                          plan.highlighted ? "text-primary" : "text-ui-5"
+                        }`}
+                      />
+                      <span className="flex-1 flex items-center justify-between gap-2">
+                        <span>{feature.text}</span>
+                        {feature.comingSoon && (
+                          <span className="text-2xs font-medium px-1.5 py-0.5 rounded-full bg-ui-3 text-ui-7 border border-ui-4/50 shrink-0">
+                            {tPage("coming_soon")}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
 
-              {/* CTA Button */}
-              <Link
-                href={plan.ctaLink}
-                className={`w-full py-3 rounded-full text-sm font-medium transition-all text-center ${
-                  plan.highlighted
-                    ? "bg-primary hover:bg-primary/90 text-white shadow-[0_0_20px_rgba(255,107,0,0.3)]"
-                    : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700"
-                }`}
-              >
-                {plan.cta}
-              </Link>
+                {/* CTA Button */}
+                <Button
+                  asChild
+                  variant={plan.highlighted ? "default" : "outline"}
+                  size="lg"
+                  className="w-full rounded-full"
+                >
+                  <Link href={plan.ctaLink}>{plan.cta}</Link>
+                </Button>
+              </Card>
             </motion.div>
           ))}
         </motion.div>
@@ -264,10 +263,10 @@ export function Pricing(): React.ReactElement {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="text-center mt-12 space-y-4"
         >
-          <p className="text-xs text-zinc-600">{t("pricing_note")}</p>
+          <p className="text-xs text-ui-5">{t("pricing_note")}</p>
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-primary transition-colors group"
+            className="inline-flex items-center gap-2 text-sm text-ui-7 hover:text-primary transition-colors group"
           >
             {t("pricing_compare_plans")}
             <ArrowRight className="w-4 h-4 rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />

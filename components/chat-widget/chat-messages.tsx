@@ -70,7 +70,7 @@ function MessageBubble({
           "max-w-[80%] px-3 py-2 rounded-2xl text-sm",
           isUser
             ? "bg-primary text-primary-foreground rounded-tr-sm"
-            : "bg-zinc-800 text-zinc-100 rounded-tl-sm",
+            : "bg-ui-3 text-ui-10 rounded-tl-sm",
         )}
       >
         <p className="whitespace-pre-wrap break-words">{message.content}</p>
@@ -78,8 +78,8 @@ function MessageBubble({
 
       {/* Avatar (user only) */}
       {isUser && (
-        <div className="w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center shrink-0">
-          <User className="w-4 h-4 text-zinc-300" />
+        <div className="w-7 h-7 rounded-full bg-ui-4 flex items-center justify-center shrink-0">
+          <User className="w-4 h-4 text-ui-8" />
         </div>
       )}
     </div>

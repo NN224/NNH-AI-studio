@@ -6,15 +6,16 @@ import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { VenueCheck } from "./venue-check";
 import { PhoneScene } from "./phone-scene";
+import { Button } from "@/components/ui/button";
 
 export function HeroV2(): React.JSX.Element {
   const t = useTranslations("landing_v2.hero");
 
   return (
-    <section className="relative w-full min-h-[90vh] bg-[#09090b] text-zinc-300 flex items-center justify-center px-6 lg:px-12 py-20 lg:py-28 overflow-hidden z-10">
+    <section className="relative w-full min-h-[90vh] bg-ui-1 text-ui-8 flex items-center justify-center px-6 lg:px-12 py-20 lg:py-28 overflow-hidden z-10">
       {/* Subtle top vignette */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#09090b] via-[#09090b]/80 to-transparent z-10"
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ui-1 via-ui-1/80 to-transparent z-10"
         aria-hidden="true"
       />
 
@@ -22,13 +23,13 @@ export function HeroV2(): React.JSX.Element {
         {/* Start side */}
         <div className="lg:col-span-6 flex flex-col items-start gap-6 text-start">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] ring-1 ring-white/10 text-xs font-medium text-zinc-300">
-            <span className="h-2 w-2 rounded-full bg-zinc-500" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ui-12/[0.04] ring-1 ring-ui-12/10 text-xs font-medium text-ui-8">
+            <span className="h-2 w-2 rounded-full bg-ui-6" />
             <span>{t("badge")}</span>
           </div>
 
           {/* H1 Headline */}
-          <h1 className="text-5xl md:text-6xl xl:text-[4rem] font-semibold tracking-tight text-white leading-[1.02]">
+          <h1 className="text-5xl md:text-6xl xl:text-[4rem] font-semibold tracking-tight text-ui-12 leading-[1.02]">
             <motion.span
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -52,7 +53,7 @@ export function HeroV2(): React.JSX.Element {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.16 }}
-            className="max-w-md text-lg text-zinc-400 font-normal leading-relaxed"
+            className="max-w-md text-lg text-ui-7 font-normal leading-relaxed"
           >
             {t("description")}
           </motion.p>
@@ -69,15 +70,12 @@ export function HeroV2(): React.JSX.Element {
             transition={{ duration: 0.5, delay: 0.24 }}
             className="flex flex-wrap items-center gap-4 pt-1"
           >
-            <Link
-              href="/signup"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-sm font-medium text-white transition-colors"
-            >
-              {t("start_free")}
-            </Link>
+            <Button asChild variant="outline" size="lg" className="rounded-xl">
+              <Link href="/signup">{t("start_free")}</Link>
+            </Button>
             <Link
               href="/pricing"
-              className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-white transition-colors"
+              className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-ui-7 hover:text-ui-12 transition-colors"
             >
               {t("see_pricing")}
             </Link>

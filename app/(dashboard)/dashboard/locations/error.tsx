@@ -30,15 +30,15 @@ export default function LocationsError({
         {/* Icon */}
         <div className="relative mb-6">
           <div className="absolute inset-0 rounded-full bg-red-500/20 blur-xl" />
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-red-500/20 bg-zinc-900/80">
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-red-500/20 bg-ui-2/80">
             <AlertTriangle className="h-10 w-10 text-red-500" />
           </div>
         </div>
 
-        <h2 className="mb-2 text-xl font-semibold text-white">
+        <h2 className="mb-2 text-xl font-semibold text-ui-12">
           Something went wrong
         </h2>
-        <p className="mb-6 text-sm text-zinc-400">
+        <p className="mb-6 text-sm text-ui-7">
           {(error.message ?? "").trim() !== ""
             ? error.message
             : "Failed to load locations. Please try again."}
@@ -54,7 +54,7 @@ export default function LocationsError({
           </Button>
           <Button
             variant="outline"
-            className="gap-2 border-white/10 text-zinc-300 hover:bg-white/5"
+            className="gap-2 border-ui-12/10 text-ui-8 hover:bg-ui-12/5"
             asChild
           >
             <Link href="/dashboard">
@@ -65,7 +65,7 @@ export default function LocationsError({
         </div>
 
         {(error.digest ?? "").trim() !== "" && (
-          <p className="mt-4 text-xs text-zinc-600">Error ID: {error.digest}</p>
+          <p className="mt-4 text-xs text-ui-5">Error ID: {error.digest}</p>
         )}
       </motion.div>
     </div>

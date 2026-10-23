@@ -10,6 +10,7 @@ import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import {
   exchangeCodeForTokens,
+  getGoogleRedirectUri,
   getGoogleUserInfo,
   getOAuth2Client,
 } from "@/lib/google/auth";
@@ -265,7 +266,10 @@ export const handleGoogleCallbackAction = createSafeAction(
     });
 
     // Exchange code for tokens
-    const tokens = await exchangeCodeForTokens(input.code);
+    const tokens = await exchangeCodeForTokens(
+      input.code,
+      getGoogleRedirectUri(await getDevRequestOrigin()),
+    );
 
     if (
       (tokens.access_token ?? "") === "" ||
@@ -561,6 +565,21 @@ export const setBusinessTypeAction = createSafeAction(
   },
 );
 
+/**
+ * Local development only: the origin the browser is on (for example
+ * http://localhost:5050), so Google returns to the same origin that holds the
+ * nonce cookie and the session. Null outside development.
+ */
+async function getDevRequestOrigin(): Promise<string | null> {
+  if (process.env.NODE_ENV !== "development") return null;
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin) return origin;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return null;
+  return `${h.get("x-forwarded-proto") ?? "http"}://${host}`;
+}
+
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Google OAuth Initiation
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -602,7 +621,10 @@ export const signInWithGoogleAction = createSafeAction(
       maxAge: 10 * 60, // 10 minutes
     });
 
-    const authUrl = getAuthUrl(state);
+    const authUrl = getAuthUrl(
+      state,
+      getGoogleRedirectUri(await getDevRequestOrigin()),
+    );
 
     return { authUrl };
   },

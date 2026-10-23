@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { X, Mail, Send, Loader2, CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { HandoffData } from "@/hooks/use-widget-chat";
 
 interface HandoffPromptProps {
@@ -57,16 +59,13 @@ export function HandoffPrompt({
   };
 
   return (
-    <div className="absolute inset-0 bg-zinc-950/95 flex flex-col animate-in fade-in-0 duration-200">
+    <div className="absolute inset-0 bg-ui-1/95 flex flex-col animate-in fade-in-0 duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <h3 className="text-sm font-medium text-white">{t("handoff_title")}</h3>
-        <button
-          onClick={onClose}
-          className="p-1 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"
-        >
+      <div className="flex items-center justify-between px-4 py-3 border-b border-ui-3">
+        <h3 className="text-sm font-medium text-ui-12">{t("handoff_title")}</h3>
+        <Button onClick={onClose} variant="ghost" size="icon-xs">
           <X className="w-4 h-4" />
-        </button>
+        </Button>
       </div>
 
       {/* Content */}
@@ -74,7 +73,7 @@ export function HandoffPrompt({
         {success ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <CheckCircle className="w-12 h-12 text-green-500 mb-3" />
-            <p className="text-sm text-zinc-300">{t("handoff_success")}</p>
+            <p className="text-sm text-ui-8">{t("handoff_success")}</p>
           </div>
         ) : (
           <>
@@ -82,14 +81,12 @@ export function HandoffPrompt({
             <div className="mb-4">
               <div className="flex items-center gap-2 mb-2">
                 <Mail className="w-4 h-4 text-primary" />
-                <span className="text-sm text-zinc-300">
-                  {t("handoff_email")}
-                </span>
+                <span className="text-sm text-ui-8">{t("handoff_email")}</span>
               </div>
-              <p className="text-xs text-zinc-500">support@nnh.ae</p>
+              <p className="text-xs text-ui-6">support@nnh.ae</p>
             </div>
 
-            <div className="text-xs text-zinc-500 mb-4">
+            <div className="text-xs text-ui-6 mb-4">
               {t("handoff_response_time")}
             </div>
 
@@ -101,23 +98,18 @@ export function HandoffPrompt({
               className="space-y-3"
             >
               <div>
-                <input
+                <Input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("handoff_form_name")}
-                  className={cn(
-                    "w-full px-3 py-2 rounded-lg text-sm",
-                    "bg-zinc-800 border border-zinc-700",
-                    "text-white placeholder:text-zinc-500",
-                    "focus:outline-none focus:border-primary",
-                  )}
+                  className="w-full text-ui-12"
                   dir={isRTL ? "rtl" : "ltr"}
                 />
               </div>
 
               <div>
-                <input
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => {
@@ -125,29 +117,19 @@ export function HandoffPrompt({
                   }}
                   placeholder={t("handoff_form_email")}
                   required
-                  className={cn(
-                    "w-full px-3 py-2 rounded-lg text-sm",
-                    "bg-zinc-800 border border-zinc-700",
-                    "text-white placeholder:text-zinc-500",
-                    "focus:outline-none focus:border-primary",
-                  )}
+                  className="w-full text-ui-12"
                   dir="ltr"
                 />
               </div>
 
               <div>
-                <textarea
+                <Textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t("handoff_form_message")}
                   required
                   rows={3}
-                  className={cn(
-                    "w-full px-3 py-2 rounded-lg text-sm resize-none",
-                    "bg-zinc-800 border border-zinc-700",
-                    "text-white placeholder:text-zinc-500",
-                    "focus:outline-none focus:border-primary",
-                  )}
+                  className="w-full resize-none text-ui-12"
                   dir={isRTL ? "rtl" : "ltr"}
                 />
               </div>
@@ -156,16 +138,11 @@ export function HandoffPrompt({
                 <p className="text-xs text-red-400">{error}</p>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={!email.trim() || !message.trim() || isSubmitting}
-                className={cn(
-                  "w-full py-2 rounded-lg text-sm font-medium",
-                  "flex items-center justify-center gap-2",
-                  "bg-primary text-primary-foreground hover:bg-primary/90",
-                  "disabled:opacity-50 disabled:cursor-not-allowed",
-                  "transition-colors",
-                )}
+                variant="default"
+                className="w-full disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -175,7 +152,7 @@ export function HandoffPrompt({
                     {t("handoff_form_submit")}
                   </>
                 )}
-              </button>
+              </Button>
             </form>
           </>
         )}
