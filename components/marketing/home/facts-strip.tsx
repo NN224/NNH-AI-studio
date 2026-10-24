@@ -11,7 +11,7 @@ export function FactsStrip(): React.JSX.Element {
 
   return (
     <section className="relative z-10 border-y border-ui-12/5">
-      <dl className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mx-auto grid max-w-7xl gap-8 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
         {FACTS.map((fact) => (
           <div key={fact} className="text-start">
             <dt className="text-sm font-semibold text-ui-12">

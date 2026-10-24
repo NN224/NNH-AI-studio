@@ -31,11 +31,11 @@ export function StoryRow({
     <section
       id={id}
       className={cn(
-        "relative z-10 scroll-mt-24 py-16 md:py-24",
+        "relative z-10 scroll-mt-24 py-16 md:py-20",
         raised && "border-y border-ui-12/5 bg-ui-1",
       )}
     >
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-2 lg:gap-20">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:px-10 lg:grid-cols-2 lg:gap-20">
         <div className={cn("max-w-xl", flip && "lg:order-2")}>
           <h2 className="text-3xl font-semibold leading-tight text-ui-12 text-balance md:text-4xl">
             {title}

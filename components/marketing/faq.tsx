@@ -21,7 +21,7 @@ export function FAQ(): React.ReactElement {
   ];
 
   return (
-    <section id="faq" className="relative z-10 py-24">
+    <section id="faq" className="relative z-10 py-16 md:py-20">
       <div className="max-w-3xl mx-auto px-6">
         {/* Section Header */}
         <motion.div
@@ -35,8 +35,7 @@ export function FAQ(): React.ReactElement {
             {t("faq_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 tracking-tight mb-4">
-            {t("faq_title")}{" "}
-            <span>{t("faq_title_highlight")}</span>
+            {t("faq_title")} <span>{t("faq_title_highlight")}</span>
           </h2>
           <p className="text-ui-7 text-sm md:text-base">
             {t("faq_description")}
@@ -62,9 +61,7 @@ export function FAQ(): React.ReactElement {
           className="mt-12"
         >
           <Card size="compact" className="p-6 text-center">
-            <p className="text-sm text-ui-7 mb-3">
-              {t("faq_still_questions")}
-            </p>
+            <p className="text-sm text-ui-7 mb-3">{t("faq_still_questions")}</p>
             <a
               href="mailto:support@nnh.ae"
               className="text-sm text-primary hover:text-primary/80 transition-colors font-medium inline-flex items-center gap-1.5"

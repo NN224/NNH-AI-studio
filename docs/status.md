@@ -89,9 +89,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    direction, EmptyState kit radius, Sheet and Dialog close buttons as glass ghost buttons at
    the end edge, SectionHeader icon tile neutral, dead `.bg-mesh` removed, owner tab workarounds
    removed. Decided 2026-10-24: one look site-wide (`docs/decisions/2026-10-24-one-look-site-wide.md`);
-   glass is now set statically on `<html>` for every route. Next, in order: the homepage
-   redesign for glass (owner reviews it section by section), then the other public pages, auth
-   and onboarding; then the dashboard tab merge (`docs/decisions/2026-10-24-dashboard-tabs-merge.md`).
+   glass is now set statically on `<html>` for every route. Homepage done 2026-10-24: new hero
+   (realistic light Google phone, venue result takes the whole hero), one 1280px frame for every
+   section, ranking section moved up, orange glows removed. Next, in order: the other public
+   pages, auth and onboarding; then the dashboard tab merge (`docs/decisions/2026-10-24-dashboard-tabs-merge.md`).
    `main` merges only on the owner's word.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.

@@ -138,8 +138,8 @@ export function Pricing(): React.ReactElement {
   });
 
   return (
-    <section id="pricing" className="relative z-10 py-24">
-      <div className="max-w-6xl mx-auto px-6">
+    <section id="pricing" className="relative z-10 py-16 md:py-20">
+      <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -185,7 +185,7 @@ export function Pricing(): React.ReactElement {
                 size="compact"
                 className={`h-full p-6 lg:p-8 ${
                   plan.highlighted
-                    ? "border-2 border-primary/30 bg-gradient-to-b from-primary/10 to-ui-2/50 shadow-[0_0_40px_rgba(255,107,0,0.15)]"
+                    ? "border-2 border-primary/30 bg-gradient-to-b from-primary/10 to-ui-2/50"
                     : "hover:border-ui-4"
                 } transition-all duration-300`}
               >

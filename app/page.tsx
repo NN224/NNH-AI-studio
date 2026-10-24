@@ -77,14 +77,9 @@ export default async function HomePage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-background text-ui-8 selection:bg-primary/20 relative overflow-x-hidden">
       <JsonLd data={websiteSchema} />
       <JsonLd data={softwareSchema} />
-
-      {/* Ambient Background Glows */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-      </div>
 
       {/* Navigation */}
       <SiteHeader />
@@ -92,8 +87,9 @@ export default async function HomePage(): Promise<React.ReactElement> {
       {/* Main Content */}
       <HeroV2 />
       <FactsStrip />
-      <ReviewsStory />
+      {/* Neighbour ranking and posts first: the strongest reason to read on */}
       <FeaturePair />
+      <ReviewsStory />
       <SeasonsSection />
       <Pricing />
       <FAQ />

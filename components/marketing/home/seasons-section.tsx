@@ -12,8 +12,8 @@ export function SeasonsSection(): React.JSX.Element {
   const t = useTranslations("home_story.seasons");
 
   return (
-    <section className="relative z-10 border-y border-ui-12/5 bg-ui-1 py-16 md:py-24">
-      <div className="mx-auto max-w-5xl px-6 text-center">
+    <section className="relative z-10 border-y border-ui-12/5 bg-ui-1 py-14 md:py-20">
+      <div className="mx-auto max-w-7xl px-6 text-center">
         <h2 className="mx-auto max-w-3xl text-3xl font-semibold leading-tight text-ui-12 text-balance md:text-4xl">
           {t("title")}
         </h2>

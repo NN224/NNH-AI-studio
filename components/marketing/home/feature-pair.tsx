@@ -56,8 +56,8 @@ export function FeaturePair(): React.JSX.Element {
   const tv = useTranslations("landing_v2.scene.venues");
 
   return (
-    <section className="relative z-10 py-16 md:py-24">
-      <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
+    <section className="relative z-10 py-16 md:py-20">
+      <div className="mx-auto grid max-w-7xl gap-6 px-6 lg:px-10 lg:grid-cols-2">
         <FeatureCard title={tp("title")} body={tp("body")}>
           <div className="space-y-3">
             {POSTS.map((post) => (

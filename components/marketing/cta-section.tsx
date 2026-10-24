@@ -17,7 +17,7 @@ export function CTASection(): React.ReactElement {
   ];
 
   return (
-    <section className="relative z-10 py-24 overflow-hidden border-t border-border">
+    <section className="relative z-10 py-16 md:py-20 overflow-hidden border-t border-border">
       <div className="max-w-4xl mx-auto px-6 relative">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
