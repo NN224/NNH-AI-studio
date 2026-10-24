@@ -3305,7 +3305,9 @@
           "post_schedule": "كل أربعاء · 10 م",
           "post_button": "احجز"
         }
-      }
+      },
+      "earlier_post_title": "صور جديدة للمكان",
+      "earlier_post_when": "الأسبوع الماضي"
     },
     "hero": {
       "badge": "مصمَّم للمؤسسات في الإمارات",

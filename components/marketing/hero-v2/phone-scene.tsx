@@ -9,6 +9,7 @@ import { EventPostCard } from "./phone-scene/event-post-card";
 import { HoursChip } from "./phone-scene/hours-chip";
 import { NotificationOverlay } from "./phone-scene/notification-overlay";
 import { PhoneFrame } from "./phone-scene/phone-frame";
+import { PhotoStrip } from "./phone-scene/photo-strip";
 import { ProfileHeader } from "./phone-scene/profile-header";
 import { ReviewsBlock } from "./phone-scene/reviews-block";
 import { UpdatesSection } from "./phone-scene/updates-section";
@@ -83,14 +84,11 @@ export function PhoneScene(): React.JSX.Element {
               <motion.div
                 className="flex flex-col"
                 animate={
-                  shouldReduceMotion ? { y: -115 } : { y: getScrollY(step) }
+                  shouldReduceMotion ? { y: -190 } : { y: getScrollY(step) }
                 }
                 transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
               >
-                <ProfileHeader
-                  headerGradient={venue.header}
-                  photosCount={tv("photos_count")}
-                />
+                <ProfileHeader venueName={tv("name")} />
 
                 {/* Google Maps Place Sheet Content */}
                 <div className="bg-white rounded-t-[24px] -mt-4 px-3.5 pt-2.5 pb-6 text-start flex flex-col relative z-10 border-t border-black/5">
@@ -122,6 +120,12 @@ export function PhoneScene(): React.JSX.Element {
                   <p className="text-[11px] text-[#5f6368] mt-0.5">
                     {tv("category_line")}
                   </p>
+
+                  <PhotoStrip
+                    headerGradient={venue.header}
+                    thumbGradient={venue.thumb}
+                    photosCount={tv("photos_count")}
+                  />
 
                   {/* Action Buttons Row */}
                   <ActionButtonsRow
@@ -172,6 +176,8 @@ export function PhoneScene(): React.JSX.Element {
                     postTitle={tv("post_title")}
                     postSchedule={tv("post_schedule")}
                     postButton={tv("post_button")}
+                    earlierTitle={t("earlier_post_title")}
+                    earlierWhen={t("earlier_post_when")}
                   />
                 </div>
               </motion.div>

@@ -3305,7 +3305,9 @@
           "post_schedule": "Every Wednesday · 10 PM",
           "post_button": "Book"
         }
-      }
+      },
+      "earlier_post_title": "New photos of the venue",
+      "earlier_post_when": "Last week"
     },
     "hero": {
       "badge": "Built for UAE venues",

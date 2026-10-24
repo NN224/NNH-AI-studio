@@ -11,6 +11,8 @@ interface UpdatesSectionProps {
   postTitle: string;
   postSchedule: string;
   postButton: string;
+  earlierTitle: string;
+  earlierWhen: string;
 }
 
 export function UpdatesSection({
@@ -20,6 +22,8 @@ export function UpdatesSection({
   postTitle,
   postSchedule,
   postButton,
+  earlierTitle,
+  earlierWhen,
 }: UpdatesSectionProps): React.JSX.Element {
   return (
     <div className="mt-3.5 pt-3 border-t border-[#e8eaed]">
@@ -60,6 +64,21 @@ export function UpdatesSection({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* An earlier post is always there, so the section never looks empty */}
+      <div
+        className={`flex items-center gap-2.5 rounded-xl border border-[#e8eaed] bg-white p-2 ${visible ? "mt-2" : ""}`}
+      >
+        <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-[#7a5a3a] via-[#4a3020] to-[#2a1c12]">
+          <span className="absolute -top-2 start-1 size-8 rounded-full bg-amber-300/30 blur-md" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h5 className="line-clamp-2 text-[11px] font-semibold text-[#1f1f1f]">
+            {earlierTitle}
+          </h5>
+          <p className="mt-0.5 text-[10px] text-[#5f6368]">{earlierWhen}</p>
+        </div>
+      </div>
     </div>
   );
 }

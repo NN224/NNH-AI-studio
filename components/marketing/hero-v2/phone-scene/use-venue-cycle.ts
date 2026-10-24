@@ -35,7 +35,7 @@ export function useVenueCycle() {
 
   const [step, setStep] = useState<number>(shouldReduceMotion ? 6 : 1);
   const [replyProgress, setReplyProgress] = useState<number>(
-    shouldReduceMotion ? reply.length : 0
+    shouldReduceMotion ? reply.length : 0,
   );
   const [isApproved, setIsApproved] = useState<boolean>(shouldReduceMotion);
   const [isButtonPressed, setIsButtonPressed] = useState<boolean>(false);
@@ -67,7 +67,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(2);
-        }, STEP_REVIEW_MS)
+        }, STEP_REVIEW_MS),
       );
 
       // step 3 (4.8s): Floating drafting panel enters outside phone
@@ -75,17 +75,20 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(3);
-        }, STEP_DRAFTING_MS)
+        }, STEP_DRAFTING_MS),
       );
 
       // step 3: Reply text types out gradually between 4.9s and 7.1s
       for (let i = 1; i <= TYPING_TICKS; i++) {
         timers.push(
-          setTimeout(() => {
-            if (!isMounted) return;
-            const progress = Math.round((i / TYPING_TICKS) * reply.length);
-            setReplyProgress(progress);
-          }, TYPING_START_MS + (i * TYPING_DURATION_MS) / TYPING_TICKS)
+          setTimeout(
+            () => {
+              if (!isMounted) return;
+              const progress = Math.round((i / TYPING_TICKS) * reply.length);
+              setReplyProgress(progress);
+            },
+            TYPING_START_MS + (i * TYPING_DURATION_MS) / TYPING_TICKS,
+          ),
         );
       }
 
@@ -94,7 +97,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setIsButtonPressed(true);
-        }, APPROVE_PRESS_MS)
+        }, APPROVE_PRESS_MS),
       );
 
       // step 3: Approve turns into green "Published" check at 7.7s
@@ -103,7 +106,7 @@ export function useVenueCycle() {
           if (!isMounted) return;
           setIsApproved(true);
           setIsButtonPressed(false);
-        }, APPROVE_PUBLISHED_MS)
+        }, APPROVE_PUBLISHED_MS),
       );
 
       // step 4 (8.5s): Response from owner block slides in under review
@@ -111,7 +114,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(4);
-        }, STEP_RESPONSE_MS)
+        }, STEP_RESPONSE_MS),
       );
 
       // step 5 (10.5s): Ramadan hours synced chip + hours update to 3 AM
@@ -119,7 +122,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(5);
-        }, STEP_HOURS_MS)
+        }, STEP_HOURS_MS),
       );
 
       // step 6 (12.5s): Event post published card + Updates section card
@@ -127,7 +130,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(6);
-        }, STEP_POST_MS)
+        }, STEP_POST_MS),
       );
 
       // step 7 (14.5s): Hold 2.5s
@@ -135,7 +138,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setStep(7);
-        }, STEP_HOLD_MS)
+        }, STEP_HOLD_MS),
       );
 
       // step 7 reset fade: soft fade out at 16.1s
@@ -143,7 +146,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setIsResetting(true);
-        }, RESET_FADE_MS)
+        }, RESET_FADE_MS),
       );
 
       // next venue at 16.6s; changing venueIndex re-runs this effect
@@ -151,7 +154,7 @@ export function useVenueCycle() {
         setTimeout(() => {
           if (!isMounted) return;
           setVenueIndex((i) => (i + 1) % VENUES.length);
-        }, NEXT_VENUE_MS)
+        }, NEXT_VENUE_MS),
       );
     };
 
@@ -167,15 +170,16 @@ export function useVenueCycle() {
     switch (currentStep) {
       case 1:
         return 0;
+      // The photo strip under the name adds about 74px before the reviews.
       case 2:
       case 3:
-        return -55;
+        return -130;
       case 4:
       case 5:
-        return -95;
+        return -170;
       case 6:
       case 7:
-        return -155;
+        return -250;
       default:
         return 0;
     }
