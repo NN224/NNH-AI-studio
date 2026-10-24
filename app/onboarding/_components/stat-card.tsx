@@ -23,19 +23,16 @@ export function StatCard({
 }: StatCardProps): React.ReactElement {
   const colorClasses = {
     primary: {
-      icon: "text-primary",
-      bg: "bg-primary/10",
-      glow: "shadow-primary/20",
+      icon: "text-ui-12",
+      bg: "bg-ui-3",
     },
     yellow: {
       icon: "text-warning",
       bg: "bg-warning-bg/10",
-      glow: "shadow-warning-bg/20",
     },
     blue: {
       icon: "text-info",
       bg: "bg-info-bg/10",
-      glow: "shadow-info-bg/20",
     },
   };
 
@@ -47,7 +44,6 @@ export function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay }}
       whileHover={{ y: -2 }}
-      className={cn(value > 0 && `shadow-lg ${colors.glow}`)}
     >
       <Card size="compact" className="p-4 text-center">
         <div

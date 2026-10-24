@@ -58,12 +58,12 @@ export function OnboardingProgressBar({
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="h-full bg-gradient-to-r from-primary to-brand-500"
+          className="h-full bg-ui-12"
         />
       </div>
 
       {/* Navigation bar */}
-      <div className="bg-black/80 backdrop-blur-sm border-b border-ui-3/50">
+      <div className="bg-ui-2 border-b border-ui-3">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           {/* Back button */}
           <div className="w-24">
@@ -94,7 +94,7 @@ export function OnboardingProgressBar({
                     <div
                       className={cn(
                         "w-8 h-0.5 transition-colors duration-300",
-                        isComplete ? "bg-primary" : "bg-ui-3",
+                        isComplete ? "bg-ui-12" : "bg-ui-3",
                       )}
                     />
                   )}
@@ -106,9 +106,8 @@ export function OnboardingProgressBar({
                       }}
                       className={cn(
                         "w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300",
-                        isComplete && "bg-primary text-primary-foreground",
-                        isActive &&
-                          "bg-primary/20 text-primary border border-primary",
+                        isComplete && "bg-ui-12 text-ui-1",
+                        isActive && "bg-ui-3 text-ui-12 border border-ui-12",
                         !isComplete && !isActive && "bg-ui-3 text-ui-6",
                       )}
                     >
@@ -118,7 +117,7 @@ export function OnboardingProgressBar({
                       className={cn(
                         "text-xs font-medium hidden sm:block transition-colors duration-300",
                         isActive && "text-ui-12",
-                        isComplete && "text-primary",
+                        isComplete && "text-ui-12",
                         !isActive && !isComplete && "text-ui-5",
                       )}
                     >

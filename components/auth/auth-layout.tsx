@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { Bot, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Card } from "@/components/ui/card";
+
 interface AuthLayoutProps {
   children: ReactNode;
 }
@@ -13,12 +15,7 @@ export function AuthLayout({ children }: AuthLayoutProps): React.JSX.Element {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
       {/* Left Side: Forms */}
-      <div className="relative z-10 flex flex-col justify-center items-center w-full h-full bg-black border-r border-ui-2">
-        {/* Mobile Mesh Background */}
-        <div className="absolute inset-0 pointer-events-none lg:hidden opacity-20">
-          <div className="absolute top-[-20%] left-[-20%] w-[50%] h-[50%] rounded-full bg-primary blur-[100px]" />
-        </div>
-
+      <div className="relative z-10 flex flex-col justify-center items-center w-full h-full border-r border-ui-3">
         <div className="w-full max-w-md px-8 py-10 relative z-20">
           {children}
         </div>
@@ -35,38 +32,21 @@ function RightSideVisuals(): React.JSX.Element {
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   return (
-    <div className="hidden lg:flex relative flex-col justify-center items-center w-full h-full bg-gradient-to-br from-black via-ui-1 to-ui-2 overflow-hidden">
-      {/* Mesh gradient background */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute left-0 top-0 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,107,0,0.12)_0%,transparent_70%)] blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-[500px] w-[500px] translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.08)_0%,transparent_70%)] blur-3xl" />
-      </div>
-
-      {/* Grid Pattern */}
-      <div
-        className="opacity-[0.03] z-0 absolute inset-0"
-        style={{
-          backgroundImage: `linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)`,
-          backgroundSize: "40px 40px",
-        }}
-      />
-
+    <div className="hidden lg:flex relative flex-col justify-center items-center w-full h-full overflow-hidden">
       {/* AI Stats Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="relative z-10 w-[420px] rounded-2xl p-6 shadow-2xl border border-ui-12/5"
-        style={{
-          background: "rgba(24, 24, 27, 0.4)",
-          backdropFilter: "blur(12px)",
-        }}
+        className="relative z-10 w-[420px]"
       >
-        <StatsCard
-          hoveredDay={hoveredDay}
-          setHoveredDay={setHoveredDay}
-          t={t}
-        />
+        <Card className="p-6">
+          <StatsCard
+            hoveredDay={hoveredDay}
+            setHoveredDay={setHoveredDay}
+            t={t}
+          />
+        </Card>
       </motion.div>
 
       {/* Social Proof */}
@@ -118,7 +98,7 @@ function StatsCard({
       height: 90,
       value: 892,
       growth: "+128%",
-      color: "bg-primary",
+      color: "bg-ui-12",
     },
   ];
 
@@ -127,7 +107,7 @@ function StatsCard({
       {/* AI Feature Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-ui-2 border border-ui-3 flex items-center justify-center text-primary">
+          <div className="w-10 h-10 rounded-full bg-ui-2 border border-ui-3 flex items-center justify-center text-ui-12">
             <Bot className="h-5 w-5" />
           </div>
           <div>
@@ -154,9 +134,9 @@ function StatsCard({
               <motion.div
                 className={`w-full rounded-t-md transition-all duration-300 min-h-[4px] ${
                   index === days.length - 1
-                    ? "bg-gradient-to-t from-primary to-brand-400 shadow-[0_0_20px_rgba(255,107,0,0.5)]"
+                    ? "bg-ui-12"
                     : hoveredDay === index
-                      ? "bg-gradient-to-t from-primary/80 to-primary/60"
+                      ? "bg-ui-7"
                       : day.color
                 } ${hoveredDay === index ? "scale-105" : ""}`}
                 initial={{ height: 0 }}
@@ -173,25 +153,23 @@ function StatsCard({
                 <motion.div
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="absolute -top-12 left-1/2 -translate-x-1/2 bg-ui-2 text-xs py-2 px-3 rounded-lg border border-ui-4/50 text-ui-12 whitespace-nowrap z-50 shadow-xl"
+                  className="absolute -top-12 left-1/2 -translate-x-1/2 bg-ui-2 text-xs py-2 px-3 rounded-lg border border-ui-4 text-ui-12 whitespace-nowrap z-50 shadow-xl"
                 >
                   <div className="text-2xs text-ui-7 mb-0.5">{day.name}</div>
-                  <div className="font-bold text-primary text-sm">
+                  <div className="font-bold text-ui-12 text-sm">
                     {day.growth}
                   </div>
                   <div className="text-2xs text-ui-8">
                     {day.value} {t("visits")}
                   </div>
                   {/* Arrow */}
-                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-ui-2 border-r border-b border-ui-4/50 rotate-45" />
+                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-ui-2 border-r border-b border-ui-4 rotate-45" />
                 </motion.div>
               )}
 
               {/* Day Label */}
               <div className="absolute -bottom-5 left-0 right-0 text-center">
-                <span className="text-3xs text-muted-foreground">
-                  {day.name}
-                </span>
+                <span className="text-3xs text-ui-6">{day.name}</span>
               </div>
             </div>
           ))}
@@ -214,9 +192,9 @@ function StatsCard({
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: 0.2 + index * 0.1 }}
-            className="flex items-center gap-3 p-2 rounded-md hover:bg-ui-12/5 transition-colors cursor-pointer"
+            className="flex items-center gap-3 p-2 rounded-md hover:bg-ui-3 transition-colors cursor-pointer"
           >
-            <div className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full bg-ui-3 text-ui-12 flex items-center justify-center">
               <Check className="h-3 w-3" />
             </div>
             <span className="text-xs text-ui-8">{feature}</span>

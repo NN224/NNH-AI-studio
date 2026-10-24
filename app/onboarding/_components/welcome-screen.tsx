@@ -22,22 +22,22 @@ export function WelcomeScreen({
       icon: Zap,
       titleKey: "welcome_feature_1_title",
       descKey: "welcome_feature_1_desc",
-      color: "text-warning",
-      bgColor: "bg-warning-bg/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
     {
       icon: Sparkles,
       titleKey: "welcome_feature_2_title",
       descKey: "welcome_feature_2_desc",
-      color: "text-purple-500",
-      bgColor: "bg-purple-500/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
     {
       icon: Shield,
       titleKey: "welcome_feature_3_title",
       descKey: "welcome_feature_3_desc",
-      color: "text-success",
-      bgColor: "bg-success-bg/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
   ];
 
@@ -48,36 +48,8 @@ export function WelcomeScreen({
       exit={{ opacity: 0 }}
       role="main"
       aria-labelledby="welcome-title"
-      className="min-h-screen bg-black flex flex-col items-center justify-center p-8 relative overflow-hidden"
+      className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden"
     >
-      {/* Animated background gradients */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.1, 0.2, 0.1],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute top-1/4 -left-20 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[150px]"
-        />
-        <motion.div
-          animate={{
-            scale: [1.2, 1, 1.2],
-            opacity: [0.1, 0.15, 0.1],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute bottom-1/4 -right-20 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[150px]"
-        />
-      </div>
-
       {/* Content */}
       <div className="relative z-10 max-w-2xl mx-auto text-center">
         {/* Logo with animation */}
@@ -88,7 +60,6 @@ export function WelcomeScreen({
           className="mb-8"
         >
           <div className="relative inline-block">
-            <div className="absolute inset-0 bg-primary/30 rounded-full blur-xl animate-pulse" />
             <Image
               src="/nnh-logo.png"
               alt="NNH AI Studio"
@@ -166,7 +137,7 @@ export function WelcomeScreen({
           <Button
             onClick={onGetStarted}
             size="lg"
-            className="bg-ui-12 hover:bg-ui-10 text-black font-semibold px-10 h-14 text-lg shadow-xl shadow-ui-12/10 hover:shadow-ui-12/20 transition-all"
+            className="px-10 h-14 text-lg"
           >
             {t("welcome_get_started") || "Get Started"}
             <ArrowRight className="w-5 h-5 ml-2" />

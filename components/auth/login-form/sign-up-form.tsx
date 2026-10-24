@@ -177,7 +177,7 @@ export function SignUpForm({
           <span className="w-full border-t border-ui-3" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-muted-foreground">
+          <span className="bg-background px-2 text-muted-foreground">
             {t("or_sign_up_with")}
           </span>
         </div>
@@ -202,7 +202,7 @@ export function SignUpForm({
               type="text"
               placeholder={t("placeholder_full_name")}
               {...register("fullName")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.fullName !== undefined && (
@@ -224,7 +224,7 @@ export function SignUpForm({
               type="email"
               placeholder={t("placeholder_work_email")}
               {...register("email")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email !== undefined && (
@@ -246,7 +246,7 @@ export function SignUpForm({
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <Button
               type="button"
@@ -282,7 +282,7 @@ export function SignUpForm({
               type={showConfirmPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("confirmPassword")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <Button
               type="button"

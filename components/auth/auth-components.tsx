@@ -93,7 +93,7 @@ export function PasswordStrength({
     "bg-danger-bg",
     "bg-warning-bg",
     "bg-warning-bg",
-    "bg-primary",
+    "bg-success-bg",
   ];
   const labels = [
     t("password_weak"),
@@ -159,7 +159,7 @@ export function PasswordStrength({
           className={cn(
             "text-2xs text-right transition-colors",
             strength === 4
-              ? "text-primary"
+              ? "text-success"
               : strength === 3
                 ? "text-success"
                 : strength === 2
@@ -194,7 +194,7 @@ export function SuccessOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center"
         >
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
@@ -205,7 +205,7 @@ export function SuccessOverlay({
           >
             <Card
               size="compact"
-              className="p-8 shadow-2xl flex flex-col items-center text-center"
+              className="p-8 flex flex-col items-center text-center"
             >
               <div className="w-16 h-16 bg-success-bg/10 rounded-full flex items-center justify-center mb-4">
                 <Check className="h-8 w-8 text-success" />
@@ -216,7 +216,7 @@ export function SuccessOverlay({
               {/* Animated Progress Bar */}
               <div className="w-full bg-ui-3 h-1 rounded-full overflow-hidden">
                 <motion.div
-                  className="bg-primary h-full"
+                  className="bg-ui-12 h-full"
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
                   transition={{ duration: 2, ease: "easeInOut" }}
@@ -302,12 +302,7 @@ export function LoadingButton({
       disabled={disabled === true || isLoading}
       variant="default"
       size="lg"
-      className={cn(
-        "group w-full",
-        "shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]",
-        "disabled:cursor-not-allowed",
-        className,
-      )}
+      className={cn("group w-full", "disabled:cursor-not-allowed", className)}
     >
       {isLoading ? (
         <>

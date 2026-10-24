@@ -68,26 +68,7 @@ export function SyncProgressDisplay({
     >
       {/* Main Progress Card */}
       <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }}>
-        <Card size="compact" className="relative overflow-hidden bg-ui-2/80">
-          {/* Animated background glow */}
-          <div className="absolute inset-0 pointer-events-none">
-            <motion.div
-              animate={{
-                opacity: isComplete ? [0.1, 0.2, 0.1] : [0.05, 0.1, 0.05],
-                scale: isComplete ? [1, 1.1, 1] : [1, 1.05, 1],
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className={cn(
-                "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full blur-[80px]",
-                isComplete ? "bg-success-bg" : "bg-primary",
-              )}
-            />
-          </div>
-
+        <Card size="compact" className="relative overflow-hidden">
           <div className="relative z-10">
             {/* Progress Bar with percentage */}
             <div className="mb-6">
@@ -125,24 +106,9 @@ export function SyncProgressDisplay({
                   transition={{ duration: 0.5, ease: "easeOut" }}
                   className={cn(
                     "h-full rounded-full relative",
-                    isComplete
-                      ? "bg-gradient-to-r from-success-bg to-success-bg"
-                      : "bg-gradient-to-r from-primary via-brand-500 to-primary",
+                    isComplete ? "bg-success-bg" : "bg-ui-12",
                   )}
-                >
-                  {/* Shimmer effect */}
-                  {!isComplete && (
-                    <motion.div
-                      animate={{ x: ["0%", "200%"] }}
-                      transition={{
-                        duration: 1.5,
-                        repeat: Infinity,
-                        ease: "linear",
-                      }}
-                      className="absolute inset-0 bg-gradient-to-r from-transparent via-ui-12/20 to-transparent"
-                    />
-                  )}
-                </motion.div>
+                ></motion.div>
               </div>
             </div>
 
@@ -184,10 +150,8 @@ export function SyncProgressDisplay({
                         }}
                         className={cn(
                           "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300",
-                          status === "complete" &&
-                            "bg-success-bg shadow-lg shadow-success-bg/30",
-                          status === "active" &&
-                            "bg-primary shadow-lg shadow-primary/30",
+                          status === "complete" && "bg-success-bg",
+                          status === "active" && "bg-ui-12",
                           status === "pending" && "bg-ui-3",
                         )}
                       >
@@ -218,7 +182,7 @@ export function SyncProgressDisplay({
                                 ease: "linear",
                               }}
                             >
-                              <Loader2 className="w-4 h-4 text-ui-12" />
+                              <Loader2 className="w-4 h-4 text-ui-1" />
                             </motion.div>
                           ) : (
                             <Icon className="w-4 h-4 text-ui-6" />
@@ -228,7 +192,7 @@ export function SyncProgressDisplay({
                       <span
                         className={cn(
                           "text-2xs mt-1.5 font-medium whitespace-nowrap",
-                          status === "active" && "text-primary",
+                          status === "active" && "text-ui-12",
                           status === "complete" && "text-success",
                           status === "pending" && "text-ui-5",
                         )}

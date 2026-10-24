@@ -127,7 +127,7 @@ export function OnboardingClient(): React.ReactElement {
   }
 
   return (
-    <div className="h-screen max-h-screen bg-black flex overflow-hidden">
+    <div className="h-screen max-h-screen flex overflow-hidden">
       {/* Progress Bar - Fixed at top */}
       <OnboardingProgressBar
         currentStep={onboardingStep}
@@ -137,11 +137,6 @@ export function OnboardingClient(): React.ReactElement {
 
       {/* Left Panel - Instructions */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 pt-24 lg:pt-16 relative overflow-y-auto">
-        {/* Background gradient */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-primary/10 rounded-full blur-[120px]" />
-        </div>
-
         <div className="relative z-10 max-w-md mx-auto lg:mx-0">
           {/* Logo */}
           <div className="flex items-center gap-2.5 mb-12">

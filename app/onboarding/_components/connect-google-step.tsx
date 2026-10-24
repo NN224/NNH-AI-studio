@@ -58,22 +58,22 @@ export function ConnectGoogleStep({
       icon: Zap,
       titleKey: "feature_sync_title",
       descKey: "feature_sync_desc",
-      color: "text-warning",
-      bgColor: "bg-warning-bg/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
     {
       icon: BarChart3,
       titleKey: "feature_ai_title",
       descKey: "feature_ai_desc",
-      color: "text-purple-500",
-      bgColor: "bg-purple-500/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
     {
       icon: Shield,
       titleKey: "feature_security_title",
       descKey: "feature_security_desc",
-      color: "text-success",
-      bgColor: "bg-success-bg/10",
+      color: "text-ui-12",
+      bgColor: "bg-ui-3",
     },
   ];
 
@@ -133,29 +133,12 @@ export function ConnectGoogleStep({
           whileTap={{ scale: 0.98 }}
           className="relative"
         >
-          {/* Animated glow behind button */}
-          <motion.div
-            animate={{
-              boxShadow: [
-                "0 0 20px rgba(255,255,255,0.1)",
-                "0 0 40px rgba(255,255,255,0.2)",
-                "0 0 20px rgba(255,255,255,0.1)",
-              ],
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="absolute inset-0 rounded-xl"
-          />
-
           <Button
             onClick={() => void onConnect()}
             isLoading={isConnecting}
             loadingText={t("connecting")}
             size="lg"
-            className="relative w-full bg-ui-12 hover:bg-ui-10 text-black font-semibold h-14 text-base shadow-xl shadow-ui-12/10"
+            className="relative w-full h-14 text-base"
           >
             <GoogleIcon />
             <span className="mx-2">{t("connect_with_google")}</span>
@@ -215,7 +198,7 @@ export function ConnectGoogleHeading(): React.ReactElement {
         animate={{ opacity: 1, scale: 1 }}
         className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-2 border border-ui-3 rounded-full text-xs text-ui-6 mb-4"
       >
-        <span className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center font-semibold">
+        <span className="w-5 h-5 rounded-full bg-ui-3 text-ui-12 flex items-center justify-center font-semibold">
           2
         </span>
         <span>{t("step2_indicator") || "Step 2 of 2"}</span>

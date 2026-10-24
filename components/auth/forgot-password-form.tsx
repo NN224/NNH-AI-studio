@@ -170,7 +170,7 @@ function ForgotPasswordFormContent({
               type="email"
               placeholder={t("placeholder_email")}
               {...register("email")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-5 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email && (

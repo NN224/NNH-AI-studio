@@ -89,30 +89,16 @@ export function BusinessTypeStep({
               aria-checked={isSelected}
               aria-label={label}
               tabIndex={0}
-              className="relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-xl"
+              className="relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
             >
-              {/* Glow effect for selected item */}
-              {isSelected && (
-                <motion.div
-                  layoutId="selectedGlow"
-                  className="absolute -inset-0.5 bg-gradient-to-r from-primary via-brand-500 to-primary rounded-xl opacity-75 blur-sm"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.6 }}
-                  transition={{ duration: 0.3 }}
-                />
-              )}
-
               <div
                 className={cn(
                   "relative cursor-pointer rounded-xl border p-4 transition-all duration-300 overflow-hidden",
                   isSelected
-                    ? "border-primary/50 bg-ui-2 shadow-xl"
-                    : "border-ui-3 bg-ui-2/50 hover:border-ui-4 hover:bg-ui-2",
+                    ? "border-ui-12 bg-ui-2"
+                    : "border-ui-3 bg-ui-2 hover:border-ui-4",
                 )}
               >
-                {/* Subtle shine effect on hover */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-ui-12/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-
                 <div className="relative flex items-center gap-4">
                   {/* Icon with enhanced styling */}
                   <motion.div
@@ -126,9 +112,7 @@ export function BusinessTypeStep({
                     }}
                     className={cn(
                       "rounded-xl p-3 border-2 transition-all duration-300",
-                      isSelected
-                        ? "border-primary/50 shadow-lg shadow-primary/20"
-                        : "border-transparent",
+                      isSelected ? "border-ui-12" : "border-transparent",
                       type.color,
                     )}
                   >
@@ -155,8 +139,8 @@ export function BusinessTypeStep({
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     className="flex-shrink-0"
                   >
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-brand-500 flex items-center justify-center shadow-lg shadow-primary/30">
-                      <Check className="h-4 w-4 text-ui-12" strokeWidth={3} />
+                    <div className="w-8 h-8 rounded-full bg-ui-12 flex items-center justify-center">
+                      <Check className="h-4 w-4 text-ui-1" strokeWidth={3} />
                     </div>
                   </motion.div>
                 </div>
@@ -176,12 +160,7 @@ export function BusinessTypeStep({
           onClick={() => void onContinue()}
           disabled={selectedType === null || isSaving}
           size="lg"
-          className={cn(
-            "w-full font-semibold h-14 text-base mt-2 transition-all duration-300",
-            selectedType !== null
-              ? "bg-ui-12 hover:bg-ui-10 text-black shadow-xl shadow-ui-12/10"
-              : "bg-ui-3 hover:bg-ui-4 text-ui-7",
-          )}
+          className="w-full h-14 text-base mt-2"
         >
           {isSaving ? (
             <>
@@ -229,7 +208,7 @@ export function BusinessTypeHeading(): React.ReactElement {
         animate={{ opacity: 1, scale: 1 }}
         className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-2 border border-ui-3 rounded-full text-xs text-ui-6 mb-4"
       >
-        <span className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center font-semibold">
+        <span className="w-5 h-5 rounded-full bg-ui-3 text-ui-12 flex items-center justify-center font-semibold">
           1
         </span>
         <span>{t("step_indicator") || "Step 1 of 2"}</span>

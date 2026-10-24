@@ -48,13 +48,13 @@ export function StatusMessage({
         }
         className={cn(
           "w-10 h-10 rounded-full flex items-center justify-center",
-          isComplete ? "bg-success-bg/20" : "bg-primary/20",
+          isComplete ? "bg-success-bg/20" : "bg-ui-3",
         )}
       >
         {isComplete ? (
           <Check className="w-5 h-5 text-success" strokeWidth={3} />
         ) : (
-          <Loader2 className="w-5 h-5 text-primary" />
+          <Loader2 className="w-5 h-5 text-ui-12" />
         )}
       </motion.div>
       <div className="flex-1">

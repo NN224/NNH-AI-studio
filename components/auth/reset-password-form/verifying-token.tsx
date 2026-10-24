@@ -12,8 +12,8 @@ export function VerifyingToken({ t }: { t: TranslateFn }): React.JSX.Element {
       animate={{ opacity: 1 }}
       className="text-center py-8"
     >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-ui-3">
+        <Loader2 className="h-8 w-8 text-ui-12 animate-spin" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("verifying_link")}

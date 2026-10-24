@@ -23,28 +23,28 @@ export const BUSINESS_TYPES: readonly BusinessTypeConfig[] = [
     icon: UtensilsCrossed,
     labelKey: "business_type_restaurant",
     descKey: "business_type_restaurant_desc",
-    color: "bg-brand-500/10 text-brand-500 border-brand-500/30",
+    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
   {
     id: "retail",
     icon: ShoppingBag,
     labelKey: "business_type_retail",
     descKey: "business_type_retail_desc",
-    color: "bg-purple-500/10 text-purple-500 border-purple-500/30",
+    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
   {
     id: "services",
     icon: Briefcase,
     labelKey: "business_type_services",
     descKey: "business_type_services_desc",
-    color: "bg-ui-6/10 text-ui-7 border-ui-6/30",
+    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
   {
     id: "other",
     icon: Store,
     labelKey: "business_type_other",
     descKey: "business_type_other_desc",
-    color: "bg-success-bg/10 text-success border-success-border/30",
+    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
 ] as const;
 

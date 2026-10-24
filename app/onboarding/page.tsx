@@ -4,7 +4,7 @@ import { OnboardingClient } from "./onboarding-client";
 // Loading skeleton matching the onboarding layout
 function OnboardingLoading(): React.JSX.Element {
   return (
-    <div className="min-h-screen bg-black flex">
+    <div className="min-h-screen flex">
       {/* Left Panel Skeleton */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 relative">
         <div className="relative z-10 max-w-md mx-auto lg:mx-0 space-y-8">
@@ -35,7 +35,7 @@ function OnboardingLoading(): React.JSX.Element {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="p-4 rounded-xl bg-ui-2/50 border border-ui-3"
+                className="p-4 rounded-xl bg-ui-2 border border-ui-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-ui-3 animate-pulse" />
