@@ -3569,5 +3569,10 @@
         }
       }
     }
+  },
+  "profile_hub": {
+    "on_this_page": "On this page",
+    "show_all": "Show all",
+    "show_less": "Show less"
   }
 }

@@ -82,7 +82,7 @@ export async function AuditSideColumn({
 
       {open.length > 0 ? (
         <Card size="compact" className="gap-0 p-0">
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border max-lg:[&>li:nth-child(n+4)]:hidden">
             {open.map((signal) => {
               const style = SEVERITY_STYLES[signal.severity];
               const Icon = style.icon;
