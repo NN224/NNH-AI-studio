@@ -156,7 +156,7 @@ export function VenueCheckResult({
   const maxReviews = Math.max(1, ...rows.map((r) => r.reviews));
 
   return (
-    <Card size="compact" className="w-full p-5 text-start md:p-6">
+    <Card size="compact" className="@container w-full p-5 text-start md:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h3
@@ -196,136 +196,147 @@ export function VenueCheckResult({
         )}
       </div>
 
-      {c !== null ? (
-        <section className="mt-5 border-t border-ui-12/5 pt-5">
-          <h4 className="text-sm font-semibold text-ui-12">
-            {t("section_neighbours")}
-          </h4>
-          <p className="mt-1 text-sm text-ui-8">
-            {t("rank_sentence", {
-              rank: c.reviewRank,
-              total: c.total,
-              category: t(`category.${c.type}`),
-            })}
-          </p>
-          <ul className="mt-4 space-y-2.5">
-            {rows.map((row) => (
-              <li
-                key={row.key}
-                className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-xs"
-              >
-                <span
-                  className={cn(
-                    "truncate",
-                    row.you ? "font-semibold text-ui-12" : "text-ui-7",
-                  )}
-                  dir="auto"
-                >
-                  {row.name}
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-ui-3">
-                  <span
-                    className={cn(
-                      "block h-full rounded-full",
-                      row.you ? "bg-primary" : "bg-ui-6",
-                    )}
-                    style={{
-                      width: `${Math.max(3, (row.reviews / maxReviews) * 100)}%`,
-                    }}
-                  />
-                </span>
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    row.you ? "text-ui-12" : "text-ui-7",
-                  )}
-                >
-                  {row.reviews.toLocaleString("en")}
-                  {row.rating !== null && (
-                    <span className="text-ui-6">
-                      {" "}
-                      · {row.rating.toFixed(1)}★
+      {/* Wide: comparison on one side, basics, locked checks and the next step on the other */}
+      <div className="grid gap-x-10 @3xl:grid-cols-2">
+        <div>
+          {c !== null ? (
+            <section className="mt-5 border-t border-ui-12/5 pt-5">
+              <h4 className="text-sm font-semibold text-ui-12">
+                {t("section_neighbours")}
+              </h4>
+              <p className="mt-1 text-sm text-ui-8">
+                {t("rank_sentence", {
+                  rank: c.reviewRank,
+                  total: c.total,
+                  category: t(`category.${c.type}`),
+                })}
+              </p>
+              <ul className="mt-4 space-y-2.5">
+                {rows.map((row) => (
+                  <li
+                    key={row.key}
+                    className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-xs @3xl:grid-cols-[minmax(0,13rem)_1fr_auto]"
+                  >
+                    <span
+                      className={cn(
+                        "truncate",
+                        row.you ? "font-semibold text-ui-12" : "text-ui-7",
+                      )}
+                      dir="auto"
+                    >
+                      {row.name}
                     </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-4 space-y-2">
-            {differences.map((d) => (
-              <li
-                key={d.id}
-                className="flex items-start gap-2.5 text-sm text-ui-8"
-              >
-                {d.good ? (
-                  <TrendingUp className="mt-0.5 size-4 shrink-0 text-success" />
-                ) : (
-                  <TrendingDown className="mt-0.5 size-4 shrink-0 text-danger" />
-                )}
-                <span>{d.text}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <p className="mt-5 border-t border-ui-12/5 pt-5 text-sm text-ui-7">
-          {t("no_comparison")}
-        </p>
-      )}
+                    <span className="h-2 overflow-hidden rounded-full bg-ui-3">
+                      <span
+                        className={cn(
+                          "block h-full rounded-full",
+                          row.you ? "bg-primary" : "bg-ui-6",
+                        )}
+                        style={{
+                          width: `${Math.max(3, (row.reviews / maxReviews) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    <span
+                      className={cn(
+                        "tabular-nums",
+                        row.you ? "text-ui-12" : "text-ui-7",
+                      )}
+                    >
+                      {row.reviews.toLocaleString("en")}
+                      {row.rating !== null && (
+                        <span className="text-ui-6">
+                          {" "}
+                          · {row.rating.toFixed(1)}★
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="mt-4 space-y-2">
+                {differences.map((d) => (
+                  <li
+                    key={d.id}
+                    className="flex items-start gap-2.5 text-sm text-ui-8"
+                  >
+                    {d.good ? (
+                      <TrendingUp className="mt-0.5 size-4 shrink-0 text-success" />
+                    ) : (
+                      <TrendingDown className="mt-0.5 size-4 shrink-0 text-danger" />
+                    )}
+                    <span>{d.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <p className="mt-5 border-t border-ui-12/5 pt-5 text-sm text-ui-7">
+              {t("no_comparison")}
+            </p>
+          )}
+        </div>
+        <div>
+          <section className="mt-5 border-t border-ui-12/5 pt-5">
+            <h4 className="text-sm font-semibold text-ui-12">
+              {t("section_basics")}
+            </h4>
+            <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {basics.map((b) => (
+                <li
+                  key={b.id}
+                  className="flex items-start gap-2.5 text-xs text-ui-8"
+                >
+                  <Mark good={b.good} />
+                  <span>{b.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      <section className="mt-5 border-t border-ui-12/5 pt-5">
-        <h4 className="text-sm font-semibold text-ui-12">
-          {t("section_basics")}
-        </h4>
-        <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          {basics.map((b) => (
-            <li
-              key={b.id}
-              className="flex items-start gap-2.5 text-xs text-ui-8"
+          <section className="mt-5 border-t border-ui-12/5 pt-5">
+            <h4 className="text-sm font-semibold text-ui-12">
+              {t("section_owner_only")}
+            </h4>
+            <p className="mt-1 text-xs text-ui-7">{t("owner_only_note")}</p>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {OWNER_ONLY_ITEMS.map((id) => (
+                <li
+                  key={id}
+                  className="flex items-center gap-2 text-xs text-ui-8"
+                >
+                  <Lock className="size-3.5 shrink-0 text-ui-6" />
+                  {t(`owner_only.${id}`)}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ui-12/5 pt-5">
+            <Button
+              asChild
+              variant="default"
+              size="lg"
+              className="w-full sm:w-auto rounded-xl"
             >
-              <Mark good={b.good} />
-              <span>{b.text}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="mt-5 border-t border-ui-12/5 pt-5">
-        <h4 className="text-sm font-semibold text-ui-12">
-          {t("section_owner_only")}
-        </h4>
-        <p className="mt-1 text-xs text-ui-7">{t("owner_only_note")}</p>
-        <ul className="mt-3 grid grid-cols-2 gap-2">
-          {OWNER_ONLY_ITEMS.map((id) => (
-            <li key={id} className="flex items-center gap-2 text-xs text-ui-8">
-              <Lock className="size-3.5 shrink-0 text-ui-6" />
-              {t(`owner_only.${id}`)}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ui-12/5 pt-5">
-        <Button
-          asChild
-          variant="default"
-          size="lg"
-          className="w-full sm:w-auto rounded-xl"
-        >
-          <Link href={`/signup?place=${encodeURIComponent(result.placeId)}`}>
-            {t("connect_cta")}
-            <ArrowRight className="size-4 rtl:rotate-180" />
-          </Link>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={onReset}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          {t("check_another")}
-        </Button>
+              <Link
+                href={`/signup?place=${encodeURIComponent(result.placeId)}`}
+              >
+                {t("connect_cta")}
+                <ArrowRight className="size-4 rtl:rotate-180" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={onReset}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              {t("check_another")}
+            </Button>
+          </div>
+        </div>
       </div>
     </Card>
   );

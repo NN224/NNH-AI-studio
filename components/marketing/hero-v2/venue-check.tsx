@@ -19,7 +19,14 @@ interface Prediction {
 
 type CheckStatus = "idle" | "loading" | "result" | "error";
 
-export function VenueCheck(): React.JSX.Element {
+interface VenueCheckProps {
+  /** Told when the result card appears or goes away, so a hero can give it the full width. */
+  onResultChange?: (shown: boolean) => void;
+}
+
+export function VenueCheck({
+  onResultChange,
+}: VenueCheckProps = {}): React.JSX.Element {
   const t = useTranslations("landing_v2.check");
 
   const [query, setQuery] = useState("");
@@ -32,6 +39,10 @@ export function VenueCheck(): React.JSX.Element {
   const [result, setResult] = useState<VenueCheckResponse | null>(null);
 
   const debouncedQuery = useDebounce(query, 250);
+
+  useEffect(() => {
+    onResultChange?.(status === "result");
+  }, [status, onResultChange]);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -165,7 +176,7 @@ export function VenueCheck(): React.JSX.Element {
     <div
       ref={containerRef}
       id="venue-check"
-      className="w-full max-w-xl relative scroll-mt-32"
+      className={`w-full relative scroll-mt-32 ${status === "result" ? "" : "max-w-xl"}`}
     >
       <AnimatePresence mode="wait">
         {status === "loading" && (

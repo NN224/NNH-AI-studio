@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import type React from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
@@ -22,6 +25,8 @@ export function HeroLight({
     tLanding("fact_free_title"),
     tReviews("point_2"),
   ];
+  // A venue result is the visitor's own data: it takes the whole hero and the demo phone steps aside.
+  const [hasResult, setHasResult] = useState(false);
 
   return (
     <section className="relative overflow-hidden bg-background">
@@ -31,7 +36,9 @@ export function HeroLight({
         className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgb(var(--ui-4))_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)] opacity-60"
       />
       <div className="relative mx-auto grid w-full max-w-[1360px] grid-cols-1 items-center gap-10 px-6 py-12 sm:gap-16 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-24">
-        <div className="flex flex-col items-start gap-6 text-start lg:col-span-6">
+        <div
+          className={`flex flex-col items-start gap-6 text-start ${hasResult ? "lg:col-span-12" : "lg:col-span-6"}`}
+        >
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
             <span className="size-1.5 rounded-full bg-success-bg" />
             {t("badge")}
@@ -45,8 +52,8 @@ export function HeroLight({
           <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
             {t("description")}
           </p>
-          <div className="w-full max-w-lg">
-            <VenueCheck />
+          <div className={hasResult ? "w-full" : "w-full max-w-lg"}>
+            <VenueCheck onResultChange={setHasResult} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button asChild variant="outline" size="lg">
@@ -65,7 +72,7 @@ export function HeroLight({
             ))}
           </ul>
         </div>
-        <div className="lg:col-span-6 lg:ps-6">
+        <div className={hasResult ? "hidden" : "lg:col-span-6 lg:ps-6"}>
           {visual === "phone" ? <PhoneScene /> : <HeroProductVisual />}
         </div>
       </div>
