@@ -31,7 +31,7 @@ export function GeneratedResponses({
       transition={{ duration: 0.4 }}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-ui-12">
+        <h3 className="text-lg font-semibold text-foreground">
           {copy.generatedResponses}
         </h3>
         <Button
@@ -54,7 +54,7 @@ export function GeneratedResponses({
         >
           <Card size="compact" className="p-5">
             <div className="flex items-start justify-between gap-3 mb-3">
-              <span className="text-xs font-medium text-ui-6">
+              <span className="text-xs font-medium text-muted-foreground">
                 {copy.variation} {index + 1}
               </span>
               <Button
@@ -87,7 +87,7 @@ export function GeneratedResponses({
                 )}
               </Button>
             </div>
-            <p className="text-sm text-ui-8 leading-relaxed whitespace-pre-wrap">
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
               {response.text}
             </p>
           </Card>

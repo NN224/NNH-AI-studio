@@ -82,53 +82,55 @@ export function ReviewGeneratorClient(): React.ReactElement {
   }, []);
 
   return (
-    <section className="pt-32 pb-20 px-6">
-      <motion.div
-        className="max-w-2xl mx-auto"
-        variants={pageVariants}
-        initial="enter"
-        animate="center"
-        exit="exit"
-        transition={{ duration: 0.3 }}
-      >
-        {/* Hero */}
-        <ReviewGeneratorHero copy={copy} />
+    <section className="pt-32 pb-20">
+      <div className="mx-auto max-w-7xl px-6 lg:px-10">
+        <motion.div
+          className="max-w-2xl mx-auto"
+          variants={pageVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.3 }}
+        >
+          {/* Hero */}
+          <ReviewGeneratorHero copy={copy} />
 
-        {/* Input Form */}
-        <ReviewGeneratorInputForm
-          copy={copy}
-          toneOptions={toneOptions}
-          locale={contentLocale}
-          stars={stars}
-          hoveredStar={hoveredStar}
-          reviewText={reviewText}
-          businessName={businessName}
-          tone={tone}
-          canGenerate={canGenerate}
-          onStarsChange={setStars}
-          onHoverStar={setHoveredStar}
-          onReviewTextChange={setReviewText}
-          onBusinessNameChange={setBusinessName}
-          onToneChange={setTone}
-          onGenerate={handleGenerate}
-        />
+          {/* Input Form */}
+          <ReviewGeneratorInputForm
+            copy={copy}
+            toneOptions={toneOptions}
+            locale={contentLocale}
+            stars={stars}
+            hoveredStar={hoveredStar}
+            reviewText={reviewText}
+            businessName={businessName}
+            tone={tone}
+            canGenerate={canGenerate}
+            onStarsChange={setStars}
+            onHoverStar={setHoveredStar}
+            onReviewTextChange={setReviewText}
+            onBusinessNameChange={setBusinessName}
+            onToneChange={setTone}
+            onGenerate={handleGenerate}
+          />
 
-        {/* Trust Signals */}
-        {!hasGenerated && <ReviewGeneratorTrustSignals copy={copy} />}
+          {/* Trust Signals */}
+          {!hasGenerated && <ReviewGeneratorTrustSignals copy={copy} />}
 
-        {/* Generated Responses */}
-        <AnimatePresence>
-          {hasGenerated && responses.length > 0 && (
-            <GeneratedResponses
-              responses={responses}
-              copy={copy}
-              failedCopyId={failedCopyId}
-              onCopy={handleCopy}
-              onReset={handleReset}
-            />
-          )}
-        </AnimatePresence>
-      </motion.div>
+          {/* Generated Responses */}
+          <AnimatePresence>
+            {hasGenerated && responses.length > 0 && (
+              <GeneratedResponses
+                responses={responses}
+                copy={copy}
+                failedCopyId={failedCopyId}
+                onCopy={handleCopy}
+                onReset={handleReset}
+              />
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </div>
     </section>
   );
 }

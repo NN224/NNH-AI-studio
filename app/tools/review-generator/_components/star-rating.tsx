@@ -24,7 +24,7 @@ export function StarRating({
 }: StarRatingProps): React.ReactElement {
   return (
     <div>
-      <label className="block text-sm font-medium text-ui-8 mb-3">
+      <label className="block text-sm font-medium text-foreground mb-3">
         {label}
       </label>
       <div className="flex items-center gap-1">
@@ -42,12 +42,12 @@ export function StarRating({
               className={`size-8 ${
                 s <= (hoveredStar || stars)
                   ? "fill-warning-bg text-warning"
-                  : "fill-ui-4 text-ui-4"
+                  : "fill-border text-border"
               } transition-colors`}
             />
           </Button>
         ))}
-        <span className="ml-3 text-sm text-ui-7">
+        <span className="ml-3 text-sm text-muted-foreground">
           {stars} {getReviewGeneratorStarLabel(stars, locale)}
         </span>
       </div>

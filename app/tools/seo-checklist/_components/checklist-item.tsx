@@ -38,7 +38,7 @@ export function ChecklistItem({
             {isChecked ? (
               <CheckCircle2 className="size-5 text-success" />
             ) : (
-              <Circle className="size-5 text-ui-5" />
+              <Circle className="size-5 text-muted-foreground" />
             )}
           </motion.div>
         </Button>
@@ -52,8 +52,8 @@ export function ChecklistItem({
             <span
               className={`text-sm leading-relaxed ${
                 isChecked
-                  ? "text-ui-8 line-through decoration-ui-5"
-                  : "text-ui-7"
+                  ? "text-foreground line-through decoration-muted-foreground"
+                  : "text-muted-foreground"
               }`}
             >
               {item.label}
@@ -79,9 +79,9 @@ export function ChecklistItem({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="mx-5 mb-3 p-3 bg-ui-3/30 rounded-lg">
-              <p className="text-xs text-ui-7 leading-relaxed">
-                <span className="text-brand-400 font-medium">
+            <div className="mx-5 mb-3 p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                <span className="text-foreground font-medium">
                   {howToPrefix}
                 </span>{" "}
                 {item.howTo}

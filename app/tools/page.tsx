@@ -96,42 +96,36 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-background text-foreground selection:bg-primary/20 relative overflow-x-hidden">
       <JsonLd data={toolsSchema} />
-
-      {/* Ambient Background */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-      </div>
-      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
 
       <SiteHeader />
 
       {/* Hero */}
-      <section className="relative z-10 pt-32 pb-16 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-medium mb-6">
+      <section className="relative z-10 pt-32 pb-16">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10 text-center">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border text-foreground text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             {copy.heroBadge}
           </span>
-          <h1 className="text-4xl md:text-5xl font-bold text-ui-12 mb-4 tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4 tracking-tight">
             {copy.heroTitle}
           </h1>
-          <p className="text-lg text-ui-7 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             {copy.heroDescription}
           </p>
         </div>
       </section>
 
       {/* Tools Grid */}
-      <section className="relative z-10 pb-32 px-6">
-        <div className="max-w-4xl mx-auto grid gap-6">
+      <section className="relative z-10 pb-32">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10 grid gap-6">
           {tools.map((tool) => {
             const Icon = tool.icon;
             const cardClass = `group p-6 md:p-8 transition-all duration-300 ${
               tool.available
-                ? "border-ui-3 bg-ui-2/30 hover:border-brand-500/40 hover:bg-ui-2/50 cursor-pointer"
-                : "border-ui-3/50 bg-ui-2/10 opacity-60 cursor-default"
+                ? "cursor-pointer hover:-translate-y-px"
+                : "opacity-60 cursor-default"
             }`;
 
             const cardContent = (
@@ -140,34 +134,34 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
                   <div
                     className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${
                       tool.available
-                        ? "bg-brand-500/10 text-brand-400 group-hover:bg-brand-500/20"
-                        : "bg-ui-3/50 text-ui-6"
+                        ? "bg-muted text-foreground"
+                        : "bg-muted text-muted-foreground"
                     } transition-colors`}
                   >
                     <Icon className="w-6 h-6" />
                   </div>
                   <div>
                     <div className="flex items-center gap-3 mb-2">
-                      <h2 className="text-xl font-semibold text-ui-12">
+                      <h2 className="text-xl font-semibold text-foreground">
                         {tool.title}
                       </h2>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           tool.available
-                            ? "bg-success-bg/10 text-success border border-success-border/20"
-                            : "bg-ui-3 text-ui-6 border border-ui-4"
+                            ? "bg-success-bg/10 text-success border border-success-border/40"
+                            : "bg-muted text-muted-foreground border border-border"
                         }`}
                       >
                         {tool.badge}
                       </span>
                     </div>
-                    <p className="text-ui-7 leading-relaxed">
+                    <p className="text-muted-foreground leading-relaxed">
                       {tool.description}
                     </p>
                   </div>
                 </div>
                 {tool.available && (
-                  <ArrowRight className="w-5 h-5 text-ui-5 group-hover:text-brand-400 transition-colors flex-shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 mt-1" />
                 )}
               </div>
             );

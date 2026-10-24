@@ -19,7 +19,7 @@ export function ToneSelector({
 }: ToneSelectorProps): React.ReactElement {
   return (
     <div>
-      <label className="block text-sm font-medium text-ui-8 mb-3">
+      <label className="block text-sm font-medium text-foreground mb-3">
         {label}
       </label>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">

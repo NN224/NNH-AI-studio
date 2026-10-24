@@ -61,7 +61,7 @@ export function ReviewGeneratorInputForm({
       <div>
         <label
           htmlFor="review-text"
-          className="block text-sm font-medium text-ui-8 mb-2"
+          className="block text-sm font-medium text-foreground mb-2"
         >
           {copy.reviewTextLabel}
         </label>
@@ -71,10 +71,10 @@ export function ReviewGeneratorInputForm({
           value={reviewText}
           onChange={(e) => onReviewTextChange(e.target.value)}
           rows={4}
-          className="w-full resize-none text-ui-12"
+          className="w-full resize-none text-foreground"
         />
         {reviewText.length > 0 && reviewText.trim().length < 10 && (
-          <p className="text-xs text-ui-6 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {copy.minCharactersError}
           </p>
         )}
@@ -84,10 +84,10 @@ export function ReviewGeneratorInputForm({
       <div>
         <label
           htmlFor="biz-name"
-          className="block text-sm font-medium text-ui-8 mb-2"
+          className="block text-sm font-medium text-foreground mb-2"
         >
           {copy.businessNameLabel}{" "}
-          <span className="text-ui-6 font-normal">
+          <span className="text-muted-foreground font-normal">
             ({copy.optional})
           </span>
         </label>
@@ -97,7 +97,7 @@ export function ReviewGeneratorInputForm({
           placeholder={copy.businessNamePlaceholder}
           value={businessName}
           onChange={(e) => onBusinessNameChange(e.target.value)}
-          className="w-full text-ui-12"
+          className="w-full text-foreground"
         />
       </div>
 
@@ -114,7 +114,7 @@ export function ReviewGeneratorInputForm({
         onClick={onGenerate}
         disabled={!canGenerate}
         size="lg"
-        className="w-full h-12 bg-brand-500 hover:bg-brand-600 text-ui-12 font-semibold text-base disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full h-12 text-base"
       >
         <MessageSquare className="w-4 h-4 mr-2" />
         {copy.generateResponses}

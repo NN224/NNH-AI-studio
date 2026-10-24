@@ -73,43 +73,40 @@ export default async function GbpAuditPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-background text-foreground selection:bg-primary/20 relative overflow-x-hidden">
       <JsonLd data={webAppSchema} />
       <JsonLd data={faqSchema} />
 
-      {/* Ambient Background */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-        <div className="absolute bottom-[20%] right-0 w-[600px] h-[400px] bg-info-bg/10 blur-[120px] rounded-full opacity-20" />
-      </div>
-      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
-
       <SiteHeader />
 
-      <section className="relative z-10 pt-32 pb-20 px-6">
-        <div className="max-w-xl mx-auto flex flex-col items-center gap-6 text-center">
-          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-ui-12/[0.04] ring-1 ring-ui-12/10 text-xs font-medium text-ui-8">
-            {copy.heroBadge}
-          </span>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-ui-12">
-            {copy.heroTitle}
-          </h1>
-          <p className="text-lg text-ui-7 leading-relaxed">
-            {copy.heroDescription}
-          </p>
-          <div className="w-full text-start">
-            <VenueCheck />
+      <section className="relative z-10 pt-32 pb-20">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <div className="max-w-xl mx-auto flex flex-col items-center gap-6 text-center">
+            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-muted ring-1 ring-border text-xs font-medium text-foreground">
+              {copy.heroBadge}
+            </span>
+            <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
+              {copy.heroTitle}
+            </h1>
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              {copy.heroDescription}
+            </p>
+            <div className="w-full text-start">
+              <VenueCheck />
+            </div>
           </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="relative z-10 py-20 px-6 border-t border-ui-3/50">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-ui-12 mb-12 text-center">
-            {copy.faqTitle}
-          </h2>
-          <FaqList items={copy.faqs} />
+      <section className="relative z-10 py-20 border-t border-border">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-3xl font-bold text-foreground mb-12 text-center">
+              {copy.faqTitle}
+            </h2>
+            <FaqList items={copy.faqs} />
+          </div>
         </div>
       </section>
 

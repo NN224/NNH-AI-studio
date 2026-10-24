@@ -6,10 +6,7 @@ import { motion } from "framer-motion";
 import { useLocale } from "next-intl";
 import { getSeoChecklistUiCopy } from "@/lib/seo-checklist-ui";
 import { CategoryCard } from "./_components/category-card";
-import {
-  getCategories,
-  TOTAL_ITEMS,
-} from "./_components/checklist-categories";
+import { getCategories, TOTAL_ITEMS } from "./_components/checklist-categories";
 import { SeoChecklistCtaCard } from "./_components/seo-checklist-cta-card";
 import { generateChecklistPdf } from "./_components/generate-checklist-pdf";
 import { SeoChecklistHero } from "./_components/seo-checklist-hero";
@@ -21,7 +18,10 @@ export function SeoChecklistClient(): React.ReactElement {
   const locale = useLocale();
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getSeoChecklistUiCopy(contentLocale);
-  const categories = useMemo(() => getCategories(contentLocale), [contentLocale]);
+  const categories = useMemo(
+    () => getCategories(contentLocale),
+    [contentLocale],
+  );
   const { checkedItems, setCheckedItems } = useChecklistStorage();
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
@@ -34,14 +34,17 @@ export function SeoChecklistClient(): React.ReactElement {
     [checkedItems],
   );
 
-  const toggleItem = useCallback((id: string) => {
-    setCheckedItems((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, [setCheckedItems]);
+  const toggleItem = useCallback(
+    (id: string) => {
+      setCheckedItems((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+    [setCheckedItems],
+  );
 
   const toggleHowTo = useCallback((id: string) => {
     setExpandedItems((prev) => {
@@ -77,57 +80,59 @@ export function SeoChecklistClient(): React.ReactElement {
   }, [checkedItems, locale, contentLocale]);
 
   return (
-    <section className="pt-32 pb-20 px-6">
-      <motion.div
-        className="max-w-3xl mx-auto"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        {/* Hero */}
-        <SeoChecklistHero copy={copy} />
+    <section className="pt-32 pb-20">
+      <div className="mx-auto max-w-7xl px-6 lg:px-10">
+        <motion.div
+          className="max-w-3xl mx-auto"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          {/* Hero */}
+          <SeoChecklistHero copy={copy} />
 
-        {/* Overall Progress */}
-        <ProgressCard
-          copy={copy}
-          checkedCount={checkedItems.size}
-          overallProgress={overallProgress}
-          onExportPdf={handleExportPdf}
-          onResetClick={() => {
-            setShowResetConfirm(true);
-          }}
-        />
+          {/* Overall Progress */}
+          <ProgressCard
+            copy={copy}
+            checkedCount={checkedItems.size}
+            overallProgress={overallProgress}
+            onExportPdf={handleExportPdf}
+            onResetClick={() => {
+              setShowResetConfirm(true);
+            }}
+          />
 
-        {/* Categories */}
-        <div className="space-y-4">
-          {categories.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              copy={copy}
-              checkedItems={checkedItems}
-              expandedItems={expandedItems}
-              isCollapsed={collapsedCategories.has(category.id)}
-              onToggleCategory={() => toggleCategory(category.id)}
-              onToggleItem={toggleItem}
-              onToggleHowTo={toggleHowTo}
-            />
-          ))}
-        </div>
+          {/* Categories */}
+          <div className="space-y-4">
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                copy={copy}
+                checkedItems={checkedItems}
+                expandedItems={expandedItems}
+                isCollapsed={collapsedCategories.has(category.id)}
+                onToggleCategory={() => toggleCategory(category.id)}
+                onToggleItem={toggleItem}
+                onToggleHowTo={toggleHowTo}
+              />
+            ))}
+          </div>
 
-        {/* CTA Section */}
-        <SeoChecklistCtaCard copy={copy} />
+          {/* CTA Section */}
+          <SeoChecklistCtaCard copy={copy} />
 
-        {/* Reset Confirmation Modal */}
-        <ResetConfirmModal
-          open={showResetConfirm}
-          copy={copy}
-          onConfirm={handleReset}
-          onCancel={() => {
-            setShowResetConfirm(false);
-          }}
-        />
-      </motion.div>
+          {/* Reset Confirmation Modal */}
+          <ResetConfirmModal
+            open={showResetConfirm}
+            copy={copy}
+            onConfirm={handleReset}
+            onCancel={() => {
+              setShowResetConfirm(false);
+            }}
+          />
+        </motion.div>
+      </div>
     </section>
   );
 }
