@@ -92,7 +92,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    glass is now set statically on `<html>` for every route. Homepage done 2026-10-24: new hero
    (realistic light Google phone, venue result takes the whole hero), one 1280px frame for every
    section, ranking section moved up, orange glows removed. Public pages, auth and onboarding done 2026-10-24
-   (Brief E). Owner to decide: `/status` shows random uptime bars and generated incidents. Next: then the dashboard tab merge (`docs/decisions/2026-10-24-dashboard-tabs-merge.md`).
+   (Brief E). `/status` random uptime bars and generated incidents: owner said leave as is for now, discuss later. Next: then the dashboard tab merge (`docs/decisions/2026-10-24-dashboard-tabs-merge.md`).
    `main` merges only on the owner's word.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
