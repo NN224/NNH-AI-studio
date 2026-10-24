@@ -9,7 +9,6 @@
 
 /* Global styles, one topic per file. */
 @import "../styles/base.css";
-@import "../styles/dashboard-borders.css";
 @import "../styles/effects.css";
 @import "../styles/animations.css";
 /* After effects: its shadow-* rules must win over .glass and .glow-* (same specificity). */

@@ -23,9 +23,21 @@ export function DashboardLayoutClient({
 
   useEffect((): (() => void) => {
     document.body.classList.add("dashboard-theme");
+    // Client-side navigation from a public page keeps the server-rendered <html>, so apply
+    // glass here too. A ?theme= preview already set the attribute before paint: leave it.
+    const html = document.documentElement;
+    const setHere = html.dataset.theme === undefined;
+    if (setHere) {
+      html.dataset.theme = "glass";
+      html.dataset.mode = "light";
+    }
 
     return (): void => {
       document.body.classList.remove("dashboard-theme");
+      if (setHere) {
+        delete html.dataset.theme;
+        delete html.dataset.mode;
+      }
     };
   }, []);
 

@@ -1,6 +1,6 @@
 # Glass rollout: agent briefs
 
-Status: ready-for-agent (A first; B after A lands; C briefs run one tab at a time after B)
+Status: ready-for-agent (A done 2026-10-24; B next; C briefs run one tab at a time after B)
 
 Decision: `docs/decisions/2026-10-24-glass-default-for-dashboard.md`. Findings behind every item:
 `dashboard-audit-2026-10-24.md`. Rules: `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`,

@@ -74,7 +74,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    (`docs/decisions/2026-10-24-glass-default-for-dashboard.md`). Audit:
    `.scratch/design-system/dashboard-audit-2026-10-24.md`. Briefs, in order:
    `.scratch/design-system/glass-rollout-briefs.md` (A glass on by default, B shared fixes,
-   C one per tab). Next: an agent takes brief A.
+   C one per tab). A done 2026-10-24: glass is the server-rendered default for
+   `/dashboard/**` and `/preview/design/**`, `?theme=` previews Paper and Night only,
+   `styles/dashboard-borders.css` removed. Next: brief B.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
