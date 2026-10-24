@@ -8,7 +8,7 @@ interface PhoneFrameProps {
 
 export function PhoneFrame({ children }: PhoneFrameProps): React.JSX.Element {
   return (
-    <div className="w-[300px] h-[620px] rounded-[48px] bg-zinc-950 p-[10px] ring-1 ring-white/10 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] relative select-none">
+    <div className="w-[300px] h-[620px] rounded-[48px] bg-zinc-950 p-[10px] ring-1 ring-black/10 shadow-[0_30px_80px_-24px_rgba(15,23,42,0.35)] relative select-none">
       {/* Dynamic Island Pill */}
       <div
         aria-hidden="true"
@@ -30,7 +30,7 @@ export function PhoneFrame({ children }: PhoneFrameProps): React.JSX.Element {
 
       {/* Inner Phone Screen */}
       <div
-        className="w-full h-full rounded-[38px] overflow-hidden relative bg-[#121316] text-white flex flex-col"
+        className="w-full h-full rounded-[38px] overflow-hidden relative bg-white text-[#1f1f1f] flex flex-col"
         style={{
           fontFamily:
             "Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",

@@ -4,11 +4,16 @@ import { Check } from "lucide-react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { VenueCheck } from "@/components/marketing/hero-v2/venue-check";
 import { Button } from "@/components/ui/button";
+import { PhoneScene } from "@/components/marketing/hero-v2/phone-scene";
 import { HeroProductVisual } from "./hero-product-visual";
 
-// Glass hero candidate: white page, the product as the picture, one wide frame. The venue check
-// stays the main action (its button is the one orange above the fold).
-export function HeroLight(): React.ReactElement {
+// Glass hero candidate: white page, one wide frame. The picture is the animated Google phone in
+// light mode ("phone") or the product's reviews inbox ("window"). The venue check stays the main action.
+export function HeroLight({
+  visual,
+}: {
+  visual: "phone" | "window";
+}): React.ReactElement {
   const t = useTranslations("landing_v2.hero");
   const tLanding = useTranslations("landing");
   const tReviews = useTranslations("home_story.reviews");
@@ -61,7 +66,7 @@ export function HeroLight(): React.ReactElement {
           </ul>
         </div>
         <div className="lg:col-span-6 lg:ps-6">
-          <HeroProductVisual />
+          {visual === "phone" ? <PhoneScene /> : <HeroProductVisual />}
         </div>
       </div>
     </section>

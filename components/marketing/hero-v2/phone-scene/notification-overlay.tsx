@@ -27,22 +27,25 @@ export function NotificationOverlay({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -60, opacity: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className="absolute top-9 inset-x-2 z-30 rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-white/10 p-2.5 shadow-2xl shadow-black/80"
+          className="absolute top-9 inset-x-2 z-30 rounded-2xl bg-white/95 backdrop-blur-xl border border-black/5 p-2.5 shadow-2xl shadow-black/20"
         >
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-[5px] bg-[#FF6B00] text-zinc-950 font-bold text-[9px] flex items-center justify-center shrink-0 shadow-sm">
               N
             </div>
             <div className="flex-1 min-w-0 flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-zinc-100 truncate">
+              <span className="text-[11px] font-semibold text-[#1f1f1f] truncate">
                 {title}
               </span>
-              <span className="text-[9px] text-zinc-500 ms-1 shrink-0">
+              <span className="text-[9px] text-[#5f6368] ms-1 shrink-0">
                 {time}
               </span>
             </div>
           </div>
-          <p dir="auto" className="text-[10px] text-zinc-300 mt-1 truncate ps-7">
+          <p
+            dir="auto"
+            className="text-[10px] text-[#3c4043] mt-1 truncate ps-7"
+          >
             {reviewer}: {review}
           </p>
         </motion.div>

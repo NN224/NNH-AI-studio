@@ -31,25 +31,23 @@ export function EventPostCard({
           className="hidden md:block absolute top-[420px] -end-40 lg:-end-48 z-40 w-[210px]"
         >
           <motion.div
-            animate={
-              shouldReduceMotion ? undefined : { y: [-2, 2, -2] }
-            }
+            animate={shouldReduceMotion ? undefined : { y: [-2, 2, -2] }}
             transition={{
               duration: 6,
               repeat: Number.POSITIVE_INFINITY,
               ease: "easeInOut",
               delay: 2,
             }}
-            className="rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3 shadow-2xl shadow-black/50 flex items-center gap-2.5"
+            className="rounded-2xl border border-black/[0.08] bg-white/85 backdrop-blur-xl p-3 shadow-[0_16px_40px_-16px_rgba(15,23,42,0.3)] flex items-center gap-2.5"
           >
             <div className="w-7 h-7 rounded-lg bg-[#FF6B00]/15 border border-[#FF6B00]/25 flex items-center justify-center text-[#FF6B00] shrink-0">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-medium text-zinc-100 truncate">
+              <p className="text-[11px] font-medium text-[#1f1f1f] truncate">
                 {postLabel}
               </p>
-              <p className="text-[10px] text-zinc-400 mt-0.5 truncate">
+              <p className="text-[10px] text-[#5f6368] mt-0.5 truncate">
                 {venueName} · {time}
               </p>
             </div>

@@ -28,8 +28,8 @@ export function ReviewsBlock({
   shouldReduceMotion,
 }: ReviewsBlockProps): React.JSX.Element {
   return (
-    <div className="mt-3.5 pt-3 border-t border-white/10">
-      <h4 className="text-[12px] font-semibold text-zinc-200 mb-2">
+    <div className="mt-3.5 pt-3 border-t border-[#e8eaed]">
+      <h4 className="text-[12px] font-semibold text-[#1f1f1f] mb-2">
         {heading}
       </h4>
 
@@ -45,11 +45,9 @@ export function ReviewsBlock({
               backgroundColor:
                 step === 2
                   ? "rgba(255, 107, 0, 0.08)"
-                  : "rgba(255, 255, 255, 0.02)",
+                  : "rgba(255, 255, 255, 1)",
               borderColor:
-                step === 2
-                  ? "rgba(255, 107, 0, 0.3)"
-                  : "rgba(255, 255, 255, 0.06)",
+                step === 2 ? "rgba(255, 107, 0, 0.3)" : "rgba(0, 0, 0, 0.08)",
             }}
             transition={{ duration: 0.4 }}
             className="rounded-xl border p-2.5 transition-colors"
@@ -60,10 +58,10 @@ export function ReviewsBlock({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-zinc-200 truncate">
+                  <span className="text-[11px] font-medium text-[#1f1f1f] truncate">
                     {reviewer}
                   </span>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-[#5f6368]">
                     {authorTime}
                   </span>
                 </div>
@@ -71,14 +69,17 @@ export function ReviewsBlock({
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className="w-2.5 h-2.5 fill-amber-400 text-amber-400"
+                      className="w-2.5 h-2.5 fill-[#fbbc04] text-[#fbbc04]"
                     />
                   ))}
                 </div>
               </div>
             </div>
 
-            <p dir="auto" className="text-[11px] text-zinc-300 mt-2 leading-relaxed">
+            <p
+              dir="auto"
+              className="text-[11px] text-[#3c4043] mt-2 leading-relaxed"
+            >
               {review}
             </p>
 
@@ -107,16 +108,17 @@ export function ReviewsBlock({
                   }}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-lg bg-zinc-900/80 border-s-2 border-[#FF6B00] p-2 ps-2.5">
-                    <div className="flex items-center justify-between text-[10px] text-zinc-400 mb-1">
-                      <span className="font-medium text-zinc-300">
+                  <div className="rounded-lg bg-[#f1f3f4] border-s-2 border-[#FF6B00] p-2 ps-2.5">
+                    <div className="flex items-center justify-between text-[10px] text-[#5f6368] mb-1">
+                      <span className="font-medium text-[#3c4043]">
                         {responseLabel}
                       </span>
-                      <span className="text-zinc-500">
-                        {responseTime}
-                      </span>
+                      <span className="text-[#5f6368]">{responseTime}</span>
                     </div>
-                    <p dir="auto" className="text-[10px] text-zinc-300 leading-relaxed font-sans">
+                    <p
+                      dir="auto"
+                      className="text-[10px] text-[#3c4043] leading-relaxed font-sans"
+                    >
                       {reply}
                     </p>
                   </div>

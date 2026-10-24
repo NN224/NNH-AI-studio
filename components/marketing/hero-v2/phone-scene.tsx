@@ -32,27 +32,6 @@ export function PhoneScene(): React.JSX.Element {
   return (
     <div className="w-full flex flex-col items-center justify-center">
       <div className="relative w-full max-w-[560px] h-[640px] flex items-center justify-center select-none">
-        {/* Soft orange radial glow behind the phone */}
-        <div
-          aria-hidden="true"
-          className="absolute w-[420px] h-[420px] rounded-full bg-[#FF6B00]/20 blur-3xl pointer-events-none -z-10"
-        />
-
-        {/* Faint dotted grid that fades out at the edges */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none -z-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, rgba(255, 255, 255, 0.12) 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
-            maskImage:
-              "radial-gradient(circle at center, black 35%, transparent 75%)",
-            WebkitMaskImage:
-              "radial-gradient(circle at center, black 35%, transparent 75%)",
-          }}
-        />
-
         {/* Scene wrapper scaled on mobile */}
         <div className="relative scale-[0.82] md:scale-100 origin-center transition-transform duration-300">
           {/* Floating Glass Panel: NNH AI Drafting Reply (start side desktop, below mobile) */}
@@ -114,25 +93,25 @@ export function PhoneScene(): React.JSX.Element {
                 />
 
                 {/* Google Maps Place Sheet Content */}
-                <div className="bg-[#18191b] rounded-t-[24px] -mt-4 px-3.5 pt-2.5 pb-6 text-start flex flex-col relative z-10 border-t border-white/5">
+                <div className="bg-white rounded-t-[24px] -mt-4 px-3.5 pt-2.5 pb-6 text-start flex flex-col relative z-10 border-t border-black/5">
                   {/* Sheet drag pill */}
-                  <div className="w-9 h-1 bg-white/20 rounded-full mx-auto mb-2" />
+                  <div className="w-9 h-1 bg-[#dadce0] rounded-full mx-auto mb-2" />
 
                   {/* Place Name */}
-                  <h3 className="text-[15px] font-semibold text-white/95 leading-tight tracking-tight">
+                  <h3 className="text-[15px] font-semibold text-[#1f1f1f] leading-tight tracking-tight">
                     {tv("name")}
                   </h3>
 
                   {/* Rating & Reviews Count */}
-                  <div className="flex items-center gap-1 text-[11px] text-zinc-400 mt-1">
-                    <span className="font-medium text-white/90">
+                  <div className="flex items-center gap-1 text-[11px] text-[#5f6368] mt-1">
+                    <span className="font-medium text-[#1f1f1f]">
                       {venue.rating.toFixed(1)}
                     </span>
                     <div className="flex items-center">
                       {[...Array(5)].map((_, i) => (
                         <Star
                           key={i}
-                          className="w-2.5 h-2.5 fill-amber-400 text-amber-400"
+                          className="w-2.5 h-2.5 fill-[#fbbc04] text-[#fbbc04]"
                         />
                       ))}
                     </div>
@@ -140,7 +119,7 @@ export function PhoneScene(): React.JSX.Element {
                   </div>
 
                   {/* Category Line */}
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                  <p className="text-[11px] text-[#5f6368] mt-0.5">
                     {tv("category_line")}
                   </p>
 
@@ -153,13 +132,13 @@ export function PhoneScene(): React.JSX.Element {
                   />
 
                   {/* Hours Line with animated update */}
-                  <div className="flex items-center gap-1.5 text-[11px] text-zinc-300">
-                    <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span className="text-[#81c995] font-medium">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#3c4043]">
+                    <Clock className="w-3.5 h-3.5 text-[#5f6368] shrink-0" />
+                    <span className="text-[#188038] font-medium">
                       {t("status_open")}
                     </span>
-                    <span className="text-zinc-500">·</span>
-                    <span className="relative inline-block text-zinc-300">
+                    <span className="text-[#5f6368]">·</span>
+                    <span className="relative inline-block text-[#3c4043]">
                       {step >= 5 ? tv("hours_updated") : tv("hours_regular")}
                       {step === 5 && (
                         <motion.span
@@ -202,7 +181,7 @@ export function PhoneScene(): React.JSX.Element {
       </div>
 
       {/* Tiny caption under the scene */}
-      <p className="mt-4 text-center text-xs text-zinc-500 font-normal tracking-wide">
+      <p className="mt-4 text-center text-xs text-muted-foreground font-normal tracking-wide">
         {t("caption")}
       </p>
     </div>
