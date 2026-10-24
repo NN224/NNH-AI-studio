@@ -75,7 +75,7 @@ export function InsightsClient({
 
   return (
     <div
-      className="flex flex-col h-full overflow-auto bg-background print:h-auto print:overflow-visible print:bg-ui-12 print:text-black"
+      className="flex flex-col h-full overflow-auto bg-background print:h-auto print:overflow-visible print:bg-background print:text-foreground"
       id="insights-dashboard-content"
     >
       {/* Expired Google warning banner */}
@@ -83,7 +83,7 @@ export function InsightsClient({
         <div className="shrink-0 px-4 sm:px-6 pt-4 print:hidden">
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
+            className="flex items-center justify-between gap-3 p-4 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <AlertTriangle className="size-4 text-warning shrink-0" />
@@ -91,12 +91,7 @@ export function InsightsClient({
                 {tInsights("expired_banner_title")}
               </span>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-              className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning"
-            >
+            <Button variant="outline" size="sm" asChild className="shrink-0">
               <Link href="/dashboard/settings?tab=connected">
                 {tInsights("reconnect")}
               </Link>
@@ -113,7 +108,6 @@ export function InsightsClient({
           onRefresh={() => {
             void refresh();
           }}
-          locationId={locationId}
           locationName={resolvedLocationName}
           performanceData={currentPerformanceData}
           isRefreshing={isAnyRefreshing}
@@ -130,13 +124,14 @@ export function InsightsClient({
         />
       </div>
 
-      <div className="flex-1 px-4 sm:px-6 pb-6 overflow-auto print:overflow-visible print:pb-0">
+      <div className="flex-1 px-4 sm:px-6 pb-6 print:pb-0">
         <InsightsErrorBoundary
           sectionName="Performance"
           translations={{
             somethingWentWrong: tCommon("something_went_wrong"),
             errorDescription: tCommon("unexpected_error"),
             tryAgain: tCommon("try_again"),
+            requestTimeout: tInsights("request_timeout"),
           }}
           onReset={() => void refresh()}
         >

@@ -29,13 +29,13 @@ export default function MediaError({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <Card className="max-w-md w-full border-danger-border/20 bg-danger-bg/10">
+      <Card className="max-w-md w-full">
         <CardContent className="flex flex-col items-center text-center py-8">
           <div className="size-16 rounded-full bg-danger-bg/10 flex items-center justify-center mb-4">
             <AlertTriangle className="size-8 text-danger" />
           </div>
 
-          <h2 className="text-xl font-semibold mb-2 text-ui-12">
+          <h2 className="text-xl font-semibold mb-2 text-foreground">
             {t("something_went_wrong")}
           </h2>
 

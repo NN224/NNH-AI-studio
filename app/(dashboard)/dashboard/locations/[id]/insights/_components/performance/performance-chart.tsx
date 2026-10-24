@@ -16,6 +16,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { Card } from "@/components/ui/card";
 import type { Period } from "../insights-header";
 import type {
   ViewMetrics,
@@ -129,19 +130,19 @@ export const PerformanceChart = memo(function PerformanceChart({
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="rgba(255,255,255,0.05)"
+              stroke="var(--color-border)"
               vertical={false}
             />
             <XAxis
               dataKey="date"
-              stroke="#71717a"
+              stroke="var(--color-muted-foreground)"
               fontSize={11}
               tickLine={false}
               axisLine={false}
               minTickGap={16}
             />
             <YAxis
-              stroke="#71717a"
+              stroke="var(--color-muted-foreground)"
               fontSize={11}
               tickLine={false}
               axisLine={false}
@@ -150,7 +151,7 @@ export const PerformanceChart = memo(function PerformanceChart({
             />
             <Tooltip
               content={<CustomTooltip />}
-              cursor={{ stroke: "rgba(255,255,255,0.1)" }}
+              cursor={{ stroke: "var(--color-border)" }}
             />
             <Legend
               verticalAlign="top"
@@ -158,26 +159,26 @@ export const PerformanceChart = memo(function PerformanceChart({
               iconType="circle"
               iconSize={8}
               formatter={(value) => (
-                <span className="text-xs text-ui-7">{value}</span>
+                <span className="text-xs text-muted-foreground">{value}</span>
               )}
             />
             <Line
               type="monotone"
               dataKey="views"
               name={t("views")}
-              stroke="#6366f1"
+              stroke="var(--color-info)"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, fill: "#6366f1" }}
+              activeDot={{ r: 4, fill: "var(--color-info)" }}
             />
             <Line
               type="monotone"
               dataKey="actions"
               name={t("actions")}
-              stroke="#10b981"
+              stroke="var(--color-success)"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, fill: "#10b981" }}
+              activeDot={{ r: 4, fill: "var(--color-success)" }}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -243,44 +244,51 @@ const CustomTooltip = memo(function CustomTooltip({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="bg-ui-2 border border-ui-3 rounded-lg p-3 shadow-xl"
         >
-          <p className="text-xs text-ui-7 mb-2">{data.fullDate}</p>
-          <div className="space-y-1">
-            {payload.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="text-xs text-ui-8">{item.name}</span>
+          <Card size="compact" className="p-3">
+            <p className="text-xs text-muted-foreground mb-2">
+              {data.fullDate}
+            </p>
+            <div className="space-y-1">
+              {payload.map((item, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs text-foreground">{item.name}</span>
+                  </div>
+                  <span className="text-xs font-medium text-foreground tabular-nums">
+                    {item.value.toLocaleString()}
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-ui-12">
-                  {item.value.toLocaleString()}
+              ))}
+            </div>
+            {/* Show breakdown for views */}
+            <div className="mt-2 pt-2 border-t border-border">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs text-muted-foreground">
+                  {t("maps")}
+                </span>
+                <span className="text-xs text-foreground tabular-nums">
+                  {data.mapsViews.toLocaleString()}
                 </span>
               </div>
-            ))}
-          </div>
-          {/* Show breakdown for views */}
-          <div className="mt-2 pt-2 border-t border-ui-3">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs text-ui-6">{t("maps")}</span>
-              <span className="text-xs text-ui-7">
-                {data.mapsViews.toLocaleString()}
-              </span>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs text-muted-foreground">
+                  {t("search")}
+                </span>
+                <span className="text-xs text-foreground tabular-nums">
+                  {data.searchViews.toLocaleString()}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs text-ui-6">{t("search")}</span>
-              <span className="text-xs text-ui-7">
-                {data.searchViews.toLocaleString()}
-              </span>
-            </div>
-          </div>
+          </Card>
         </motion.div>
       )}
     </AnimatePresence>

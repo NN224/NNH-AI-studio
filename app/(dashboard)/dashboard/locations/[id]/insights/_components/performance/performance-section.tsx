@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import { BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getInsightsPerformance } from "@/app/actions/insights";
 import type { InsightsPerformanceResult } from "@/app/actions/insights";
@@ -45,7 +46,7 @@ interface PerformanceSectionProps {
 function PerformanceSkeleton(): React.JSX.Element {
   return (
     <div className="space-y-6">
-      <Card className="border-border">
+      <Card>
         <CardHeader>
           <Skeleton className="h-6 w-48" />
           <Skeleton className="h-4 w-64 mt-2" />
@@ -54,7 +55,7 @@ function PerformanceSkeleton(): React.JSX.Element {
           <Skeleton className="h-[300px] w-full" />
         </CardContent>
       </Card>
-      <Card className="border-border">
+      <Card>
         <CardHeader>
           <Skeleton className="h-6 w-40" />
         </CardHeader>
@@ -181,28 +182,24 @@ export function PerformanceSection({
   // Real error state
   if (hasError) {
     return (
-      <Card className="p-12 text-center border-border">
-        <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">
-          {t("failed_load_performance")}
-        </h3>
-        <p className="text-muted-foreground">{t("try_again_later")}</p>
-      </Card>
+      <EmptyState
+        bordered
+        icon={BarChart3}
+        title={t("failed_load_performance")}
+        description={t("try_again_later")}
+      />
     );
   }
 
   // Empty state: when data layer reports hasData === false or no data returned yet
   if (data?.hasData === false || !data) {
     return (
-      <Card className="p-12 text-center border-border">
-        <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">
-          {t("empty_performance_title")}
-        </h3>
-        <p className="text-muted-foreground max-w-md mx-auto text-sm">
-          {t("empty_performance_desc")}
-        </p>
-      </Card>
+      <EmptyState
+        bordered
+        icon={BarChart3}
+        title={t("empty_performance_title")}
+        description={t("empty_performance_desc")}
+      />
     );
   }
 
@@ -214,12 +211,12 @@ export function PerformanceSection({
     >
       <div className="space-y-6">
         {/* Performance Trends */}
-        <Card className="border-border print:break-inside-avoid print:break-after-page">
+        <Card className="print:break-inside-avoid print:break-after-page">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-info" />
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   {t("performance_trends")}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">

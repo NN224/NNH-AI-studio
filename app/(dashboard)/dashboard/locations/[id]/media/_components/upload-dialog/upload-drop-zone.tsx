@@ -2,6 +2,7 @@
 
 import { useState, type RefObject } from "react";
 import { UploadCloud } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -55,13 +56,11 @@ export function UploadDropZone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        "border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors",
-        isDragging
-          ? "border-primary bg-primary/10"
-          : "border-ui-3 hover:border-ui-4 bg-ui-2/40",
+        "border-2 border-dashed rounded-lg p-5 text-center cursor-pointer transition-colors",
+        isDragging ? "border-ring bg-accent" : "border-border hover:bg-accent",
       )}
     >
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -70,9 +69,11 @@ export function UploadDropZone({
         onChange={(e) => onFilesSelected(e.target.files)}
         disabled={isProcessing}
       />
-      <UploadCloud className="h-8 w-8 mx-auto text-ui-7 mb-2" />
-      <p className="text-xs font-medium text-ui-9">{t("drag_drop_text")}</p>
-      <p className="text-caption text-ui-6 mt-1">
+      <UploadCloud className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+      <p className="text-xs font-medium text-foreground">
+        {t("drag_drop_text")}
+      </p>
+      <p className="text-caption text-muted-foreground mt-1">
         {t("file_requirements")}
       </p>
     </div>

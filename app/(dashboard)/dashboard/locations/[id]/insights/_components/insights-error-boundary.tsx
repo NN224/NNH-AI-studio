@@ -27,6 +27,7 @@ interface InsightsErrorBoundaryProps {
     somethingWentWrong: string;
     errorDescription: string;
     tryAgain: string;
+    requestTimeout: string;
     goBack?: string;
   };
 }
@@ -121,26 +122,20 @@ class InsightsErrorBoundaryClass extends Component<
       return fallback;
     }
 
-    // Get user-friendly error message
+    // Raw messages are developer text; show a translated line for the known shapes.
     const errorMessage = error?.message ?? "";
-    const isNetworkError =
-      errorMessage.toLowerCase().includes("network") ||
-      errorMessage.toLowerCase().includes("fetch");
-    const isTimeoutError = errorMessage.toLowerCase().includes("timeout");
+    const lower = errorMessage.toLowerCase();
+    const isNetworkError = lower.includes("network") || lower.includes("fetch");
+    const isTimeoutError = lower.includes("timeout");
 
-    const displayMessage = isNetworkError
-      ? "Unable to connect. Please check your internet connection."
-      : isTimeoutError
-        ? "The request took too long. Please try again."
-        : errorMessage.trim() !== ""
-          ? errorMessage
-          : translations.errorDescription;
+    const displayMessage = isTimeoutError
+      ? translations.requestTimeout
+      : isNetworkError || errorMessage.trim() === ""
+        ? translations.errorDescription
+        : errorMessage;
 
     return (
-      <Card
-        className="border-danger-border/20 bg-danger-bg/10"
-        data-testid="insights-error-boundary"
-      >
+      <Card data-testid="insights-error-boundary">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           {/* Error Icon */}
           <div className="size-14 rounded-full bg-danger-bg/10 flex items-center justify-center mb-5">
@@ -148,12 +143,14 @@ class InsightsErrorBoundaryClass extends Component<
           </div>
 
           {/* Error Title */}
-          <h3 className="text-lg font-semibold mb-2 text-ui-10">
+          <h3 className="text-lg font-semibold mb-2 text-foreground">
             {translations.somethingWentWrong}
           </h3>
 
           {/* Error Description */}
-          <p className="text-sm text-ui-7 mb-6 max-w-md">{displayMessage}</p>
+          <p className="text-sm text-muted-foreground mb-6 max-w-md">
+            {displayMessage}
+          </p>
 
           {/* Action Buttons */}
           <div className="flex items-center gap-3">
@@ -173,7 +170,7 @@ class InsightsErrorBoundaryClass extends Component<
                 variant="ghost"
                 size="sm"
                 onClick={this.handleReload}
-                className="gap-2 text-ui-6"
+                className="gap-2"
               >
                 <Home className="size-4" />
                 {translations.goBack}
@@ -184,10 +181,10 @@ class InsightsErrorBoundaryClass extends Component<
           {/* Debug Info (only in development) */}
           {process.env.NODE_ENV === "development" && error !== null && (
             <details className="mt-6 w-full max-w-lg text-start">
-              <summary className="text-xs text-muted-foreground cursor-pointer hover:text-ui-7">
+              <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
                 Technical Details
               </summary>
-              <pre className="mt-2 p-3 bg-ui-2 rounded-lg text-xs text-danger overflow-auto max-h-40">
+              <pre className="mt-2 p-3 bg-muted rounded-lg text-xs text-danger overflow-auto max-h-40">
                 {error.stack ?? error.message}
               </pre>
             </details>
@@ -239,134 +236,5 @@ export function InsightsErrorBoundary({
     >
       {children}
     </InsightsErrorBoundaryClass>
-  );
-}
-
-// ============================================================================
-// Lightweight Error Display Component (for non-boundary errors)
-// ============================================================================
-
-interface ErrorDisplayProps {
-  title?: string;
-  message?: string;
-  onRetry?: () => void;
-  retryLabel?: string;
-  className?: string;
-}
-
-/**
- * ErrorDisplay - Simple error message component for inline errors
- *
- * Use this for errors that don't need a full error boundary,
- * like failed API calls within a component.
- */
-function _ErrorDisplay({
-  title = "Something went wrong",
-  message = "An unexpected error occurred. Please try again.",
-  onRetry,
-  retryLabel = "Try Again",
-  className,
-}: ErrorDisplayProps): React.JSX.Element {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center py-8 text-center ${className ?? ""}`}
-    >
-      <div className="size-12 rounded-full bg-danger-bg/10 flex items-center justify-center mb-4">
-        <AlertCircle className="size-6 text-danger" />
-      </div>
-      <h4 className="text-sm font-medium text-ui-8 mb-1">{title}</h4>
-      <p className="text-xs text-ui-6 mb-4 max-w-xs">{message}</p>
-      {onRetry !== undefined && (
-        <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
-          <RefreshCw className="size-3.5" />
-          {retryLabel}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// Loading State Components
-// ============================================================================
-
-interface LoadingSpinnerProps {
-  size?: "sm" | "md" | "lg";
-  label?: string;
-  className?: string;
-}
-
-/**
- * LoadingSpinner - Centered loading indicator
- */
-function _LoadingSpinner({
-  size = "md",
-  label,
-  className,
-}: LoadingSpinnerProps): React.JSX.Element {
-  const sizeClasses = {
-    sm: "size-4",
-    md: "size-6",
-    lg: "size-8",
-  };
-
-  return (
-    <div
-      className={`flex flex-col items-center justify-center py-8 ${className ?? ""}`}
-      role="status"
-      aria-label={label ?? "Loading..."}
-    >
-      <RefreshCw
-        className={`${sizeClasses[size]} text-indigo-500 animate-spin`}
-      />
-      {label !== undefined && <p className="text-xs text-ui-6 mt-3">{label}</p>}
-    </div>
-  );
-}
-
-// ============================================================================
-// Empty State Component
-// ============================================================================
-
-interface EmptyStateProps {
-  icon?: ReactNode;
-  title: string;
-  description?: string;
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-  className?: string;
-}
-
-/**
- * EmptyState - Consistent empty state display
- */
-function _EmptyState({
-  icon,
-  title,
-  description,
-  action,
-  className,
-}: EmptyStateProps): React.JSX.Element {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center py-12 text-center ${className ?? ""}`}
-    >
-      {icon !== undefined && (
-        <div className="size-14 rounded-full bg-ui-3/50 flex items-center justify-center mb-4">
-          {icon}
-        </div>
-      )}
-      <h4 className="text-base font-medium text-ui-8 mb-1.5">{title}</h4>
-      {description !== undefined && (
-        <p className="text-sm text-ui-6 mb-5 max-w-md">{description}</p>
-      )}
-      {action !== undefined && (
-        <Button onClick={action.onClick} size="sm">
-          {action.label}
-        </Button>
-      )}
-    </div>
   );
 }

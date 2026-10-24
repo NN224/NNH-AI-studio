@@ -31,7 +31,7 @@ export function AnimatedNumber({
   }, [spring, value]);
 
   return (
-    <motion.div className="text-xl sm:text-2xl lg:text-3xl font-bold mb-0.5 sm:mb-1">
+    <motion.div className="text-xl sm:text-2xl lg:text-3xl font-bold tabular-nums mb-0.5 sm:mb-1">
       {display}
     </motion.div>
   );

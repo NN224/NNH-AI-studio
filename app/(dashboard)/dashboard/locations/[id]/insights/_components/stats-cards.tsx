@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Eye, Phone, MapPin, Globe, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import type { QuickStats } from "@/app/actions/insights";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { AnimatedNumber } from "./stats-cards/animated-number";
@@ -96,10 +95,6 @@ export function StatsCards({
         trendDirection: viewsDirection,
         label: t("profile_views"),
         explanation: t("explanation_views"),
-        color: "blue",
-        bgClass: "bg-info-bg/10",
-        iconClass: "text-info",
-        gradient: "via-info-bg",
       },
       {
         id: "calls",
@@ -109,10 +104,6 @@ export function StatsCards({
         trendDirection: callsDirection,
         label: t("phone_calls"),
         explanation: t("explanation_calls"),
-        color: "emerald",
-        bgClass: "bg-success-bg/10",
-        iconClass: "text-success",
-        gradient: "via-success-bg",
       },
       {
         id: "directions",
@@ -122,10 +113,6 @@ export function StatsCards({
         trendDirection: directionsDirection,
         label: t("direction_requests"),
         explanation: t("explanation_directions"),
-        color: "cyan",
-        bgClass: "bg-cyan-500/10",
-        iconClass: "text-cyan-500",
-        gradient: "via-cyan-500",
       },
       {
         id: "website",
@@ -135,10 +122,6 @@ export function StatsCards({
         trendDirection: websiteDirection,
         label: t("website_clicks"),
         explanation: t("explanation_website_clicks"),
-        color: "purple",
-        bgClass: "bg-purple-500/10",
-        iconClass: "text-purple-500",
-        gradient: "via-purple-500",
       },
     ];
 
@@ -151,10 +134,6 @@ export function StatsCards({
         trendDirection: bookingsDirection,
         label: t("bookings"),
         explanation: t("explanation_bookings"),
-        color: "amber",
-        bgClass: "bg-warning-bg/10",
-        iconClass: "text-warning",
-        gradient: "via-warning-bg",
       });
     }
 
@@ -235,22 +214,11 @@ export function StatsCards({
       </div>
       <div className={gridColsClass}>
         {cards.map((card) => (
-          <Card
-            key={card.id}
-            className="relative overflow-hidden border-border min-h-[130px] sm:min-h-[140px]"
-          >
-            <div
-              className={cn(
-                "absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",
-                card.gradient,
-              )}
-            />
+          <Card key={card.id} className="min-h-[130px] sm:min-h-[140px]">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-start justify-between mb-3">
-                <div className={cn("p-2 rounded-lg", card.bgClass)}>
-                  <card.icon
-                    className={cn("h-4 w-4 sm:h-5 sm:w-5", card.iconClass)}
-                  />
+                <div className="p-2 rounded-lg bg-muted text-muted-foreground">
+                  <card.icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <TrendBadge
                   value={card.trend}

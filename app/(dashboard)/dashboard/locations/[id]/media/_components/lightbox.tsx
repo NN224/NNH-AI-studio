@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { sanitizeUrl, cn } from "@/lib/utils";
+import { sanitizeUrl } from "@/lib/utils";
 import { categoryLabelKey, type MediaRow } from "./types";
 import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
 
@@ -146,7 +146,7 @@ export function Lightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 select-none"
+      className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 select-none"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -159,24 +159,21 @@ export function Lightbox({
         {/* Left / Start info & counter */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {item.category && (
-            <Badge
-              variant="secondary"
-              className="bg-ui-3/90 text-ui-9 border-ui-4 text-xs px-2.5 py-1 truncate"
-            >
+            <Badge variant="outline" className="truncate">
               {categoryLabel(item.category)}
             </Badge>
           )}
           {formattedDate && (
-            <span className="hidden sm:inline text-xs text-ui-7">
+            <span className="hidden sm:inline text-xs text-muted-foreground">
               {formattedDate}
             </span>
           )}
-          <span className="text-xs text-ui-7 font-medium px-2 py-0.5 rounded-full bg-ui-2/80 border border-ui-3">
+          <Badge variant="outline" className="tabular-nums">
             {t("photo_counter", {
               current: activeIndex + 1,
               total: items.length,
             })}
-          </span>
+          </Badge>
         </div>
 
         {/* Right / End actions */}
@@ -193,10 +190,9 @@ export function Lightbox({
           {canDelete && onDeleteRequest && (
             <Button
               type="button"
-              variant="outline"
+              variant="destructive"
               size="sm"
               onClick={() => onDeleteRequest(item)}
-              className="h-8 sm:h-9 px-2.5 sm:px-3 border-danger-border/40 bg-danger-bg/10 text-danger hover:bg-danger-bg/10 hover:text-danger gap-1.5"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{t("delete_photo")}</span>
@@ -206,9 +202,8 @@ export function Lightbox({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={onClose}
-            className="h-8 w-8 sm:h-9 sm:w-9 text-ui-7 hover:text-ui-12 hover:bg-ui-3 rounded-full"
             aria-label={t("close")}
           >
             <X className="h-5 w-5" />
@@ -226,15 +221,12 @@ export function Lightbox({
         {/* Previous button */}
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
+          variant="outline"
+          size="icon-lg"
           onClick={handlePrev}
           disabled={!hasPrev}
           aria-label={t("previous_photo")}
-          className={cn(
-            "absolute start-2 sm:start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-ui-12 border border-ui-4/50 backdrop-blur-sm transition-opacity",
-            !hasPrev && "opacity-0 pointer-events-none",
-          )}
+          className="absolute start-2 sm:start-4 top-1/2 -translate-y-1/2 z-20"
         >
           <ChevronLeft className="h-6 w-6 rtl:rotate-180" />
         </Button>
@@ -257,15 +249,12 @@ export function Lightbox({
         {/* Next button */}
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
+          variant="outline"
+          size="icon-lg"
           onClick={handleNext}
           disabled={!hasNext}
           aria-label={t("next_photo")}
-          className={cn(
-            "absolute end-2 sm:end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-ui-12 border border-ui-4/50 backdrop-blur-sm transition-opacity",
-            !hasNext && "opacity-0 pointer-events-none",
-          )}
+          className="absolute end-2 sm:end-4 top-1/2 -translate-y-1/2 z-20"
         >
           <ChevronRight className="h-6 w-6 rtl:rotate-180" />
         </Button>
@@ -274,7 +263,7 @@ export function Lightbox({
       {/* Bottom spacer / info */}
       <div className="h-3 sm:h-4 text-center">
         {item.description && (
-          <p className="text-xs text-ui-7 truncate max-w-lg mx-auto">
+          <p className="text-xs text-muted-foreground truncate max-w-lg mx-auto">
             {item.description}
           </p>
         )}

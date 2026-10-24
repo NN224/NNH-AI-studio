@@ -1,7 +1,7 @@
 "use client";
 
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/keywords/keyword-filters.tsx
-// Filter tabs for filtering keywords by relevance tag and hidden status
+// Filter toggles for filtering keywords by relevance tag and hidden status
 
 import {
   Filter,
@@ -10,8 +10,10 @@ import {
   Eye,
   AlertTriangle,
   EyeOff,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { TagFilter, RelevanceCounts } from "./types";
 
 interface KeywordFiltersProps {
@@ -23,6 +25,36 @@ interface KeywordFiltersProps {
   t: (key: string) => string;
 }
 
+// Icon colour is the relevance status; competitor and hidden carry no status.
+const FILTERS: Array<{
+  key: TagFilter | "hidden";
+  icon: LucideIcon;
+  labelKey: string;
+  iconClass?: string;
+}> = [
+  { key: "all", icon: Filter, labelKey: "filter_all" },
+  {
+    key: "relevant",
+    icon: TrendingUp,
+    labelKey: "keyword_relevant",
+    iconClass: "text-success",
+  },
+  {
+    key: "location",
+    icon: MapPin,
+    labelKey: "keyword_location",
+    iconClass: "text-warning",
+  },
+  { key: "competitor", icon: Eye, labelKey: "keyword_competitor" },
+  {
+    key: "irrelevant",
+    icon: AlertTriangle,
+    labelKey: "keyword_irrelevant",
+    iconClass: "text-danger",
+  },
+  { key: "hidden", icon: EyeOff, labelKey: "hidden" },
+];
+
 export function KeywordFilters({
   tagFilter,
   showHidden,
@@ -33,138 +65,38 @@ export function KeywordFilters({
 }: KeywordFiltersProps): React.JSX.Element {
   return (
     <div className="flex items-center gap-2 mt-4 flex-wrap">
-      {/* All filter */}
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        aria-pressed={tagFilter === "all" && !showHidden}
-        onClick={() => {
-          onFilterChange("all");
-          onShowHiddenChange(false);
-        }}
-        className="gap-1.5"
-      >
-        <Filter className="size-3 text-ui-7" />
-        <span className="text-caption text-ui-8 font-medium">
-          {t("filter_all")}
-        </span>
-      </Button>
-
-      {/* Relevant */}
-      {relevanceCounts.relevant > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={tagFilter === "relevant" && !showHidden}
-          onClick={() => {
-            onFilterChange("relevant");
-            onShowHiddenChange(false);
-          }}
-          className="gap-1.5"
-        >
-          <TrendingUp className="size-3 text-success" />
-          <span className="text-caption text-success font-medium">
-            {t("keyword_relevant")}
-          </span>
-          <span className="text-2xs text-success/60 font-mono">
-            {relevanceCounts.relevant}
-          </span>
-        </Button>
-      )}
-
-      {/* Location */}
-      {relevanceCounts.location > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={tagFilter === "location" && !showHidden}
-          onClick={() => {
-            onFilterChange("location");
-            onShowHiddenChange(false);
-          }}
-          className="gap-1.5"
-        >
-          <MapPin className="size-3 text-warning" />
-          <span className="text-caption text-warning font-medium">
-            {t("keyword_location")}
-          </span>
-          <span className="text-2xs text-warning/60 font-mono">
-            {relevanceCounts.location}
-          </span>
-        </Button>
-      )}
-
-      {/* Competitor */}
-      {relevanceCounts.competitor > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={tagFilter === "competitor" && !showHidden}
-          onClick={() => {
-            onFilterChange("competitor");
-            onShowHiddenChange(false);
-          }}
-          className="gap-1.5"
-        >
-          <Eye className="size-3 text-purple-400" />
-          <span className="text-caption text-purple-300 font-medium">
-            {t("keyword_competitor")}
-          </span>
-          <span className="text-2xs text-purple-400/60 font-mono">
-            {relevanceCounts.competitor}
-          </span>
-        </Button>
-      )}
-
-      {/* Irrelevant */}
-      {relevanceCounts.irrelevant > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={tagFilter === "irrelevant" && !showHidden}
-          onClick={() => {
-            onFilterChange("irrelevant");
-            onShowHiddenChange(false);
-          }}
-          className="gap-1.5"
-        >
-          <AlertTriangle className="size-3 text-danger" />
-          <span className="text-caption text-danger font-medium">
-            {t("keyword_irrelevant")}
-          </span>
-          <span className="text-2xs text-danger/60 font-mono">
-            {relevanceCounts.irrelevant}
-          </span>
-        </Button>
-      )}
-
-      {/* Hidden */}
-      {relevanceCounts.hidden > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={showHidden}
-          onClick={() => {
-            onShowHiddenChange(true);
-            onFilterChange("all");
-          }}
-          className="gap-1.5"
-        >
-          <EyeOff className="size-3 text-ui-7" />
-          <span className="text-caption text-ui-8 font-medium">
-            {t("hidden")}
-          </span>
-          <span className="text-2xs text-ui-7/60 font-mono">
-            {relevanceCounts.hidden}
-          </span>
-        </Button>
-      )}
+      {FILTERS.map(({ key, icon: Icon, labelKey, iconClass }) => {
+        const isHidden = key === "hidden";
+        const count = key === "all" ? null : relevanceCounts[key];
+        if (count === 0) return null;
+        const pressed = isHidden
+          ? showHidden
+          : tagFilter === key && !showHidden;
+        return (
+          <Button
+            key={key}
+            type="button"
+            variant="outline"
+            size="xs"
+            aria-pressed={pressed}
+            onClick={() => {
+              onFilterChange(isHidden ? "all" : key);
+              onShowHiddenChange(isHidden);
+            }}
+            className="gap-1.5"
+          >
+            <Icon
+              className={cn("size-3", iconClass ?? "text-muted-foreground")}
+            />
+            <span className="text-caption font-medium">{t(labelKey)}</span>
+            {count !== null && (
+              <span className="text-2xs text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            )}
+          </Button>
+        );
+      })}
     </div>
   );
 }

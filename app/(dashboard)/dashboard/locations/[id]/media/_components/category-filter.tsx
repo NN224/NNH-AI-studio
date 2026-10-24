@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, type MediaCategoryKey, type MediaRow } from "./types";
-import { cn } from "@/lib/utils";
 
 interface CategoryFilterProps {
   items: MediaRow[];
@@ -43,25 +42,14 @@ export function CategoryFilter({
           <Button
             key={cat.key}
             type="button"
-            variant={isActive ? "default" : "outline"}
+            variant="outline"
             size="sm"
+            aria-pressed={isActive}
             onClick={() => onSelectCategory(cat.key)}
-            className={cn(
-              "rounded-full text-xs font-medium transition-all gap-1.5 h-8 px-3 shrink-0",
-              isActive
-                ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
-                : "bg-ui-2/60 border-ui-3 text-ui-8 hover:text-ui-12 hover:bg-ui-3",
-            )}
+            className="gap-1.5 shrink-0"
           >
             <span>{t(cat.labelKey)}</span>
-            <span
-              className={cn(
-                "text-2xs px-1.5 py-0.2 rounded-full",
-                isActive
-                  ? "bg-ui-12/20 text-ui-12"
-                  : "bg-ui-3 text-ui-7",
-              )}
-            >
+            <span className="text-2xs text-muted-foreground tabular-nums">
               {count}
             </span>
           </Button>

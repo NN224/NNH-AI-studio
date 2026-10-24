@@ -21,7 +21,6 @@ interface SearchKeywordsCardProps {
   locationId: string;
   locationName?: string;
   categories?: string[];
-  variant?: "card" | "embedded";
   className?: string;
 }
 
@@ -29,7 +28,6 @@ export function SearchKeywordsCard({
   locationId,
   locationName,
   categories,
-  variant = "card",
   className,
 }: SearchKeywordsCardProps): React.JSX.Element {
   const tIntl = useTranslations("insights");
@@ -37,10 +35,6 @@ export function SearchKeywordsCard({
   const t = (key: string, options?: Record<string, unknown>): string =>
     tIntl(key as never, options as never);
   const locale = useLocale();
-  const isEmbedded = variant === "embedded";
-  const Wrapper = isEmbedded ? "div" : Card;
-  const Header = isEmbedded ? "div" : CardHeader;
-  const Content = isEmbedded ? "div" : CardContent;
 
   const {
     data,
@@ -84,44 +78,43 @@ export function SearchKeywordsCard({
 
   if (hasError) {
     return (
-      <Wrapper className={cn(isEmbedded ? "" : "", className)}>
-        <Content className={cn("py-8 text-center", isEmbedded ? "px-0" : "")}>
-          <Search className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm text-ui-7">{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-4"
-            onClick={() => {
-              setSelectedMonth(null);
-              setError(null);
-            }}
-          >
-            {t("try_again")}
-          </Button>
-        </Content>
-      </Wrapper>
+      <Card className={className}>
+        <EmptyState
+          icon={Search}
+          title={error ?? t("failed_load_keywords")}
+          className="py-8"
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedMonth(null);
+                setError(null);
+              }}
+            >
+              {t("try_again")}
+            </Button>
+          }
+        />
+      </Card>
     );
   }
 
+  const hasKeywords = hasData && data !== null && data.keywords.length > 0;
+
   return (
-    <Wrapper className={cn(isEmbedded ? "" : "overflow-hidden", className)}>
-      <Header
-        className={cn(
-          "border-b border-ui-3",
-          isEmbedded ? "px-0 pb-4 border-ui-3/50" : "",
-        )}
-      >
-        <div className="flex items-center justify-between">
+    <Card className={cn("overflow-hidden", className)}>
+      <CardHeader className="border-b">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600">
-              <Search className="w-5 h-5 text-ui-12" />
+            <div className="p-2.5 rounded-lg bg-muted text-muted-foreground">
+              <Search className="w-5 h-5" />
             </div>
             <div>
               <CardTitle className="text-base">
                 {t("search_keywords")}
               </CardTitle>
-              <p className="text-xs text-ui-6 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("search_keywords_calendar_month_note")}
               </p>
             </div>
@@ -133,35 +126,30 @@ export function SearchKeywordsCard({
             t={t}
           />
         </div>
-      </Header>
+      </CardHeader>
 
       {hasData && data !== null && data.keywordCount > 0 && (
-        <div
-          className={cn(
-            "py-5 border-b border-ui-3/60",
-            isEmbedded ? "px-0" : "px-6",
-          )}
-        >
+        <div className="px-6 py-5 border-b">
           <div className="grid grid-cols-2 gap-3">
             <Card size="compact" className="p-3.5">
               <div className="flex items-center gap-2 mb-1">
-                <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
+                <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-2xs uppercase tracking-wider text-muted-foreground font-medium">
                   {t("total_impressions")}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-ui-12 tabular-nums">
+              <div className="text-2xl font-bold text-foreground tabular-nums">
                 {data.totalImpressions.toLocaleString()}
               </div>
             </Card>
             <Card size="compact" className="p-3.5">
               <div className="flex items-center gap-2 mb-1">
-                <Search className="w-3.5 h-3.5 text-purple-400" />
-                <span className="text-2xs uppercase tracking-wider text-ui-6 font-medium">
+                <Search className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-2xs uppercase tracking-wider text-muted-foreground font-medium">
                   {t("unique_keywords")}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-ui-12 tabular-nums">
+              <div className="text-2xl font-bold text-foreground tabular-nums">
                 {data.keywordCount}
               </div>
             </Card>
@@ -178,8 +166,8 @@ export function SearchKeywordsCard({
         </div>
       )}
 
-      <Content className={cn("p-4 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
-        {!hasData || data === null || data.keywords.length === 0 ? (
+      <CardContent className="p-4 flex-1 min-h-0">
+        {!hasKeywords ? (
           <EmptyState
             icon={Search}
             title={t("no_search_keywords")}
@@ -209,7 +197,7 @@ export function SearchKeywordsCard({
             t={tIntl}
           />
         )}
-      </Content>
+      </CardContent>
 
       <HideKeywordDialog
         open={hideDialogOpen}
@@ -218,6 +206,6 @@ export function SearchKeywordsCard({
         onConfirm={confirmHideKeyword}
         t={t}
       />
-    </Wrapper>
+    </Card>
   );
 }

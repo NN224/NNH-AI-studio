@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -57,21 +58,17 @@ export function UploadDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="bg-ui-1 border-ui-3 text-ui-12 max-w-xl sm:max-h-[85vh] flex flex-col p-6">
+      <DialogContent className="max-w-xl sm:max-h-[85vh] flex flex-col p-6">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-lg font-semibold text-ui-12">
-            {t("upload_dialog_title")}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-ui-7">
-            {t("upload_dialog_desc")}
-          </DialogDescription>
+          <DialogTitle>{t("upload_dialog_title")}</DialogTitle>
+          <DialogDescription>{t("upload_dialog_desc")}</DialogDescription>
         </DialogHeader>
 
         {/* Category Selector */}
         <div className="space-y-1.5 py-2">
-          <label className="text-xs font-medium text-ui-8">
+          <Label htmlFor="upload-default-category">
             {t("default_category")}
-          </label>
+          </Label>
           <Select
             value={category}
             onValueChange={(val) =>
@@ -79,10 +76,10 @@ export function UploadDialog({
             }
             disabled={isProcessing}
           >
-            <SelectTrigger className="w-full bg-ui-2 border-ui-3 text-ui-9">
+            <SelectTrigger id="upload-default-category" className="w-full">
               <SelectValue placeholder={t("select_category")} />
             </SelectTrigger>
-            <SelectContent className="bg-ui-2 border-ui-3 text-ui-9">
+            <SelectContent>
               {UPLOAD_CATEGORIES.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
                   {t(cat.labelKey)}
@@ -114,14 +111,13 @@ export function UploadDialog({
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-ui-3/80">
+        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => handleOpenChange(false)}
             disabled={isProcessing}
-            className="border-ui-3 text-ui-8 hover:text-ui-12"
           >
             {completedCount > 0 && pendingCount === 0
               ? t("close")
@@ -134,7 +130,6 @@ export function UploadDialog({
               size="sm"
               onClick={handleStartUpload}
               disabled={isProcessing}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium gap-1.5"
             >
               {isProcessing && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{t("start_upload", { count: pendingCount })}</span>

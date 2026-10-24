@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, AlertCircle, Loader2, X, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -37,9 +38,9 @@ export function UploadQueueItem({
     !isProcessing && (item.status === "pending" || item.status === "error");
 
   return (
-    <div className="flex items-start gap-3 p-2.5 rounded-lg bg-ui-2/70 border border-ui-3/80 text-xs">
+    <Card size="compact" className="flex-row items-start gap-3 p-2.5 text-xs">
       {/* Thumbnail */}
-      <div className="relative w-10 h-10 rounded bg-ui-3 shrink-0 overflow-hidden">
+      <div className="relative w-10 h-10 rounded-lg bg-muted shrink-0 overflow-hidden">
         <Image
           src={item.previewUrl}
           alt={item.file.name}
@@ -51,8 +52,8 @@ export function UploadQueueItem({
 
       {/* Details */}
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-ui-9 truncate">{item.file.name}</p>
-        <p className="text-caption text-ui-6">
+        <p className="font-medium text-foreground truncate">{item.file.name}</p>
+        <p className="text-caption text-muted-foreground tabular-nums">
           {Math.round(item.file.size / 1024)} KB
         </p>
         {item.error && (
@@ -70,11 +71,11 @@ export function UploadQueueItem({
           >
             <SelectTrigger
               aria-label={t("photo_category")}
-              className="h-8 w-full bg-ui-2 border-ui-3 text-sm sm:text-xs text-ui-9"
+              className="h-8 w-full text-sm sm:text-xs"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-ui-2 border-ui-3 text-ui-9">
+            <SelectContent>
               {UPLOAD_CATEGORIES.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
                   {t(cat.labelKey)}
@@ -98,7 +99,9 @@ export function UploadQueueItem({
       {/* Status indicator */}
       <div className="shrink-0 flex items-center gap-2">
         {item.status === "pending" && (
-          <span className="text-caption text-ui-7">{t("status_pending")}</span>
+          <span className="text-caption text-muted-foreground">
+            {t("status_pending")}
+          </span>
         )}
         {item.status === "resizing" && (
           <span className="text-caption text-warning flex items-center gap-1.5">
@@ -107,7 +110,7 @@ export function UploadQueueItem({
           </span>
         )}
         {item.status === "uploading" && (
-          <span className="text-caption text-primary flex items-center gap-1.5">
+          <span className="text-caption text-muted-foreground flex items-center gap-1.5">
             <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
             <span>{t("step_uploading")}</span>
           </span>
@@ -135,12 +138,13 @@ export function UploadQueueItem({
               type="button"
               variant="ghost"
               size="icon-xs"
+              aria-label={`${t("cancel")} ${item.file.name}`}
               onClick={() => onRemove(item.id)}
             >
               <X className="size-3.5" />
             </Button>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

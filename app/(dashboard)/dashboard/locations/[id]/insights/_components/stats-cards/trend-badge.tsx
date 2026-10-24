@@ -22,10 +22,7 @@ export function TrendBadge({
   // null = no comparable previous period; never show a made-up 0%.
   if (value === null || !Number.isFinite(value)) {
     return (
-      <Badge
-        variant="outline"
-        className="gap-1 bg-ui-6/10 text-ui-7 border-ui-6/20 text-xs px-1.5 py-0.5"
-      >
+      <Badge variant="outline" className="gap-1 text-xs px-1.5 py-0.5">
         <Minus className="h-3 w-3" aria-hidden="true" />
       </Badge>
     );
@@ -42,10 +39,9 @@ export function TrendBadge({
     <Badge
       variant="outline"
       className={cn(
-        "gap-1 text-xs px-1.5 py-0.5",
-        isPositive && "bg-success-bg/10 text-success border-success-border/20",
-        isNegative && "bg-danger-bg/10 text-danger border-danger-border/20",
-        isNeutral && "bg-ui-6/10 text-ui-7 border-ui-6/20",
+        "gap-1 text-xs px-1.5 py-0.5 tabular-nums",
+        isPositive && "text-success",
+        isNegative && "text-danger",
       )}
       aria-label={t("trend_aria_label", {
         trend: trendLabel,

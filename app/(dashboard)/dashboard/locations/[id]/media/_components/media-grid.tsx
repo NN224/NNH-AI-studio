@@ -52,13 +52,13 @@ export function MediaGrid({
                 onSelectPhoto(item, index);
               }
             }}
-            className="group relative aspect-square rounded-xl overflow-hidden bg-ui-2 border border-ui-3/80 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-black transition-all hover:border-ui-4"
+            className="group relative aspect-square rounded-lg overflow-hidden bg-muted cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {/* Image or fallback tile */}
             {hasFailed ? (
-              <div className="flex flex-col items-center justify-center h-full w-full bg-ui-2/90 text-ui-6 p-3 text-center">
-                <ImageOff className="h-7 w-7 mb-1.5 text-muted-foreground" />
-                <span className="text-caption text-ui-7 font-medium">
+              <div className="flex flex-col items-center justify-center h-full w-full text-muted-foreground p-3 text-center">
+                <ImageOff className="h-7 w-7 mb-1.5" />
+                <span className="text-caption font-medium">
                   {t("image_load_failed")}
                 </span>
               </div>
@@ -77,21 +77,20 @@ export function MediaGrid({
               />
             )}
 
-            {/* Gradient overlay on hover */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-2.5">
+            {/* Overlay on hover: the page background fading in, so the kit's badge and button stay readable. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-2.5">
               {/* Top right actions */}
               <div className="flex justify-end">
                 {canDelete && (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="icon-xs"
                     aria-label={t("delete_photo")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteRequest(item);
                     }}
-                    className="bg-black/60 text-ui-8"
                   >
                     <Trash2 className="size-3.5" />
                   </Button>
@@ -99,18 +98,18 @@ export function MediaGrid({
               </div>
 
               {/* Bottom bar with category and zoom icon */}
-              <div className="flex items-center justify-between text-ui-12">
+              <div className="flex items-center justify-between text-foreground">
                 {item.category ? (
                   <Badge
-                    variant="secondary"
-                    className="bg-black/60 text-ui-9 border-none text-2xs px-2 py-0.5 truncate max-w-[80%]"
+                    variant="outline"
+                    className="text-2xs truncate max-w-[80%]"
                   >
                     {categoryLabel(item.category)}
                   </Badge>
                 ) : (
                   <div />
                 )}
-                <ZoomIn className="h-4 w-4 text-ui-8 shrink-0" />
+                <ZoomIn className="h-4 w-4 shrink-0" />
               </div>
             </div>
           </div>

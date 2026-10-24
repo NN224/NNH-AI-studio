@@ -8,8 +8,8 @@ import {
   ImageIcon,
   AlertCircle,
   AlertTriangle,
-  Sparkles,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CategoryFilter } from "./_components/category-filter";
@@ -97,21 +97,21 @@ export function MediaClient({
   return (
     <div className="w-full p-6 pb-24 space-y-6 max-w-7xl mx-auto">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-ui-3/60">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-border text-primary shrink-0">
+          <div className="p-2.5 rounded-lg bg-muted text-muted-foreground shrink-0">
             <ImageIcon className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-ui-12 tracking-tight">
+              <h2 className="text-xl font-bold text-foreground tracking-tight">
                 {t("photo_gallery")}
               </h2>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-ui-3 text-ui-7 border border-ui-4/50">
+              <Badge variant="outline" className="tabular-nums">
                 {t("photos_count", { count: mediaList.length })}
-              </span>
+              </Badge>
             </div>
-            <p className="text-xs text-ui-7 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {t("manage_photos_for", { name: locationName })}
             </p>
           </div>
@@ -119,25 +119,20 @@ export function MediaClient({
 
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           {/* Header link to Edit logo & cover */}
-          <Button
-            variant="outline"
-            size="sm"
-            asChild
-            className="h-9 px-3 text-xs border-ui-3 bg-ui-2/60 text-ui-8 hover:text-ui-12 hover:bg-ui-3 gap-1.5"
-          >
+          <Button variant="outline" size="sm" asChild>
             <Link href={`/dashboard/locations/${locationId}/profile#branding`}>
-              <Sparkles className="h-3.5 w-3.5 text-ui-7" />
-              <span>{t("edit_logo_cover")}</span>
+              {t("edit_logo_cover")}
             </Link>
           </Button>
 
+          {/* The page's one main action. */}
           <Button
             type="button"
+            size="sm"
             disabled={isGoogleExpired}
             onClick={() => {
               if (!isGoogleExpired) setIsUploadOpen(true);
             }}
-            className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_30px_rgba(255,107,0,0.35)] transition-shadow text-xs font-semibold h-9 px-4 disabled:opacity-50 disabled:pointer-events-none"
           >
             <UploadCloud className="h-4 w-4" />
             <span>{t("upload_photos")}</span>
@@ -149,7 +144,7 @@ export function MediaClient({
       {isGoogleExpired && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
+          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertTriangle className="size-4 text-warning shrink-0" />
@@ -157,12 +152,7 @@ export function MediaClient({
               {t("expired_banner_text")}
             </span>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            asChild
-            className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning"
-          >
+          <Button variant="outline" size="sm" asChild className="shrink-0">
             <Link href="/dashboard/settings?tab=connected">
               {t("expired_banner_reconnect")}
             </Link>
@@ -172,11 +162,8 @@ export function MediaClient({
 
       {/* Global Error Banner */}
       {actionError && (
-        <Alert
-          variant="destructive"
-          className="bg-danger-bg/10 border-danger-border/60 text-danger"
-        >
-          <AlertCircle className="h-4 w-4 text-danger" />
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
           <AlertTitle className="text-sm font-semibold">
             {t("error_alert_title")}
           </AlertTitle>
@@ -217,6 +204,7 @@ export function MediaClient({
               )}
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
                 onClick={() => setIsUploadOpen(true)}
                 disabled={isGoogleExpired}

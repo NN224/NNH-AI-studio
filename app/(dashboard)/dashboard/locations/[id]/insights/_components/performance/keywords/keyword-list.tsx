@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { KeywordRow } from "./keyword-row";
 import type { KeywordItem, RelevanceTag } from "./types";
 
@@ -51,34 +52,30 @@ export function KeywordList({
 }: KeywordListProps): React.JSX.Element {
   if (filteredKeywords.length === 0) {
     return (
-      <div className="text-center py-8">
-        <div className="w-12 h-12 mx-auto rounded-full bg-ui-3 flex items-center justify-center mb-3">
-          <Filter className="w-6 h-6 text-ui-6" />
-        </div>
-        <p className="text-sm text-ui-6">{t("no_keywords_match")}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-3"
-          onClick={onClearFilters}
-        >
-          {t("clear_filters")}
-        </Button>
-      </div>
+      <EmptyState
+        icon={Filter}
+        title={t("no_keywords_match")}
+        className="py-8"
+        actions={
+          <Button variant="outline" size="sm" onClick={onClearFilters}>
+            {t("clear_filters")}
+          </Button>
+        }
+      />
     );
   }
 
   return (
     <>
       {showHidden && (
-        <div className="flex items-center justify-between mb-3 p-2 bg-ui-3/40 rounded-lg">
-          <span className="text-xs text-ui-7">
+        <div className="flex items-center justify-between mb-3 p-2 bg-muted rounded-lg">
+          <span className="text-xs text-muted-foreground">
             {t("showing_hidden_keywords", { count: hiddenCount })}
           </span>
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 text-xs text-ui-7 hover:text-ui-12"
+            className="h-6 text-xs"
             onClick={onClearHidden}
           >
             {t("unhide_all")}
@@ -110,13 +107,13 @@ export function KeywordList({
 
       {/* One-line note when below-threshold (< 15) keywords exist in data */}
       {hasBelowThreshold && (
-        <p className="text-xs text-ui-6 text-center pt-3 pb-1">
+        <p className="text-xs text-muted-foreground text-center pt-3 pb-1">
           {t("search_keywords_below_threshold_note")}
         </p>
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-ui-3/50">
+        <div className="flex items-center justify-between mt-4 pt-4 border-t">
           <span className="text-caption text-muted-foreground font-medium">
             {t("showing_keywords", {
               start: currentPage * ITEMS_PER_PAGE + 1,
@@ -130,21 +127,19 @@ export function KeywordList({
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
-              size="sm"
-              className="h-7 w-7 p-0 text-ui-6 hover:text-ui-12"
+              size="icon-xs"
               onClick={() => onPageChange((p) => p - 1)}
               disabled={currentPage === 0}
               aria-label={t("previous_page")}
             >
               <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
             </Button>
-            <span className="text-xs text-ui-6 px-2 tabular-nums">
+            <span className="text-xs text-muted-foreground px-2 tabular-nums">
               {currentPage + 1} / {totalPages}
             </span>
             <Button
               variant="ghost"
-              size="sm"
-              className="h-7 w-7 p-0 text-ui-6 hover:text-ui-12"
+              size="icon-xs"
               onClick={() => onPageChange((p) => p + 1)}
               disabled={currentPage >= totalPages - 1}
               aria-label={t("next_page")}

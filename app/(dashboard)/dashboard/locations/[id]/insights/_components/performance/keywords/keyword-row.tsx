@@ -29,50 +29,36 @@ import {
 import { cn } from "@/lib/utils";
 import type { RelevanceTag } from "./types";
 
+// The relevance status colours the icon and the share bar; competitor and untagged rows are neutral.
 const RELEVANCE_CONFIG = {
   relevant: {
-    bar: "from-success-bg to-teal-400",
-    bg: "bg-success-bg/5",
-    border: "border-success-border/10",
+    bar: "bg-success-bg",
     icon: TrendingUp,
     iconColor: "text-success",
-    rankBg: "bg-success-bg/15 text-success border-success-border/20",
     label: "keyword_relevant",
   },
   location: {
-    bar: "from-warning-bg to-warning-bg",
-    bg: "bg-warning-bg/5",
-    border: "border-warning-border/10",
+    bar: "bg-warning-bg",
     icon: MapPin,
     iconColor: "text-warning",
-    rankBg: "bg-warning-bg/15 text-warning border-warning-border/20",
     label: "keyword_location",
   },
   irrelevant: {
-    bar: "from-danger-bg/50 to-danger-bg/50",
-    bg: "bg-danger-bg/5",
-    border: "border-danger-border/10",
+    bar: "bg-danger-bg",
     icon: AlertTriangle,
     iconColor: "text-danger",
-    rankBg: "bg-danger-bg/15 text-danger border-danger-border/20",
     label: "keyword_irrelevant",
   },
   competitor: {
-    bar: "from-purple-500 to-violet-400",
-    bg: "bg-purple-500/5",
-    border: "border-purple-500/10",
+    bar: "bg-ui-6",
     icon: Eye,
-    iconColor: "text-purple-400",
-    rankBg: "bg-purple-500/15 text-purple-400 border-purple-500/20",
+    iconColor: "text-muted-foreground",
     label: "keyword_competitor",
   },
   default: {
-    bar: "from-indigo-500 to-purple-400",
-    bg: "",
-    border: "border-transparent",
+    bar: "bg-ui-6",
     icon: null,
     iconColor: "",
-    rankBg: "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
     label: "",
   },
 } as const;
@@ -131,19 +117,12 @@ export function KeywordRow({
       exit={{ opacity: 0, x: -20 }}
       transition={{ duration: 0.25, delay }}
       className={cn(
-        "group relative flex items-center gap-3 p-3 rounded-xl transition-colors",
-        config.bg,
+        "group relative flex items-center gap-3 p-3 rounded-lg transition-colors hover:bg-accent",
         relevance === "irrelevant" && "opacity-50 hover:opacity-80",
-        relevance !== "irrelevant" && "hover:bg-ui-3/40",
       )}
     >
       {/* Rank Number */}
-      <div
-        className={cn(
-          "w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border",
-          config.rankBg,
-        )}
-      >
+      <div className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold tabular-nums shrink-0 bg-muted text-foreground">
         {rank}
       </div>
 
@@ -154,7 +133,9 @@ export function KeywordRow({
             <span
               className={cn(
                 "text-sm font-medium truncate",
-                relevance === "irrelevant" ? "text-ui-6" : "text-ui-10",
+                relevance === "irrelevant"
+                  ? "text-muted-foreground"
+                  : "text-foreground",
               )}
               title={keyword}
             >
@@ -180,7 +161,7 @@ export function KeywordRow({
 
           {/* Right side: stats + actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-sm font-semibold text-ui-8 tabular-nums">
+            <span className="text-sm font-semibold text-foreground tabular-nums">
               {isBelowThreshold ? "< 15" : impressions.toLocaleString()}
             </span>
             <span className="text-2xs text-muted-foreground font-medium w-8 text-end tabular-nums">
@@ -194,8 +175,8 @@ export function KeywordRow({
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0 text-ui-6 hover:text-ui-8 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ui-7"
+                    size="icon-xs"
+                    className="text-muted-foreground focus-visible:opacity-100"
                     aria-label={t("change_tag")}
                   >
                     <Tag className="w-3 h-3" />
@@ -230,10 +211,10 @@ export function KeywordRow({
                     }}
                     className="gap-2"
                   >
-                    <Eye className="w-3.5 h-3.5 text-purple-400" />
+                    <Eye className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>{t("keyword_competitor")}</span>
                     {relevance === "competitor" && (
-                      <Check className="w-3.5 h-3.5 ms-auto text-purple-400" />
+                      <Check className="w-3.5 h-3.5 ms-auto text-muted-foreground" />
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -257,8 +238,8 @@ export function KeywordRow({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0 text-ui-6 hover:text-danger focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-danger-border"
+                      size="icon-xs"
+                      className="text-muted-foreground hover:text-danger focus-visible:opacity-100"
                       onClick={() => onHide(keywordId)}
                       aria-label={t("hide_keyword")}
                     >
@@ -275,9 +256,9 @@ export function KeywordRow({
         </div>
 
         {/* Progress Bar (0 width for below threshold) */}
-        <div className="h-1 bg-ui-3/80 rounded-full overflow-hidden">
+        <div className="h-1 bg-muted rounded-full overflow-hidden">
           <motion.div
-            className={cn("h-full bg-gradient-to-r rounded-full", config.bar)}
+            className={cn("h-full rounded-full", config.bar)}
             initial={{ width: 0 }}
             animate={{ width: `${barWidth}%` }}
             transition={{ duration: 0.6, delay: delay + 0.1, ease: "easeOut" }}
