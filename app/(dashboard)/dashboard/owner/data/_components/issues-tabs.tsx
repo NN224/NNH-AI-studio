@@ -14,9 +14,7 @@ import type {
 import { categoryConfig } from "./category-config";
 import { IssueCard } from "./issue-card";
 
-// shortcut: the shared TabsTrigger paints the active tab brand-400 (fails on light); ink
-// text until components/ui/tabs.tsx is fixed.
-const TRIGGER_CLASS = "gap-1 data-[state=active]:text-foreground";
+const TRIGGER_CLASS = "gap-1";
 
 const severityRank = { critical: 0, high: 1, medium: 2, low: 3 };
 

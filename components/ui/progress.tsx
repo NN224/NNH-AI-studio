@@ -25,7 +25,7 @@ const Progress = React.forwardRef<
   >
     <ProgressPrimitive.Indicator
       className={cn(
-        "h-full w-full flex-1 bg-brand-500 transition-all",
+        "h-full w-full flex-1 bg-foreground transition-all",
         indicatorClassName,
       )}
       style={{

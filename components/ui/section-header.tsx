@@ -23,17 +23,26 @@ export function SectionHeader({
     <div className="mb-4 flex items-start justify-between gap-4">
       <div className="flex items-start gap-3">
         {Icon && (
-          <div className="mt-0.5 rounded-lg bg-primary/10 p-2 text-primary">
+          <div className="mt-0.5 rounded-lg bg-muted p-2 text-muted-foreground">
             <Icon className="size-4" />
           </div>
         )}
         <div>
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
-          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+          {description && (
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {description}
+            </p>
+          )}
         </div>
       </div>
       {action && (
-        <Button variant="ghost" size="auto" onClick={action.onClick} className="group">
+        <Button
+          variant="ghost"
+          size="auto"
+          onClick={action.onClick}
+          className="group"
+        >
           {action.label}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
         </Button>

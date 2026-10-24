@@ -2,21 +2,6 @@
    Utility Classes - GMB Style
    =================================== */
 
-/* Chat background mesh gradient */
-.bg-mesh {
-  background:
-    radial-gradient(
-      ellipse 80% 50% at 50% -20%,
-      rgb(var(--primary) / 0.12),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 60% 40% at 100% 100%,
-      rgb(var(--accent) / 0.06),
-      transparent
-    );
-}
-
 /* Hover lift effect */
 .hover-lift {
   transition:

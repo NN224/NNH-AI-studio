@@ -13,9 +13,7 @@ import { categoryConfig } from "./category-config";
 import { IntegrationCard } from "./integration-card";
 import { IntegrationCardLarge } from "./integration-card-large";
 
-// shortcut: the shared TabsTrigger paints the active tab brand-400 (fails on light); ink
-// text until components/ui/tabs.tsx is fixed.
-const TRIGGER_CLASS = "gap-1 data-[state=active]:text-foreground";
+const TRIGGER_CLASS = "gap-1";
 const ICON_TILE_CLASS = "rounded-lg bg-muted p-2 text-muted-foreground";
 
 interface IntegrationsCategoryTabsProps {

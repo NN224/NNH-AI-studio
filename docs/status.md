@@ -85,10 +85,11 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    C done 2026-10-24 for insights, media, attributes, audit, assistant and owner pages too
    (four sessions; owner pages verified by code and gates only, no owner account in the pane).
    Owner calls pending: attributes has no orange until changes are pending, audit's accent is
-   the brand Fix link, assistant approval buttons are orange. Next: Brief D, shared components
-   (Badge destructive/secondary contrast, Tabs active trigger, Progress indicator, Alert slot and
-   RTL, EmptyState radius, Sheet and Dialog close buttons, SectionHeader icon tile, dead
-   `.bg-mesh`); then the owner tests DEV on 5050 and decides on the merge to main.
+   the brand Fix link, assistant approval buttons are orange. Brief D (shared components) done 2026-10-24: Badge destructive foreground token, Tabs ink
+   active trigger and kit radii, Progress indicator ink by default, Alert slot + logical
+   direction, EmptyState kit radius, Sheet and Dialog close buttons as glass ghost buttons at
+   the end edge, SectionHeader icon tile neutral, dead `.bg-mesh` removed, owner tab workarounds
+   removed. Next: the owner tests DEV on 5050 (owner pages included) and decides on the merge to main.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
