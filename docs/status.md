@@ -79,7 +79,11 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    `styles/dashboard-borders.css` removed. B done 2026-10-24: light `brand` / `destructive`,
    status tokens `danger` / `warning` / `success` / `info` (text, -bg, -border) replacing 1,079 raw
    Tailwind colours, guard widened, mobile sheet glass, tabs underline, RTL sweep (70 to 0).
-   Next: brief C, one tab at a time (locations list, overview, reviews, posts, profile, account settings).
+   C done 2026-10-24 for locations list, overview, reviews, posts, profile, account settings
+   (three parallel sessions, reviewed and committed here). Owner calls pending: reviews page has
+   no orange in its default state; draft Approve is outline, not filled green. Shared follow-up:
+   `button.tsx` must spread props before `data-slot` (Radix asChild triggers lose glass rules).
+   Next: C for insights, media, attributes, audit, assistant, owner pages.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
