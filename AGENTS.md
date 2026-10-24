@@ -4,12 +4,14 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 `CLAUDE.md` and `.github/copilot-instructions.md` only point here.
 
 ## 1. Read before you start
+
 1. `docs/README.md`: where every kind of record lives.
 2. `docs/status.md`: where we are, what is next, what waits on the owner.
 3. `docs/decisions/`: the owner's decisions. They override everything else, including
    `.ai-docs/` (old, partly wrong, hints only).
 
 ## 2. Record everything
+
 - A decision by the owner: new file in `docs/decisions/` (`YYYY-MM-DD-short-topic.md`).
 - After each piece of work: update `docs/status.md` and add lines to `docs/log/YYYY-MM-DD.md`.
 - Planned work, specs, backlog: `.scratch/<feature>/plan.md` or `spec.md`, with a
@@ -17,6 +19,7 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Never leave decisions or progress only in a chat.
 
 ## 3. No random files
+
 - Before creating any file, search for an existing one that covers the topic and extend it.
 - No new top-level files or folders without the owner's approval.
 - No scratch output in the repo (screenshots, reports, dumps, `*.bak`, tool state files).
@@ -24,6 +27,7 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Delete what your change makes unused (components, routes, helpers, tests, message keys).
 
 ## 4. Small files with clear names
+
 - One topic per file. The name says what is inside (`venue-check-result.tsx`, not `utils2.ts`).
 - Code files: aim for under 300 lines; never above 400 for new files. Never make an existing
   oversized file bigger; when you do real work in one, split the part you touch.
@@ -31,8 +35,11 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Functions under 50 lines; no nesting deeper than 4 levels.
 
 ## 5. How we work
-- Branch `DEV`: all work lands there. The owner tests on `localhost:5050` and merges to `main`.
-  `main` deploys to nnh.ae. Agents never commit, push or merge.
+
+- Branch `DEV`: all work lands there. Only the owner's reviewing session commits and pushes to
+  `DEV`, after every gate passes and a live check (`docs/decisions/2026-10-24-reviewer-commits-to-dev.md`).
+  Implementing agents never commit, push or merge. `main` is merged only on the owner's word
+  after testing `DEV` on `localhost:5050`; `main` deploys to nnh.ae.
 - Say "fixed" only after the problem was reproduced and the same steps pass afterwards.
   Report what was verified in the app, what only by tests, and what not at all.
 - Talk to the owner in Arabic (simple, no jargon). Write code, comments, docs and briefs
@@ -42,6 +49,7 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Visual work: follow `docs/decisions/2026-10-21-design-direction.md`; judge screenshots.
 
 ## 6. Commands
+
 - Dev: `pnpm dev` (port 5050). Background jobs locally: `pnpm dev:full` (adds Inngest).
 - Checks: `npx tsc --noEmit -p .`, `npx eslint . --quiet`, `npx jest`,
   `bash scripts/ultimate-check.sh`. Production build: `npx next build`.
@@ -50,6 +58,7 @@ This is the single rule file for all agents (Claude, Codex, Copilot, Gemini, hel
 - Translations: `pnpm i18n:audit <namespace> <path>` checks keys exist in `messages/en.json`.
 
 ## 7. Code patterns
+
 - UI building blocks and where files live: `docs/decisions/2026-10-23-component-organization.md`.
   Colours and sizes come from `styles/tokens/`; buttons from `components/ui/button.tsx`.
 - Server-first: Server Actions in `app/actions/`, data loaders in `app/data/`. `/api/` routes

@@ -319,7 +319,13 @@ export function VenueCheckResult({
             <ArrowRight className="size-4 rtl:rotate-180" />
           </Link>
         </Button>
-        <Button variant="quiet" size="sm" type="button" onClick={onReset}>
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          onClick={onReset}
+          className="text-muted-foreground hover:text-foreground"
+        >
           {t("check_another")}
         </Button>
       </div>

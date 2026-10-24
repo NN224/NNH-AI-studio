@@ -1,10 +1,12 @@
 # Design system: one place for every colour, font, size, radius and shadow
 
-Status: ready-for-human (buttons and greys unified 2026-10-23; next is the owner's choice of look)
+Status: ready-for-human (glass kit approved 2026-10-24; dashboard readiness audit in
+`dashboard-audit-2026-10-24.md`; owner decides how glass turns on, then page briefs follow)
 
 Decision: `docs/decisions/2026-10-23-design-system.md`.
 
 ## Measured on 2026-10-23 (583 files in app/, components/, lib/, hooks/)
+
 - Already reading theme variables: about 1,430 uses in 193 files.
 - Hardcoded greys (`zinc-*`, `gray-*`, ...): about 1,950 uses in 185 files.
 - Hardcoded orange (`orange-*`): 160 uses in 48 files.
@@ -15,6 +17,7 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
 - Status colours (green, red, amber, ...) stay as they are unless they are brand colours.
 
 ## Phases
+
 1. Define tokens (lead): `styles/tokens/colors.css`, `typography.css`, `spacing.css`,
    `radius.css`, `shadows.css`, imported by `app/globals.css` (Tailwind 4 `@theme`).
    Role names (page, surface, raised, border, text, text-muted, action, success, warning,
@@ -26,6 +29,7 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
 5. Only then: the owner chooses the new look, changed in the token files.
 
 ## Class mapping (no visible change)
+
 - Greys: `zinc-950` to `ui-1`, `900` to `ui-2`, `800` to `ui-3`, `700` to `ui-4`, `600` to `ui-5`,
   `500` to `ui-6`, `400` to `ui-7`, `300` to `ui-8`, `200` to `ui-9`, `100` to `ui-10`, `50` to `ui-11`.
   `white` to `ui-12`. Hex `#020202` to `ui-0`. `black` stays (overlays).
@@ -39,6 +43,7 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
   photos) need a fixed colour instead of `ui-12`.
 
 ## Progress
+
 - 2026-10-23: plan agreed; owner said go.
 - 2026-10-23: phase 1 done. `app/globals.css` (893 lines) split into `styles/tokens/*` and
   `styles/*.css`; scales `ui-0..12` and `brand-200..600` added; dashboard border overrides
@@ -61,7 +66,9 @@ Decision: `docs/decisions/2026-10-23-design-system.md`.
   19 public pages again.
 
 ## Buttons (owner asked 2026-10-23 to unify them now; visible change accepted)
+
 One component, `components/ui/button.tsx`, with these kinds:
+
 - `default` orange main action; `neutral` white filled action; `outline` bordered;
   `destructive` red; `ghost` icon or quiet filled-on-hover (hover is now grey, not orange);
   `link` orange text; `quiet` grey text; `chip` toggle pill (`aria-pressed` = selected);
@@ -71,6 +78,7 @@ One component, `components/ui/button.tsx`, with these kinds:
 - Links that look like buttons use `<Button asChild><Link/></Button>`.
 
 ## Progress (buttons)
+
 - 2026-10-23: other grey hues (`gray`, `neutral`, `slate`, `stone`) mapped to the `ui` scale in
   owner diagnostics, semantic search and feature-pair. Button kinds added. 98 raw buttons in
   53 files plus button-looking links sent to five helpers.
@@ -83,6 +91,7 @@ One component, `components/ui/button.tsx`, with these kinds:
   public pages and 9 dashboard pages; not pixel-compared because the look changed on purpose.
 
 ## Still open
+
 - `components/reviews/live-mobile-preview.tsx` (a drawing of Google's review page) uses `ui-*`
   tokens; with a light look it must use fixed colours like `phone-scene.tsx`.
 - Status colours (green, red, amber, blue) are still Tailwind names, not tokens.

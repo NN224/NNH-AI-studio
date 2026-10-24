@@ -1,16 +1,19 @@
 # Status: where we are
 
-Last updated: 2026-10-23. Keep this file current and under 150 lines.
+Last updated: 2026-10-24. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Working setup
-- Branches: work happens on `DEV`. The owner tests on `localhost:5050` and merges `DEV` into
-  `main` when everything is right (`docs/decisions/2026-10-23-dev-branch-workflow.md`).
+
+- Branches: work happens on `DEV`. The reviewing session commits and pushes to `DEV` after all
+  gates and a live check; the owner tests on `localhost:5050` and says when `DEV` merges into
+  `main` (`docs/decisions/2026-10-24-reviewer-commits-to-dev.md`).
 - Any change on `main` deploys to nnh.ae on Railway. After a deploy that touches
   `lib/inngest/`, run `curl -X PUT https://nnh.ae/api/inngest` so new job settings register.
-- Agents never commit, push or merge. Droppy Code or the owner does that.
+- Implementing agents never commit, push or merge; only the reviewing session does.
 
 ## How to verify
+
 - Dev server: `pnpm dev` (port 5050). Google sign-in and Business Profile connect work locally
   (in development the callbacks follow the request origin, not `NEXT_PUBLIC_APP_URL` or
   `GOOGLE_REDIRECT_URI`); the owner added `GOOGLE_TOKEN_ENCRYPTION_KEY` to `.env.local` on
@@ -25,6 +28,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   Session minting script and older verify notes: `.context/2026-10-20-handoff.md` (local only).
 
 ## Live now (as of 2026-10-23)
+
 - Homepage: HeroV2 with the venue check, then FactsStrip, ReviewsStory, FeaturePair,
   SeasonsSection, Pricing, FAQ, CTA. Preview route removed.
 - `/tools/gbp-audit` uses the same venue check (neighbour comparison within 2 km).
@@ -34,6 +38,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   public chat widget end to end.
 
 ## In progress
+
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
   `lib/reviews/`. tsc + eslint clean. Remaining: split the other 5 oversized moved files
@@ -48,6 +53,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   split; every UI file under 400 lines; 45 server files still over).
 
 ## Blocked
+
 - Fixed 2026-10-23 22:35: the owner pushed the missing 33 paths (a5fe3dcb); Railway deploy
   e5759d0c SUCCESS, live pages checked, Inngest re-registered. Lesson: Droppy Code merges do
   not carry deletions; after each merge `git diff --name-status origin/main` must be empty.
@@ -55,16 +61,20 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   not checked whether pre-existing).
 
 ## Waiting on the owner
+
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
    Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.
 2. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
-3. Light (white) look: the owner is leaning to it but has not decided.
 
 ## Next steps, in order
+
 1. Design system: glass theme follows `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`
    (Button has four variants site-wide; one radius, one card elevation, AA primary text).
-   Owner reviews `/preview/design/kit?theme=glass`; next, apply it to the dashboard pages,
-   converting hand-built surfaces to `Card`.
+   Decided 2026-10-24: glass is the dashboard default, `?theme=` previews Paper and Night only
+   (`docs/decisions/2026-10-24-glass-default-for-dashboard.md`). Audit:
+   `.scratch/design-system/dashboard-audit-2026-10-24.md`. Briefs, in order:
+   `.scratch/design-system/glass-rollout-briefs.md` (A glass on by default, B shared fixes,
+   C one per tab). Next: an agent takes brief A.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return

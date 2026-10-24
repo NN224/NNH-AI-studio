@@ -1,0 +1,161 @@
+# Glass rollout: agent briefs
+
+Status: ready-for-agent (A first; B after A lands; C briefs run one tab at a time after B)
+
+Decision: `docs/decisions/2026-10-24-glass-default-for-dashboard.md`. Findings behind every item:
+`dashboard-audit-2026-10-24.md`. Rules: `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`,
+`AGENTS.md` (Arabic to the owner, English in code and docs, files under 400 lines, no new
+top-level files, never commit). Verify in the browser on `localhost:5050` with the test venue,
+in Arabic and English, desktop and 375px. Report what was verified in the app, what by tests,
+and what not at all.
+
+## Shared check: paste in DevTools on a finished page (or `page.evaluate` in Playwright)
+
+```js
+const cs = (e) => getComputedStyle(e),
+  L = (c) => {
+    const [r, g, b] = c
+      .match(/\d+(\.\d+)?/g)
+      .map(Number)
+      .slice(0, 3)
+      .map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+const R = (a, b) => {
+  const x = L(a),
+    y = L(b);
+  return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(1);
+};
+const bg = (e) => {
+  for (; e && e !== document.documentElement; e = e.parentElement) {
+    const b = cs(e).backgroundColor;
+    if (b && !/, 0\)$|\/ 0\)$/.test(b)) return b;
+  }
+  return cs(document.body).backgroundColor;
+};
+const low = [
+  ...document.querySelectorAll(
+    "p,span,a,button,h1,h2,h3,h4,div,td,th,label,li",
+  ),
+]
+  .filter(
+    (e) =>
+      !e.children.length && e.textContent.trim().length > 1 && e.offsetWidth,
+  )
+  .map((e) => {
+    const c = cs(e).color,
+      b = bg(e);
+    return /\//.test(c + b)
+      ? null
+      : {
+          t: e.textContent.trim().slice(0, 30),
+          r: R(c, b),
+          big: parseFloat(cs(e).fontSize) >= 24,
+        };
+  })
+  .filter((x) => x && x.r < (x.big ? 3 : 4.5));
+const boxes = [...document.querySelectorAll("div")].filter((d) => {
+  const s = cs(d);
+  return (
+    s.borderStyle === "solid" &&
+    parseFloat(s.borderTopWidth) > 0 &&
+    parseFloat(s.borderRadius) >= 8 &&
+    d.offsetHeight > 60 &&
+    !d.closest("[data-slot=card]")
+  );
+});
+({
+  theme: document.documentElement.dataset.theme,
+  lowContrast: low,
+  handBuiltBoxes: boxes.length,
+  radii: [
+    ...new Set(
+      [
+        ...document.querySelectorAll(
+          "button,[data-slot=card],input,[data-slot=badge]",
+        ),
+      ].map((e) => cs(e).borderRadius),
+    ),
+  ],
+});
+```
+
+Done means `lowContrast` is empty, `handBuiltBoxes` is 0 and `radii` has one value (plus `9999px`
+only where a pill is intended).
+
+## Brief A: glass on by default for the dashboard (one agent, lands first)
+
+Files: `middleware.ts`, `app/layout.tsx`, `components/theme-provider.tsx`, `app/providers.tsx`,
+`styles/dashboard-borders.css`.
+
+1. In `middleware.ts` add a request header `x-pathname` with the pathname (keep every existing
+   rule). In `app/layout.tsx` read it with `headers()`; when it starts with `/dashboard`, render
+   `<html data-theme="glass" data-mode="light">` on the server. No client script decides the default.
+2. Keep the inline preview script, but only for `paper` and `night`: it sets `data-theme` and
+   `data-mode` when the parameter is one of those two; `glass` and anything else do nothing.
+   Update the comment above it.
+3. `components/theme-provider.tsx` already forces next-themes to light when `data-mode="light"`.
+   Make sure it reads the server attribute on first render (no `dark` class flash on `<html>`,
+   check the first paint with network throttling in DevTools).
+4. `styles/dashboard-borders.css` (`body.dashboard-theme ...`) was written for the dark look.
+   Under `[data-mode="light"]` its border overrides must not apply, or must be re-pointed to the
+   light tokens. Decide by loading the locations list and overview; keep the smaller change.
+5. Done when: typing `localhost:5050/dashboard/locations` with no parameter shows the glass look;
+   clicking through to overview, reviews, posts, settings keeps it; `?theme=night` still
+   previews Night on the kit page and on a dashboard page; `/` (marketing) is unchanged;
+   `npx tsc --noEmit -p .`, `npx eslint . --quiet`, `npx jest` pass. Add a unit test for the
+   header-to-attribute rule if the logic sits in a pure helper (keep it under 50 lines).
+
+## Brief B: shared fixes before any page (one agent, after A)
+
+Files: `styles/tokens/themes.css`, `styles/tokens/colors.css`, `styles/glass-surfaces.css`,
+`components/ui/sheet.tsx`, `components/ui/button.tsx` (destructive), and the files each grep names.
+
+1. Light values in `themes.css` for paper/glass: `--brand` (today `255 140 0`, 2.3:1 on white)
+   to a shade that passes 4.5:1 as text; `--destructive` (today `239 68 68`, 3.8:1) to about
+   `185 28 28`, then drop the per-button override in `glass-surfaces.css` if it becomes redundant;
+   a `--text-muted` role at 4.5:1 or better. Replace `text-ui-5` and `text-ui-6` used as text in
+   `app/(dashboard)` and `components/` with the muted role (grep, then eyeball each).
+2. Status colours: add tokens `success`, `warning`, `danger`, `info`, each with `text`, `bg`,
+   `border` values for both light and dark in `colors.css` / `themes.css`; map the 870 raw uses
+   (`text-red-400`, `text-amber-400`, `text-emerald-400`, `bg-amber-500`, ...) to them with one
+   sed-style pass per colour, then widen `scripts/check-design-tokens.sh` to block the raw names.
+   Keep Google's own colours in the two phone-scene drawings and `live-mobile-preview.tsx`.
+3. `components/ui/sheet.tsx`: add `data-slot="sheet-content"` and include it in the floating-layer
+   selector of `glass-surfaces.css`, so the mobile sidebar is glass.
+4. `tabs-navigation.tsx`: active tab uses the new brand value; replace the hard-coded
+   `rgba(249,115,22,0.1)` shadow with a token-based one or remove it (the kit uses a 2px underline
+   for the selected state, prefer that).
+5. RTL sweep of the 90 physical direction classes in `app/(dashboard)` and `components/layout`,
+   `components/reviews`, `components/locations`: `ml`/`mr` to `ms`/`me`, `pl`/`pr` to `ps`/`pe`,
+   `left-`/`right-` to `start-`/`end-`, `border-l` to `border-s`, `rounded-l/r` to `rounded-s/e`,
+   `text-left/right` to `text-start/end`. Skip the two Google drawings. Check 3 pages in Arabic.
+6. The three white-on-orange spots (`notifications-dropdown.tsx`, `severity-config.tsx`,
+   `review-card-compact.tsx`): text to `text-primary-foreground`. Inline `text-primary` links:
+   use the new brand or `text-foreground underline`.
+7. Done when: the shared check on locations list, overview, reviews and location settings
+   reports no `lowContrast` entries from shared pieces; the guard script passes with the widened
+   rules; tsc, eslint, jest pass; screenshots of the four pages in Arabic and English attached.
+
+## Brief C (template): one dashboard tab (one agent per tab, after B)
+
+Tab order: locations list, overview, reviews, posts, profile, account settings, insights, media,
+attributes, audit, assistant, owner pages. Location settings only needs B.
+Scope: the tab's `_components` folder (and `components/<area>/` pieces it alone uses). Never
+another page's `_components`. Keep every string in `messages/*.json`; delete what becomes unused.
+
+1. Every hand-built box (`div` with `rounded-*` + `border`) becomes `Card` (`size="compact"`
+   for a single padded box); every list of such boxes uses the same `Card`. No custom radius,
+   shadow or border on them.
+2. One orange per view: the main action. Other orange (top borders, icon tiles, pills, counts)
+   goes neutral or to a status token. Selected toggles are `outline` + `aria-pressed`.
+3. Buttons: only the four variants; icon-only buttons keep an `aria-label`. Fields have visible labels.
+4. Numbers use `tabular-nums`; headings and body use the two weights only.
+5. Done when: the shared check passes on the tab in Arabic and English, desktop and 375px;
+   the tab is reached by clicking from the locations list; no orange except the main action;
+   tsc, eslint, jest pass; before/after screenshots attached and judged (the owner decides).
+   Report what was verified in the browser and what only by tests. Then add a line to
+   `docs/log/<date>.md` and update the tab's line in `docs/status.md`.
