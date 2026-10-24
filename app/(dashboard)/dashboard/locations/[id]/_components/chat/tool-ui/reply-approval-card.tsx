@@ -15,14 +15,12 @@ import {
   X,
   XCircle,
   Copy,
-  AlertCircle,
-  RotateCcw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { toast } from "sonner";
 import { markToolCallResolvedAction } from "@/app/actions/chat";
 import type { ToolCallResolution } from "../tool-parts";
+import { InlineError } from "./inline-error";
 
 interface ReplyApprovalCardProps {
   reviewId: string;
@@ -144,13 +142,7 @@ export function ReplyApprovalCard({
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      <Card
-        size="compact"
-        className={cn(
-          isApproved && "border-success-border/30 bg-success-bg/10",
-          isRejected && "border-ui-4/40 bg-ui-2/30",
-        )}
-      >
+      <Card size="compact">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
           <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
@@ -162,28 +154,21 @@ export function ReplyApprovalCard({
               {isApproved && (
                 <CheckCircle2 className="size-4 text-success shrink-0" />
               )}
-              {isRejected && <XCircle className="size-4 text-ui-7 shrink-0" />}
+              {isRejected && (
+                <XCircle className="size-4 text-muted-foreground shrink-0" />
+              )}
             </h4>
             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-              <Badge
-                variant="outline"
-                className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
-              >
+              <Badge variant="outline" className="font-normal">
                 {usedDNA.tone}
               </Badge>
               {usedDNA.emojis && (
-                <Badge
-                  variant="outline"
-                  className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
-                >
+                <Badge variant="outline" className="font-normal">
                   {t("emojis")}
                 </Badge>
               )}
               {usedDNA.discount && (
-                <Badge
-                  variant="outline"
-                  className="text-xs px-1.5 py-0 font-normal border-ui-4 text-ui-8"
-                >
+                <Badge variant="outline" className="font-normal">
                   {t("discount")}
                 </Badge>
               )}
@@ -193,17 +178,17 @@ export function ReplyApprovalCard({
 
         {/* Existing Reply Notice if Replacing */}
         {existingReply ? (
-          <div className="mb-3 p-2.5 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-xs">
+          <Card size="compact" className="mb-3 p-2.5 text-xs">
             <span className="font-medium text-warning block mb-1">
               {t("replacing_existing_reply")}
             </span>
-            <p dir="auto" className="text-ui-7 line-clamp-3 italic">
+            <p dir="auto" className="text-muted-foreground line-clamp-3 italic">
               &ldquo;{existingReply}&rdquo;
             </p>
             {note ? (
-              <p className="text-caption text-warning/80 mt-1">{note}</p>
+              <p className="text-caption text-warning mt-1">{note}</p>
             ) : null}
-          </div>
+          </Card>
         ) : null}
 
         {/* Reply Text */}
@@ -229,35 +214,24 @@ export function ReplyApprovalCard({
           )}
         </div>
 
-        {/* Inline Error with Retry */}
         {errorMessage && !isResolved && (
-          <div className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-lg bg-danger-bg/10 border border-danger-border/30 text-xs text-danger">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <AlertCircle className="size-4 shrink-0 text-danger" />
-              <span className="truncate">{errorMessage}</span>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleApprove()}
-              disabled={isApproving}
-              className="h-7 px-2.5 text-xs border-danger-border/40 text-danger hover:bg-danger-bg/20 shrink-0 gap-1"
-            >
-              <RotateCcw className="size-3" />
-              {t("retry")}
-            </Button>
+          <div className="mb-3">
+            <InlineError
+              message={errorMessage}
+              onRetry={() => void handleApprove()}
+              isRetrying={isApproving}
+            />
           </div>
         )}
 
         {/* Actions */}
         {!isResolved && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Copy Button */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => void handleCopy()}
-              className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
               aria-label={t("copy_message")}
             >
               <Copy className="size-4" />
@@ -270,7 +244,6 @@ export function ReplyApprovalCard({
                 variant="outline"
                 size="sm"
                 onClick={handleCancelEdit}
-                className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
                 aria-label={t("cancel_editing_label")}
               >
                 <X className="size-4" />
@@ -281,7 +254,6 @@ export function ReplyApprovalCard({
                 variant="outline"
                 size="sm"
                 onClick={handleEdit}
-                className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
                 aria-label={t("edit_reply_aria")}
               >
                 <Pencil className="size-4" />
@@ -294,7 +266,6 @@ export function ReplyApprovalCard({
               size="sm"
               onClick={handleReject}
               disabled={isApproving}
-              className="border-ui-12/10 text-ui-7 hover:text-ui-12 hover:bg-ui-12/5 gap-1"
             >
               <XCircle className="size-4" />
               {t("reject")}
@@ -304,7 +275,7 @@ export function ReplyApprovalCard({
             <Button
               onClick={() => void handleApprove()}
               disabled={isApproving || (isEditing && !editedReply.trim())}
-              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
+              className="flex-1"
               size="sm"
               aria-label={
                 isEditing
@@ -331,25 +302,19 @@ export function ReplyApprovalCard({
         {isApproved && (
           <div className="flex items-center gap-2 text-success text-sm">
             <CheckCircle2 className="size-4 shrink-0" />
-            <Badge
-              variant="outline"
-              className="border-success-border/40 text-success bg-success-bg/10"
-            >
+            <Badge variant="outline" className="text-success">
               {t("approved")}
             </Badge>
-            <span className="text-xs text-ui-7">
+            <span className="text-xs text-muted-foreground">
               {t("reply_posted_to_gbp")}
             </span>
           </div>
         )}
 
         {isRejected && (
-          <div className="flex items-center gap-2 text-ui-7 text-sm">
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <XCircle className="size-4 shrink-0" />
-            <Badge
-              variant="outline"
-              className="border-ui-5 text-ui-7 bg-ui-3/40"
-            >
+            <Badge variant="outline" className="text-muted-foreground">
               {t("rejected")}
             </Badge>
           </div>

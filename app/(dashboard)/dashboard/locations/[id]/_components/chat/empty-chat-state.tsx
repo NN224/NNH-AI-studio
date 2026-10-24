@@ -80,7 +80,10 @@ export function EmptyChatState({
     tAgent(key, params),
   );
 
-  const capability = (key: "reviews" | "post" | "hours" | "numbers" | "complaints", Icon: LucideIcon): Suggestion => ({
+  const capability = (
+    key: "reviews" | "post" | "hours" | "numbers" | "complaints",
+    Icon: LucideIcon,
+  ): Suggestion => ({
     id: key,
     title: tAgent(`capability_${key}_title`),
     description: tAgent(`capability_${key}_desc`),
@@ -113,7 +116,9 @@ export function EmptyChatState({
     });
   }
   const general: Suggestion[] = [
-    ...(replyAction === undefined ? [capability("reviews", MessageSquare)] : []),
+    ...(replyAction === undefined
+      ? [capability("reviews", MessageSquare)]
+      : []),
     ...(postAction === undefined ? [capability("post", PenLine)] : []),
     capability("hours", Clock),
     capability("numbers", BarChart3),
@@ -154,7 +159,10 @@ export function EmptyChatState({
             >
               <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
               <span className="min-w-0">
-                <span dir="auto" className="block text-sm font-medium text-ui-9">
+                <span
+                  dir="auto"
+                  className="block text-sm font-medium text-ui-9"
+                >
                   {title}
                 </span>
                 <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
@@ -168,8 +176,16 @@ export function EmptyChatState({
         {upgradeRequired && (
           <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
             {tAgent("quota_reached_short")}{" "}
-            <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground">
-              <Link href="/pricing" className="underline-offset-4 hover:underline">
+            <Button
+              asChild
+              variant="ghost"
+              size="auto"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <Link
+                href="/pricing"
+                className="underline-offset-4 hover:underline"
+              >
                 {tAgent("upgrade_for_unlimited")}
               </Link>
             </Button>

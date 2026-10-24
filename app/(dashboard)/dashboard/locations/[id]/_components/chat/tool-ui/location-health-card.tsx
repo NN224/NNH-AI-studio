@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   HeartPulse,
   AlertTriangle,
@@ -82,7 +83,11 @@ export function LocationHealthCard({
       color: "text-danger",
       label: t("trend_declining"),
     },
-    stable: { icon: Minus, color: "text-ui-7", label: t("trend_stable") },
+    stable: {
+      icon: Minus,
+      color: "text-muted-foreground",
+      label: t("trend_stable"),
+    },
   } as const;
 
   const trendKey =
@@ -133,16 +138,10 @@ export function LocationHealthCard({
               {t("location_health_audit")}
             </h4>
           </div>
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border",
-              trend.color,
-              "bg-ui-12/5",
-            )}
-          >
+          <Badge variant="outline" className={trend.color}>
             <TrendIcon className="size-3" />
             {trend.label}
-          </div>
+          </Badge>
         </div>
       </CardHeader>
 
@@ -157,25 +156,27 @@ export function LocationHealthCard({
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-2">
           <Card size="compact" className="p-2 text-center">
-            <p className="text-xs text-ui-6 mb-1">{t("score")}</p>
-            <p className="text-lg font-bold text-ui-12">
+            <p className="text-xs text-muted-foreground mb-1">{t("score")}</p>
+            <p className="text-lg font-semibold tabular-nums text-ui-12">
               {health.averageRating}
             </p>
           </Card>
           <Card size="compact" className="p-2 text-center">
-            <p className="text-xs text-ui-6 mb-1">{t("pending")}</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("pending")}</p>
             <p
               className={cn(
-                "text-lg font-bold",
-                health.unrepliedCount > 0 ? "text-danger" : "text-ui-6",
+                "text-lg font-semibold tabular-nums",
+                health.unrepliedCount > 0
+                  ? "text-danger"
+                  : "text-muted-foreground",
               )}
             >
               {health.unrepliedCount}
             </p>
           </Card>
           <Card size="compact" className="p-2 text-center">
-            <p className="text-xs text-ui-6 mb-1">{t("recent")}</p>
-            <p className="text-lg font-semibold text-ui-12">
+            <p className="text-xs text-muted-foreground mb-1">{t("recent")}</p>
+            <p className="text-lg font-semibold tabular-nums text-ui-12">
               {health.recentReviews}
             </p>
           </Card>
@@ -184,30 +185,34 @@ export function LocationHealthCard({
         {/* Urgent Issues */}
         {urgentIssues.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-ui-6 px-1">{t("urgent_findings")}</p>
-            <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground px-1">
+              {t("urgent_findings")}
+            </p>
+            <ul className="space-y-1.5">
               {urgentIssues.map((issue, i) => (
-                <div
+                <li
                   key={i}
                   data-testid={`urgent-issue-${i}`}
-                  className={cn(
-                    "flex items-start gap-2 text-xs p-2 rounded-md border",
-                    issue.severity === "high"
-                      ? "bg-danger-bg/10 border-danger-border/20 text-danger"
-                      : "bg-warning-bg/10 border-warning-border/20 text-warning",
-                  )}
+                  className="flex items-start gap-2 px-1 text-xs text-foreground"
                 >
-                  <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+                  <AlertTriangle
+                    className={cn(
+                      "size-3.5 shrink-0 mt-0.5",
+                      issue.severity === "high"
+                        ? "text-danger"
+                        : "text-warning",
+                    )}
+                  />
                   <span>{getIssueMessage(issue)}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
 
         {/* Success State */}
         {urgentIssues.length === 0 && (
-          <div className="flex items-center gap-2 text-xs text-success bg-success-bg/10 p-2 rounded-md border border-success-border/20">
+          <div className="flex items-center gap-2 px-1 text-xs text-success">
             <CheckCircle2 className="size-3.5" />
             <span>{t("all_systems_optimized")}</span>
           </div>

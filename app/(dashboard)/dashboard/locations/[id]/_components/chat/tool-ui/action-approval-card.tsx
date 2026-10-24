@@ -5,20 +5,14 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import {
-  CheckCircle2,
-  Loader2,
-  ShieldCheck,
-  XCircle,
-  AlertCircle,
-  RotateCcw,
-} from "lucide-react";
+import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { markToolCallResolvedAction } from "@/app/actions/chat";
 import type { ToolCallResolution } from "../tool-parts";
+import { InlineError } from "./inline-error";
 
 interface ActionApprovalCardProps {
   title: string;
@@ -257,7 +251,7 @@ export function ActionApprovalCard({
                           alt="Attachment"
                           width={288}
                           height={144}
-                          className="max-h-36 w-auto max-w-full rounded-md object-cover border border-ui-12/10"
+                          className="max-h-36 w-auto max-w-full rounded-lg object-cover"
                         />
                       </div>
                     ) : (
@@ -274,24 +268,12 @@ export function ActionApprovalCard({
             </Card>
           )}
 
-          {/* Inline Error with Retry */}
           {errorMessage && !isResolved && (
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-danger-bg/10 border border-danger-border/30 text-xs text-danger">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <AlertCircle className="size-4 shrink-0 text-danger" />
-                <span className="truncate">{errorMessage}</span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void handleApprove()}
-                disabled={isApproving}
-                className="h-7 px-2.5 text-xs border-danger-border/40 text-danger hover:bg-danger-bg/20 shrink-0 gap-1"
-              >
-                <RotateCcw className="size-3" />
-                {t("retry")}
-              </Button>
-            </div>
+            <InlineError
+              message={errorMessage}
+              onRetry={() => void handleApprove()}
+              isRetrying={isApproving}
+            />
           )}
 
           {!isResolved ? (
@@ -300,7 +282,7 @@ export function ActionApprovalCard({
                 size="sm"
                 onClick={() => void handleApprove()}
                 disabled={isApproving}
-                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
+                className="flex-1"
               >
                 {isApproving ? (
                   <>
@@ -319,7 +301,6 @@ export function ActionApprovalCard({
                 variant="outline"
                 onClick={handleReject}
                 disabled={isApproving}
-                className="gap-2"
               >
                 <XCircle className="size-4" />
                 {t("reject")}
@@ -328,20 +309,14 @@ export function ActionApprovalCard({
           ) : isApproved ? (
             <div className="flex items-center gap-2 text-success text-sm">
               <CheckCircle2 className="size-4 shrink-0" />
-              <Badge
-                variant="outline"
-                className="border-success-border/40 text-success bg-success-bg/10"
-              >
+              <Badge variant="outline" className="text-success">
                 {t("approved")}
               </Badge>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-ui-7 text-sm">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <XCircle className="size-4 shrink-0" />
-              <Badge
-                variant="outline"
-                className="border-ui-5 text-ui-7 bg-ui-3/40"
-              >
+              <Badge variant="outline" className="text-muted-foreground">
                 {t("rejected")}
               </Badge>
             </div>

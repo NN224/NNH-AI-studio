@@ -5,11 +5,7 @@ import { History, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   ChatHistoryList,
   useChatTitle,
@@ -43,34 +39,34 @@ export function ChatHeader({
   return (
     <div
       className={cn(
-        "flex h-12 shrink-0 items-center gap-1 border-b border-ui-12/5 px-2 sm:px-4",
+        "flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 sm:px-4",
         className,
       )}
     >
       <Button
         variant="ghost"
-        size="sm"
+        size="icon"
         onClick={() => setIsSheetOpen(true)}
         aria-label={tAgent("chat_history")}
-        className="size-9 p-0 text-ui-7 hover:bg-ui-2 hover:text-ui-12 lg:hidden"
+        className="text-muted-foreground lg:hidden"
       >
         <History className="size-4" />
       </Button>
 
       <h2
         dir="auto"
-        className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-ui-9"
+        className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-foreground"
       >
         {title}
       </h2>
 
       <Button
         variant="ghost"
-        size="sm"
+        size="icon"
         onClick={listProps.onNewChat}
         disabled={listProps.isCreatingChat || listProps.isChatBusy}
         aria-label={t("new_chat")}
-        className="size-9 p-0 text-ui-7 hover:bg-ui-2 hover:text-ui-12 lg:hidden"
+        className="text-muted-foreground lg:hidden"
       >
         <Plus className="size-4" />
       </Button>
@@ -78,7 +74,7 @@ export function ChatHeader({
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent
           side={isRtl ? "right" : "left"}
-          className="flex w-[85vw] max-w-xs flex-col border-ui-12/5 bg-ui-1 p-0 pt-12"
+          className="flex w-[85vw] max-w-xs flex-col p-0 pt-12"
         >
           <SheetTitle className="sr-only">{tAgent("chat_history")}</SheetTitle>
           <ChatHistoryList

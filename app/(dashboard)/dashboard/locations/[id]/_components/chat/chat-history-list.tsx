@@ -154,7 +154,7 @@ export function ChatHistoryList({
 
     if (chatList.length === 0) {
       return (
-        <p className="px-3 py-6 text-sm text-ui-6">
+        <p className="px-3 py-6 text-sm text-muted-foreground">
           {tAgent("no_conversations")}
         </p>
       );
@@ -186,7 +186,7 @@ export function ChatHistoryList({
                       setEditingId(null);
                     }
                   }}
-                  className="h-9 border-ui-4 bg-ui-2 text-sm"
+                  className="h-9 text-sm"
                 />
               </li>
             );
@@ -204,18 +204,15 @@ export function ChatHistoryList({
                   if (!isActive) onChatSelect(chat.id);
                   onNavigate?.();
                 }}
-                className="w-full justify-between whitespace-normal rounded-lg text-start font-normal relative py-2 ps-3 pe-9"
-              >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary"
-                  />
+                className={cn(
+                  "w-full justify-between whitespace-normal rounded-lg text-start font-normal py-2 ps-3 pe-9",
+                  isActive && "bg-ui-3 font-medium text-foreground",
                 )}
+              >
                 <span dir="auto" className="block truncate text-sm">
                   {title}
                 </span>
-                <span className="block text-xs text-ui-6">
+                <span className="block text-xs text-muted-foreground">
                   {dateFormatter.format(
                     new Date(chat.updatedAt ?? chat.createdAt),
                   )}
@@ -227,11 +224,11 @@ export function ChatHistoryList({
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-xs"
                       disabled={isChatBusy}
                       aria-label={tAgent("more_actions")}
                       className={cn(
-                        "absolute end-1 top-1/2 size-7 -translate-y-1/2 p-0 text-ui-6 hover:bg-ui-3 hover:text-ui-9",
+                        "absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground",
                         "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100",
                         isActive && "opacity-100",
                       )}
@@ -276,7 +273,7 @@ export function ChatHistoryList({
             onNewChat();
             onNavigate?.();
           }}
-          className="w-full justify-start gap-2 border-ui-3 bg-transparent text-ui-9 hover:bg-ui-2 hover:text-ui-12"
+          className="w-full justify-start gap-2"
         >
           <Plus className="size-4" />
           {t("new_chat")}
@@ -315,7 +312,7 @@ export function ChatHistoryList({
                 e.preventDefault();
                 void confirmDelete();
               }}
-              className="bg-danger-bg text-ui-12 hover:bg-danger-bg/90"
+              variant="destructive"
             >
               {t("delete_chat")}
             </AlertDialogAction>

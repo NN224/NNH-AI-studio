@@ -42,7 +42,7 @@ export function ActionListCard({
       case "medium":
         return "text-warning border-warning-border/40";
       default:
-        return "text-ui-7 border-ui-4";
+        return "text-muted-foreground";
     }
   };
 
@@ -67,7 +67,7 @@ export function ActionListCard({
               <h4 className="text-sm font-semibold text-ui-12">
                 {t("pending_actions")}
               </h4>
-              <p className="text-xs text-ui-7">
+              <p className="text-xs text-muted-foreground">
                 {t("reviews_need_attention", { count: totalPending })}
               </p>
             </div>
@@ -83,9 +83,9 @@ export function ActionListCard({
                 <Button
                   key={action.reviewId}
                   onClick={() => onActionClick?.(action)}
-                  variant="ghost"
+                  variant="outline"
                   size="auto"
-                  className="w-full justify-between whitespace-normal rounded-lg text-start font-normal p-3 border border-ui-12/10 bg-ui-2/50"
+                  className="w-full justify-between whitespace-normal text-start font-normal p-3"
                 >
                   <div className="flex items-start gap-3">
                     {/* Priority Indicator */}
@@ -125,13 +125,13 @@ export function ActionListCard({
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-xs px-1.5 py-0 font-normal",
+                            "font-normal",
                             getPriorityColor(action.priority),
                           )}
                         >
                           {t(`priority_${action.priority}`)}
                         </Badge>
-                        <span className="text-xs text-ui-6 flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1 tabular-nums">
                           <Clock className="size-3" />
                           {t("days_ago", { count: action.daysSinceReview })}
                         </span>

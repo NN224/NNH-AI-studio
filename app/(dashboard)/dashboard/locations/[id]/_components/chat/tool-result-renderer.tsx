@@ -139,7 +139,7 @@ export const ToolResultRenderer = memo(function ToolResultRenderer({
 
   if (result === null || result === undefined) {
     return (
-      <Card className="p-3 border-danger-border/20 bg-danger-bg/10">
+      <Card size="compact" className="p-3">
         <div className="flex items-center gap-2">
           <AlertCircle className="size-4 text-danger shrink-0" />
           <span className="text-sm text-danger">{t("tool_no_result")}</span>

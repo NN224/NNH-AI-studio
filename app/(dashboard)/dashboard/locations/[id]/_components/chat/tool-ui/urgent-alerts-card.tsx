@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { AlertCircle, AlertTriangle, Clock, Star } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 interface UrgentAlert {
   type: "negative_review" | "trending_issue" | "no_reply_24h";
@@ -56,7 +55,7 @@ export function UrgentAlertsCard({
       <Card>
         <CardHeader className="border-b border-ui-12/5 pb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-danger-bg/15 flex items-center justify-center">
+            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
               <AlertCircle className="size-4 text-danger" />
             </div>
             <div>
@@ -72,14 +71,10 @@ export function UrgentAlertsCard({
 
         <CardContent className="space-y-2 pt-4">
           {alerts.slice(0, 5).map((alert, index) => (
-            <div
+            <Card
               key={`${alert.reviewId ?? alert.type}-${index}`}
-              className={cn(
-                "rounded-lg border p-3 text-sm",
-                alert.severity === "high"
-                  ? "border-danger-border/30 bg-danger-bg/10"
-                  : "border-warning-border/30 bg-warning-bg/10",
-              )}
+              size="compact"
+              className="p-3 text-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
@@ -95,7 +90,7 @@ export function UrgentAlertsCard({
                         : t("anonymous_reviewer")}
                     </span>
                     {(alert.rating ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 text-xs text-warning">
+                      <span className="inline-flex items-center gap-1 text-xs text-warning tabular-nums">
                         <Star className="size-3 fill-current" />
                         {alert.rating}
                       </span>
@@ -105,13 +100,20 @@ export function UrgentAlertsCard({
                     {getAlertMessage(alert)}
                   </p>
                 </div>
-                <Badge variant="outline" className="shrink-0">
+                <Badge
+                  variant="outline"
+                  className={
+                    alert.severity === "high"
+                      ? "shrink-0 text-danger"
+                      : "shrink-0 text-warning"
+                  }
+                >
                   {alert.severity === "high"
                     ? t("priority_high")
                     : t("priority_medium")}
                 </Badge>
               </div>
-            </div>
+            </Card>
           ))}
 
           {alerts.length > 5 && (

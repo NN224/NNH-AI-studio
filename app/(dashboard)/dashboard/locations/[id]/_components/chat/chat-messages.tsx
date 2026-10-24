@@ -109,7 +109,7 @@ export function ChatMessages({
           <div key={message.id ?? `msg-${index}`} className="flex justify-end">
             <p
               dir="auto"
-              className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-ui-3 px-4 py-2.5 text-md leading-7 text-ui-10"
+              className="max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-ui-3 px-4 py-2.5 text-md leading-7 text-foreground"
             >
               {getMessageText(message)}
             </p>

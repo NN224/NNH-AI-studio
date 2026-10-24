@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import { Loader2, Send, AlertTriangle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { ChatComposer } from "./chat-composer";
 import { ChatHeader } from "./chat-header";
 import { ChatHistoryList } from "./chat-history-list";
 import { ChatMessages } from "./chat-messages";
@@ -129,7 +128,6 @@ export function ChatInterface({
   className,
 }: ChatInterfaceProps): React.JSX.Element {
   const tOverview = useTranslations("overview_page");
-  const tAgent = useTranslations("agent");
   const locale = useLocale();
 
   const [sentThisSession, setSentThisSession] = useState(0);
@@ -145,10 +143,9 @@ export function ChatInterface({
   const quotaExhausted = isFiniteQuota && effectiveRemaining <= 0;
   const isInputDisabled = isLoading || quotaExhausted;
   const isRtl = locale === "ar";
-  const trimmedInput = input.trim();
 
   const onSend = async (): Promise<void> => {
-    if (trimmedInput === "" || isInputDisabled) return;
+    if (input.trim() === "" || isInputDisabled) return;
     if (isFiniteQuota) {
       setSentThisSession((prev) => prev + 1);
     }
@@ -172,14 +169,6 @@ export function ChatInterface({
     handleKeyDown(e);
   };
 
-  // Grow the composer with its content, up to a cap, and shrink it back after sending.
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (el === null) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [input, textareaRef]);
-
   const historyProps = {
     chatList,
     currentChatId,
@@ -200,7 +189,7 @@ export function ChatInterface({
     if (isLoadingHistory) {
       return (
         <div className="flex flex-1 items-center justify-center p-6">
-          <div className="flex items-center gap-2 text-sm text-ui-6">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
             <span>{tOverview("loading_chat_history")}</span>
           </div>
@@ -211,12 +200,11 @@ export function ChatInterface({
     if (hasValue(historyError)) {
       return (
         <div className="flex flex-1 items-center justify-center p-6">
-          <div className="flex flex-col items-center gap-3 text-sm text-ui-7">
+          <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
             <span>{historyError}</span>
             <Button
               variant="outline"
               size="sm"
-              className="border-ui-4 bg-transparent"
               onClick={() => {
                 void loadChatHistory();
               }}
@@ -260,7 +248,7 @@ export function ChatInterface({
 
   return (
     <div className={cn("flex min-h-0 flex-1 overflow-hidden", className)}>
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-ui-12/5 lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-border lg:flex">
         <ChatHistoryList {...historyProps} />
       </aside>
 
@@ -279,88 +267,21 @@ export function ChatInterface({
           {renderChatBody()}
         </div>
 
-        <div className="shrink-0 border-t border-ui-12/5">
-          <div className="mx-auto w-full max-w-3xl space-y-2 px-4 py-3">
-            {!isGoogleConnected && (
-              <div
-                role="alert"
-                className="flex items-center justify-between gap-3 rounded-xl border border-warning-border/20 bg-warning-bg/10 p-3 text-xs text-warning sm:text-sm"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <AlertTriangle className="size-4 shrink-0 text-warning" />
-                  <span dir="auto" className="truncate">
-                    {tAgent("google_disconnected_banner")}
-                  </span>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  asChild
-                  className="h-7 shrink-0 border-warning-border/30 text-xs text-warning hover:bg-warning-bg/20 hover:text-warning"
-                >
-                  <Link href="/dashboard/settings?tab=connected">
-                    {tAgent("reconnect_google")}
-                  </Link>
-                </Button>
-              </div>
-            )}
-
-            <div className="flex items-end gap-2 rounded-2xl border border-ui-3 bg-ui-2 px-3 py-2 transition-colors focus-within:border-ui-5">
-              <Textarea
-                ref={textareaRef}
-                dir="auto"
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={tOverview("chat_placeholder")}
-                className="max-h-[200px] min-h-[40px] resize-none border-0 bg-transparent px-1 py-2 text-md leading-6 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                disabled={isInputDisabled}
-                aria-label={tOverview("chat_placeholder")}
-              />
-              <Button
-                type="button"
-                onClick={() => {
-                  void onSend();
-                }}
-                disabled={trimmedInput === "" || isInputDisabled}
-                className="mb-0.5 size-9 shrink-0 rounded-xl bg-primary p-0 text-primary-foreground hover:bg-primary/90 disabled:bg-ui-3 disabled:text-ui-6 disabled:opacity-100"
-                aria-label={
-                  isLoading
-                    ? tOverview("sending_message")
-                    : tOverview("send_message")
-                }
-              >
-                {isLoading ? (
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Send className="size-4 rtl:-scale-x-100" />
-                )}
-              </Button>
-            </div>
-
-            {isFiniteQuota && (
-              <p dir="auto" className="px-1 text-xs text-ui-6">
-                {quotaExhausted ? (
-                  <>
-                    {tAgent("quota_used_limit", { limit: chatLimit })}{" "}
-                    <Link
-                      href="/pricing"
-                      className="font-medium text-ui-8 underline-offset-4 hover:underline"
-                    >
-                      {tAgent("upgrade_for_unlimited")}
-                    </Link>
-                  </>
-                ) : (
-                  tAgent("quota_remaining_messages", {
-                    remaining: effectiveRemaining,
-                    limit: chatLimit,
-                  })
-                )}
-              </p>
-            )}
-          </div>
-        </div>
+        <ChatComposer
+          input={input}
+          setInput={setInput}
+          onSend={() => {
+            void onSend();
+          }}
+          onKeyDown={onKeyDown}
+          textareaRef={textareaRef}
+          isLoading={isLoading}
+          isInputDisabled={isInputDisabled}
+          isGoogleConnected={isGoogleConnected}
+          chatLimit={chatLimit}
+          remaining={effectiveRemaining}
+          quotaExhausted={quotaExhausted}
+        />
       </div>
     </div>
   );

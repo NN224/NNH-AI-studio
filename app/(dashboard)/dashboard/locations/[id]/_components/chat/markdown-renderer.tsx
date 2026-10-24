@@ -82,16 +82,16 @@ export function MarkdownRenderer({
             </strong>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc ps-5 space-y-1 mb-3 last:mb-0">{children}</ul>
+            <ul className="list-disc ps-5 space-y-1 mb-3 last:mb-0">
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal ps-5 space-y-1 mb-3 last:mb-0">{children}</ol>
-          ),
-          li: ({ children }) => (
-            <li dir="auto">
+            <ol className="list-decimal ps-5 space-y-1 mb-3 last:mb-0">
               {children}
-            </li>
+            </ol>
           ),
+          li: ({ children }) => <li dir="auto">{children}</li>,
           code: ({ children, className }) => {
             const isInline = className === undefined || className === "";
             if (isInline) {
@@ -102,7 +102,7 @@ export function MarkdownRenderer({
               );
             }
             return (
-              <code className="block bg-ui-2/80 p-3 rounded-md text-xs font-mono text-ui-9 overflow-x-auto mb-2 border border-ui-3/50 whitespace-pre-wrap break-words">
+              <code className="block bg-ui-2/80 p-3 rounded-lg text-xs font-mono text-ui-9 overflow-x-auto mb-2 border border-ui-3/50 whitespace-pre-wrap break-words">
                 {children}
               </code>
             );
@@ -118,7 +118,12 @@ export function MarkdownRenderer({
 
             if (resolvedLink.isInternal) {
               return resolvedLink.isTabLink ? (
-                <Button asChild variant="outline" size="auto" className="px-2 py-0.5">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="auto"
+                  className="px-2 py-0.5"
+                >
                   <Link href={resolvedLink.href}>{children}</Link>
                 </Button>
               ) : (
