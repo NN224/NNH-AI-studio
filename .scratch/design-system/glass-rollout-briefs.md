@@ -163,3 +163,26 @@ another page's `_components`. Keep every string in `messages/*.json`; delete wha
    tsc, eslint, jest pass; before/after screenshots attached and judged (the owner decides).
    Report what was verified in the browser and what only by tests. Then add a line to
    `docs/log/<date>.md` and update the tab's line in `docs/status.md`.
+
+## Brief E (public pages, auth, onboarding; after the homepage, 2026-10-24)
+
+Decision: `docs/decisions/2026-10-24-one-look-site-wide.md`. Glass is already on for every route.
+Measured live at 1280px (dark blocks = surfaces darker than L 0.05, glows = blur >= 40px):
+
+- E1 auth + onboarding: `/forgot-password`, `/reset-password` (12 low-contrast texts, 1 dark
+  panel, 3 glows; `components/auth/auth-layout.tsx` has `bg-black` and an orange `blur-[100px]`
+  blob, `sign-in-form.tsx` / `sign-up-form.tsx` divider labels sit on `bg-black`); `/login`,
+  `/signup` share that layout; `/onboarding` uses `bg-black` and an orange glow in
+  `onboarding-client.tsx`, `page.tsx`, `welcome-screen.tsx`.
+- E2 free tools: `/tools`, `/tools/gbp-audit`, `/tools/review-generator`, `/tools/seo-checklist`
+  (1-2 dark blocks and 1-2 glows each, set in each `page.tsx`; seo-checklist has 6 low-contrast
+  texts and a dark modal).
+- E3 content pages: `/pricing` (2 dark blocks, 2 low texts; `pro-plan-card.tsx`), `/compare`
+  and `/compare/[slug]` (dark block, glow), `/status` (6 low texts), `/changelog` (315 low texts:
+  its own greys from a dark terminal look; `app/changelog/**`, `components/changelog/**`).
+  Already clean: `/about`, `/features`, `/blog`, `/alternatives/*`, `/privacy`, `/terms`.
+  Rules: same as Brief C (Card for boxes, one orange per view, four Button variants, tokens only,
+  no glows, no `bg-black` except true overlays at `bg-black/40` or lighter), one content frame
+  `max-w-7xl px-6 lg:px-10` like the homepage, readable columns may stay narrower inside it.
+  Done means the shared check reports `lowContrast` empty, 0 dark blocks, 0 glows on each page
+  in Arabic at desktop and 375px, and the four gates pass.
