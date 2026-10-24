@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { eq } from "drizzle-orm";
 import { getLocation } from "@/app/data/locations";
 import { db } from "@/lib/db";
@@ -14,10 +15,10 @@ interface AttributesPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: "Attributes | NNH AI Studio",
-  description: "Manage your business attributes and amenities",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("attributes");
+  return { title: t("business_attributes") };
+}
 
 async function AttributesDataFetcher({
   locationId,

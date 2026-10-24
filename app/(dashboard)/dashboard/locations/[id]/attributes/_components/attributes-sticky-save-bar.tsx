@@ -23,6 +23,10 @@ interface AttributesStickySaveBarProps {
   onDiscard: () => void;
 }
 
+/**
+ * The floating save bar. Flush with the bottom edge (radius 0), translucent with a blur because
+ * it floats over content, no custom shadow. Its Save button is the one orange on the page.
+ */
 export function AttributesStickySaveBar({
   unsavedCount,
   isSaving,
@@ -42,70 +46,61 @@ export function AttributesStickySaveBar({
       : t("unsaved_changes_plural", { count: unsavedCount });
 
   return (
-    <div className="sticky bottom-4 z-40 mx-auto max-w-4xl p-3 sm:p-4 rounded-2xl bg-ui-2/95 backdrop-blur-md border border-border shadow-2xl flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
-      {/* Change count indicator */}
-      <div className="flex items-center gap-2">
-        <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
-        <span className="text-sm font-medium text-ui-12">{unsavedText}</span>
-      </div>
+    <div className="sticky bottom-0 z-40 w-full border-t border-border bg-ui-1/80 backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+        <span className="text-sm font-medium text-foreground tabular-nums">
+          {unsavedText}
+        </span>
 
-      {/* Actions */}
-      <div className="flex items-center gap-2 ms-auto">
-        {/* Discard with confirmation */}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isSaving}
-              className="border-ui-4 hover:bg-ui-3 text-ui-8 gap-1.5"
-            >
-              <X className="h-4 w-4" />
-              <span>{t("discard")}</span>
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent className="bg-ui-2 border-border">
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("discard_dialog_title")}</AlertDialogTitle>
-              <AlertDialogDescription className="text-ui-7">
-                {t("discard_dialog_desc")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="border-ui-4 text-ui-8">
-                {t("cancel")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={onDiscard}
-                className="bg-danger-bg text-ui-12 hover:bg-danger-bg/90"
+        <div className="ms-auto flex items-center gap-2">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSaving}
               >
-                {t("confirm_discard")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                <X className="h-4 w-4" />
+                <span>{t("discard")}</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("discard_dialog_title")}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t("discard_dialog_desc")}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={onDiscard}>
+                  {t("confirm_discard")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
-        {/* Save button */}
-        <Button
-          type="button"
-          size="sm"
-          disabled={disabled || isSaving}
-          onClick={onSave}
-          className="bg-primary text-black hover:bg-primary/90 font-medium gap-1.5 min-w-[90px]"
-        >
-          {isSaving ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t("saving")}</span>
-            </>
-          ) : (
-            <>
-              <Save className="h-4 w-4" />
-              <span>{t("save")}</span>
-            </>
-          )}
-        </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={disabled || isSaving}
+            onClick={onSave}
+            className="min-w-[90px]"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{t("saving")}</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                <span>{t("save")}</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

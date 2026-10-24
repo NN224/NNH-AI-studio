@@ -168,36 +168,27 @@ export function classifyGroup(group: AttributeGroup): GroupCategory {
   return bestCategory;
 }
 
-export function getGroupCategoryVisuals(category: GroupCategory): {
-  icon: React.ComponentType<{ className?: string }>;
-  colorClass: string;
-} {
+/** The group's icon. Categories are not statuses, so the tile colour is one neutral at the caller. */
+export function getGroupCategoryIcon(
+  category: GroupCategory,
+): React.ComponentType<{ className?: string }> {
   switch (category) {
     case "highlights":
-      return { icon: Flame, colorClass: "text-danger bg-danger-bg/10" };
+      return Flame;
     case "planning":
-      return {
-        icon: CalendarCheck,
-        colorClass: "text-purple-400 bg-purple-500/10",
-      };
+      return CalendarCheck;
     case "dining":
-      return { icon: Utensils, colorClass: "text-brand-400 bg-brand-500/10" };
+      return Utensils;
     case "payments":
-      return {
-        icon: CreditCard,
-        colorClass: "text-success bg-success-bg/10",
-      };
+      return CreditCard;
     case "amenities":
-      return { icon: Wifi, colorClass: "text-cyan-400 bg-cyan-500/10" };
+      return Wifi;
     case "parking":
-      return { icon: Car, colorClass: "text-warning bg-warning-bg/10" };
+      return Car;
     case "accessibility":
-      return {
-        icon: Accessibility,
-        colorClass: "text-info bg-info-bg/10",
-      };
+      return Accessibility;
     case "other":
     default:
-      return { icon: Sparkles, colorClass: "text-ui-7 bg-ui-6/10" };
+      return Sparkles;
   }
 }

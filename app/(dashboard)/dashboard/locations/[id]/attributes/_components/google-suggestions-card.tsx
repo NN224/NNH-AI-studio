@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { LocationAttribute } from "@/app/actions/attributes";
@@ -119,30 +120,23 @@ export function GoogleSuggestionsCard({
   };
 
   return (
-    <Card
-      size="compact"
-      className="border-info-border/20 bg-info-bg/5 sm:p-5 space-y-4"
-    >
+    <Card size="compact" className="space-y-4 sm:p-5">
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-bg/10 text-info">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <Sparkles className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold text-ui-12">
+          <h3 className="text-base font-semibold text-foreground">
             {t("google_suggestions_title", { count: suggestions.length })}
           </h3>
-          <p className="text-sm text-ui-7 mt-0.5">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {t("google_suggestions_desc")}
           </p>
         </div>
       </div>
 
-      {/* Suggestion Rows */}
-      <Card
-        size="compact"
-        className="divide-y divide-ui-3/80 bg-ui-2/60 overflow-hidden p-0"
-      >
+      <div className="divide-y divide-border/60 border-t border-border/60">
         {suggestions.map((suggestion) => {
           const isRowBusy =
             activeAction?.attributeId === suggestion.attributeId;
@@ -164,23 +158,25 @@ export function GoogleSuggestionsCard({
           return (
             <div
               key={suggestion.attributeId}
-              className="flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-3 sm:gap-4"
+              className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center sm:gap-4"
             >
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium text-sm text-ui-12">
+                  <span className="text-sm font-medium text-foreground">
                     {suggestion.displayName || suggestion.attributeId}
                   </span>
                   {suggestion.groupDisplayName && (
-                    <span className="text-caption text-ui-7 px-2 py-0.5 rounded-md bg-ui-3/80 border border-ui-4/50">
+                    <Badge variant="outline">
                       {suggestion.groupDisplayName}
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs">
                   <div>
-                    <span className="text-ui-6">{t("your_value")}: </span>
-                    <span className="text-ui-8 font-medium">
+                    <span className="text-muted-foreground">
+                      {t("your_value")}:{" "}
+                    </span>
+                    <span className="font-medium text-foreground">
                       {yourValueText}
                     </span>
                   </div>
@@ -188,8 +184,10 @@ export function GoogleSuggestionsCard({
                     •
                   </span>
                   <div>
-                    <span className="text-ui-6">{t("google_shows")}: </span>
-                    <span className="text-info font-medium">
+                    <span className="text-muted-foreground">
+                      {t("google_shows")}:{" "}
+                    </span>
+                    <span className="font-medium text-info">
                       {googleValueText}
                     </span>
                   </div>
@@ -204,7 +202,6 @@ export function GoogleSuggestionsCard({
                   onClick={() => {
                     void handleAction(suggestion.attributeId, "google");
                   }}
-                  className="border-info-border/30 text-info hover:bg-info-bg/10 hover:text-info gap-1.5"
                 >
                   {isApplyingGoogle && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -218,7 +215,6 @@ export function GoogleSuggestionsCard({
                   onClick={() => {
                     void handleAction(suggestion.attributeId, "mine");
                   }}
-                  className="gap-1.5"
                 >
                   {isKeepingMine && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -229,7 +225,7 @@ export function GoogleSuggestionsCard({
             </div>
           );
         })}
-      </Card>
+      </div>
     </Card>
   );
 }

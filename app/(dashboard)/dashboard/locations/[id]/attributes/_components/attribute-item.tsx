@@ -31,6 +31,10 @@ interface AttributeItemProps {
   onChange: (value: AttributeItemValue) => void;
 }
 
+const hasValue = (opt: { value: unknown }): boolean =>
+  opt.value !== null && opt.value !== undefined && String(opt.value) !== "";
+
+/** One attribute row: a borderless line in the group's divided list. */
 export function AttributeItem({
   metadata,
   value,
@@ -42,89 +46,65 @@ export function AttributeItem({
   const t = useAttrTranslations();
   const [showOptions, setShowOptions] = useState(false);
   const displayName = getAttributeDisplayName(metadata);
+  const options = metadata.valueMetadata?.filter(hasValue) ?? [];
+  const selectedList = Array.isArray(value) ? value : [];
 
   return (
-    <div
-      className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border transition-all",
-        isModified
-          ? "border-primary/40 bg-primary/5"
-          : isSet
-            ? "border-success-border/20 bg-success-bg/5"
-            : "border-border bg-ui-2/30 hover:border-ui-4/60",
-      )}
-    >
-      {/* Top / Left: Status Indicator & Attribute Name */}
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+    <div className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {isSet || isModified ? (
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-bg/20">
-            <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-          </div>
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
         ) : (
-          <div className="h-6 w-6 shrink-0 rounded-full border-2 border-dashed border-ui-4" />
+          <div className="h-5 w-5 shrink-0 rounded-full border-2 border-dashed border-ui-4" />
         )}
 
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "text-sm font-medium truncate",
-              isSet || isModified ? "text-ui-12" : "text-ui-7",
-            )}
-            title={displayName}
-          >
-            {displayName}
-          </p>
-        </div>
+        <p
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm font-medium",
+            isSet || isModified ? "text-foreground" : "text-muted-foreground",
+          )}
+          title={displayName}
+        >
+          {displayName}
+        </p>
 
         {isModified && (
-          <Badge className="bg-primary/20 text-primary border-0 text-2xs shrink-0">
+          <Badge variant="outline" className="shrink-0">
             {t("changed")}
           </Badge>
         )}
       </div>
 
-      {/* Bottom / Right: Tri-state / Select / Popover / URL Control (stacks on mobile) */}
-      <div className="shrink-0 w-full sm:w-auto">
-        {/* BOOL: Tri-state segmented control (Yes / No / Not set) */}
+      <div className="w-full shrink-0 sm:w-auto">
         {metadata.valueType === "BOOL" && (
-          <div className="inline-flex rounded-lg bg-ui-3/80 p-0.5 border border-border text-xs w-full sm:w-auto">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={disabled}
-              onClick={() => onChange(true)}
-              aria-pressed={value === true}
-              className="flex-1 sm:flex-initial"
-            >
-              {t("yes")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={disabled}
-              onClick={() => onChange(false)}
-              aria-pressed={value === false}
-              className="flex-1 sm:flex-initial"
-            >
-              {t("no")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={disabled}
-              onClick={() => onChange(null)}
-              aria-pressed={value === null}
-              className="flex-1 sm:flex-initial"
-            >
-              {t("not_set")}
-            </Button>
+          <div
+            role="group"
+            aria-label={displayName}
+            className="flex w-full gap-1 sm:w-auto"
+          >
+            {(
+              [
+                { label: t("yes"), next: true },
+                { label: t("no"), next: false },
+                { label: t("not_set"), next: null },
+              ] as const
+            ).map((choice) => (
+              <Button
+                key={choice.label}
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={disabled}
+                onClick={() => onChange(choice.next)}
+                aria-pressed={value === choice.next}
+                className="flex-1 sm:flex-initial"
+              >
+                {choice.label}
+              </Button>
+            ))}
           </div>
         )}
 
-        {/* ENUM: Select with Not set option */}
         {metadata.valueType === "ENUM" && (
           <Select
             disabled={disabled}
@@ -135,28 +115,23 @@ export function AttributeItem({
               onChange(val === "__not_set__" ? "" : val);
             }}
           >
-            <SelectTrigger className="w-full sm:w-[180px] h-9 bg-ui-3/60 border-ui-4 text-sm">
+            <SelectTrigger
+              aria-label={displayName}
+              className="h-9 w-full text-sm sm:w-[180px]"
+            >
               <SelectValue placeholder={t("select")} />
             </SelectTrigger>
-            <SelectContent className="bg-ui-2 border-ui-4">
+            <SelectContent>
               <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
-              {metadata.valueMetadata
-                ?.filter(
-                  (opt) =>
-                    opt.value !== null &&
-                    opt.value !== undefined &&
-                    String(opt.value) !== "",
-                )
-                .map((opt) => (
-                  <SelectItem key={String(opt.value)} value={String(opt.value)}>
-                    {opt.displayName}
-                  </SelectItem>
-                ))}
+              {options.map((opt) => (
+                <SelectItem key={String(opt.value)} value={String(opt.value)}>
+                  {opt.displayName}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         )}
 
-        {/* REPEATED_ENUM: Multi-select popover */}
         {metadata.valueType === "REPEATED_ENUM" && (
           <Popover open={showOptions} onOpenChange={setShowOptions}>
             <PopoverTrigger asChild>
@@ -164,72 +139,59 @@ export function AttributeItem({
                 variant="outline"
                 size="sm"
                 disabled={disabled}
-                className="w-full sm:w-auto h-9 border-ui-4 bg-ui-3/60 gap-2 justify-between"
+                aria-label={displayName}
+                className="h-9 w-full justify-between sm:w-auto"
               >
-                <span>
-                  {t("n_selected", {
-                    count: Array.isArray(value) ? value.length : 0,
-                  })}
+                <span className="tabular-nums">
+                  {t("n_selected", { count: selectedList.length })}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-ui-7" />
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent
-              className="w-72 p-2 bg-ui-2 border-ui-4"
-              align="end"
-            >
-              <div className="space-y-1 max-h-64 overflow-y-auto">
-                {metadata.valueMetadata
-                  ?.filter(
-                    (opt) =>
-                      opt.value !== null &&
-                      opt.value !== undefined &&
-                      String(opt.value) !== "",
-                  )
-                  .map((opt) => {
-                    const optValue = String(opt.value);
-                    const selectedList = Array.isArray(value) ? value : [];
-                    const isSelected = selectedList.includes(optValue);
-                    return (
-                      <Button
-                        key={optValue}
-                        type="button"
-                        variant="ghost"
-                        size="auto"
-                        onClick={() => {
-                          if (isSelected) {
-                            onChange(
-                              selectedList.filter((v) => v !== optValue),
-                            );
-                          } else {
-                            onChange([...selectedList, optValue]);
-                          }
-                        }}
-                        className="w-full justify-between whitespace-normal rounded-lg text-start font-normal gap-3 px-3 py-2"
-                      >
-                        {isSelected ? (
-                          <Check className="h-4 w-4 shrink-0 text-success" />
-                        ) : (
-                          <div className="w-4 h-4 shrink-0" />
-                        )}
-                        <span className="truncate">{opt.displayName}</span>
-                      </Button>
-                    );
-                  })}
+            <PopoverContent className="w-72 p-2" align="end">
+              <div className="max-h-64 space-y-1 overflow-y-auto">
+                {options.map((opt) => {
+                  const optValue = String(opt.value);
+                  const isSelected = selectedList.includes(optValue);
+                  return (
+                    <Button
+                      key={optValue}
+                      type="button"
+                      variant="ghost"
+                      size="auto"
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        onChange(
+                          isSelected
+                            ? selectedList.filter((v) => v !== optValue)
+                            : [...selectedList, optValue],
+                        )
+                      }
+                      className="w-full justify-start gap-3 whitespace-normal px-3 py-2 text-start font-normal"
+                    >
+                      {isSelected ? (
+                        <Check className="h-4 w-4 shrink-0 text-success" />
+                      ) : (
+                        <div className="h-4 w-4 shrink-0" />
+                      )}
+                      <span className="truncate">{opt.displayName}</span>
+                    </Button>
+                  );
+                })}
               </div>
             </PopoverContent>
           </Popover>
         )}
 
-        {/* URL: Input field */}
         {metadata.valueType === "URL" && (
           <Input
             type="url"
             disabled={disabled}
+            aria-label={displayName}
             value={typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value)}
             placeholder={t("enter_url")}
-            className="w-full sm:w-[220px] h-9 bg-ui-3/60 border-ui-4 text-sm"
+            className="h-9 w-full text-sm sm:w-[220px]"
           />
         )}
       </div>

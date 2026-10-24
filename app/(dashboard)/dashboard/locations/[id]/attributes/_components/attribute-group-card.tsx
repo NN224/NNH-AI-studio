@@ -10,7 +10,7 @@ import type {
   LocationAttribute,
   AttributeItemValue,
 } from "./types";
-import { classifyGroup, getGroupCategoryVisuals } from "./utils";
+import { classifyGroup, getGroupCategoryIcon } from "./utils";
 import { AttributeItem } from "./attribute-item";
 import { useAttrTranslations } from "./use-attr-translations";
 
@@ -46,16 +46,11 @@ export function AttributeGroupCard({
   onAttributeChange,
 }: AttributeGroupCardProps): React.JSX.Element {
   const t = useAttrTranslations();
+  const Icon = getGroupCategoryIcon(classifyGroup(group));
 
-  // Classify group based on the attribute IDs it contains
-  const category = classifyGroup(group);
-  const { icon: Icon, colorClass } = getGroupCategoryVisuals(category);
-
-  // Calculate configuration count using the current active value
-  const setCount = group.attributes.filter(({ metadata, value }) => {
-    const curVal = getCurrentValue(metadata, value);
-    return isAttributeConfigured(metadata, curVal);
-  }).length;
+  const setCount = group.attributes.filter(({ metadata, value }) =>
+    isAttributeConfigured(metadata, getCurrentValue(metadata, value)),
+  ).length;
 
   const modifiedCount = group.attributes.filter(({ metadata }) =>
     modifiedAttributes.has(metadata.attributeId),
@@ -67,23 +62,23 @@ export function AttributeGroupCard({
 
   return (
     <Card size="compact" className="overflow-hidden p-0">
-      {/* Header button */}
       <Button
         type="button"
         variant="ghost"
         size="auto"
         onClick={onToggle}
-        className="w-full justify-between whitespace-normal rounded-lg text-start font-normal flex items-center p-4"
+        aria-expanded={isExpanded}
+        className="flex w-full items-center justify-between whitespace-normal p-4 text-start font-normal"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className={cn("p-2.5 rounded-xl shrink-0", colorClass)}>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="shrink-0 rounded-lg bg-muted p-2.5 text-muted-foreground">
             <Icon className="size-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-ui-12 truncate">
+            <h3 className="truncate text-sm font-semibold text-foreground">
               {group.groupName}
             </h3>
-            <p className="text-xs text-ui-6 mt-0.5">
+            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
               <span>
                 {t("configured_count", {
                   set: setCount,
@@ -91,7 +86,7 @@ export function AttributeGroupCard({
                 })}
               </span>
               {modifiedCount > 0 && (
-                <span className="text-primary font-medium ms-2">
+                <span className="ms-2 font-medium text-foreground">
                   {t("n_changed", { count: modifiedCount })}
                 </span>
               )}
@@ -99,44 +94,39 @@ export function AttributeGroupCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 ms-2">
-          {/* Progress Indicator */}
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-1.5 bg-ui-3 rounded-full overflow-hidden">
+        <div className="ms-2 flex shrink-0 items-center gap-3">
+          <div className="hidden items-center gap-2 sm:flex">
+            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-ui-3">
               <div
-                className="h-full bg-success-bg rounded-full transition-all duration-300"
+                className="h-full rounded-full bg-success-bg transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <span className="text-xs text-ui-6 w-9 text-end">
+            <span className="w-9 text-end text-xs text-muted-foreground tabular-nums">
               {progressPercent}%
             </span>
           </div>
 
           <ChevronDown
             className={cn(
-              "size-5 text-ui-7 transition-transform duration-200",
+              "size-5 text-muted-foreground transition-transform duration-200",
               isExpanded && "rotate-180",
             )}
           />
         </div>
       </Button>
 
-      {/* Group Attributes Body */}
       {isExpanded && (
-        <div className="px-4 pb-4 space-y-2.5 border-t border-border/40 pt-3">
+        <div className="divide-y divide-border/60 border-t border-border/60 px-4 pb-1">
           {group.attributes.map(({ metadata, value }) => {
             const curVal = getCurrentValue(metadata, value);
-            const isSet = isAttributeConfigured(metadata, curVal);
-            const isModified = modifiedAttributes.has(metadata.attributeId);
-
             return (
               <AttributeItem
                 key={metadata.attributeId}
                 metadata={metadata}
                 value={curVal}
-                isSet={isSet}
-                isModified={isModified}
+                isSet={isAttributeConfigured(metadata, curVal)}
+                isModified={modifiedAttributes.has(metadata.attributeId)}
                 disabled={disabled}
                 onChange={(newValue) =>
                   onAttributeChange(

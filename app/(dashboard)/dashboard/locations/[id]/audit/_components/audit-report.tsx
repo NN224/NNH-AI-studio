@@ -1,27 +1,21 @@
 import type React from "react";
 import { Card } from "@/components/ui/card";
-import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  CheckCircle2,
-  CircleHelp,
-  Eye,
-  MessageSquare,
-  Activity,
-  QrCode,
-  User,
-  XCircle,
-} from "lucide-react";
+import { Eye, MessageSquare, Activity, QrCode, User } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
-import type { AuditSignal, AuditSeverity } from "@/lib/audit/signals";
+import type { AuditSignal } from "@/lib/audit/signals";
 import type { LocationAudit } from "@/app/data/audit";
 import { ReviewLinkPanel } from "@/components/locations/review-link-panel";
 import {
   getFindingActionHref,
   resolveFindingActionHref,
 } from "../_lib/finding-links";
+import {
+  FixLink,
+  SEVERITY_ORDER,
+  SEVERITY_STYLES,
+  SignalRow,
+} from "./signal-row";
 
 /**
  * The audit report.
@@ -31,106 +25,12 @@ import {
  * without scrolling. The section grouping is kept underneath for context.
  */
 
-const SEVERITY_STYLES: Record<
-  AuditSeverity,
-  { icon: typeof AlertTriangle; text: string; dot: string; border: string }
-> = {
-  critical: {
-    icon: XCircle,
-    text: "text-danger",
-    dot: "bg-danger-bg",
-    border: "border-danger-border/30",
-  },
-  warning: {
-    icon: AlertTriangle,
-    text: "text-warning",
-    dot: "bg-warning-bg",
-    border: "border-warning-border/30",
-  },
-  ok: {
-    icon: CheckCircle2,
-    text: "text-success",
-    dot: "bg-success-bg",
-    border: "border-ui-12/5",
-  },
-  unknown: {
-    icon: CircleHelp,
-    text: "text-ui-6",
-    dot: "bg-ui-5",
-    border: "border-ui-12/5",
-  },
-};
-
-/** Worst first — the ranking is the product. */
-const SEVERITY_ORDER: Record<AuditSeverity, number> = {
-  critical: 0,
-  warning: 1,
-  unknown: 2,
-  ok: 3,
-};
-
 function translationKey(signalId: string): string {
   return `signal_${signalId.replace(/-/g, "_")}`;
 }
 
-interface SignalRowProps {
-  signal: AuditSignal;
-  label: string;
-  hint: string;
-  detail: string;
-  severityLabel: string;
-  actionHref: string | null;
-  actionLabel: string;
-}
-
-function SignalRow({
-  signal,
-  label,
-  hint,
-  detail,
-  severityLabel,
-  actionHref,
-  actionLabel,
-}: SignalRowProps): React.JSX.Element {
-  const style = SEVERITY_STYLES[signal.severity];
-  const Icon = style.icon;
-
-  return (
-    <div
-      className={cn(
-        "flex items-start gap-3 rounded-xl border bg-ui-2/40 p-4",
-        style.border,
-      )}
-    >
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", style.text)} />
-      {/* Severity is otherwise carried by colour and icon alone, which a
-          screen reader cannot convey. */}
-      <span className="sr-only">{severityLabel}</span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-sm font-medium text-ui-10">{label}</span>
-          <span className={cn("text-sm font-semibold", style.text)}>
-            {detail}
-          </span>
-        </div>
-        {signal.severity !== "ok" && (
-          <p className="mt-1 text-xs leading-relaxed text-ui-6">{hint}</p>
-        )}
-        {actionHref !== null && (
-          <div className="mt-2.5 flex justify-end">
-            <Link
-              href={actionHref}
-              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
-            >
-              <span>{actionLabel}</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </Link>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+const SECTION_TITLE_CLASS =
+  "flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground";
 
 interface AuditReportProps {
   audit: LocationAudit & { reviewUrl?: string | null };
@@ -224,7 +124,7 @@ export async function AuditReport({
 
     return (
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
+        <h2 className={SECTION_TITLE_CLASS}>
           <Icon className="h-3.5 w-3.5" />
           {title}
         </h2>
@@ -270,10 +170,8 @@ export async function AuditReport({
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6">
       {/* Verdict */}
-      <header
-        className={cn("rounded-2xl border bg-ui-2/40 p-5", verdictStyle.border)}
-      >
-        <p className="text-xs font-bold uppercase tracking-wider text-ui-6">
+      <Card size="compact" className="p-5">
+        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
           {t("title")}
         </p>
         <h1
@@ -282,7 +180,7 @@ export async function AuditReport({
         >
           {t(`verdict_${summary.verdict}`)}
         </h1>
-        <p className="mt-2 text-sm text-ui-7">
+        <p className="mt-2 text-sm text-muted-foreground tabular-nums">
           {summary.critical + summary.warning > 0
             ? t("findings_count", {
                 critical: summary.critical,
@@ -290,8 +188,8 @@ export async function AuditReport({
               })
             : t("all_clear")}
         </p>
-        <p className="mt-1 text-xs text-ui-6">{t("subtitle")}</p>
-      </header>
+        <p className="mt-1 text-xs text-muted-foreground">{t("subtitle")}</p>
+      </Card>
 
       {audit.visibilitySignals.length > 0 &&
         renderSection(t("section_visibility"), Eye, audit.visibilitySignals)}
@@ -302,7 +200,7 @@ export async function AuditReport({
         reviewUrl !== undefined &&
         reviewUrl.trim() !== "" && (
           <section id="get-reviews" className="space-y-3 scroll-mt-6">
-            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
+            <h2 className={SECTION_TITLE_CLASS}>
               <QrCode className="h-3.5 w-3.5" />
               {t("section_get_reviews")}
             </h2>
@@ -316,23 +214,23 @@ export async function AuditReport({
 
       {/* Profile completeness — the existing score engine, surfaced here */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ui-6">
+        <h2 className={SECTION_TITLE_CLASS}>
           <User className="h-3.5 w-3.5" />
           {t("section_completeness")}
         </h2>
-        <Card size="compact" className="border-ui-12/5 p-4">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm text-ui-7">
+        <Card size="compact">
+          <div className="flex items-baseline justify-between tabular-nums">
+            <span className="text-sm text-muted-foreground">
               {profileScore.stats.completedFields}/
               {profileScore.stats.totalFields}
             </span>
-            <span className="text-2xl font-bold text-ui-10">
+            <span className="text-2xl font-bold text-foreground">
               {profileScore.percentage}%
             </span>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ui-3">
             <div
-              className="h-full rounded-full bg-brand"
+              className="h-full rounded-full bg-ui-8"
               style={{ width: `${profileScore.percentage}%` }}
             />
           </div>
@@ -348,20 +246,14 @@ export async function AuditReport({
                 return (
                   <li
                     key={improvement.id}
-                    className="flex items-center justify-between gap-3 text-sm text-ui-7"
+                    className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
                   >
                     <div className="flex items-start gap-2 min-w-0">
                       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-warning-bg" />
                       <span className="truncate">{improvement.title}</span>
                     </div>
                     {actionHref !== null && (
-                      <Link
-                        href={actionHref}
-                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand hover:underline"
-                      >
-                        <span>{t("action_fix")}</span>
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
+                      <FixLink href={actionHref} label={t("action_fix")} />
                     )}
                   </li>
                 );

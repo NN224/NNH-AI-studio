@@ -29,13 +29,13 @@ export default function AttributesError({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <Card className="max-w-md w-full border-danger-border/20 bg-danger-bg/10">
+      <Card className="w-full max-w-md">
         <CardContent className="flex flex-col items-center text-center py-8">
-          <div className="size-16 rounded-full bg-danger-bg/10 flex items-center justify-center mb-4">
+          <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-muted">
             <AlertTriangle className="size-8 text-danger" />
           </div>
 
-          <h2 className="text-xl font-semibold mb-2 text-ui-12">
+          <h2 className="mb-2 text-xl font-semibold text-foreground">
             {t("something_went_wrong")}
           </h2>
 
@@ -44,7 +44,7 @@ export default function AttributesError({
           </p>
 
           {typeof error.digest === "string" && error.digest !== "" && (
-            <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
+            <p className="mb-6 font-mono text-xs text-muted-foreground">
               {t("error_id", { id: error.digest })}
             </p>
           )}
