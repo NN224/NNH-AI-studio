@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ChatMessages } from "./chat-messages";
 import { ChatLoading } from "./chat-loading";
 import { EmptyChatState, type LocationStats } from "./empty-chat-state";
 import { cn } from "@/lib/utils";
+import { hasPendingApproval } from "./tool-parts";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
 const hasValue = (value: string | null | undefined): value is string =>
@@ -131,6 +132,10 @@ export function ChatInterface({
   const locale = useLocale();
 
   const [sentThisSession, setSentThisSession] = useState(0);
+  const approvalPending = useMemo(
+    () => hasPendingApproval(messages),
+    [messages],
+  );
 
   useEffect(() => {
     setSentThisSession(0);
@@ -277,6 +282,7 @@ export function ChatInterface({
           textareaRef={textareaRef}
           isLoading={isLoading}
           isInputDisabled={isInputDisabled}
+          approvalPending={approvalPending}
           isGoogleConnected={isGoogleConnected}
           chatLimit={chatLimit}
           remaining={effectiveRemaining}

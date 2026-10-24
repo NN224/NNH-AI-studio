@@ -15,6 +15,8 @@ interface ChatComposerProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   isLoading: boolean;
   isInputDisabled: boolean;
+  /** An approval card is waiting: it takes the orange, the send button goes quiet. */
+  approvalPending: boolean;
   isGoogleConnected: boolean;
   /** Infinity when the plan has no monthly limit. */
   chatLimit: number;
@@ -34,6 +36,7 @@ export function ChatComposer({
   textareaRef,
   isLoading,
   isInputDisabled,
+  approvalPending,
   isGoogleConnected,
   chatLimit,
   remaining,
@@ -83,7 +86,7 @@ export function ChatComposer({
           <Button
             type="button"
             size="icon"
-            variant={canSend ? "default" : "ghost"}
+            variant={canSend && !approvalPending ? "default" : "ghost"}
             onClick={onSend}
             disabled={!canSend}
             className="mb-0.5"

@@ -67,7 +67,7 @@ interface ToolResultRendererProps {
   }) => void;
 }
 
-function getReplyApprovalPayload(data: Record<string, unknown>): {
+export function getReplyApprovalPayload(data: Record<string, unknown>): {
   reviewId: string;
   reply: string;
 } | null {

@@ -80,12 +80,11 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    status tokens `danger` / `warning` / `success` / `info` (text, -bg, -border) replacing 1,079 raw
    Tailwind colours, guard widened, mobile sheet glass, tabs underline, RTL sweep (70 to 0).
    C done 2026-10-24 for locations list, overview, reviews, posts, profile, account settings
-   (three parallel sessions, reviewed and committed here). Owner calls pending: reviews page has
-   no orange in its default state; draft Approve is outline, not filled green. `button.tsx` data-slot order fixed 2026-10-24.
+   (three parallel sessions, reviewed and committed here). One-orange calls decided, see the 2026-10-24 decision. `button.tsx` data-slot order fixed 2026-10-24.
    C done 2026-10-24 for insights, media, attributes, audit, assistant and owner pages too
    (four sessions; owner pages verified by code and gates only, no owner account in the pane).
-   Owner calls pending: attributes has no orange until changes are pending, audit's accent is
-   the brand Fix link, assistant approval buttons are orange. Brief D (shared components) done 2026-10-24: Badge destructive foreground token, Tabs ink
+   The four one-orange calls are decided
+   (`docs/decisions/2026-10-24-one-orange-per-view-calls.md`) and applied. Brief D (shared components) done 2026-10-24: Badge destructive foreground token, Tabs ink
    active trigger and kit radii, Progress indicator ink by default, Alert slot + logical
    direction, EmptyState kit radius, Sheet and Dialog close buttons as glass ghost buttons at
    the end edge, SectionHeader icon tile neutral, dead `.bg-mesh` removed, owner tab workarounds

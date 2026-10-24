@@ -8,6 +8,8 @@
  * Approve / Reject cards the assistant tells the user to press.
  */
 
+import { getReplyApprovalPayload } from "./tool-result-renderer";
+
 export interface ToolCallResolution {
   status: "approved" | "rejected";
   detail?: string;
@@ -101,4 +103,40 @@ export function normalizeToolPart<T extends RawPart>(
     return fromV6Part(part, part.type.slice("tool-".length));
   }
   return null;
+}
+
+/** A message as the chat hook hands it over; only `parts` is read. */
+interface MessageWithParts {
+  readonly parts?: ReadonlyArray<RawPart> | null;
+}
+
+const REPLY_TOOLS = new Set([
+  "reply_to_review",
+  "generate_multi_strategy_reply",
+]);
+
+function isApprovalResult(tool: NormalizedToolInvocation): boolean {
+  if (tool.state !== "result" || tool.resolution !== undefined) return false;
+  const data =
+    typeof tool.result === "object" &&
+    tool.result !== null &&
+    !Array.isArray(tool.result)
+      ? (tool.result as Record<string, unknown>)
+      : null;
+  if (data === null) return false;
+  if (REPLY_TOOLS.has(tool.toolName))
+    return getReplyApprovalPayload(data) !== null;
+  return data.requiresConfirmation === true && typeof data.action === "string";
+}
+
+/** True while an Approve / Reject card is on screen and unanswered: it owns the one orange. */
+export function hasPendingApproval(
+  messages: ReadonlyArray<MessageWithParts>,
+): boolean {
+  return messages.some((message) =>
+    (message.parts ?? []).some((part) => {
+      const tool = normalizeToolPart(part);
+      return tool !== null && isApprovalResult(tool);
+    }),
+  );
 }

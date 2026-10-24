@@ -218,7 +218,7 @@ export function ReviewCardCompact({
             {canDraftAIReply ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="default"
                 onClick={(e) => {
                   e.stopPropagation();
                   onGenerateAIReply?.(review);
