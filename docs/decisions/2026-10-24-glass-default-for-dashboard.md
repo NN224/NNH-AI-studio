@@ -12,8 +12,8 @@ Date: 2026-10-24. Decided by: the owner, after the readiness audit
   is accepted and does nothing (it is the default).
 - No dark mode for now. There are no users yet; Night stays a preview candidate only. When a
   dark mode is wanted later it is a token file change (`styles/tokens/themes.css`), not a redesign.
-- Public (marketing) pages, auth and onboarding keep their current look until the owner decides
-  on them separately.
+- Public (marketing) pages, auth and onboarding: superseded the same day by
+  `2026-10-24-one-look-site-wide.md` (glass everywhere).
 
 ## Why
 

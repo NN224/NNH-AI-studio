@@ -4,7 +4,6 @@ import { Inter, Tajawal } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
@@ -112,11 +111,6 @@ export default async function RootLayout({
   const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
   const gtmId = getGtmId();
-  // Glass is the dashboard's only look (docs/decisions/2026-10-24-glass-default-for-dashboard.md).
-  // Set on the server so the first paint is right; x-pathname comes from the middleware.
-  const pathname = (await headers()).get("x-pathname") ?? "";
-  const isDashboard =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/preview/design");
 
   const organizationSchema = {
     "@context": "https://schema.org",
@@ -133,13 +127,14 @@ export default async function RootLayout({
       lang={locale}
       dir={dir}
       className={cn(inter.variable, tajawal.variable)}
-      data-theme={isDashboard ? "glass" : undefined}
-      data-mode={isDashboard ? "light" : undefined}
+      // Glass is the only look, site-wide (docs/decisions/2026-10-24-one-look-site-wide.md).
+      data-theme="glass"
+      data-mode="light"
       suppressHydrationWarning
     >
       <head>
         {/* Theme preview (owner only): ?theme=paper|night applies a candidate theme to this
-            page before paint. Glass is the dashboard default, so it needs no parameter. */}
+            page before paint. Glass is the default everywhere, so it needs no parameter. */}
         <script
           dangerouslySetInnerHTML={{
             __html:

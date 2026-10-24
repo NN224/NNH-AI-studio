@@ -88,7 +88,11 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    active trigger and kit radii, Progress indicator ink by default, Alert slot + logical
    direction, EmptyState kit radius, Sheet and Dialog close buttons as glass ghost buttons at
    the end edge, SectionHeader icon tile neutral, dead `.bg-mesh` removed, owner tab workarounds
-   removed. Next: the owner tests DEV on 5050 (owner pages included) and decides on the merge to main.
+   removed. Decided 2026-10-24: one look site-wide (`docs/decisions/2026-10-24-one-look-site-wide.md`);
+   glass is now set statically on `<html>` for every route. Next, in order: the homepage
+   redesign for glass (owner reviews it section by section), then the other public pages, auth
+   and onboarding; then the dashboard tab merge (`docs/decisions/2026-10-24-dashboard-tabs-merge.md`).
+   `main` merges only on the owner's word.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return
