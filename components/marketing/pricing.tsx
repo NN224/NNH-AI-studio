@@ -185,7 +185,7 @@ export function Pricing(): React.ReactElement {
                 size="compact"
                 className={`h-full p-6 lg:p-8 ${
                   plan.highlighted
-                    ? "border-2 border-primary/30 bg-gradient-to-b from-primary/10 to-ui-2/50"
+                    ? "border-2 border-foreground/15 shadow-md"
                     : "hover:border-ui-4"
                 } transition-all duration-300`}
               >

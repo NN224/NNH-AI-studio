@@ -1,6 +1,7 @@
 "use client";
 
 import type React from "react";
+import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
 
@@ -83,9 +84,14 @@ export function DraftingPanel({
                 <motion.div
                   animate={{ scale: isButtonPressed ? 0.92 : 1 }}
                   transition={{ duration: 0.15 }}
-                  className="px-2.5 py-1 rounded-lg bg-[#FF6B00] text-zinc-950 text-[10px] font-medium flex items-center gap-1 shadow-sm cursor-default"
                 >
-                  <span>{approveLabel}</span>
+                  <Button
+                    size="xs"
+                    tabIndex={-1}
+                    className="pointer-events-none h-6 px-2.5 text-[10px]"
+                  >
+                    {approveLabel}
+                  </Button>
                 </motion.div>
               )}
             </div>

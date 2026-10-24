@@ -3,6 +3,7 @@
 import type React from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Stars, StoryRow, VisualFrame } from "./story-row";
 
 // Reviewer content stays in the language the customer wrote it in; the reply matches it.
@@ -76,9 +77,13 @@ export function ReviewsStory(): React.JSX.Element {
                       <span className="rounded-lg px-3 py-1.5 text-xs text-ui-7">
                         {t("edit")}
                       </span>
-                      <span className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">
+                      <Button
+                        size="sm"
+                        tabIndex={-1}
+                        className="pointer-events-none"
+                      >
                         {t("approve")}
-                      </span>
+                      </Button>
                     </div>
                   )}
                 </div>

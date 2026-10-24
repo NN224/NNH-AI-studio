@@ -51,7 +51,7 @@ export function HeroV2(): React.JSX.Element {
             <VenueCheck onResultChange={setHasResult} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button asChild variant="outline" size="lg">
+            <Button asChild size="lg">
               <Link href="/signup">{t("start_free")}</Link>
             </Button>
             <Button asChild variant="ghost" size="lg">

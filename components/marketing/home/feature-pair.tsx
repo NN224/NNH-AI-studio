@@ -9,13 +9,9 @@ import { Card } from "@/components/ui/card";
 
 // Same example venues as the hero phone, so the page tells one story.
 const POSTS = [
-  { venue: "restaurant", kind: "offer", thumb: "from-brand-600 via-danger-bg" },
-  {
-    venue: "nightclub",
-    kind: "event",
-    thumb: "from-violet-600 via-indigo-800",
-  },
-  { venue: "cafe", kind: "update", thumb: "from-warning-bg via-ui-4" },
+  { venue: "restaurant", kind: "offer" },
+  { venue: "nightclub", kind: "event" },
+  { venue: "cafe", kind: "update" },
 ] as const;
 
 const RANKS = [
@@ -66,10 +62,10 @@ export function FeaturePair(): React.JSX.Element {
                 className="flex items-center gap-3 rounded-2xl bg-ui-2 p-3"
               >
                 <div
-                  className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${post.thumb} to-ui-2`}
+                  className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-border bg-background"
                   aria-hidden="true"
                 >
-                  <Sparkles className="size-5 text-ui-12/80" />
+                  <Sparkles className="size-5 text-muted-foreground" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-caption text-ui-6">

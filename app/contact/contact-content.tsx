@@ -176,7 +176,6 @@ export default function ContactContent(): ReactElement {
                   value={formData.name}
                   onChange={handleFieldChange}
                   required
-                  className="bg-black"
                   placeholder={t("form_name_placeholder")}
                 />
               </div>
@@ -192,7 +191,6 @@ export default function ContactContent(): ReactElement {
                   value={formData.email}
                   onChange={handleFieldChange}
                   required
-                  className="bg-black"
                   placeholder={t("form_email_placeholder")}
                 />
               </div>
@@ -246,21 +244,16 @@ export default function ContactContent(): ReactElement {
                   value={formData.message}
                   onChange={handleFieldChange}
                   required
-                  className="bg-black resize-none"
+                  className="resize-none"
                   placeholder={t("form_message_placeholder")}
                 />
               </div>
 
-              <Button
-                type="submit"
-                variant="outline"
-                size="lg"
-                className="w-full"
-              >
+              <Button type="submit" size="lg" className="w-full">
                 {t("form_submit")}
               </Button>
 
-              <p className="text-xs text-ui-5 text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 {t("form_privacy_notice")}{" "}
                 <Link href="/privacy" className="text-ui-7 hover:text-ui-12">
                   {t("form_privacy_link")}
@@ -273,7 +266,7 @@ export default function ContactContent(): ReactElement {
 
       {/* Footer */}
       <footer className="border-t border-ui-2 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
+        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
             <Link
