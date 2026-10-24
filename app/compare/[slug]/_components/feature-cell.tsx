@@ -71,5 +71,5 @@ export function FeatureCell({
       </span>
     );
   }
-  return <span className="text-ui-8 text-sm">{value}</span>;
+  return <span className="text-foreground text-sm">{value}</span>;
 }

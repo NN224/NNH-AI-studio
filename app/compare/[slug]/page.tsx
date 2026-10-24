@@ -115,25 +115,21 @@ export default async function ComparisonPage({
   };
 
   return (
-    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
+    <main className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
       <JsonLd data={comparisonSchema} />
       <JsonLd data={faqSchema} />
-
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] bg-info-bg/10 blur-[120px] rounded-full opacity-20" />
-      </div>
-      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
 
       <SiteHeader />
 
       {/* Breadcrumb */}
       <nav className="relative z-10 pt-28 pb-4">
-        <div className="max-w-5xl mx-auto px-6">
-          <ol className="flex items-center gap-2 text-sm text-ui-6">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <ol className="flex items-center gap-2 text-sm text-muted-foreground">
             <li>
-              <Link href="/" className="hover:text-ui-8 transition-colors">
+              <Link
+                href="/"
+                className="hover:text-foreground transition-colors"
+              >
                 {copy.home}
               </Link>
             </li>
@@ -141,46 +137,50 @@ export default async function ComparisonPage({
             <li>
               <Link
                 href="/compare"
-                className="hover:text-ui-8 transition-colors"
+                className="hover:text-foreground transition-colors"
               >
                 {copy.compare}
               </Link>
             </li>
             <li>/</li>
-            <li className="text-ui-8">NNH AI Studio vs {data.competitor}</li>
+            <li className="text-foreground">
+              NNH AI Studio vs {data.competitor}
+            </li>
           </ol>
         </div>
       </nav>
 
       {/* Hero Section */}
       <section className="relative z-10 pb-16 pt-8">
-        <div className="max-w-4xl mx-auto px-6 text-center">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 text-center">
           <div className="flex items-center justify-center gap-6 mb-8">
             <div className="flex flex-col items-center gap-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 text-primary font-bold text-lg">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-foreground font-bold text-lg">
                 NNH
               </div>
-              <span className="text-sm font-medium text-ui-12">
+              <span className="text-sm font-medium text-foreground">
                 NNH AI Studio
               </span>
             </div>
             <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold text-ui-6">VS</span>
+              <span className="text-2xl font-bold text-muted-foreground">
+                VS
+              </span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ui-3 border border-ui-4 text-ui-8 font-bold text-lg">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-foreground font-bold text-lg">
                 {data.competitor.charAt(0)}
               </div>
-              <span className="text-sm font-medium text-ui-12">
+              <span className="text-sm font-medium text-foreground">
                 {data.competitor}
               </span>
             </div>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-semibold text-ui-12 tracking-tight mb-6">
+          <h1 className="text-3xl md:text-5xl font-semibold text-foreground tracking-tight mb-6">
             NNH AI Studio vs {data.competitor}
           </h1>
-          <p className="text-lg text-ui-7 max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             {data.heroSubtitle}
           </p>
         </div>
@@ -188,18 +188,21 @@ export default async function ComparisonPage({
 
       {/* Feature Comparison Table */}
       <section className="relative z-10 pb-20">
-        <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
             {copy.featureComparison}
           </h2>
-          <Card size="compact" className="overflow-hidden p-0">
+          <Card
+            size="compact"
+            className="overflow-hidden p-0 max-w-4xl mx-auto"
+          >
             <Table>
               <TableHeader>
-                <TableRow className="bg-ui-2/80 hover:bg-ui-2/80">
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
                   <TableHead className="w-[40%] px-6 py-4 text-sm">
                     {copy.feature}
                   </TableHead>
-                  <TableHead className="w-[30%] px-6 py-4 text-sm text-primary">
+                  <TableHead className="w-[30%] px-6 py-4 text-sm text-foreground">
                     NNH AI Studio
                   </TableHead>
                   <TableHead className="w-[30%] px-6 py-4 text-sm">
@@ -211,7 +214,7 @@ export default async function ComparisonPage({
                 {data.features.map((feature, index) => (
                   <TableRow
                     key={feature.name}
-                    className={index % 2 === 0 ? "bg-ui-2/30" : undefined}
+                    className={index % 2 === 0 ? "bg-muted/30" : undefined}
                   >
                     <TableCell className="px-6 py-4 text-sm font-medium text-foreground">
                       {feature.name}
@@ -235,13 +238,13 @@ export default async function ComparisonPage({
 
       {/* Key Differences */}
       <section className="relative z-10 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
             {copy.keyDifferences}
           </h2>
-          <div className="space-y-6">
+          <div className="space-y-6 max-w-3xl mx-auto">
             {data.keyDifferences.map((paragraph, index) => (
-              <p key={index} className="text-ui-7 leading-relaxed">
+              <p key={index} className="text-muted-foreground leading-relaxed">
                 {paragraph}
               </p>
             ))}
@@ -251,24 +254,24 @@ export default async function ComparisonPage({
 
       {/* Pricing Comparison */}
       <section className="relative z-10 pb-20">
-        <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
             {copy.pricingComparison}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <Card size="compact" className="border-primary/30 bg-primary/5 p-6">
-              <h3 className="text-lg font-semibold text-primary mb-3">
+            <Card size="compact" className="p-6">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 NNH AI Studio
               </h3>
-              <p className="text-ui-7 text-sm leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 {data.nnhPricing}
               </p>
             </Card>
             <Card size="compact" className="p-6">
-              <h3 className="text-lg font-semibold text-ui-12 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 {data.competitor}
               </h3>
-              <p className="text-ui-7 text-sm leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 {data.competitorPricing}
               </p>
             </Card>
@@ -278,21 +281,21 @@ export default async function ComparisonPage({
 
       {/* Who Should Choose */}
       <section className="relative z-10 pb-20">
-        <div className="max-w-4xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
           <div className="grid md:grid-cols-2 gap-6">
-            <Card size="compact" className="border-primary/30 bg-primary/5 p-6">
-              <h2 className="text-xl font-semibold text-primary mb-4">
+            <Card size="compact" className="p-6">
+              <h2 className="text-xl font-semibold text-foreground mb-4">
                 {copy.whoShouldChooseNnh}
               </h2>
-              <p className="text-ui-7 text-sm leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 {data.whoShouldChooseNnh}
               </p>
             </Card>
             <Card size="compact" className="p-6">
-              <h2 className="text-xl font-semibold text-ui-12 mb-4">
+              <h2 className="text-xl font-semibold text-foreground mb-4">
                 {copy.whoShouldChooseCompetitorPrefix} {data.competitor}?
               </h2>
-              <p className="text-ui-7 text-sm leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 {data.whoShouldChooseCompetitor}
               </p>
             </Card>
@@ -302,23 +305,24 @@ export default async function ComparisonPage({
 
       {/* FAQ */}
       <section className="relative z-10 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
             {copy.faqTitle}
           </h2>
-          <FaqList items={data.faqs} />
+          <div className="max-w-3xl mx-auto">
+            <FaqList items={data.faqs} />
+          </div>
         </div>
       </section>
 
       {/* CTA */}
       <section className="relative z-10 pb-24">
-        <div className="max-w-4xl mx-auto px-6 relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 relative">
           <div className="relative text-center py-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 mb-4">
+            <h2 className="text-3xl md:text-4xl font-semibold text-foreground mb-4">
               {copy.ctaTitle}
             </h2>
-            <p className="text-ui-7 mb-8 max-w-xl mx-auto">
+            <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
               {copy.ctaDescriptionPrefix} {data.competitor}{" "}
               {copy.ctaDescriptionSuffix}
             </p>

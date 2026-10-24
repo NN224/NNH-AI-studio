@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowRight, Building2, Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { createCheckoutSession } from "@/app/actions/stripe";
 import { type BillingInterval } from "@/lib/config/subscription-plans";
 import { buildPostLoginPath } from "@/lib/auth/redirect-utils";
@@ -155,7 +156,7 @@ export function PricingContent({
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/nnh-logo.png"
@@ -180,13 +181,13 @@ export function PricingContent({
       </header>
 
       {/* Hero Section */}
-      <section className="max-w-6xl mx-auto px-6 py-16 md:py-24 text-center">
+      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-16 md:py-24 text-center">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <Badge variant="secondary" className="mb-4">
+          <Badge variant="outline" className="mb-4">
             {t("simple_pricing")}
           </Badge>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
@@ -199,14 +200,16 @@ export function PricingContent({
       </section>
 
       {/* Pricing Cards */}
-      <section className="max-w-6xl mx-auto px-6 pb-16">
+      <section className="max-w-7xl mx-auto px-6 lg:px-10 pb-16">
         {(error ?? "") !== "" && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-center"
+            className="mb-8"
           >
-            <p className="text-destructive text-sm">{error}</p>
+            <Card size="compact" className="text-center">
+              <p className="text-destructive text-sm">{error}</p>
+            </Card>
           </motion.div>
         )}
 
@@ -268,7 +271,7 @@ export function PricingContent({
       </section>
 
       {/* Feature Comparison Table */}
-      <section className="max-w-6xl mx-auto px-6 py-16">
+      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-16">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -286,8 +289,8 @@ export function PricingContent({
       </section>
 
       {/* Feature Highlights */}
-      <section className="border-y bg-muted/30">
-        <div className="max-w-6xl mx-auto px-6 py-16">
+      <section className="border-y">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-16">
           <motion.div
             className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8"
             initial={{ opacity: 0 }}
@@ -304,7 +307,7 @@ export function PricingContent({
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
               >
-                <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+                <div className="w-12 h-12 rounded-full bg-muted text-foreground flex items-center justify-center mx-auto mb-4">
                   <item.icon className="w-6 h-6" />
                 </div>
                 <h3 className="font-semibold mb-2">{t(item.titleKey)}</h3>
@@ -318,8 +321,9 @@ export function PricingContent({
       </section>
 
       {/* FAQ Section */}
-      <section className="max-w-3xl mx-auto px-6 py-16">
+      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-16">
         <motion.div
+          className="max-w-3xl mx-auto"
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
@@ -338,7 +342,7 @@ export function PricingContent({
 
       {/* Footer */}
       <footer className="border-t py-8">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <span>
             &copy; {new Date().getFullYear()} {t("nnh_ai_studio")}.{" "}
             {t("all_rights_reserved")}

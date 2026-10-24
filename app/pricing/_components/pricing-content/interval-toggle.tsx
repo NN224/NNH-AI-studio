@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { type BillingInterval } from "@/lib/config/subscription-plans";
 import { ProPlanCardProps } from "./pricing-content-shared";
 
@@ -19,23 +18,17 @@ export function IntervalToggle({
   ];
 
   return (
-    <div
-      role="radiogroup"
-      className="inline-flex rounded-full border bg-muted/50 p-1 text-xs font-medium"
-    >
+    <div role="radiogroup" className="inline-flex gap-1 text-xs font-medium">
       {options.map((option) => (
         <Button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={interval === option.value}
+          aria-pressed={interval === option.value}
           onClick={() => onIntervalChange(option.value)}
           variant="outline"
           size="xs"
-          className={cn(
-            interval === option.value &&
-              "border-primary/40 bg-primary/10 text-primary",
-          )}
         >
           {option.label}
           {option.value === "year" && (

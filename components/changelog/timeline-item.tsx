@@ -2,6 +2,7 @@
 
 import type { ChangelogEntry } from "@/config/changelog";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 
 interface TimelineItemProps {
   entry: ChangelogEntry;
@@ -23,44 +24,28 @@ export function TimelineItem({
 
   return (
     <>
-      {/* Terminal Window for Latest Version */}
+      {/* Latest version summary */}
       {entry.isCurrent === true && index === 0 && (
-        <div className="terminal-window mb-10">
-          <div className="terminal-header">
-            <span className="terminal-dot red"></span>
-            <span className="terminal-dot yellow"></span>
-            <span className="terminal-dot green"></span>
-            <span className="terminal-title">changelog — nnh-ai-studio</span>
+        <Card size="compact" className="info-block p-6">
+          <div className="command-line">
+            <span className="command">nnh changelog --latest</span>
           </div>
-          <div className="terminal-body">
-            <div className="command-line">
-              <span className="prompt">❯</span>
-              <span className="command">nnh changelog --latest</span>
-            </div>
-            <div className="output">
-              <pre className="ascii-logo">
-                {` _   _ _   _ _   _    _    ___   ____  _             _ _
-| \\ | | \\ | | | | |  / \\  |_ _| / ___|| |_ _   _  __| (_) ___
-|  \\| |  \\| | |_| | / _ \\  | |  \\___ \\| __| | | |/ _\` | |/ _ \\
-| |\\  | |\\  |  _  |/ ___ \\ | |   ___) | |_| |_| | (_| | | (_) |
-|_| \\_|_| \\_|_| |_/_/   \\_\\___| |____/ \\__|\\__,_|\\__,_|_|\\___/ `}
-              </pre>
-              <p className="info-line">
-                {t("version_label")} <span>{entry.version}</span>
-              </p>
-              <p className="info-line">
-                {t("codename_label")} <span>{entry.codename}</span>
-              </p>
-              <p className="info-line">
-                {t("released_label")} <span>{entry.date}</span>
-              </p>
-              <p className="info-line">
-                {t("status_label")}{" "}
-                <span style={{ color: "#00ff88" }}>● {t("current")}</span>
-              </p>
-            </div>
+          <div className="output">
+            <p className="info-line">
+              {t("version_label")} <span>{entry.version}</span>
+            </p>
+            <p className="info-line">
+              {t("codename_label")} <span>{entry.codename}</span>
+            </p>
+            <p className="info-line">
+              {t("released_label")} <span>{entry.date}</span>
+            </p>
+            <p className="info-line">
+              {t("status_label")}{" "}
+              <span className="is-current">● {t("current")}</span>
+            </p>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Version Block */}
@@ -95,7 +80,10 @@ export function TimelineItem({
           ))}
         </div>
 
-        <div className="summary-stats">
+        <Card
+          size="compact"
+          className="mt-6 flex-row flex-wrap gap-8 font-mono text-xs text-muted-foreground"
+        >
           {stats.new > 0 && (
             <div className="stat-item new">
               <span className="count">{stats.new}</span>
@@ -114,7 +102,7 @@ export function TimelineItem({
               <span>{t("bug_fixes", { count: stats.fix })}</span>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {!isLast && <hr className="divider" />}

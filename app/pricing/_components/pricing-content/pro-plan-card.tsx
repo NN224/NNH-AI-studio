@@ -74,15 +74,15 @@ export function ProPlanCard({
 
   return (
     <motion.div variants={cardVariants} className="h-full">
-      <Card className="relative h-full flex flex-col transition-all duration-300 border-2 border-primary shadow-[0_0_40px_rgba(255,107,0,0.15)] bg-gradient-to-b from-primary/5 to-background scale-[1.02] z-10">
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-          <Badge className="bg-primary hover:bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold">
+      <Card className="relative h-full flex flex-col transition-all duration-300 border-2 border-foreground/40">
+        <div className="absolute -top-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2">
+          <Badge variant="outline" className="bg-card px-3 py-1 font-semibold">
             {t("most_popular")}
           </Badge>
         </div>
 
         <CardHeader className="pb-4">
-          <PlanIcon icon={Sparkles} accent />
+          <PlanIcon icon={Sparkles} />
           <CardTitle className="text-xl font-semibold">
             {t("pro_title")}
           </CardTitle>
@@ -110,7 +110,7 @@ export function ProPlanCard({
             {period} {t("additional_location_price")}
           </p>
 
-          <div className="rounded-xl border bg-muted/30 p-4 mb-6 space-y-3">
+          <Card size="compact" className="mb-6 gap-3">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">{tp("calculator_title")}</span>
               <span className="text-muted-foreground">
@@ -135,10 +135,10 @@ export function ProPlanCard({
                 {formatUsd(total)}
               </span>
             </div>
-          </div>
+          </Card>
 
           <Separator className="mb-6" />
-          <FeatureList features={features} accent t={t} />
+          <FeatureList features={features} t={t} />
         </CardContent>
 
         <CardFooter className="pt-4 flex-col gap-2">
@@ -154,7 +154,7 @@ export function ProPlanCard({
             </Button>
           ) : (
             <Button
-              className="w-full h-11 font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)]"
+              className="w-full h-11 font-medium"
               disabled={isLoading}
               onClick={onSubscribe}
             >

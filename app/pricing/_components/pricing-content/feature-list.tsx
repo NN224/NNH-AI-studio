@@ -6,11 +6,9 @@ import { Translate, PlanFeature } from "./pricing-content-shared";
 
 export function FeatureList({
   features,
-  accent,
   t,
 }: {
   features: PlanFeature[];
-  accent: boolean;
   t?: Translate;
 }): React.ReactElement {
   return (
@@ -18,16 +16,9 @@ export function FeatureList({
       {features.map((feature) => (
         <li key={feature.text} className="flex items-start gap-3 text-sm">
           {feature.included ? (
-            <Check
-              className={cn(
-                "w-4 h-4 mt-0.5 flex-shrink-0",
-                accent || feature.highlight === true
-                  ? "text-primary"
-                  : "text-success",
-              )}
-            />
+            <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-success" />
           ) : (
-            <X className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground/40" />
+            <X className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
           )}
           <span
             className={cn(
@@ -36,7 +27,7 @@ export function FeatureList({
                 ? feature.highlight === true
                   ? "text-foreground font-medium"
                   : "text-foreground"
-                : "text-muted-foreground/60",
+                : "text-muted-foreground",
             )}
           >
             <span>{feature.text}</span>

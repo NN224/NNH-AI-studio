@@ -63,7 +63,7 @@ export function ComparisonTable({
           <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">
             {tp("free")}
           </TableHead>
-          <TableHead className="px-4 py-4 text-center text-sm font-semibold text-primary">
+          <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">
             {tp("pro")}
           </TableHead>
           <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">

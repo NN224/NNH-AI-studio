@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 
 const statusColors = {
   operational: {
-    color: "text-info",
-    barColor: "bg-info-bg",
+    color: "text-success",
+    barColor: "bg-success-bg",
   },
   degraded: {
     color: "text-warning",
@@ -84,7 +84,7 @@ export function ServiceRow({
   };
 
   return (
-    <div className="border-b border-ui-12/5 last:border-b-0">
+    <div className="border-b last:border-b-0">
       <div className="py-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
@@ -98,7 +98,7 @@ export function ServiceRow({
                 )}
               </Button>
             )}
-            <span className="text-ui-12 font-medium">{name}</span>
+            <span className="text-foreground font-medium">{name}</span>
           </div>
           <span className={cn("text-sm", colors.color)}>
             {statusLabels[status]}
@@ -120,7 +120,7 @@ export function ServiceRow({
         </div>
 
         {/* Labels */}
-        <div className="flex justify-between mt-2 text-xs text-ui-5">
+        <div className="flex justify-between mt-2 text-xs text-muted-foreground">
           <span>{t("days_ago")}</span>
           <span>{t("today")}</span>
         </div>

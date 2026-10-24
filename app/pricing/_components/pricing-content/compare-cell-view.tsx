@@ -12,17 +12,10 @@ export function CompareCellView({
   accent: boolean;
 }): React.ReactElement {
   if (cell === true) {
-    return (
-      <Check
-        className={cn(
-          "w-4 h-4 mx-auto",
-          accent ? "text-primary" : "text-success",
-        )}
-      />
-    );
+    return <Check className="w-4 h-4 mx-auto text-success" />;
   }
   if (cell === false) {
-    return <X className="w-4 h-4 mx-auto text-muted-foreground/40" />;
+    return <X className="w-4 h-4 mx-auto text-muted-foreground" />;
   }
   return <span className={cn("text-sm", accent && "font-medium")}>{cell}</span>;
 }

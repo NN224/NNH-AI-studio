@@ -38,9 +38,9 @@ export function SimplePlanCard({
 }: SimplePlanCardProps): React.ReactElement {
   return (
     <motion.div variants={cardVariants} className="h-full">
-      <Card className="relative h-full flex flex-col transition-all duration-300 border-border hover:border-muted-foreground/30 bg-card">
+      <Card className="relative h-full flex flex-col bg-card">
         <CardHeader className="pb-4">
-          <PlanIcon icon={icon} accent={false} />
+          <PlanIcon icon={icon} />
           <CardTitle className="text-xl font-semibold">{name}</CardTitle>
           <CardDescription className="text-sm">{description}</CardDescription>
         </CardHeader>
@@ -49,7 +49,7 @@ export function SimplePlanCard({
             <span className="text-4xl font-bold">{price}</span>
           </div>
           <Separator className="mb-6" />
-          <FeatureList features={features} accent={false} t={t} />
+          <FeatureList features={features} t={t} />
         </CardContent>
         <CardFooter className="pt-4">{cta}</CardFooter>
       </Card>
