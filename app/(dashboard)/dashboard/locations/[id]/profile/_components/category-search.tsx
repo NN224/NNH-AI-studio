@@ -107,8 +107,6 @@ export function CategorySearch({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          // shortcut: Radix asChild overwrites Button's data-slot; drop once Button spreads props first.
-          data-slot="button"
           className={cn(
             "h-10 w-full justify-between text-start font-normal",
             !value && "text-muted-foreground",

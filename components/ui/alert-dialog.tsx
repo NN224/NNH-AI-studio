@@ -142,6 +142,8 @@ function AlertDialogAction({
     <AlertDialogPrimitive.Action
       className={cn(buttonVariants({ variant }), className)}
       {...props}
+      data-slot="button"
+      data-variant={variant ?? "default"}
     />
   );
 }
@@ -156,6 +158,8 @@ function AlertDialogCancel({
     <AlertDialogPrimitive.Cancel
       className={cn(buttonVariants({ variant: "outline" }), className)}
       {...props}
+      data-slot="button"
+      data-variant="outline"
     />
   );
 }

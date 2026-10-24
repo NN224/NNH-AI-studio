@@ -194,13 +194,7 @@ export function DescriptionSection({
             {canOptimizeDescription ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={isGenerating}
-                    // shortcut: Radix asChild overwrites Button's data-slot; drop once Button spreads props first.
-                    data-slot="button"
-                  >
+                  <Button size="xs" variant="outline" disabled={isGenerating}>
                     {isGenerating ? (
                       <>
                         <Loader2 className="w-3 h-3 animate-spin" />

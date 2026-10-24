@@ -44,8 +44,6 @@ export function SpecialHoursEditor({
         <Button
           variant="ghost"
           size="auto"
-          // shortcut: Radix asChild overwrites Button's data-slot; drop once Button spreads props first.
-          data-slot="button"
           className="w-full justify-between whitespace-normal text-start font-normal items-center p-2"
         >
           <div className="flex items-center gap-2">

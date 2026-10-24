@@ -69,12 +69,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <Comp
         ref={ref}
-        data-slot="button"
         data-variant={variant ?? "default"}
         data-size={size ?? "default"}
         className={cn(buttonVariants({ variant, size, className }))}
         disabled={disabled === true || isLoading === true}
         {...props}
+        // After props: a Radix asChild trigger passes its own data-slot and the glass rules hang on this one.
+        data-slot="button"
       >
         {isLoading === true ? (
           <>

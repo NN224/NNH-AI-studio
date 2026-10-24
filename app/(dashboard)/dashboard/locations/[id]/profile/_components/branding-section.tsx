@@ -19,8 +19,6 @@ interface BrandingSectionProps {
   disabled?: boolean;
 }
 
-// shortcut: Radix asChild triggers overwrite Button's data-slot (the glass radius
-// hangs on it); drop the explicit data-slot once Button spreads props first.
 interface ImageTileProps {
   hasImage: boolean;
   preview: React.ReactNode;
@@ -152,7 +150,6 @@ export function BrandingSection({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  data-slot="button"
                   aria-label={t("upload_logo")}
                 >
                   <Camera className="size-4" />
@@ -194,7 +191,6 @@ export function BrandingSection({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  data-slot="button"
                   aria-label={t("upload_cover")}
                 >
                   <Camera className="size-4" />

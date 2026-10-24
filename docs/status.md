@@ -81,8 +81,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    Tailwind colours, guard widened, mobile sheet glass, tabs underline, RTL sweep (70 to 0).
    C done 2026-10-24 for locations list, overview, reviews, posts, profile, account settings
    (three parallel sessions, reviewed and committed here). Owner calls pending: reviews page has
-   no orange in its default state; draft Approve is outline, not filled green. Shared follow-up:
-   `button.tsx` must spread props before `data-slot` (Radix asChild triggers lose glass rules).
+   no orange in its default state; draft Approve is outline, not filled green. `button.tsx` data-slot order fixed 2026-10-24.
    Next: C for insights, media, attributes, audit, assistant, owner pages.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
