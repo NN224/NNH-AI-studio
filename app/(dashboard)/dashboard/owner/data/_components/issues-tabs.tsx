@@ -14,6 +14,18 @@ import type {
 import { categoryConfig } from "./category-config";
 import { IssueCard } from "./issue-card";
 
+// shortcut: the shared TabsTrigger paints the active tab brand-400 (fails on light); ink
+// text until components/ui/tabs.tsx is fixed.
+const TRIGGER_CLASS = "gap-1 data-[state=active]:text-foreground";
+
+const severityRank = { critical: 0, high: 1, medium: 2, low: 3 };
+
+function bySeverity(issues: DataIntegrityIssue[]): DataIntegrityIssue[] {
+  return [...issues].sort(
+    (a, b) => severityRank[a.severity] - severityRank[b.severity],
+  );
+}
+
 interface IssuesTabsProps {
   result: DataIntegrityResult;
   grouped: Record<string, DataIntegrityIssue[]>;
@@ -30,11 +42,15 @@ export function IssuesTabs({
   return (
     <Tabs defaultValue="all" className="space-y-4">
       <TabsList className="flex-wrap h-auto gap-1">
-        <TabsTrigger value="all" className="gap-1">
+        <TabsTrigger value="all" className={TRIGGER_CLASS}>
           All ({result.issues.length})
         </TabsTrigger>
         {Object.entries(grouped).map(([category, issues]) => (
-          <TabsTrigger key={category} value={category} className="gap-1">
+          <TabsTrigger
+            key={category}
+            value={category}
+            className={TRIGGER_CLASS}
+          >
             {categoryConfig[category as keyof typeof categoryConfig]?.icon}
             {categoryConfig[category as keyof typeof categoryConfig]?.label ||
               category}
@@ -55,24 +71,14 @@ export function IssuesTabs({
           <CardContent>
             <ScrollArea className="h-[500px]">
               <div className="space-y-3">
-                {result.issues
-                  .sort((a, b) => {
-                    const order = {
-                      critical: 0,
-                      high: 1,
-                      medium: 2,
-                      low: 3,
-                    };
-                    return order[a.severity] - order[b.severity];
-                  })
-                  .map((issue) => (
-                    <IssueCard
-                      key={issue.id}
-                      issue={issue}
-                      onFix={onFix}
-                      fixing={fixing}
-                    />
-                  ))}
+                {bySeverity(result.issues).map((issue) => (
+                  <IssueCard
+                    key={issue.id}
+                    issue={issue}
+                    onFix={onFix}
+                    fixing={fixing}
+                  />
+                ))}
               </div>
             </ScrollArea>
           </CardContent>
@@ -98,24 +104,14 @@ export function IssuesTabs({
             <CardContent>
               <ScrollArea className="h-[500px]">
                 <div className="space-y-3">
-                  {issues
-                    .sort((a, b) => {
-                      const order = {
-                        critical: 0,
-                        high: 1,
-                        medium: 2,
-                        low: 3,
-                      };
-                      return order[a.severity] - order[b.severity];
-                    })
-                    .map((issue) => (
-                      <IssueCard
-                        key={issue.id}
-                        issue={issue}
-                        onFix={onFix}
-                        fixing={fixing}
-                      />
-                    ))}
+                  {bySeverity(issues).map((issue) => (
+                    <IssueCard
+                      key={issue.id}
+                      issue={issue}
+                      onFix={onFix}
+                      fixing={fixing}
+                    />
+                  ))}
                 </div>
               </ScrollArea>
             </CardContent>

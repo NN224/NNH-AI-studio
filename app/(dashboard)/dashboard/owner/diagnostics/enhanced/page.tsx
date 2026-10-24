@@ -15,7 +15,6 @@ export default function EnhancedDiagnosticsPage(): React.ReactElement {
         'Click "Run All Tests" to check Redis memory, duplicate detection, Knowledge Base health, Brand DNA completeness, and database size.'
       }
       icon={HardDrive}
-      iconClassName="bg-cyan-500/10 text-cyan-500"
       scoreTitle="Data Quality Score"
       runAction={runEnhancedDiagnosticsAction}
     />

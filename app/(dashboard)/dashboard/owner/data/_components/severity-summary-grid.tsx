@@ -30,7 +30,7 @@ export function SeveritySummaryGrid({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-danger">
+          <div className="text-3xl font-bold tabular-nums text-danger">
             {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>
@@ -38,17 +38,17 @@ export function SeveritySummaryGrid({
 
       <Card
         className={
-          (bySeverity["high"]?.length ?? 0) > 0 ? "border-brand-500/50" : ""
+          (bySeverity["high"]?.length ?? 0) > 0 ? "border-danger-border/50" : ""
         }
       >
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-brand-500" />
+            <AlertTriangle className="h-4 w-4 text-danger" />
             High
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-brand-500">
+          <div className="text-3xl font-bold tabular-nums text-danger">
             {bySeverity["high"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>
@@ -62,7 +62,7 @@ export function SeveritySummaryGrid({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-warning">
+          <div className="text-3xl font-bold tabular-nums text-warning">
             {bySeverity["medium"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>
@@ -76,7 +76,7 @@ export function SeveritySummaryGrid({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-info">
+          <div className="text-3xl font-bold tabular-nums text-info">
             {bySeverity["low"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>

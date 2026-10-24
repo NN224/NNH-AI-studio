@@ -8,7 +8,11 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { DataIntegrityResult } from "@/app/actions/owner/owner-health";
-import { getHealthColor } from "./integrity-helpers";
+import {
+  getHealthBar,
+  getHealthColor,
+  getStatusText,
+} from "./integrity-helpers";
 
 interface DataIntegrityScoreCardProps {
   result: DataIntegrityResult | null;
@@ -27,15 +31,7 @@ export function DataIntegrityScoreCard({
               Based on {result?.issues?.length ?? 0} checks performed
             </CardDescription>
           </div>
-          <Badge
-            variant={
-              (result?.score ?? 0) >= 90
-                ? "default"
-                : (result?.score ?? 0) >= 70
-                  ? "secondary"
-                  : "destructive"
-            }
-          >
+          <Badge variant="outline" className={getStatusText(result?.status)}>
             {result?.status === "ok"
               ? "Healthy"
               : result?.status === "warning"
@@ -49,11 +45,15 @@ export function DataIntegrityScoreCard({
       <CardContent>
         <div className="flex items-center gap-6">
           <div
-            className={`text-6xl font-bold ${getHealthColor(result?.score ?? 0)}`}
+            className={`text-6xl font-bold tabular-nums ${getHealthColor(result?.score ?? 0)}`}
           >
             {result?.score ?? 0}%
           </div>
-          <Progress value={result?.score ?? 0} className="flex-1 h-4" />
+          <Progress
+            value={result?.score ?? 0}
+            className="h-4 flex-1"
+            indicatorClassName={getHealthBar(result?.score ?? 0)}
+          />
         </div>
       </CardContent>
     </Card>

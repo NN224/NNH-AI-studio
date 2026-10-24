@@ -22,15 +22,17 @@ export function QuickActionsCard(): React.ReactElement {
       <CardContent>
         <div className="grid grid-cols-2 gap-3">
           {quickActions.map((action, i) => (
-            <Link key={i} href={action.href}>
-              <Button
-                variant="outline"
-                className="w-full h-20 flex-col gap-2 hover:border-primary"
-              >
-                <action.icon className={`h-5 w-5 ${action.color}`} />
+            <Button
+              key={i}
+              asChild
+              variant="outline"
+              className="h-20 w-full flex-col gap-2"
+            >
+              <Link href={action.href}>
+                <action.icon className="h-5 w-5 text-muted-foreground" />
                 <span className="text-xs">{t(action.titleKey)}</span>
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ))}
         </div>
       </CardContent>

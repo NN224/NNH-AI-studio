@@ -15,7 +15,6 @@ export default function SyncPerformancePage(): React.ReactElement {
         'Click "Run All Tests" to check sync rates, stale locations, embedding coverage, and active sync jobs.'
       }
       icon={Activity}
-      iconClassName="bg-info-bg/10 text-info"
       scoreTitle="Sync Health Score"
       runAction={runSyncPerformanceDiagnosticsAction}
     />

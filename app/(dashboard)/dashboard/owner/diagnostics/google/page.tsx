@@ -15,7 +15,6 @@ export default function GoogleDiagnosticsPage(): React.ReactElement {
         'Click "Run All Tests" to check Google OAuth configuration, connected accounts, token validity, and sync status.'
       }
       icon={Globe}
-      iconClassName="bg-info-bg/10 text-info"
       runAction={runGoogleDiagnosticsAction}
     />
   );

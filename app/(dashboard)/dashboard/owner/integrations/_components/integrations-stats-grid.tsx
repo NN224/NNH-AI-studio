@@ -18,7 +18,7 @@ export function IntegrationsStatsGrid({
           <div className="flex items-center gap-3">
             <CheckCircle className="h-8 w-8 text-success" />
             <div>
-              <div className="text-2xl font-bold text-success">
+              <div className="text-2xl font-bold tabular-nums text-success">
                 {summary?.online ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Online</div>
@@ -36,7 +36,7 @@ export function IntegrationsStatsGrid({
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-8 w-8 text-warning" />
             <div>
-              <div className="text-2xl font-bold text-warning">
+              <div className="text-2xl font-bold tabular-nums text-warning">
                 {summary?.degraded ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Degraded</div>
@@ -52,7 +52,7 @@ export function IntegrationsStatsGrid({
           <div className="flex items-center gap-3">
             <XCircle className="h-8 w-8 text-danger" />
             <div>
-              <div className="text-2xl font-bold text-danger">
+              <div className="text-2xl font-bold tabular-nums text-danger">
                 {summary?.offline ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Offline</div>
@@ -66,7 +66,9 @@ export function IntegrationsStatsGrid({
           <div className="flex items-center gap-3">
             <Server className="h-8 w-8 text-muted-foreground" />
             <div>
-              <div className="text-2xl font-bold">{summary?.total ?? 0}</div>
+              <div className="text-2xl font-bold tabular-nums">
+                {summary?.total ?? 0}
+              </div>
               <div className="text-xs text-muted-foreground">
                 Total Services
               </div>

@@ -22,20 +22,20 @@ export function IssueCard({
     categoryConfig[issue.category as keyof typeof categoryConfig];
 
   return (
-    <Card size="compact" interactive>
+    <Card size="compact">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <Badge className={severity.color}>
+            <Badge variant="outline" className={severity.textColor}>
               {severity.icon}
-              <span className="ms-1">{issue.severity}</span>
+              {issue.severity}
             </Badge>
             <span className="text-xs text-muted-foreground">
               {(category?.label ?? "").trim() !== ""
                 ? category?.label
                 : issue.category}
             </span>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" className="tabular-nums">
               {issue.count} items
             </Badge>
           </div>

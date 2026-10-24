@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { IntegrationStatus } from "@/app/actions/owner/owner-health";
+import { getStatusText } from "./integration-helpers";
 
 export function IntegrationCardLarge({
   integration,
@@ -29,19 +30,13 @@ export function IntegrationCardLarge({
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
           {integration.status === "online" && (
-            <div className="p-2 rounded-full bg-success-bg/10">
-              <CheckCircle className="h-6 w-6 text-success" />
-            </div>
+            <CheckCircle className="h-6 w-6 text-success" />
           )}
           {integration.status === "degraded" && (
-            <div className="p-2 rounded-full bg-warning-bg/10">
-              <AlertTriangle className="h-6 w-6 text-warning" />
-            </div>
+            <AlertTriangle className="h-6 w-6 text-warning" />
           )}
           {integration.status === "offline" && (
-            <div className="p-2 rounded-full bg-danger-bg/10">
-              <XCircle className="h-6 w-6 text-danger" />
-            </div>
+            <XCircle className="h-6 w-6 text-danger" />
           )}
           <div>
             <h3 className="font-semibold">{integration.name}</h3>
@@ -50,30 +45,19 @@ export function IntegrationCardLarge({
             </p>
           </div>
         </div>
-        <Badge
-          variant={
-            integration.status === "online"
-              ? "default"
-              : integration.status === "degraded"
-                ? "secondary"
-                : "destructive"
-          }
-          className="text-xs"
-        >
+        <Badge variant="outline" className={getStatusText(integration.status)}>
           {integration.status.toUpperCase()}
         </Badge>
       </div>
 
       {(integration.errorMessage ?? "") !== "" && (
-        <div className="p-3 rounded bg-danger-bg/10 border border-danger-border/20 mb-4">
-          <p className="text-sm text-danger">{integration.errorMessage}</p>
-        </div>
+        <p className="mb-4 text-sm text-danger">{integration.errorMessage}</p>
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
           <div className="text-xs text-muted-foreground mb-1">Latency</div>
-          <div className="font-mono text-sm">
+          <div className="font-mono text-sm tabular-nums">
             {integration.latency > 0 ? `${integration.latency}ms` : "N/A"}
           </div>
         </div>
@@ -84,7 +68,7 @@ export function IntegrationCardLarge({
               <div className="text-xs text-muted-foreground mb-1 capitalize">
                 {key.replace(/([A-Z])/g, " $1").trim()}
               </div>
-              <div className="font-mono text-sm">
+              <div className="font-mono text-sm tabular-nums">
                 {typeof value === "boolean"
                   ? value
                     ? "Yes"

@@ -15,7 +15,6 @@ export default function AIDiagnosticsPage(): React.ReactElement {
         'Click "Run All Tests" to test Gemini text generation, embeddings, and Claude API connectivity with real API calls.'
       }
       icon={Bot}
-      iconClassName="bg-purple-500/10 text-purple-500"
       runAction={runAIDiagnosticsAction}
     />
   );

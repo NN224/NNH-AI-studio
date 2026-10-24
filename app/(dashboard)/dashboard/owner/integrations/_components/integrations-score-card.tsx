@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getHealthColor } from "./integration-helpers";
+import { getHealthBar, getHealthColor } from "./integration-helpers";
 
 interface IntegrationsScoreCardProps {
   score: number | undefined;
@@ -26,15 +26,7 @@ export function IntegrationsScoreCard({
               Overall status of all connected services
             </CardDescription>
           </div>
-          <Badge
-            variant={
-              (score ?? 0) >= 90
-                ? "default"
-                : (score ?? 0) >= 70
-                  ? "secondary"
-                  : "destructive"
-            }
-          >
+          <Badge variant="outline" className={getHealthColor(score ?? 0)}>
             {(score ?? 0) >= 90
               ? "All Systems Go"
               : (score ?? 0) >= 70
@@ -45,10 +37,16 @@ export function IntegrationsScoreCard({
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-6">
-          <div className={`text-6xl font-bold ${getHealthColor(score ?? 0)}`}>
+          <div
+            className={`text-6xl font-bold tabular-nums ${getHealthColor(score ?? 0)}`}
+          >
             {score ?? 0}%
           </div>
-          <Progress value={score ?? 0} className="flex-1 h-4" />
+          <Progress
+            value={score ?? 0}
+            className="h-4 flex-1"
+            indicatorClassName={getHealthBar(score ?? 0)}
+          />
         </div>
       </CardContent>
     </Card>

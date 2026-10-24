@@ -13,6 +13,11 @@ import { categoryConfig } from "./category-config";
 import { IntegrationCard } from "./integration-card";
 import { IntegrationCardLarge } from "./integration-card-large";
 
+// shortcut: the shared TabsTrigger paints the active tab brand-400 (fails on light); ink
+// text until components/ui/tabs.tsx is fixed.
+const TRIGGER_CLASS = "gap-1 data-[state=active]:text-foreground";
+const ICON_TILE_CLASS = "rounded-lg bg-muted p-2 text-muted-foreground";
+
 interface IntegrationsCategoryTabsProps {
   grouped: Record<string, IntegrationStatus[]>;
 }
@@ -22,10 +27,16 @@ export function IntegrationsCategoryTabs({
 }: IntegrationsCategoryTabsProps): React.ReactElement {
   return (
     <Tabs defaultValue="all" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="all">All Services</TabsTrigger>
+      <TabsList className="h-auto flex-wrap gap-1">
+        <TabsTrigger value="all" className={TRIGGER_CLASS}>
+          All Services
+        </TabsTrigger>
         {Object.entries(grouped).map(([category]) => (
-          <TabsTrigger key={category} value={category} className="gap-1">
+          <TabsTrigger
+            key={category}
+            value={category}
+            className={TRIGGER_CLASS}
+          >
             {categoryConfig[category as keyof typeof categoryConfig]?.icon}
             {categoryConfig[category as keyof typeof categoryConfig]?.label ||
               category}
@@ -38,11 +49,9 @@ export function IntegrationsCategoryTabs({
           {Object.entries(grouped).map(([category, integrations]) => (
             <Card key={category}>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div
-                      className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
-                    >
+                    <div className={ICON_TILE_CLASS}>
                       {
                         categoryConfig[category as keyof typeof categoryConfig]
                           ?.icon
@@ -62,7 +71,7 @@ export function IntegrationsCategoryTabs({
                       </CardDescription>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {categoryConfig[
                       category as keyof typeof categoryConfig
                     ]?.links.map((link, i) => (
@@ -99,11 +108,9 @@ export function IntegrationsCategoryTabs({
         <TabsContent key={category} value={category}>
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div
-                    className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
-                  >
+                  <div className={ICON_TILE_CLASS}>
                     {
                       categoryConfig[category as keyof typeof categoryConfig]
                         ?.icon
@@ -122,21 +129,20 @@ export function IntegrationsCategoryTabs({
                     </CardDescription>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {categoryConfig[
                     category as keyof typeof categoryConfig
                   ]?.links.map((link, i) => (
-                    <a
-                      key={i}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Button variant="outline" size="sm">
+                    <Button key={i} asChild variant="outline" size="sm">
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {link.label}
-                        <ExternalLink className="h-3 w-3 ms-1" />
-                      </Button>
-                    </a>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </Button>
                   ))}
                 </div>
               </div>

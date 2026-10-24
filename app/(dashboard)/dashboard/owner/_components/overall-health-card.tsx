@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useTranslations } from "next-intl";
-import { getHealthBadge, getHealthColor } from "./owner-helpers";
+import { getHealthBadge, getHealthBar, getHealthColor } from "./owner-helpers";
 
 interface OverallHealthCardProps {
   score: number;
@@ -27,17 +27,23 @@ export function OverallHealthCard({
             <CardTitle>{t("overall_system_health")}</CardTitle>
             <CardDescription>{t("combined_health_score")}</CardDescription>
           </div>
-          <Badge variant={getHealthBadge(score).variant}>
+          <Badge variant="outline" className={getHealthBadge(score).className}>
             {t(getHealthBadge(score).textKey)}
           </Badge>
         </div>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-6">
-          <div className={`text-5xl font-bold ${getHealthColor(score)}`}>
+          <div
+            className={`text-5xl font-bold tabular-nums ${getHealthColor(score)}`}
+          >
             {score}%
           </div>
-          <Progress value={score} className="flex-1 h-3" />
+          <Progress
+            value={score}
+            className="h-3 flex-1"
+            indicatorClassName={getHealthBar(score)}
+          />
         </div>
       </CardContent>
     </Card>

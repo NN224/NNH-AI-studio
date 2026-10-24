@@ -22,23 +22,20 @@ export function ExternalLinksCard(): React.ReactElement {
       <CardContent>
         <div className="grid grid-cols-2 gap-3">
           {externalLinks.map((link, i) => (
-            <a
+            <Button
               key={i}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              asChild
+              variant="outline"
+              className="h-12 w-full justify-between"
             >
-              <Button
-                variant="outline"
-                className="w-full h-12 justify-between"
-              >
-                <div className="flex items-center gap-2">
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
+                <span className="flex items-center gap-2">
                   <link.icon className="h-4 w-4" />
                   <span className="text-sm">{link.title}</span>
-                </div>
+                </span>
                 <ExternalLink className="h-3 w-3 text-muted-foreground" />
-              </Button>
-            </a>
+              </a>
+            </Button>
           ))}
         </div>
       </CardContent>

@@ -23,6 +23,12 @@ function getScoreColor(score: number): string {
   return "text-danger";
 }
 
+function getScoreBar(score: number): string {
+  if (score >= 80) return "bg-success-bg";
+  if (score >= 60) return "bg-warning-bg";
+  return "bg-danger-bg";
+}
+
 /** Overall score and the passed / failed / warnings / skipped / time tiles. */
 export function DiagnosticsSummary({
   result,
@@ -44,13 +50,8 @@ export function DiagnosticsSummary({
               </CardDescription>
             </div>
             <Badge
-              variant={
-                result.score >= 80
-                  ? "default"
-                  : result.score >= 60
-                    ? "secondary"
-                    : "destructive"
-              }
+              variant="outline"
+              className={`tabular-nums ${getScoreColor(result.score)}`}
             >
               {result.summary.passed}/
               {result.summary.total - result.summary.skipped} Passed
@@ -60,11 +61,15 @@ export function DiagnosticsSummary({
         <CardContent>
           <div className="flex items-center gap-6">
             <div
-              className={`text-5xl font-bold ${getScoreColor(result.score)}`}
+              className={`text-5xl font-bold tabular-nums ${getScoreColor(result.score)}`}
             >
               {result.score}%
             </div>
-            <Progress value={result.score} className="flex-1 h-3" />
+            <Progress
+              value={result.score}
+              className="h-3 flex-1"
+              indicatorClassName={getScoreBar(result.score)}
+            />
           </div>
         </CardContent>
       </Card>
@@ -80,7 +85,7 @@ export function DiagnosticsSummary({
             <div className="flex items-center gap-3">
               <CheckCircle className="h-8 w-8 text-success" />
               <div>
-                <div className="text-2xl font-bold text-success">
+                <div className="text-2xl font-bold tabular-nums text-success">
                   {result.summary.passed}
                 </div>
                 <div className="text-xs text-muted-foreground">Passed</div>
@@ -96,7 +101,7 @@ export function DiagnosticsSummary({
             <div className="flex items-center gap-3">
               <XCircle className="h-8 w-8 text-danger" />
               <div>
-                <div className="text-2xl font-bold text-danger">
+                <div className="text-2xl font-bold tabular-nums text-danger">
                   {result.summary.failed}
                 </div>
                 <div className="text-xs text-muted-foreground">Failed</div>
@@ -114,7 +119,7 @@ export function DiagnosticsSummary({
             <div className="flex items-center gap-3">
               <AlertCircle className="h-8 w-8 text-warning" />
               <div>
-                <div className="text-2xl font-bold text-warning">
+                <div className="text-2xl font-bold tabular-nums text-warning">
                   {result.summary.warnings}
                 </div>
                 <div className="text-xs text-muted-foreground">Warnings</div>
@@ -126,9 +131,9 @@ export function DiagnosticsSummary({
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <SkipForward className="h-8 w-8 text-ui-7" />
+              <SkipForward className="h-8 w-8 text-muted-foreground" />
               <div>
-                <div className="text-2xl font-bold text-ui-6">
+                <div className="text-2xl font-bold tabular-nums text-muted-foreground">
                   {result.summary.skipped}
                 </div>
                 <div className="text-xs text-muted-foreground">Skipped</div>
@@ -142,7 +147,7 @@ export function DiagnosticsSummary({
             <div className="flex items-center gap-3">
               <Clock className="h-8 w-8 text-muted-foreground" />
               <div>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold tabular-nums">
                   {result.tests.reduce((sum, t) => sum + t.latency, 0)}ms
                 </div>
                 <div className="text-xs text-muted-foreground">Total Time</div>

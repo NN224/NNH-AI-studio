@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export function NoIssuesCard(): React.ReactElement {
   return (
-    <Card className="border-success-border/50 bg-success-bg/5">
+    <Card className="border-success-border/50">
       <CardContent className="flex items-center justify-center py-12">
         <div className="text-center">
           <CheckCircle className="h-12 w-12 text-success mx-auto mb-4" />

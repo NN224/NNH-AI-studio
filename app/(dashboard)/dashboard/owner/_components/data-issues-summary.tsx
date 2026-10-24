@@ -28,11 +28,9 @@ export function DataIssuesSummary({
           <p className="text-sm text-muted-foreground">
             {t("data_integrity_issues", { count: totalIssues })}
           </p>
-          <Link href="/dashboard/owner/data">
-            <Button variant="outline" size="sm">
-              {t("view_issues")}
-            </Button>
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/owner/data">{t("view_issues")}</Link>
+          </Button>
         </div>
       </CardContent>
     </Card>

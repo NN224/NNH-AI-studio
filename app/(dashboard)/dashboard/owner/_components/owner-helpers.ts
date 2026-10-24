@@ -6,13 +6,20 @@ export function getHealthColor(score: number): string {
   return "text-danger";
 }
 
+/** Fill of a score bar, same thresholds as getHealthColor. */
+export function getHealthBar(score: number): string {
+  if (score >= 90) return "bg-success-bg";
+  if (score >= 70) return "bg-warning-bg";
+  return "bg-danger-bg";
+}
+
 export function getHealthBadge(score: number): {
-  variant: "default" | "secondary" | "destructive";
+  className: string;
   textKey: string;
 } {
-  if (score >= 90) return { variant: "default" as const, textKey: "healthy" };
-  if (score >= 70) return { variant: "secondary" as const, textKey: "warning" };
-  return { variant: "destructive" as const, textKey: "critical" };
+  if (score >= 90) return { className: "text-success", textKey: "healthy" };
+  if (score >= 70) return { className: "text-warning", textKey: "warning" };
+  return { className: "text-danger", textKey: "critical" };
 }
 
 export function getOverallHealth(stats: DashboardStats): number {

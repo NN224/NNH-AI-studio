@@ -12,10 +12,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { DiagnosticSuiteResult } from "@/app/actions/owner/diagnostics";
 import { logError } from "@/lib/logger";
-import { cn } from "@/lib/utils";
 import { copyAllErrors } from "./copy-errors";
 import { DiagnosticTestRow } from "./diagnostic-test-row";
 import { DiagnosticsSummary } from "./diagnostics-summary";
@@ -32,8 +32,6 @@ interface DiagnosticsRunnerProps {
   description: string;
   emptyText: string;
   icon: LucideIcon;
-  /** Background and text colour of the header icon, e.g. "bg-purple-500/10 text-purple-500". */
-  iconClassName: string;
   scoreTitle?: string;
   runAction: DiagnosticsAction;
 }
@@ -45,7 +43,6 @@ export function DiagnosticsRunner({
   description,
   emptyText,
   icon: Icon,
-  iconClassName,
   scoreTitle = "Test Results",
   runAction,
 }: DiagnosticsRunnerProps): React.ReactElement {
@@ -79,10 +76,10 @@ export function DiagnosticsRunner({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={cn("rounded-lg p-2", iconClassName)}>
-            <Icon className="h-6 w-6" />
+          <div className="rounded-lg bg-muted p-2">
+            <Icon className="h-6 w-6 text-foreground" />
           </div>
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
@@ -99,7 +96,7 @@ export function DiagnosticsRunner({
               Copy All Errors
             </Button>
           )}
-          <Button onClick={() => void runTests()} disabled={loading} size="lg">
+          <Button onClick={() => void runTests()} disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="me-2 h-4 w-4 animate-spin" />
@@ -121,7 +118,7 @@ export function DiagnosticsRunner({
           <Card>
             <CardHeader>
               <CardTitle>Test Details</CardTitle>
-              <CardDescription>
+              <CardDescription className="tabular-nums">
                 {result.tests.length} tests executed
               </CardDescription>
             </CardHeader>
@@ -138,19 +135,14 @@ export function DiagnosticsRunner({
         </>
       )}
 
+      {/* Empty state: the header holds the one run button. */}
       {!result && !loading && (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Icon className="mb-4 h-16 w-16 text-muted-foreground/50" />
-            <h3 className="mb-2 text-lg font-medium">No Tests Run Yet</h3>
-            <p className="mb-6 max-w-md text-center text-sm text-muted-foreground">
-              {emptyText}
-            </p>
-            <Button onClick={() => void runTests()} size="lg">
-              <PlayCircle className="me-2 h-4 w-4" />
-              Run All Tests
-            </Button>
-          </CardContent>
+        <Card size="compact">
+          <EmptyState
+            icon={Icon}
+            title="No Tests Run Yet"
+            description={emptyText}
+          />
         </Card>
       )}
     </div>

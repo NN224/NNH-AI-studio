@@ -114,24 +114,25 @@ export default function OwnerLayout({
   children: React.ReactNode;
 }): React.ReactElement {
   const t = useTranslations("owner");
+  const tHeader = useTranslations("header");
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
   return (
     <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-      {/* Sidebar */}
+      {/* Sidebar: a content column, solid. Below md it is always the icon rail. */}
       <aside
         className={cn(
-          "border-e bg-ui-1/50 transition-all duration-300 flex flex-col",
-          collapsed ? "w-16" : "w-64",
+          "flex flex-col border-e bg-ui-2 transition-all duration-300",
+          collapsed ? "w-16" : "w-16 md:w-64",
         )}
       >
         {/* Header */}
         <div className="flex h-14 items-center justify-between border-b px-4">
           {!collapsed && (
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Shield className="h-4 w-4 text-primary-foreground" />
+            <div className="hidden items-center gap-2 md:flex">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
+                <Shield className="h-4 w-4 text-foreground" />
               </div>
               <div>
                 <h2 className="text-sm font-semibold">{t("admin_panel")}</h2>
@@ -144,7 +145,10 @@ export default function OwnerLayout({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 shrink-0"
+            className="hidden h-8 w-8 shrink-0 md:inline-flex"
+            aria-label={tHeader(
+              collapsed ? "expand_sidebar" : "collapse_sidebar",
+            )}
             onClick={() => setCollapsed(!collapsed)}
           >
             {collapsed ? (
@@ -161,7 +165,7 @@ export default function OwnerLayout({
             {sidebarItems.map((section, i) => (
               <div key={i}>
                 {!collapsed && (
-                  <h3 className="mb-2 px-3 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3 className="mb-2 hidden px-3 text-2xs font-semibold uppercase tracking-wider text-muted-foreground md:block">
                     {t(section.titleKey)}
                   </h3>
                 )}
@@ -169,26 +173,29 @@ export default function OwnerLayout({
                   {section.items.map((item, j) => {
                     const isActive = pathname === item.href;
                     return (
-                      <Link key={j} href={item.href}>
-                        <Button
-                          variant={isActive ? "outline" : "ghost"}
-                          className={cn(
-                            "w-full justify-start gap-3",
-                            collapsed && "justify-center px-2",
-                          )}
-                          size="sm"
+                      <Button
+                        key={j}
+                        asChild
+                        variant={isActive ? "outline" : "ghost"}
+                        size="sm"
+                        className={cn(
+                          "w-full justify-center gap-3 px-2",
+                          !collapsed && "md:justify-start md:px-3",
+                        )}
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={isActive ? "page" : undefined}
+                          aria-label={t(item.titleKey)}
                         >
-                          <item.icon
-                            className={cn(
-                              "h-4 w-4 shrink-0",
-                              isActive && "text-primary",
-                            )}
-                          />
+                          <item.icon className="h-4 w-4 shrink-0" />
                           {!collapsed && (
-                            <span className="truncate">{t(item.titleKey)}</span>
+                            <span className="hidden truncate md:inline">
+                              {t(item.titleKey)}
+                            </span>
                           )}
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     );
                   })}
                 </div>
@@ -199,7 +206,7 @@ export default function OwnerLayout({
 
         {/* Footer */}
         {!collapsed && (
-          <div className="border-t p-4">
+          <div className="hidden border-t p-4 md:block">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <div className="h-2 w-2 rounded-full bg-success-bg" />
               <span>{t("system_online")}</span>
@@ -210,7 +217,7 @@ export default function OwnerLayout({
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto bg-background">
-        <div className="h-full p-6">{children}</div>
+        <div className="h-full p-4 md:p-6">{children}</div>
       </main>
     </div>
   );

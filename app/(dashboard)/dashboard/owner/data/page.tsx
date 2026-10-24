@@ -21,7 +21,7 @@ export default function DataIntegrityPage(): React.ReactElement {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
           <p className="text-muted-foreground">Checking data integrity...</p>
         </div>
       </div>

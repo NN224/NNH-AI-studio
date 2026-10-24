@@ -23,7 +23,7 @@ function getStatusIcon(
     case "warning":
       return <AlertCircle className="h-5 w-5 text-warning" />;
     case "skipped":
-      return <SkipForward className="h-5 w-5 text-ui-7" />;
+      return <SkipForward className="h-5 w-5 text-muted-foreground" />;
   }
 }
 
@@ -32,11 +32,23 @@ function getStatusBadge(
 ): React.ReactElement {
   switch (status) {
     case "pass":
-      return <Badge className="bg-success-bg">PASS</Badge>;
+      return (
+        <Badge variant="outline" className="text-success">
+          PASS
+        </Badge>
+      );
     case "fail":
-      return <Badge variant="destructive">FAIL</Badge>;
+      return (
+        <Badge variant="outline" className="text-danger">
+          FAIL
+        </Badge>
+      );
     case "warning":
-      return <Badge className="bg-warning-bg">WARNING</Badge>;
+      return (
+        <Badge variant="outline" className="text-warning">
+          WARNING
+        </Badge>
+      );
     case "skipped":
       return <Badge variant="outline">SKIPPED</Badge>;
   }
@@ -51,15 +63,13 @@ export function DiagnosticTestRow({
   return (
     <Card
       size="compact"
-      className={`transition-colors ${
+      className={
         test.status === "fail"
-          ? "bg-danger-bg/10 dark:bg-danger-bg/10 border-danger-border dark:border-danger-border"
+          ? "border-danger-border/30"
           : test.status === "warning"
-            ? "bg-warning-bg/10 dark:bg-warning-bg/10 border-warning-border dark:border-warning-border"
-            : test.status === "skipped"
-              ? "bg-ui-11 dark:bg-ui-1/20 border-ui-9 dark:border-ui-3"
-              : ""
-      }`}
+            ? "border-warning-border/30"
+            : ""
+      }
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5">{getStatusIcon(test.status)}</div>
@@ -68,7 +78,7 @@ export function DiagnosticTestRow({
             <h4 className="font-medium text-sm">{test.name}</h4>
             {getStatusBadge(test.status)}
             {test.latency > 0 && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {test.latency}ms
               </span>
             )}
@@ -76,34 +86,31 @@ export function DiagnosticTestRow({
           <p
             className={`text-sm ${
               test.status === "fail"
-                ? "text-danger dark:text-danger"
+                ? "text-danger"
                 : test.status === "warning"
-                  ? "text-warning dark:text-warning"
-                  : test.status === "skipped"
-                    ? "text-ui-6"
-                    : "text-muted-foreground"
+                  ? "text-warning"
+                  : "text-muted-foreground"
             }`}
           >
             {test.message}
           </p>
 
           {(test.error ?? "").trim() !== "" && (
-            <div className="mt-3 p-3 bg-danger-bg/10 dark:bg-danger-bg/10 rounded-lg">
+            <div className="mt-3 rounded-lg bg-muted p-3">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-medium text-danger">
                   Error (copy and paste to AI):
                 </span>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="ghost"
-                  className="h-6 text-xs"
                   onClick={() => void copyError(test)}
                 >
-                  <Copy className="h-3 w-3 me-1" />
+                  <Copy className="h-3 w-3" />
                   Copy
                 </Button>
               </div>
-              <pre className="text-xs text-danger dark:text-danger whitespace-pre-wrap font-mono overflow-x-auto">
+              <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-danger">
                 {test.error}
               </pre>
             </div>

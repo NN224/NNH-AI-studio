@@ -37,7 +37,7 @@ export function OwnerQuickStatsGrid({
             ) : (
               <AlertCircle className="h-5 w-5 text-danger" />
             )}
-            <span className="text-2xl font-bold">
+            <span className="text-2xl font-bold tabular-nums">
               {stats.systemHealth?.dbConnected === true
                 ? t("online")
                 : t("offline")}
@@ -61,7 +61,7 @@ export function OwnerQuickStatsGrid({
         </CardHeader>
         <CardContent>
           <div
-            className={`text-2xl font-bold ${getHealthColor(stats.integrations?.score ?? 0)}`}
+            className={`text-2xl font-bold tabular-nums ${getHealthColor(stats.integrations?.score ?? 0)}`}
           >
             {stats.integrations?.score ?? 0}%
           </div>
@@ -84,7 +84,7 @@ export function OwnerQuickStatsGrid({
         </CardHeader>
         <CardContent>
           <div
-            className={`text-2xl font-bold ${getHealthColor(stats.dataIntegrity?.score ?? 0)}`}
+            className={`text-2xl font-bold tabular-nums ${getHealthColor(stats.dataIntegrity?.score ?? 0)}`}
           >
             {stats.dataIntegrity?.score ?? 0}%
           </div>
@@ -107,7 +107,7 @@ export function OwnerQuickStatsGrid({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-primary">
+          <div className="text-2xl font-bold tabular-nums">
             {stats.dataIntegrity?.stats.totalReviews ?? 0}
           </div>
           <p className="text-xs text-muted-foreground mt-1">

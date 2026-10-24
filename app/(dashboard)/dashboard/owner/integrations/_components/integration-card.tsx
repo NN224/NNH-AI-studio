@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { IntegrationStatus } from "@/app/actions/owner/owner-health";
+import { getStatusText } from "./integration-helpers";
 
 export function IntegrationCard({
   integration,
@@ -11,11 +12,11 @@ export function IntegrationCard({
   const getStatusColor = (status: string): string => {
     switch (status) {
       case "online":
-        return "border-success-border/30 bg-success-bg/5";
+        return "border-success-border/30";
       case "degraded":
-        return "border-warning-border/30 bg-warning-bg/5";
+        return "border-warning-border/30";
       case "offline":
-        return "border-danger-border/30 bg-danger-bg/5";
+        return "border-danger-border/30";
       default:
         return "";
     }
@@ -42,18 +43,13 @@ export function IntegrationCard({
           </p>
           <div className="flex items-center gap-3 text-xs">
             <Badge
-              variant={
-                integration.status === "online"
-                  ? "default"
-                  : integration.status === "degraded"
-                    ? "secondary"
-                    : "destructive"
-              }
+              variant="outline"
+              className={getStatusText(integration.status)}
             >
               {integration.status}
             </Badge>
             {(integration.latency ?? 0) > 0 && (
-              <span className="text-muted-foreground">
+              <span className="tabular-nums text-muted-foreground">
                 {integration.latency}ms
               </span>
             )}
