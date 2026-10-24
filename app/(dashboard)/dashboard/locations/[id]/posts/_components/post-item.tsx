@@ -24,7 +24,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { LocationPostDisplayItem } from "@/app/data/posts";
 import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
@@ -144,7 +143,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-purple-500/30 bg-purple-500/10 text-purple-400 text-caption"
+            className="border-muted bg-muted/40 text-muted-foreground text-caption"
           >
             {t("status_scheduled")}
           </Badge>
@@ -182,7 +181,7 @@ export function PostItem({
     >
       {/* Post Thumbnail */}
       {post.imageUrl && (
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
           <Image
             unoptimized={!isProxiedImageHost(post.imageUrl)}
             src={post.imageUrl}
@@ -247,23 +246,22 @@ export function PostItem({
                 open={showDeleteDialog}
                 onOpenChange={setShowDeleteDialog}
               >
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={isDeleting}
-                    className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    {isDeleting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <>
-                        <Trash2 className="me-1 h-3.5 w-3.5" />
-                        {t("delete_post")}
-                      </>
-                    )}
-                  </Button>
-                </AlertDialogTrigger>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={isDeleting}
+                  onClick={() => setShowDeleteDialog(true)}
+                  className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  {isDeleting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <>
+                      <Trash2 className="me-1 h-3.5 w-3.5" />
+                      {t("delete_post")}
+                    </>
+                  )}
+                </Button>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
@@ -292,7 +290,7 @@ export function PostItem({
 
           {/* Event / Offer Header with Title and Date Range */}
           {post.event && (
-            <div className="space-y-1 rounded-md border border-border/50 bg-muted/20 p-2.5">
+            <div className="space-y-1 rounded-lg border border-border/50 bg-muted/20 p-2.5">
               <h4 className="text-sm font-semibold text-foreground">
                 {post.event.title}
               </h4>
@@ -306,8 +304,8 @@ export function PostItem({
           {/* Offer Coupon Code Chip with Copy Button */}
           {post.topicType === "OFFER" && post.offer?.couponCode && (
             <div className="flex items-center gap-2 pt-0.5">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
-                <Tag className="h-3.5 w-3.5 text-primary" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
+                <Tag className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>{post.offer.couponCode}</span>
               </span>
               <Button
@@ -342,7 +340,7 @@ export function PostItem({
         {/* CTA Button Badge / Link if present */}
         {post.callToAction && (
           <div className="pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded border border-border/50 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
               <span>{t("button_label_prefix")}</span>
               <span className="font-medium text-foreground">
                 {post.callToAction.actionType}

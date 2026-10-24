@@ -2,13 +2,14 @@
 
 import type { JSX } from "react";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 
 export function PosterTipsCard(): JSX.Element {
   const t = useTranslations("reviewLink");
 
   return (
-    <div className="bg-brand-500/10 border border-border rounded-xl p-4">
-      <p className="text-brand-400 text-sm font-semibold mb-2">
+    <Card size="compact">
+      <p className="text-foreground text-sm font-semibold mb-2">
         {t("pro_tips")}
       </p>
       <ul className="text-ui-7 text-xs space-y-1.5">
@@ -17,6 +18,6 @@ export function PosterTipsCard(): JSX.Element {
         <li>• {t("tip_laminate")}</li>
         <li>• {t("tip_receipts")}</li>
       </ul>
-    </div>
+    </Card>
   );
 }

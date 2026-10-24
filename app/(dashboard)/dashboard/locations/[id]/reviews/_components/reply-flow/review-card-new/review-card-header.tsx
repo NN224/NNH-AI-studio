@@ -32,7 +32,7 @@ export function ReviewCardHeader({
             e.currentTarget.style.display = "none";
           }}
         />
-        <AvatarFallback className="bg-gradient-to-br from-info-bg to-purple-600 text-ui-12 font-semibold">
+        <AvatarFallback className="bg-muted text-foreground font-semibold">
           {initials}
         </AvatarFallback>
       </Avatar>

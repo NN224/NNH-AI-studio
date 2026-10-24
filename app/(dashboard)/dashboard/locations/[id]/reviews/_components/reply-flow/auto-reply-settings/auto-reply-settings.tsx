@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { useAutoReplySettings } from "./use-auto-reply-settings";
 import { AutoReplyHeader } from "./auto-reply-header";
 import { AutoReplyUpgradeBanner } from "./auto-reply-upgrade-banner";
@@ -45,22 +46,15 @@ export function AutoReplySettingsPanel({
 
   if (isLoading) {
     return (
-      <div className="bg-ui-2/30 border rounded-xl p-4">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-4 h-4 animate-spin text-ui-7" />
-          <span className="text-sm text-ui-7">{t("loading")}</span>
-        </div>
-      </div>
+      <Card size="compact" className="flex-row items-center gap-3">
+        <Loader2 className="w-4 h-4 animate-spin text-ui-7" />
+        <span className="text-sm text-ui-7">{t("loading")}</span>
+      </Card>
     );
   }
 
   return (
-    <div
-      className={cn(
-        "bg-ui-2/30 border rounded-xl overflow-hidden transition-colors",
-        state.enabled ? "bg-success-bg/5" : "",
-      )}
-    >
+    <Card className="gap-0 py-0 overflow-hidden">
       {/* Header Row — Always visible */}
       <AutoReplyHeader
         enabled={state.enabled}
@@ -116,6 +110,6 @@ export function AutoReplySettingsPanel({
           void handleReplyToUnreplied();
         }}
       />
-    </div>
+    </Card>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -85,12 +86,9 @@ export function TemplateRow({
   };
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border border-border bg-ui-2/60 p-3 transition-colors",
-        template.isActive !== true && "opacity-50",
-        expanded && "bg-brand-500/5",
-      )}
+    <Card
+      size="compact"
+      className={cn("p-3", template.isActive !== true && "opacity-50")}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 cursor-pointer" onClick={onToggleExpand}>
@@ -129,24 +127,26 @@ export function TemplateRow({
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
+            aria-label={t("edit_template")}
             onClick={onEdit}
           >
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive"
+            size="icon-sm"
+            aria-label={t("delete")}
+            className="text-destructive hover:text-destructive"
             onClick={onDelete}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
+            aria-label={template.name}
+            aria-expanded={expanded}
             onClick={onToggleExpand}
           >
             {expanded ? (
@@ -168,7 +168,7 @@ export function TemplateRow({
                   {template.description}
                 </p>
               )}
-            <div className="rounded border border-border bg-muted/50 p-3 text-sm whitespace-pre-wrap">
+            <div className="rounded-lg border border-border bg-muted/50 p-3 text-sm whitespace-pre-wrap">
               {preview.length > 200 ? `${preview.slice(0, 200)}...` : preview}
             </div>
             {((content.en?.length ?? 0) > 1 ||
@@ -184,6 +184,6 @@ export function TemplateRow({
           </div>
         </>
       )}
-    </div>
+    </Card>
   );
 }

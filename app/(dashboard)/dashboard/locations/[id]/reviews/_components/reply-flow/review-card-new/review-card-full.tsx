@@ -59,8 +59,8 @@ export function ReviewCardFull({
       className={cn(
         "relative transition-all",
         isUrgent && "border-danger-border/30",
-        selectable && "cursor-pointer hover:border-primary/50",
-        isSelected && "border-primary bg-primary/5 ring-1 ring-primary/30",
+        selectable && "cursor-pointer",
+        isSelected && "ring-2 ring-ring",
       )}
       onClick={selectable ? onCardClick : undefined}
     >
@@ -78,12 +78,7 @@ export function ReviewCardFull({
               onCheckedChange={(checked) =>
                 onSelectionChange?.(checked as boolean)
               }
-              className={cn(
-                "h-5 w-5 border-2",
-                isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-ui-5 bg-ui-2",
-              )}
+              className="h-5 w-5"
             />
           </div>
         )}

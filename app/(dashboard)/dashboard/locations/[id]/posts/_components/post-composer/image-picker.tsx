@@ -4,12 +4,9 @@ import type React from "react";
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import {
-  Image as ImageIcon,
-  Link as LinkIcon,
-  X,
-} from "lucide-react";
+import { Image as ImageIcon, Link as LinkIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PostImageChoice } from "@/app/data/posts";
@@ -39,7 +36,7 @@ export function ImagePicker({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-border/50 bg-muted/20 p-3.5">
+    <Card size="compact" className="space-y-3">
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium flex items-center gap-1.5">
           <ImageIcon className="h-4 w-4 text-muted-foreground" />
@@ -60,7 +57,7 @@ export function ImagePicker({
       </div>
 
       {selectedImageUrl ? (
-        <div className="relative aspect-video max-w-xs overflow-hidden rounded-md border border-border/60 bg-background/50">
+        <div className="relative aspect-video max-w-xs overflow-hidden rounded-lg border border-border/60 bg-background/50">
           <Image
             unoptimized={!isProxiedImageHost(selectedImageUrl)}
             src={selectedImageUrl}
@@ -72,11 +69,12 @@ export function ImagePicker({
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              variant={imageTab === "library" ? "outline" : "ghost"}
+              variant="outline"
               size="sm"
+              aria-pressed={imageTab === "library"}
               onClick={() => setImageTab("library")}
               className="h-7 text-xs"
             >
@@ -85,8 +83,9 @@ export function ImagePicker({
             </Button>
             <Button
               type="button"
-              variant={imageTab === "url" ? "outline" : "ghost"}
+              variant="outline"
               size="sm"
+              aria-pressed={imageTab === "url"}
               onClick={() => setImageTab("url")}
               className="h-7 text-xs"
             >
@@ -97,7 +96,7 @@ export function ImagePicker({
 
           {imageTab === "library" ? (
             imageChoices.length > 0 ? (
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 max-h-36 overflow-y-auto rounded-md border border-border/40 p-1.5">
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 max-h-36 overflow-y-auto rounded-lg border border-border/40 p-1.5">
                 {imageChoices.map((choice) => (
                   <Button
                     key={choice.id}
@@ -145,6 +144,6 @@ export function ImagePicker({
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

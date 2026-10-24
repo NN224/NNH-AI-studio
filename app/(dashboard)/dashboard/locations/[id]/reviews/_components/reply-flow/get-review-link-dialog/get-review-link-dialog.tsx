@@ -70,7 +70,7 @@ export function GetReviewLinkDialog({
       <DialogContent className="max-w-4xl bg-ui-2 border-border max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-ui-12 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-brand-400" />
+            <Sparkles className="w-5 h-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription className="text-ui-7">
@@ -80,17 +80,11 @@ export function GetReviewLinkDialog({
 
         <Tabs defaultValue="poster" className="mt-4">
           <TabsList className="grid w-full grid-cols-2 bg-ui-3/50">
-            <TabsTrigger
-              value="poster"
-              className="data-[state=active]:bg-brand-500/20"
-            >
+            <TabsTrigger value="poster">
               <Image className="w-4 h-4 me-2" />
               {t("tab_poster")}
             </TabsTrigger>
-            <TabsTrigger
-              value="share"
-              className="data-[state=active]:bg-brand-500/20"
-            >
+            <TabsTrigger value="share">
               <MessageCircle className="w-4 h-4 me-2" />
               {t("tab_share")}
             </TabsTrigger>

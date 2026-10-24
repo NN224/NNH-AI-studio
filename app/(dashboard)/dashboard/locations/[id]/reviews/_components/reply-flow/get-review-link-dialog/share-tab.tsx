@@ -5,7 +5,6 @@ import { Copy, Check, ExternalLink, Mail, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TabsContent } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { SharePlatform } from "./use-review-link-actions";
 
@@ -25,6 +24,7 @@ export function ShareTab({
   onShare,
 }: ShareTabProps): JSX.Element {
   const t = useTranslations("reviewLink");
+  const tLink = useTranslations("review_link");
 
   return (
     <TabsContent value="share" className="space-y-4 mt-4">
@@ -36,18 +36,13 @@ export function ShareTab({
 
       {/* Link Input with Copy Button */}
       <div className="flex gap-2">
-        <Input
-          readOnly
-          value={safeReviewLink}
-          className="bg-ui-3 border-ui-12/10 text-ui-8 text-sm font-mono"
-        />
+        <Input readOnly value={safeReviewLink} className="text-sm font-mono" />
         <Button
           onClick={onCopy}
           variant="outline"
-          className={cn(
-            "shrink-0 transition-all",
-            copied && "bg-brand-500/20 border-border text-brand-400",
-          )}
+          size="icon"
+          aria-label={copied ? tLink("copied") : tLink("copy")}
+          className="shrink-0"
         >
           {copied ? (
             <Check className="w-4 h-4" />
@@ -65,26 +60,26 @@ export function ShareTab({
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="outline"
-            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-success-bg/10 hover:border-success-border/30"
+            className="flex-col h-auto py-3"
             onClick={() => onShare("whatsapp")}
           >
-            <MessageCircle className="w-5 h-5 mb-1 text-success" />
+            <MessageCircle className="w-5 h-5 mb-1 text-muted-foreground" />
             <span className="text-xs text-ui-7">WhatsApp</span>
           </Button>
           <Button
             variant="outline"
-            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-info-bg/10 hover:border-info-border/30"
+            className="flex-col h-auto py-3"
             onClick={() => onShare("email")}
           >
-            <Mail className="w-5 h-5 mb-1 text-info" />
+            <Mail className="w-5 h-5 mb-1 text-muted-foreground" />
             <span className="text-xs text-ui-7">Email</span>
           </Button>
           <Button
             variant="outline"
-            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-purple-500/10 hover:border-purple-500/30"
+            className="flex-col h-auto py-3"
             onClick={() => onShare("sms")}
           >
-            <MessageCircle className="w-5 h-5 mb-1 text-purple-400" />
+            <MessageCircle className="w-5 h-5 mb-1 text-muted-foreground" />
             <span className="text-xs text-ui-7">SMS</span>
           </Button>
         </div>

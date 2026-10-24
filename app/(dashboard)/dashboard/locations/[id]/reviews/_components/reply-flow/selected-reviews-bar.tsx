@@ -26,7 +26,7 @@ export function SelectedReviewsBar({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 p-2 bg-ui-2/50 border border-border rounded-xl",
+        "flex items-center gap-2 p-2 bg-ui-2/50 border border-border rounded-lg",
         className,
       )}
     >
@@ -68,6 +68,7 @@ export function SelectedReviewsBar({
               variant="ghost"
               size="auto"
               onClick={() => void onRemove(review.id)}
+              aria-label={review.reviewerName}
               className="rounded p-0.5 text-muted-foreground hover:text-foreground"
             >
               <X className="size-3" />

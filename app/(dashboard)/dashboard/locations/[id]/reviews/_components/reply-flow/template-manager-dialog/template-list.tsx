@@ -35,7 +35,7 @@ export function TemplateList({
     <ScrollArea className="flex-1">
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground" />
         </div>
       ) : loadError ? (
         <div className="text-center py-8 text-muted-foreground">

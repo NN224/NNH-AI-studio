@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import type { AutoReplyStats } from "./auto-reply-settings-helpers";
 
 interface AutoReplyStatsCardsProps {
@@ -15,14 +16,14 @@ export function AutoReplyStatsCards({
   const t = useTranslations("auto_reply_settings");
 
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <div className="bg-ui-2/50 rounded-lg p-2 text-center">
+    <div className="grid grid-cols-2 gap-2 tabular-nums">
+      <Card size="compact" className="p-2 text-center">
         <span className="text-success text-lg font-bold block">
           {stats.repliesSentToday}
         </span>
         <span className="text-ui-6 text-2xs">{t("sent_today")}</span>
-      </div>
-      <div className="bg-ui-2/50 rounded-lg p-2 text-center">
+      </Card>
+      <Card size="compact" className="p-2 text-center">
         <span
           className={cn(
             "text-lg font-bold block",
@@ -32,7 +33,7 @@ export function AutoReplyStatsCards({
           {stats.pendingApproval}
         </span>
         <span className="text-ui-6 text-2xs">{t("pending_approval")}</span>
-      </div>
+      </Card>
     </div>
   );
 }

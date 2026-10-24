@@ -131,7 +131,7 @@ export function PostComposer({
   };
 
   return (
-    <Card className="border-border/60 bg-card/60 backdrop-blur-sm shadow-sm">
+    <Card>
       <CardHeader className="pb-4">
         <CardTitle className="text-xl font-semibold tracking-tight">
           {t("composer_title")}
@@ -151,6 +151,7 @@ export function PostComposer({
         <AiWriter
           locationId={locationId}
           summary={summary}
+          topicType={topicType}
           onApplyText={setSummary}
           aiWritesRemaining={aiWritesRemaining}
           aiWritesLimit={aiWritesLimit}

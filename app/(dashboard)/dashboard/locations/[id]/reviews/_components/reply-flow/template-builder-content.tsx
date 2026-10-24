@@ -70,98 +70,91 @@ export function TemplateBuilderContent({
   );
 
   return (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">
-                  {t("template_content")}
-                </Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        className="gap-2"
-                        disabled={isOptimizing || !hasValue(currentContent)}
-                        onClick={onOptimize}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        {isOptimizing ? (
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5 text-purple-500" />
-                        )}
-                        {t("optimize_with_ai")}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">
-                      <p className="text-xs">{t("ai_optimize_hint")}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-
-              <Tabs
-                onValueChange={(value) =>
-                  onLanguageChange(value as SupportedLanguage)
-                }
-                value={activeLanguage}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Label className="text-sm font-medium">{t("template_content")}</Label>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                className="gap-2"
+                disabled={isOptimizing || !hasValue(currentContent)}
+                onClick={onOptimize}
+                size="sm"
+                type="button"
+                variant="outline"
               >
-                <TabsList className="grid w-full grid-cols-3">
-                  {languageTabs.map((language) => (
-                    <TabsTrigger
-                      key={language.code}
-                      className="gap-1.5 text-xs"
-                      value={language.code}
-                    >
-                      <span>{language.flag}</span>
-                      {t(language.nameKey)}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
+                {isOptimizing ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                {t("optimize_with_ai")}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              <p className="text-xs">{t("ai_optimize_hint")}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
 
-                <TabsContent className="mt-3" value="en">
-                  <Textarea
-                    {...englishField}
-                    className="min-h-[200px] font-mono text-sm"
-                    dir="ltr"
-                    maxLength={4096}
-                    placeholder={contentPlaceholderEn}
-                    ref={assignTextareaRef(englishField.ref, textareaEnRef)}
-                  />
-                </TabsContent>
+      <Tabs
+        onValueChange={(value) => onLanguageChange(value as SupportedLanguage)}
+        value={activeLanguage}
+      >
+        <TabsList className="grid w-full grid-cols-3">
+          {languageTabs.map((language) => (
+            <TabsTrigger
+              key={language.code}
+              className="gap-1.5 text-xs"
+              value={language.code}
+            >
+              <span>{language.flag}</span>
+              {t(language.nameKey)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-                <TabsContent className="mt-3" value="ar">
-                  <Textarea
-                    {...arabicField}
-                    className="min-h-[200px] font-mono text-sm"
-                    dir="rtl"
-                    maxLength={4096}
-                    placeholder={contentPlaceholderAr}
-                    ref={assignTextareaRef(arabicField.ref, textareaArRef)}
-                  />
-                </TabsContent>
+        <TabsContent className="mt-3" value="en">
+          <Textarea
+            {...englishField}
+            className="min-h-[200px] font-mono text-sm"
+            dir="ltr"
+            maxLength={4096}
+            placeholder={contentPlaceholderEn}
+            ref={assignTextareaRef(englishField.ref, textareaEnRef)}
+          />
+        </TabsContent>
 
-                <TabsContent className="mt-3" value="ru">
-                  <Textarea
-                    {...russianField}
-                    className="min-h-[200px] font-mono text-sm"
-                    dir="ltr"
-                    maxLength={4096}
-                    placeholder={contentPlaceholderRu}
-                    ref={assignTextareaRef(russianField.ref, textareaRuRef)}
-                  />
-                </TabsContent>
-              </Tabs>
+        <TabsContent className="mt-3" value="ar">
+          <Textarea
+            {...arabicField}
+            className="min-h-[200px] font-mono text-sm"
+            dir="rtl"
+            maxLength={4096}
+            placeholder={contentPlaceholderAr}
+            ref={assignTextareaRef(arabicField.ref, textareaArRef)}
+          />
+        </TabsContent>
 
-              <p className="text-xs text-muted-foreground">{spintaxHint}</p>
+        <TabsContent className="mt-3" value="ru">
+          <Textarea
+            {...russianField}
+            className="min-h-[200px] font-mono text-sm"
+            dir="ltr"
+            maxLength={4096}
+            placeholder={contentPlaceholderRu}
+            ref={assignTextareaRef(russianField.ref, textareaRuRef)}
+          />
+        </TabsContent>
+      </Tabs>
 
-              {typeof contentErrorMessage === "string" && (
-                <p className="text-xs text-destructive">
-                  {contentErrorMessage}
-                </p>
-              )}
-            </div>
+      <p className="text-xs text-muted-foreground">{spintaxHint}</p>
 
+      {typeof contentErrorMessage === "string" && (
+        <p className="text-xs text-destructive">{contentErrorMessage}</p>
+      )}
+    </div>
   );
 }

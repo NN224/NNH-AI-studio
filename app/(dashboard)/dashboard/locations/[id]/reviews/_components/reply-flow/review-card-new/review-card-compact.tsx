@@ -68,7 +68,7 @@ export function ReviewCardCompact({
       className={cn(
         "flex items-start gap-3 transition-all",
         selectable && "cursor-pointer",
-        isSelected && "bg-primary/5",
+        isSelected && "bg-accent",
       )}
       onClick={selectable ? onCardClick : undefined}
     >
@@ -80,12 +80,6 @@ export function ReviewCardCompact({
             onCheckedChange={(checked) =>
               onSelectionChange?.(checked as boolean)
             }
-            className={cn(
-              "h-4 w-4 border-2",
-              isSelected
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-ui-5 bg-ui-2",
-            )}
           />
         </div>
       )}
@@ -99,7 +93,7 @@ export function ReviewCardCompact({
             e.currentTarget.style.display = "none";
           }}
         />
-        <AvatarFallback className="bg-gradient-to-br from-info-bg to-purple-600 text-ui-12 text-xs font-semibold">
+        <AvatarFallback className="bg-muted text-foreground text-xs font-semibold">
           {initials}
         </AvatarFallback>
       </Avatar>
@@ -148,7 +142,7 @@ export function ReviewCardCompact({
         </div>
 
         {/* Comment (truncated) */}
-        <p className="text-ui-8 text-xs line-clamp-2 mb-2">
+        <p dir="auto" className="text-ui-8 text-xs line-clamp-2 mb-2">
           {review.comment ?? t("no_comment")}
         </p>
 
@@ -188,7 +182,7 @@ export function ReviewCardCompact({
                 e.stopPropagation();
                 onEditReply?.(review);
               }}
-              className="h-7 px-2.5 text-2xs border-ui-12/10 text-ui-8"
+              className="h-7 px-2.5 text-2xs"
             >
               <Edit3 className="w-3 h-3 me-1" />
               {t("edit_reply")}
@@ -224,6 +218,7 @@ export function ReviewCardCompact({
             {canDraftAIReply ? (
               <Button
                 size="sm"
+                variant="outline"
                 onClick={(e) => {
                   e.stopPropagation();
                   onGenerateAIReply?.(review);
@@ -238,7 +233,7 @@ export function ReviewCardCompact({
                 asChild
                 size="sm"
                 variant="outline"
-                className="h-7 px-2.5 text-2xs border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                className="h-7 px-2.5 text-2xs"
               >
                 <Link
                   href="/pricing"
@@ -254,12 +249,12 @@ export function ReviewCardCompact({
             )}
             <Button
               size="sm"
-              variant="outline"
+              variant="ghost"
               onClick={(e) => {
                 e.stopPropagation();
                 onWriteReply?.(review);
               }}
-              className="h-7 px-2.5 text-2xs border-ui-12/10 text-ui-8"
+              className="h-7 px-2.5 text-2xs"
             >
               {t("manual")}
             </Button>

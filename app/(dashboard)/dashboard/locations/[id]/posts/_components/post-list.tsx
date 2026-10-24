@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PostItem } from "./post-item";
 import type { LocationPostDisplayItem } from "@/app/data/posts";
 
@@ -36,17 +37,12 @@ export function PostList({
       </div>
 
       {posts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border/80 bg-muted/10 p-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/40 text-muted-foreground">
-            <Newspaper className="h-6 w-6" />
-          </div>
-          <h3 className="mt-3 text-sm font-medium text-foreground">
-            {t("empty_posts_title")}
-          </h3>
-          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-            {t("empty_posts_description")}
-          </p>
-        </div>
+        <EmptyState
+          bordered
+          icon={Newspaper}
+          title={t("empty_posts_title")}
+          description={t("empty_posts_description")}
+        />
       ) : (
         <div className="space-y-3">
           {visiblePosts.map((post) => (

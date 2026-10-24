@@ -3,7 +3,6 @@
 import React from "react";
 import { Search, CheckSquare, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,9 +14,11 @@ import {
 } from "@/components/ui/select";
 import type { SortBy } from "../_types";
 
+type ReviewFilter = "all" | "pending" | "replied" | "negative";
+
 interface ReviewsToolbarProps {
-  filter: "all" | "pending" | "replied" | "negative";
-  onFilterChange: (f: "all" | "pending" | "replied" | "negative") => void;
+  filter: ReviewFilter;
+  onFilterChange: (f: ReviewFilter) => void;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
   sortBy: SortBy;
@@ -38,69 +39,58 @@ export function ReviewsToolbar({
 }: ReviewsToolbarProps): React.JSX.Element {
   const t = useTranslations("reviews_page");
 
+  const filters: Array<{ id: ReviewFilter; label: string; text: string }> = [
+    { id: "all", label: t("filter_all_label"), text: t("all") },
+    { id: "pending", label: t("filter_pending_label"), text: t("pending") },
+    { id: "replied", label: t("filter_replied_label"), text: t("replied") },
+    {
+      id: "negative",
+      label: t("filter_negative_label"),
+      text: t("negative_stars"),
+    },
+  ];
+
   return (
     <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-3">
       {/* Title & Filters */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-ui-12 font-semibold text-sm">{t("all_reviews")}</h3>
 
         <div
-          className="flex bg-ui-3/60 rounded-lg p-0.5 border border-border"
-          role="tablist"
+          className="flex flex-wrap gap-1"
+          role="group"
           aria-label={t("review_filters")}
         >
-          {(["all", "pending", "replied", "negative"] as const).map((f) => {
-            const label =
-              f === "all"
-                ? t("filter_all_label")
-                : f === "pending"
-                  ? t("filter_pending_label")
-                  : f === "replied"
-                    ? t("filter_replied_label")
-                    : t("filter_negative_label");
-            return (
-              <Button
-                key={f}
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onFilterChange(f)}
-                role="tab"
-                aria-selected={filter === f}
-                aria-pressed={filter === f}
-                aria-label={label}
-              >
-                {f === "negative" && (
-                  <span
-                    className="w-1.5 h-1.5 bg-danger-bg rounded-full inline-block me-1"
-                    aria-hidden="true"
-                  />
-                )}
-                {f === "all"
-                  ? t("all")
-                  : f === "pending"
-                    ? t("pending")
-                    : f === "replied"
-                      ? t("replied")
-                      : t("negative_stars")}
-              </Button>
-            );
-          })}
+          {filters.map((f) => (
+            <Button
+              key={f.id}
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => onFilterChange(f.id)}
+              aria-pressed={filter === f.id}
+              aria-label={f.label}
+            >
+              {f.id === "negative" && (
+                <span
+                  className="w-1.5 h-1.5 bg-danger-bg rounded-full inline-block"
+                  aria-hidden="true"
+                />
+              )}
+              {f.text}
+            </Button>
+          ))}
         </div>
       </div>
 
       {/* Actions: Select toggle, search, sort */}
       <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
         <Button
-          variant={selectionMode ? "default" : "outline"}
+          variant="outline"
           size="sm"
           onClick={onToggleSelectionMode}
-          className={cn(
-            "text-xs gap-1.5 h-8",
-            selectionMode
-              ? "bg-primary text-black hover:bg-primary/90"
-              : "border-border text-ui-8 hover:bg-ui-3",
-          )}
+          aria-pressed={selectionMode}
+          className="text-xs"
         >
           <CheckSquare className="w-3.5 h-3.5" />
           <span>{t("select")}</span>
@@ -112,9 +102,10 @@ export function ReviewsToolbar({
           <Input
             type="text"
             placeholder={t("search")}
+            aria-label={t("search")}
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="w-full sm:w-44 bg-ui-3/50 border-border rounded-lg ps-8 pe-3 py-1.5 text-sm sm:text-xs text-ui-12 placeholder-ui-6"
+            className="h-8 w-full sm:w-44 ps-8 pe-3 text-sm sm:text-xs"
           />
         </div>
 
@@ -123,8 +114,11 @@ export function ReviewsToolbar({
           value={sortBy}
           onValueChange={(v) => onSortByChange(v as SortBy)}
         >
-          <SelectTrigger className="w-full sm:w-[140px] h-8 bg-ui-3/50 border-border text-sm sm:text-xs text-ui-8">
-            <ArrowUpDown className="w-3 h-3 me-1.5 text-ui-6" />
+          <SelectTrigger
+            aria-label={t("sort_by")}
+            className="w-full sm:w-[140px] h-8 text-sm sm:text-xs"
+          >
+            <ArrowUpDown className="w-3 h-3 text-ui-6" />
             <SelectValue placeholder={t("sort_by")} />
           </SelectTrigger>
           <SelectContent>

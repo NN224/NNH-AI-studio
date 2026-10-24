@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import { useReviewTemplateAction } from "@/app/actions/review-templates";
 import { getSentimentFromRating } from "@/lib/validations/review-templates";
 import { useServerAction } from "@/hooks/use-server-action";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import type { ReviewTemplate } from "@/lib/db/schema";
 import type { SupportedLanguage } from "@/lib/validations/review-templates";
 import { useTemplateRecommendations } from "./use-template-recommendations";
@@ -112,12 +112,7 @@ export function TemplateSelector({
   );
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-border bg-gradient-to-br from-brand-500/10 via-background to-info-bg/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
-        className,
-      )}
-    >
+    <Card size="compact" className={className}>
       <div className="flex flex-col gap-4">
         <TemplateSelectorHeader
           rating={rating}
@@ -180,6 +175,6 @@ export function TemplateSelector({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -84,17 +84,13 @@ export function ReviewCardActions({
           {canDraftAIReply ? (
             <Button
               onClick={() => onGenerateAIReply?.(review)}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-info-bg hover:from-purple-700 hover:to-info-bg text-ui-12 shadow-md hover:shadow-lg transition-all gap-2"
+              className="flex-1 gap-2"
             >
               <Sparkles className="h-4 w-4" />
               {t("generate_ai_reply")}
             </Button>
           ) : (
-            <Button
-              asChild
-              variant="outline"
-              className="flex-1 gap-2 border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400"
-            >
+            <Button asChild variant="outline" className="flex-1 gap-2">
               <Link href="/pricing" title={tPlan("upgrade_cta")}>
                 <Lock className="h-4 w-4" />
                 {canDraftReplies === false

@@ -20,7 +20,7 @@ export function ExpiredGoogleBanner({
   return (
     <div
       role="alert"
-      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-warning-border/40 bg-warning-bg/10 text-warning"
+      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-warning-border/40 bg-warning-bg/10 text-warning"
     >
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-lg bg-warning-bg/20 text-warning shrink-0">

@@ -15,7 +15,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 interface PublishFooterProps {
@@ -54,30 +53,27 @@ export function PublishFooter({
             : t("posts_left", { remaining: postsRemaining, limit: postsLimit })}
         </p>
       ) : null}
-      <AlertDialog
-        open={showConfirmDialog}
-        onOpenChange={setShowConfirmDialog}
-      >
-        <AlertDialogTrigger asChild>
-          <Button disabled={!canPublish} className="min-w-[140px]">
-            {isPublishing ? (
-              <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                {t("publishing")}
-              </>
-            ) : (
-              <>
-                <Send className="me-2 h-4 w-4" />
-                {t("publish_button")}
-              </>
-            )}
-          </Button>
-        </AlertDialogTrigger>
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <Button
+          disabled={!canPublish}
+          className="min-w-[140px]"
+          onClick={() => setShowConfirmDialog(true)}
+        >
+          {isPublishing ? (
+            <>
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
+              {t("publishing")}
+            </>
+          ) : (
+            <>
+              <Send className="me-2 h-4 w-4" />
+              {t("publish_button")}
+            </>
+          )}
+        </Button>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("confirm_publish_title")}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("confirm_publish_title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("confirm_publish_description")}
             </AlertDialogDescription>

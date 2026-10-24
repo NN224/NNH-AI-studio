@@ -44,9 +44,10 @@ export default function PostsLoading(): React.JSX.Element {
 
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div
+            <Card
               key={i}
-              className="flex flex-col gap-3 rounded-lg border border-border/50 p-4 sm:flex-row sm:items-start sm:gap-4"
+              size="compact"
+              className="gap-3 sm:flex-row sm:items-start sm:gap-4"
             >
               <Skeleton className="aspect-square w-full rounded-md sm:h-24 sm:w-24 shrink-0" />
               <div className="flex-1 space-y-2.5">
@@ -60,7 +61,7 @@ export default function PostsLoading(): React.JSX.Element {
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-3/4" />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

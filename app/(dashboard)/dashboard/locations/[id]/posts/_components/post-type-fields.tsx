@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,9 +50,13 @@ interface PostTypeFieldsProps {
   topicType: TopicType;
   onTopicTypeChange: (type: TopicType) => void;
   eventData: PostEventState;
-  onEventDataChange: (updater: (prev: PostEventState) => PostEventState) => void;
+  onEventDataChange: (
+    updater: (prev: PostEventState) => PostEventState,
+  ) => void;
   offerData: PostOfferState;
-  onOfferDataChange: (updater: (prev: PostOfferState) => PostOfferState) => void;
+  onOfferDataChange: (
+    updater: (prev: PostOfferState) => PostOfferState,
+  ) => void;
   validationError?: string | null;
 }
 
@@ -71,7 +76,8 @@ export function PostTypeFields({
   const handleStartDateChange = (newStartDate: string): void => {
     onEventDataChange((prev) => {
       // If end date is empty or was identical to the previous start date, advance end date along with start
-      const shouldSyncEndDate = !prev.endDate || prev.endDate === prev.startDate;
+      const shouldSyncEndDate =
+        !prev.endDate || prev.endDate === prev.startDate;
       return {
         ...prev,
         startDate: newStartDate,
@@ -85,12 +91,13 @@ export function PostTypeFields({
       {/* Post Type Segmented Control */}
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">{t("post_type_label")}</Label>
-        <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/60 bg-muted/40 p-1">
+        <div className="flex flex-wrap gap-1">
           <Button
             type="button"
             variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("STANDARD")}
+            className="flex-1"
             aria-pressed={topicType === "STANDARD"}
           >
             {t("type_update")}
@@ -100,6 +107,7 @@ export function PostTypeFields({
             variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("EVENT")}
+            className="flex-1"
             aria-pressed={topicType === "EVENT"}
           >
             {t("type_event")}
@@ -109,6 +117,7 @@ export function PostTypeFields({
             variant="outline"
             size="xs"
             onClick={() => onTopicTypeChange("OFFER")}
+            className="flex-1"
             aria-pressed={topicType === "OFFER"}
           >
             {t("type_offer")}
@@ -125,7 +134,7 @@ export function PostTypeFields({
 
       {/* Event and Offer Shared Fields */}
       {isEventOrOffer && (
-        <div className="space-y-3.5 rounded-lg border border-border/60 bg-muted/20 p-3.5">
+        <Card size="compact" className="space-y-3.5">
           {/* Title with Counter (Max 58 chars) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -134,7 +143,7 @@ export function PostTypeFields({
               </Label>
               <span
                 className={cn(
-                  "text-xs",
+                  "text-xs tabular-nums",
                   eventData.title.length > 58
                     ? "font-semibold text-destructive"
                     : "text-muted-foreground",
@@ -325,7 +334,7 @@ export function PostTypeFields({
               {validationError}
             </p>
           )}
-        </div>
+        </Card>
       )}
     </div>
   );

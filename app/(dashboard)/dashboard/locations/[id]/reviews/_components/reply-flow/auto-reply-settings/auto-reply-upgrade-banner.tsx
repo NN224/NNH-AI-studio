@@ -17,10 +17,7 @@ export function AutoReplyUpgradeBanner(): JSX.Element {
             {tPlan("upgrade_required_title")}
           </p>
           <p className="text-ui-7 text-caption mt-0.5">
-            {tPlan("upgrade_required_desc")}{" "}
-            {t.has("free_plan_drafts_note")
-              ? t("free_plan_drafts_note")
-              : "Free accounts still receive AI reply drafts for approval."}
+            {tPlan("upgrade_required_desc")} {t("free_plan_drafts_note")}
           </p>
         </div>
         <Button

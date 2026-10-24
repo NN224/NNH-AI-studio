@@ -4,7 +4,6 @@ import type React from "react";
 import { FileText, Sparkles, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 import type { ComposerMode } from "./use-reply-composer";
 
 interface ReplyPathCardsProps {
@@ -28,13 +27,8 @@ export function ReplyPathCards({
 }: ReplyPathCardsProps): React.JSX.Element {
   const t = useTranslations("review_templates");
 
-  const workflowCardClass = (mode: ComposerMode): string =>
-    cn(
-      "flex h-full flex-col items-start justify-start gap-2 whitespace-normal rounded-2xl border p-4 text-start font-normal",
-      composerMode === mode
-        ? "border-border bg-brand-500/10 shadow-sm shadow-brand-500/10"
-        : "border-border bg-ui-2/60 hover:border-border hover:bg-brand-500/5",
-    );
+  const workflowCardClass =
+    "flex h-full flex-col items-start justify-start gap-2 whitespace-normal p-4 text-start font-normal";
 
   return (
     <div className="space-y-3">
@@ -49,9 +43,10 @@ export function ReplyPathCards({
           size="auto"
           type="button"
           onClick={onTemplate}
-          className={workflowCardClass("template")}
+          aria-pressed={composerMode === "template"}
+          className={workflowCardClass}
         >
-          <FileText className="h-4 w-4 text-warning" />
+          <FileText className="h-4 w-4 text-muted-foreground" />
           <div>
             <p className="text-sm font-medium">{t("start_with_template")}</p>
             <p className="text-xs text-muted-foreground">
@@ -66,9 +61,10 @@ export function ReplyPathCards({
           type="button"
           onClick={onAI}
           disabled={isGenerating || isSubmitting}
-          className={workflowCardClass("ai")}
+          aria-pressed={composerMode === "ai"}
+          className={workflowCardClass}
         >
-          <Sparkles className="h-4 w-4 text-info" />
+          <Sparkles className="h-4 w-4 text-muted-foreground" />
           <div>
             <p className="text-sm font-medium">
               {hasGenerated ? t("regenerate_ai_draft") : t("use_ai_draft")}
@@ -84,9 +80,10 @@ export function ReplyPathCards({
           size="auto"
           type="button"
           onClick={onManual}
-          className={workflowCardClass("manual")}
+          aria-pressed={composerMode === "manual"}
+          className={workflowCardClass}
         >
-          <PenLine className="h-4 w-4 text-success" />
+          <PenLine className="h-4 w-4 text-muted-foreground" />
           <div>
             <p className="text-sm font-medium">{t("write_manually")}</p>
             <p className="text-xs text-muted-foreground">

@@ -15,9 +15,13 @@ export function ReviewCardComment({
   return (
     <div className="mb-4">
       {comment !== null && comment !== "" ? (
-        <p className="text-sm leading-relaxed text-foreground">{comment}</p>
+        <p dir="auto" className="text-sm leading-relaxed text-foreground">
+          {comment}
+        </p>
       ) : (
-        <p className="text-sm italic text-muted-foreground">{t("no_comment")}</p>
+        <p className="text-sm italic text-muted-foreground">
+          {t("no_comment")}
+        </p>
       )}
     </div>
   );

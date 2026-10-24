@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { Eye, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
 
 export function AutoReplyPreviewCard(): JSX.Element {
   const t = useTranslations("auto_reply_settings");
@@ -14,7 +15,7 @@ export function AutoReplyPreviewCard(): JSX.Element {
         <Eye className="w-3 h-3" />
         {t("preview_label")}
       </Label>
-      <div className="bg-ui-2/50 border border-border rounded-lg p-2.5">
+      <Card size="compact" className="p-2.5">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Star className="w-3 h-3 fill-warning-bg text-warning" />
           <Star className="w-3 h-3 fill-warning-bg text-warning" />
@@ -34,7 +35,7 @@ export function AutoReplyPreviewCard(): JSX.Element {
         <p className="text-muted-foreground text-3xs mt-1.5">
           {t("preview_note")}
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

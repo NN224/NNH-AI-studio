@@ -63,7 +63,7 @@ export function ReviewsSelectionBar({
     selectedDraftCount === 0;
 
   return (
-    <div className="px-4 py-3 border-b border-border bg-primary/5">
+    <div className="px-4 py-3 border-b border-border bg-muted/30">
       {selectedReviews.length > 0 ? (
         <SelectedReviewsBar
           selectedReviews={selectedReviews}
@@ -78,7 +78,7 @@ export function ReviewsSelectionBar({
         <Button
           size="sm"
           variant="outline"
-          className="text-xs border-border text-ui-8 hover:bg-ui-3"
+          className="text-xs"
           onClick={onSelectVisibleUnreplied}
         >
           {t("select_visible_unreplied", { count: visibleUnrepliedCount })}
@@ -87,7 +87,7 @@ export function ReviewsSelectionBar({
         <Button
           size="sm"
           variant="outline"
-          className="text-xs border-border text-ui-8 hover:bg-ui-3"
+          className="text-xs"
           onClick={onSelectAllWithDrafts}
         >
           {t("select_all_with_drafts")}
@@ -96,7 +96,7 @@ export function ReviewsSelectionBar({
         {selectedReviews.length > 0 && (
           <Button
             size="sm"
-            className="text-xs bg-primary text-black hover:bg-primary/90 gap-1.5"
+            className="text-xs"
             onClick={onBatchGenerateReplies}
             disabled={isDraftingDisabled}
           >
@@ -121,7 +121,8 @@ export function ReviewsSelectionBar({
         {selectedDraftCount > 0 && (
           <Button
             size="sm"
-            className="text-xs bg-success-bg hover:bg-success-bg/90 text-ui-12 font-medium gap-1.5"
+            variant="outline"
+            className="text-xs"
             onClick={onOpenPublishConfirm}
             disabled={isPublishDisabled}
           >

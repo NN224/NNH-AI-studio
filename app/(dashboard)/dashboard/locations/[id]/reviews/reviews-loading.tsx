@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -7,7 +8,10 @@ export default function ReviewsLoading(): React.JSX.Element {
   return (
     <div className="p-4 space-y-3">
       {/* Summary Bar Skeleton */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-3.5 bg-ui-2/40 border border-border rounded-xl">
+      <Card
+        size="compact"
+        className="lg:flex-row lg:items-center lg:justify-between gap-3"
+      >
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 pe-3 border-e border-border">
             <Skeleton className="h-4 w-4 rounded-full" />
@@ -24,10 +28,10 @@ export default function ReviewsLoading(): React.JSX.Element {
           <Skeleton className="h-8 w-28 rounded-md" />
           <Skeleton className="h-8 w-24 rounded-md" />
         </div>
-      </div>
+      </Card>
 
       {/* Reviews List & Toolbar Skeleton */}
-      <div className="bg-ui-2/30 border border-border rounded-xl overflow-hidden">
+      <Card className="gap-0 py-0 overflow-hidden">
         {/* Toolbar Skeleton */}
         <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
@@ -63,7 +67,7 @@ export default function ReviewsLoading(): React.JSX.Element {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
 import type { LocationReviewsResult } from "@/app/data/reviews";
 import { logError } from "@/lib/logger";
@@ -143,7 +144,8 @@ export function ReviewsClient({
     sortBy,
   });
 
-  const aiRepliesRemaining = canDraftReplies && !isGoogleExpired ? repliesRemaining : 0;
+  const aiRepliesRemaining =
+    canDraftReplies && !isGoogleExpired ? repliesRemaining : 0;
 
   // Single review handlers
   const openReplyDialog = (
@@ -207,13 +209,19 @@ export function ReviewsClient({
       return;
     }
 
-    if (!canDraftReplies || (Number.isFinite(repliesRemaining) && repliesRemaining <= 0)) {
+    if (
+      !canDraftReplies ||
+      (Number.isFinite(repliesRemaining) && repliesRemaining <= 0)
+    ) {
       toast.error(t("no_ai_replies_remaining_toast"));
       return;
     }
 
     let reviewIdsToDraft = unrepliedIds;
-    if (Number.isFinite(repliesRemaining) && unrepliedIds.length > repliesRemaining) {
+    if (
+      Number.isFinite(repliesRemaining) &&
+      unrepliedIds.length > repliesRemaining
+    ) {
       toast.info(
         t("remaining_quota_exceeded_toast", {
           remaining: repliesRemaining,
@@ -268,14 +276,16 @@ export function ReviewsClient({
         stats={stats}
         repliesRemaining={repliesRemaining}
         repliesLimit={repliesLimit}
-        autoReplyEnabled={initialAutoReplyPreferences?.autonomousEnabled ?? false}
+        autoReplyEnabled={
+          initialAutoReplyPreferences?.autonomousEnabled ?? false
+        }
         onOpenTemplates={() => setTemplateManagerOpen(true)}
         onOpenAutoReply={() => setAutoReplyModalOpen(true)}
         onOpenGetReviews={() => setReviewLinkDialogOpen(true)}
       />
 
       {/* Reviews inbox container */}
-      <div className="bg-ui-2/30 border border-border rounded-xl overflow-hidden">
+      <Card className="gap-0 py-0 overflow-hidden">
         {/* Toolbar */}
         <ReviewsToolbar
           filter={filter}
@@ -333,7 +343,7 @@ export function ReviewsClient({
           onClearFilters={handleClearFilters}
           googleReviewCount={initialLocationData.googleReviewCount ?? null}
         />
-      </div>
+      </Card>
 
       {/* Dialogs */}
       <ReviewsDialogs

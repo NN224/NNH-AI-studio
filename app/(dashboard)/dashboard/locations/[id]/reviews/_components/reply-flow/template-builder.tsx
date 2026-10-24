@@ -266,7 +266,13 @@ export function TemplateBuilder({
     >
       <div className="flex items-center justify-between border-b px-6 py-4">
         <div className="flex items-center gap-4">
-          <Button onClick={onCancel} size="icon" type="button" variant="ghost">
+          <Button
+            onClick={onCancel}
+            size="icon"
+            type="button"
+            variant="ghost"
+            aria-label={t("cancel")}
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>

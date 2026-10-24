@@ -114,8 +114,8 @@ export function AIReplyDialog({
           <div
             ref={templatePanelRef}
             className={cn(
-              "rounded-2xl transition-all",
-              composerMode === "template" && "ring-1 ring-brand-500/40",
+              "rounded-lg transition-all",
+              composerMode === "template" && "ring-1 ring-ring",
             )}
           >
             <TemplateSelector

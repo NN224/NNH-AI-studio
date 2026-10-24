@@ -4,6 +4,7 @@ import type React from "react";
 import { FileText, Star, MapPin, Clock3, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { TemplateContent } from "@/lib/db/schema";
@@ -43,12 +44,7 @@ export function RecommendedTemplateBanner({
     useTemplateLabels();
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-border bg-ui-2/80 p-4 shadow-sm",
-        selected && "border-border ring-1 ring-brand-500/40",
-      )}
-    >
+    <Card size="compact" className={cn(selected && "ring-1 ring-ring")}>
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -147,7 +143,7 @@ export function RecommendedTemplateBanner({
             <Badge
               key={`${recommendation.template.id}-${reason}`}
               variant="outline"
-              className="border-border bg-brand-500/5 text-caption"
+              className="text-caption"
             >
               {reason}
             </Badge>
@@ -162,12 +158,12 @@ export function RecommendedTemplateBanner({
           </p>
         )}
 
-      <div className="mt-4 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+      <div className="mt-4 rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
         {getContentPreview(
           recommendation.template.content as TemplateContent,
           language,
         )}
       </div>
-    </div>
+    </Card>
   );
 }

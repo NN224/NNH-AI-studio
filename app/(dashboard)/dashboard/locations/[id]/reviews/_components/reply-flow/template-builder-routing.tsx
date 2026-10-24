@@ -123,7 +123,7 @@ export function TemplateBuilderDefaultSwitch({
   const t = useTranslations("review_templates");
 
   return (
-    <div className="flex items-center justify-between rounded-lg border p-4">
+    <Card size="compact" className="flex-row items-center justify-between">
       <div className="space-y-0.5">
         <Label className="text-sm font-medium">{t("set_as_default")}</Label>
         <p className="text-xs text-muted-foreground">{t("default_hint")}</p>
@@ -137,6 +137,6 @@ export function TemplateBuilderDefaultSwitch({
           })
         }
       />
-    </div>
+    </Card>
   );
 }

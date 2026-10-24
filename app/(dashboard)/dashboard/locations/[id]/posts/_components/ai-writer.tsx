@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Sparkles, Loader2, Wand2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
@@ -19,19 +20,22 @@ import {
 } from "@/components/ui/alert-dialog";
 import { generatePostDraft, improvePostDraft } from "@/app/actions/posts";
 import type { PostAiTopic } from "@/lib/posts/post-ai-helpers";
+import type { TopicType } from "./post-type-fields";
 
 interface AiWriterProps {
   locationId: string;
   summary: string;
+  /** The post type picked below; an offer post is always written as an offer. */
+  topicType: TopicType;
   onApplyText: (text: string) => void;
   aiWritesRemaining: number;
   aiWritesLimit: number;
   onTopicApplied?: (topic: PostAiTopic) => void;
 }
 
+// "offer" is not a chip: the post type selector already owns it.
 const TOPICS: Array<{ id: PostAiTopic; labelKey: string }> = [
   { id: "event", labelKey: "topic_event" },
-  { id: "offer", labelKey: "topic_offer" },
   { id: "menu", labelKey: "topic_menu" },
   { id: "update", labelKey: "topic_update" },
 ];
@@ -39,6 +43,7 @@ const TOPICS: Array<{ id: PostAiTopic; labelKey: string }> = [
 export function AiWriter({
   locationId,
   summary,
+  topicType,
   onApplyText,
   aiWritesRemaining,
   aiWritesLimit,
@@ -61,14 +66,16 @@ export function AiWriter({
   const isDepleted = isFiniteLimit && remainingWrites <= 0;
   const hasText = summary.trim().length > 0;
   const isBusy = isWriting || isImproving;
+  const isOffer = topicType === "OFFER";
+  const effectiveTopic: PostAiTopic = isOffer ? "offer" : topic;
 
   const executeGenerate = async (): Promise<void> => {
-    onTopicApplied?.(topic);
+    onTopicApplied?.(effectiveTopic);
     setIsWriting(true);
     try {
       const result = await generatePostDraft({
         locationId,
-        topic,
+        topic: effectiveTopic,
         note: note.trim().length > 0 ? note.trim() : undefined,
         language,
       });
@@ -96,7 +103,7 @@ export function AiWriter({
   };
 
   const handleWriteClick = (): void => {
-    onTopicApplied?.(topic);
+    onTopicApplied?.(effectiveTopic);
     if (hasText) {
       setShowReplaceDialog(true);
     } else {
@@ -138,23 +145,23 @@ export function AiWriter({
   };
 
   return (
-    <div className="space-y-3.5 rounded-lg border border-border bg-primary/5 p-3.5 transition-all">
+    <Card size="compact" className="space-y-3.5">
       {/* Header with Title and Language / Quota */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <Sparkles className="h-4 w-4" />
           <span>{t("write_with_ai_title")}</span>
         </div>
 
         <div className="flex items-center gap-3">
           {isFiniteLimit && !isDepleted && (
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
               {t("ai_writes_left", { remaining: remainingWrites })}
             </span>
           )}
 
           {/* Language Toggle */}
-          <div className="flex rounded-md border border-border/60 bg-background/80 p-0.5">
+          <div className="flex gap-1">
             <Button
               type="button"
               variant="outline"
@@ -181,7 +188,7 @@ export function AiWriter({
 
       {/* Quota Depleted State */}
       {isDepleted ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border/30 bg-warning-bg/10 px-3 py-2.5 text-xs text-warning dark:text-warning">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border/30 bg-warning-bg/10 px-3 py-2.5 text-xs text-warning">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 shrink-0 text-warning" />
             <span>{t("ai_writes_depleted", { limit: aiWritesLimit })}</span>
@@ -195,49 +202,46 @@ export function AiWriter({
         </div>
       ) : (
         <>
-          {/* Topic Chips */}
-          <div className="space-y-1.5">
+          {/* Topic Chips (an offer post needs none) */}
+          {!isOffer && (
             <div className="flex flex-wrap gap-1.5">
-              {TOPICS.map((item) => {
-                const isSelected = topic === item.id;
-                return (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setTopic(item.id)}
-                    disabled={isBusy}
-                    aria-pressed={isSelected}
-                  >
-                    {t(item.labelKey)}
-                  </Button>
-                );
-              })}
+              {TOPICS.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setTopic(item.id)}
+                  disabled={isBusy}
+                  aria-pressed={topic === item.id}
+                >
+                  {t(item.labelKey)}
+                </Button>
+              ))}
             </div>
-          </div>
+          )}
 
           {/* Optional One-Line Note Input */}
-          <div className="space-y-1">
-            <Input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t("note_placeholder")}
-              maxLength={300}
-              disabled={isBusy}
-              className="h-8 bg-background/80 text-xs placeholder:text-muted-foreground/70"
-            />
-          </div>
+          <Input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t("note_placeholder")}
+            aria-label={t("note_placeholder")}
+            maxLength={300}
+            disabled={isBusy}
+            className="h-8 text-xs"
+          />
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button
               type="button"
+              variant="outline"
               size="sm"
               onClick={handleWriteClick}
               disabled={isBusy}
-              className="h-8 gap-1.5 text-xs font-medium"
+              className="text-xs"
             >
               {isWriting ? (
                 <>
@@ -258,7 +262,7 @@ export function AiWriter({
               size="sm"
               onClick={handleImprove}
               disabled={!hasText || isBusy}
-              className="h-8 gap-1.5 text-xs font-medium"
+              className="text-xs"
             >
               {isImproving ? (
                 <>
@@ -298,6 +302,6 @@ export function AiWriter({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Card>
   );
 }

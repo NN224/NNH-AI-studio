@@ -48,9 +48,7 @@ export function CtaFields({
             <SelectItem value="LEARN_MORE">
               {t("button_type_learn_more")}
             </SelectItem>
-            <SelectItem value="SIGN_UP">
-              {t("button_type_sign_up")}
-            </SelectItem>
+            <SelectItem value="SIGN_UP">{t("button_type_sign_up")}</SelectItem>
             <SelectItem value="CALL">{t("button_type_call")}</SelectItem>
           </SelectContent>
         </Select>
@@ -73,8 +71,8 @@ export function CtaFields({
       )}
 
       {ctaType === "CALL" && (
-        <div className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-3 py-2 text-xs text-muted-foreground sm:col-span-1">
-          <Phone className="h-4 w-4 shrink-0 text-primary" />
+        <div className="flex items-center gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-xs text-muted-foreground sm:col-span-1">
+          <Phone className="h-4 w-4 shrink-0" />
           <span>{t("button_url_call_note")}</span>
         </div>
       )}

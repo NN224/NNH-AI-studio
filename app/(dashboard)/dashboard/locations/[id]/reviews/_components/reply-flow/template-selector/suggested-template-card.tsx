@@ -4,6 +4,7 @@ import type React from "react";
 import { FileText, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { TemplateContent } from "@/lib/db/schema";
@@ -46,12 +47,7 @@ export function SuggestedTemplateCard({
   );
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-border bg-ui-2/70 p-4",
-        selected && "border-border ring-1 ring-brand-500/30",
-      )}
-    >
+    <Card size="compact" className={cn(selected && "ring-1 ring-ring")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -125,6 +121,6 @@ export function SuggestedTemplateCard({
           </Badge>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

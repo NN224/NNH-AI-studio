@@ -81,7 +81,7 @@ export function TemplateSelectorHeader({
           variant="outline"
           size="sm"
           onClick={onManageTemplates}
-          className="gap-2 border-border hover:border-border hover:bg-brand-500/10"
+          className="gap-2"
         >
           <Settings2 className="h-3.5 w-3.5" />
           {t("manage_templates")}

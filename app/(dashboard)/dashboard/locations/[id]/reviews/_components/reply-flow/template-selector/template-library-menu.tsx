@@ -57,7 +57,7 @@ export function TemplateLibraryMenu({
           variant="outline"
           size="sm"
           disabled={disabled || isApplying}
-          className="gap-2 border-border hover:border-border hover:bg-brand-500/10"
+          className="gap-2"
         >
           <FileText className="h-3.5 w-3.5" />
           {t("browse_templates")}
