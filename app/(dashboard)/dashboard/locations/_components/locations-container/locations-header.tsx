@@ -53,9 +53,9 @@ export function LocationsHeader({
   );
 
   return (
-    <div className="flex items-start justify-between">
-      <div>
-        <div className="flex items-center gap-3 mb-1">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3 mb-1">
           <h1 className="text-2xl font-semibold text-ui-12">
             {t("locations")}
           </h1>
@@ -73,17 +73,15 @@ export function LocationsHeader({
         </p>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex items-center gap-2">
+      {/* Quick Actions: the page's one orange button is "Add" */}
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
         <Button variant="outline" onClick={onSyncAll} disabled={isSyncing}>
-          <RefreshCw
-            className={cn("w-4 h-4 me-2", isSyncing && "animate-spin")}
-          />
+          <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
           {isSyncing ? t("syncing") : t("sync_all")}
         </Button>
         <Button asChild>
           <Link href={addAction.href}>
-            <Plus className="w-4 h-4 me-2" />
+            <Plus className="size-4" />
             {t(`add_action_${addAction.kind}`)}
           </Link>
         </Button>

@@ -107,7 +107,7 @@ export function CommandCenterCardStats({
       </StatCard>
 
       {/* Profile Score */}
-      <div className="p-4 hover:bg-ui-12/5 transition-colors cursor-pointer">
+      <div className="p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-ui-6 text-xs font-medium uppercase tracking-wider">
             {t("profile")}
@@ -117,7 +117,9 @@ export function CommandCenterCardStats({
           </span>
         </div>
         <div className="flex items-baseline gap-2 mb-2">
-          <span className={cn("text-3xl font-bold", scoreColors.text)}>
+          <span
+            className={cn("text-3xl font-bold tabular-nums", scoreColors.text)}
+          >
             {profileScore.percentage}%
           </span>
         </div>

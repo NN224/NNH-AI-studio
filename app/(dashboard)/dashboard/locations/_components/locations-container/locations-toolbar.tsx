@@ -27,33 +27,33 @@ export function LocationsToolbar({
         <Input
           type="search"
           placeholder={t("search_locations")}
+          aria-label={t("search_locations")}
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           className="w-full ps-10"
         />
       </div>
 
+      {/* Selected view is the outline toggle with aria-pressed; no wrapper box. */}
       <div className="flex items-center gap-2">
-        <div className="flex items-center bg-ui-2 border border-border rounded-lg p-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onViewModeChange("list")}
-            aria-pressed={viewMode === "list"}
-          >
-            <List className="h-4 w-4" />
-            {t("list")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onViewModeChange("map")}
-            aria-pressed={viewMode === "map"}
-          >
-            <MapIcon className="h-4 w-4" />
-            {t("map")}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onViewModeChange("list")}
+          aria-pressed={viewMode === "list"}
+        >
+          <List className="h-4 w-4" />
+          {t("list")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onViewModeChange("map")}
+          aria-pressed={viewMode === "map"}
+        >
+          <MapIcon className="h-4 w-4" />
+          {t("map")}
+        </Button>
       </div>
     </div>
   );

@@ -154,7 +154,7 @@ export function LocationsContainer({
               performanceMap={performanceMap}
             />
           ) : (
-            <div className="h-[500px] rounded-2xl overflow-hidden border border-border">
+            <div className="h-[500px]">
               <LocationsMap
                 locations={filteredLocations}
                 selectedLocationId={null}

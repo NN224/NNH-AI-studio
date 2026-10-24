@@ -5,7 +5,6 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, MessageSquare, Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
@@ -14,7 +13,6 @@ interface InsightAction {
   id: string;
   label: string;
   icon: "reviews" | "hours";
-  color: "amber" | "blue";
   href: string;
 }
 
@@ -32,7 +30,10 @@ export function AIInsightsBanner({
   className,
 }: AIInsightsBannerProps): React.JSX.Element | null {
   const t = useTranslations("aiInsights");
+  const tCommon = useTranslations("common");
   const [dismissed, setDismissed] = useState(false);
+  const hasLocation =
+    locationId !== null && locationId !== undefined && locationId !== "";
 
   // Build actions based on data
   const actions: InsightAction[] = [];
@@ -42,11 +43,7 @@ export function AIInsightsBanner({
       id: "reviews",
       label: t("reviews_need_reply", { count: pendingReviews }),
       icon: "reviews",
-      color: "amber",
-      href:
-        locationId !== null && locationId !== undefined && locationId !== ""
-          ? `/dashboard/locations/${locationId}/reviews`
-          : "#",
+      href: hasLocation ? `/dashboard/locations/${locationId}/reviews` : "#",
     });
   }
 
@@ -55,11 +52,7 @@ export function AIInsightsBanner({
       id: "hours",
       label: t("update_hours"),
       icon: "hours",
-      color: "blue",
-      href:
-        locationId !== null && locationId !== undefined && locationId !== ""
-          ? `/dashboard/locations/${locationId}/profile`
-          : "#",
+      href: hasLocation ? `/dashboard/locations/${locationId}/profile` : "#",
     });
   }
 
@@ -75,15 +68,6 @@ export function AIInsightsBanner({
     }
   };
 
-  const getColorClasses = (color: InsightAction["color"]): string => {
-    switch (color) {
-      case "amber":
-        return "bg-warning-bg/20 border-warning-border/30 text-warning";
-      case "blue":
-        return "bg-info-bg/20 border-info-border/30 text-info";
-    }
-  };
-
   return (
     <AnimatePresence>
       <motion.div
@@ -91,27 +75,20 @@ export function AIInsightsBanner({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
       >
-        <Card
-          size="compact"
-          className={cn(
-            "border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent",
-            "shadow-[0_0_40px_rgba(249,115,22,0.15)]",
-            className,
-          )}
-        >
+        <Card size="compact" className={className}>
           <div className="flex items-start gap-4">
-            {/* Icon */}
-            <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-6 h-6 text-primary" />
+            {/* Icon: neutral, the page's one accent is the Add button */}
+            <div className="w-12 h-12 bg-ui-3 text-ui-9 rounded-xl flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-6 h-6" />
             </div>
 
             {/* Content */}
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <h3 className="text-ui-12 font-semibold text-sm">
                   {t("title")}
                 </h3>
-                <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-2xs font-medium rounded">
+                <span className="px-1.5 py-0.5 bg-ui-3 text-ui-9 text-2xs font-medium rounded tabular-nums">
                   {actions.length === 1
                     ? t("suggestion", { count: actions.length })
                     : t("suggestions", { count: actions.length })}
@@ -122,13 +99,7 @@ export function AIInsightsBanner({
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-2">
                 {actions.map((action) => (
-                  <Button
-                    key={action.id}
-                    asChild
-                    variant="outline"
-                    size="xs"
-                    className={cn(getColorClasses(action.color))}
-                  >
+                  <Button key={action.id} asChild variant="outline" size="xs">
                     <Link href={action.href}>
                       {getIcon(action.icon)}
                       {action.label}
@@ -143,6 +114,7 @@ export function AIInsightsBanner({
               variant="ghost"
               size="icon-xs"
               onClick={() => setDismissed(true)}
+              aria-label={tCommon("close")}
             >
               <X className="size-5" />
             </Button>

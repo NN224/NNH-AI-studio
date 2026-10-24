@@ -35,11 +35,7 @@ export function LocationLimitNotice({
       size="compact"
       role="status"
       aria-live="polite"
-      className={cn(
-        "flex-row items-center gap-4",
-        "bg-ui-2/60 border-ui-12/10 text-ui-8",
-        className,
-      )}
+      className={cn("flex-row items-center gap-4 text-ui-8", className)}
     >
       <div className="flex items-start sm:items-center gap-3">
         <div className="w-10 h-10 rounded-lg bg-info-bg/10 border border-info-border/20 flex items-center justify-center flex-shrink-0 text-info">

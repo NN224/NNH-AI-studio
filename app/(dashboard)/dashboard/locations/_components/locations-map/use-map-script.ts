@@ -6,7 +6,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { logError } from "@/lib/logger";
-import { darkMapStyles, mapState } from "./config";
+import { mapState } from "./config";
 
 // Load the Google Maps script once and initialize the (reused) map instance.
 export function useMapScript(): {
@@ -46,13 +46,11 @@ export function useMapScript(): {
         mapState.instance = new google.maps.Map(mapRef.current, {
           center: { lat: 25.2048, lng: 55.2708 },
           zoom: 12,
-          styles: darkMapStyles,
           disableDefaultUI: true,
           zoomControl: true,
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
-          backgroundColor: "#18181b",
         });
         setIsLoading(false);
       } catch (err) {

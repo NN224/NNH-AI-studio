@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   getRemovedLocationsAction,
@@ -53,9 +54,7 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
         toast.error(res?.error ?? t("failed"));
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("failed"),
-      );
+      toast.error(error instanceof Error ? error.message : t("failed"));
     } finally {
       setRestoringId(null);
     }
@@ -73,9 +72,10 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {removedLocations.map((loc) => (
-            <span
+            <Badge
               key={loc.googleLocationId}
-              className="inline-flex items-center gap-2 rounded-md bg-ui-2/60 px-2.5 py-1 border border-ui-12/10"
+              variant="outline"
+              className="gap-2 py-1"
             >
               <span className="text-ui-8 font-medium truncate max-w-[200px] sm:max-w-xs">
                 {loc.locationName || loc.googleLocationId}
@@ -92,7 +92,7 @@ export function RemovedLocationsNotice(): React.JSX.Element | null {
                   t("restore")
                 )}
               </Button>
-            </span>
+            </Badge>
           ))}
         </div>
       </div>

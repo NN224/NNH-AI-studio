@@ -46,20 +46,16 @@ export function LocationsMap({
   }
 
   return (
-    <div className="relative h-full w-full rounded-xl overflow-hidden border border-border">
+    <Card size="compact" className="relative h-full w-full overflow-hidden p-0">
       {isLoading === true ? (
         <div className="absolute inset-0 flex items-center justify-center bg-ui-2 z-10">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <div className="h-10 w-10 animate-spin rounded-full border-2 border-ui-9 border-t-transparent" />
             <span className="text-sm text-ui-7">{t("loading_map")}</span>
           </div>
         </div>
       ) : null}
-      <div
-        ref={mapRef}
-        className="h-full w-full"
-        style={{ background: "#18181b" }}
-      />
-    </div>
+      <div ref={mapRef} className="h-full w-full bg-ui-2" />
+    </Card>
   );
 }

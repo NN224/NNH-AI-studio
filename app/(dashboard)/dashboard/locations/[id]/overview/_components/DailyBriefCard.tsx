@@ -1,18 +1,12 @@
 "use client";
 
 import { useMemo, useTransition } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  Sparkles,
-  CheckCircle2,
-  Loader2,
-  ArrowRight,
-  Calendar,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { Sparkles, CheckCircle2, Loader2, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useLocale, useTranslations } from "next-intl";
-import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import type { ReviewDraftData, SuggestedPostData } from "@/app/data/overview";
 import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 import {
@@ -26,6 +20,11 @@ import {
   type PostRegenerateHandler,
 } from "./SuggestedPostCard";
 import { FreePlanCard } from "./free-plan-card";
+import {
+  MoreReviewsWaiting,
+  RepliesExhaustedNotice,
+  WeeklyWhatYouGet,
+} from "./weekly-notices";
 
 // ============================================================================
 // Helpers
@@ -90,8 +89,6 @@ export function DailyBriefCard({
 }: DailyBriefCardProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const locale = useLocale();
-  const prefersReducedMotion = useReducedMotion();
-  const shouldReduceMotion = prefersReducedMotion === true;
 
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
 
@@ -159,231 +156,162 @@ export function DailyBriefCard({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl shadow-xl relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
-
-      {/* Header */}
-      <div className="p-5 sm:p-6 pb-4 relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <motion.div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-600 shadow-md shadow-brand/20"
-            animate={
-              shouldReduceMotion
-                ? {}
-                : {
-                    boxShadow: [
-                      "0 0 0 0 rgba(249, 115, 22, 0.4)",
-                      "0 0 0 8px rgba(249, 115, 22, 0)",
-                    ],
-                  }
-            }
-            transition={
-              shouldReduceMotion
-                ? {}
-                : {
-                    duration: 2.5,
-                    repeat: Infinity,
-                    repeatType: "loop",
-                  }
-            }
-          >
-            <Sparkles className="h-5 w-5 text-ui-12" />
-          </motion.div>
-          <div>
-            {isWeekly ? (
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-ui-12">
-                  {t("weekly_brief_title")}
-                </h2>
-                <Badge
-                  variant="outline"
-                  className="text-xs bg-purple-500/10 text-purple-300 border-purple-500/20 font-medium"
-                >
-                  {t("free_badge")}
-                </Badge>
-              </div>
-            ) : (
-              <h2 className="text-lg sm:text-xl font-bold text-ui-12">
-                {greeting}
-              </h2>
-            )}
-            <p className="text-xs sm:text-sm text-ui-7">
-              {isWeekly ? t("weekly_brief_subtitle") : t("prepared_tasks")}
-            </p>
-          </div>
-        </div>
-
-        {/* Batch Approve button for 2+ drafts (only if not quota-blocked) */}
-        {pendingDrafts.length >= 2 && (!isWeekly || !isRepliesExhausted) && (
-          <Button
-            size="sm"
-            onClick={handleApproveAll}
-            disabled={isApprovingAll}
-            aria-label={`${t("approve_all")} ${pendingDrafts.length} ${t("replies_ready")}`}
-            className="bg-gradient-to-r from-success-bg to-success-bg hover:from-success-bg hover:to-success-bg text-ui-12 shadow-md shadow-success-bg/20 shrink-0"
-          >
-            {isApprovingAll ? (
-              <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                {t("approving")}
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="me-2 h-4 w-4" />
-                {t("approve_all")} ({pendingDrafts.length})
-              </>
-            )}
-          </Button>
-        )}
-      </div>
-
-      {/* Weekly Info Bar (always visible in weekly mode) */}
-      {isWeekly && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-2.5 bg-ui-2/60 border-y border-ui-12/5 text-xs text-ui-7 relative z-10">
-          {formattedNextDate !== "" && (
-            <div className="flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-ui-6 shrink-0" />
-              <span>{t("next_free_brief", { date: formattedNextDate })}</span>
+      <Card size="compact" className="overflow-hidden p-0">
+        {/* Header */}
+        <div className="p-5 sm:p-6 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ui-3 text-ui-9">
+              <Sparkles className="h-5 w-5" />
             </div>
-          )}
-          {formattedNextDate !== "" && (
-            <span className="text-muted-foreground hidden sm:inline">•</span>
-          )}
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="size-3.5 text-purple-400 shrink-0" />
-            <span>
-              {t("replies_left_this_month", {
-                remaining: remainingReplies ?? 0,
-                quota: replyQuota ?? 15,
-              })}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Content Sections */}
-      <div className="p-5 sm:p-6 pt-3 space-y-6 relative z-10">
-        {/* Weekly mode with no drafts and no posts yet */}
-        {isWeekly && hasNoDraftsOrPosts && (
-          <div className="p-4 rounded-xl bg-ui-2/40 border border-ui-12/5 space-y-2">
-            <p className="text-sm font-medium text-ui-9">
-              {t("weekly_brief_what_you_get")}
-            </p>
-            <div className="pt-2">
-              <Button
-                asChild
-                size="sm"
-                className="bg-purple-600 hover:bg-purple-700 text-ui-12"
-              >
-                <Link href="/pricing" className="flex items-center gap-1.5">
-                  {t("upgrade_for_daily")}
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Weekly mode all caught up (brief existed and items were approved/rejected) */}
-        {isWeekly &&
-          !hasNoDraftsOrPosts &&
-          pendingDrafts.length === 0 &&
-          pendingPosts.length === 0 && (
-            <p
-              className="text-xs text-muted-foreground py-1 px-1"
-              aria-live="polite"
-            >
-              {t("all_caught_up_today")}
-            </p>
-          )}
-
-        {/* Pending Review Drafts */}
-        {pendingDrafts.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
-              <span>📬</span>
-              {pendingDrafts.length} {t("replies_ready")}
-            </h3>
-
-            {/* If remaining replies is 0: replace drafts area */}
-            {isRepliesExhausted ? (
-              <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/20 space-y-3">
-                <p className="text-sm text-purple-200">
-                  {t("monthly_replies_used", { quota: replyQuota ?? 15 })}
-                </p>
-                <Button
-                  asChild
-                  size="sm"
-                  className="bg-purple-600 hover:bg-purple-700 text-ui-12 shrink-0"
-                >
-                  <Link href="/pricing" className="flex items-center gap-1.5">
-                    {t("upgrade_for_unlimited")}
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                <div className="grid gap-3">
-                  {pendingDrafts.map((draft) => (
-                    <ReviewDraftCard
-                      key={`${draft.id}-${draft.status}`}
-                      draft={draft}
-                      onApprove={onApproveDraft}
-                      onReject={onRejectDraft}
-                      onEdit={onEditDraft}
-                      canLearnFromEdits={!isWeekly}
-                    />
-                  ))}
+            <div>
+              {isWeekly ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-bold text-ui-12">
+                    {t("weekly_brief_title")}
+                  </h2>
+                  <Badge variant="outline">{t("free_badge")}</Badge>
                 </div>
-
-                {/* Highlighted line when more unreplied reviews exist than drafts shown */}
-                {isWeekly && moreReviewsCount > 0 && (
-                  <div className="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-200 flex flex-wrap items-center justify-between gap-2">
-                    <span className="leading-relaxed">
-                      {t("more_reviews_waiting", { count: moreReviewsCount })}
-                    </span>
-                    <Link
-                      href="/pricing"
-                      className="underline font-semibold text-purple-300 hover:text-ui-12 transition-colors inline-flex items-center gap-1 shrink-0"
-                    >
-                      {t("upgrade_inline")}
-                      <ArrowRight className="size-3 inline" />
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
+              ) : (
+                <h2 className="text-lg sm:text-xl font-bold text-ui-12">
+                  {greeting}
+                </h2>
+              )}
+              <p className="text-xs sm:text-sm text-ui-7">
+                {isWeekly ? t("weekly_brief_subtitle") : t("prepared_tasks")}
+              </p>
+            </div>
           </div>
-        )}
 
-        {/* Pending Suggested Posts */}
-        {pendingPosts.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
-              <span>📝</span>
-              {pendingPosts.length}{" "}
-              {pendingPosts.length === 1
-                ? t("suggested_post")
-                : t("suggested_posts")}
-            </h3>
-            <div className="grid gap-3">
-              {pendingPosts.map((post) => (
-                <SuggestedPostCard
-                  key={post.id}
-                  post={post}
-                  locationId={locationId}
-                  onApprove={onApprovePost}
-                  onReject={onRejectPost}
-                  onRegenerate={isWeekly ? undefined : onRegeneratePost}
-                  canRegenerate={!isWeekly}
-                />
-              ))}
+          {/* Batch Approve button for 2+ drafts (only if not quota-blocked) */}
+          {pendingDrafts.length >= 2 && (!isWeekly || !isRepliesExhausted) && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleApproveAll}
+              disabled={isApprovingAll}
+              aria-label={`${t("approve_all")} ${pendingDrafts.length} ${t("replies_ready")}`}
+              className="shrink-0 tabular-nums"
+            >
+              {isApprovingAll ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {t("approving")}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4" />
+                  {t("approve_all")} ({pendingDrafts.length})
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+
+        {/* Weekly Info Bar (always visible in weekly mode) */}
+        {isWeekly && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-2.5 bg-ui-2/60 border-y border-ui-12/5 text-xs text-ui-7">
+            {formattedNextDate !== "" && (
+              <div className="flex items-center gap-1.5">
+                <Calendar className="size-3.5 text-ui-6 shrink-0" />
+                <span>{t("next_free_brief", { date: formattedNextDate })}</span>
+              </div>
+            )}
+            {formattedNextDate !== "" && (
+              <span className="text-muted-foreground hidden sm:inline">•</span>
+            )}
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="size-3.5 text-ui-6 shrink-0" />
+              <span className="tabular-nums">
+                {t("replies_left_this_month", {
+                  remaining: remainingReplies ?? 0,
+                  quota: replyQuota ?? 15,
+                })}
+              </span>
             </div>
           </div>
         )}
-      </div>
+
+        {/* Content Sections */}
+        <div className="p-5 sm:p-6 pt-3 space-y-6">
+          {/* Weekly mode with no drafts and no posts yet */}
+          {isWeekly && hasNoDraftsOrPosts && <WeeklyWhatYouGet />}
+
+          {/* Weekly mode all caught up (brief existed and items were approved/rejected) */}
+          {isWeekly &&
+            !hasNoDraftsOrPosts &&
+            pendingDrafts.length === 0 &&
+            pendingPosts.length === 0 && (
+              <p
+                className="text-xs text-muted-foreground py-1 px-1"
+                aria-live="polite"
+              >
+                {t("all_caught_up_today")}
+              </p>
+            )}
+
+          {/* Pending Review Drafts */}
+          {pendingDrafts.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
+                <span>📬</span>
+                {pendingDrafts.length} {t("replies_ready")}
+              </h3>
+
+              {/* If remaining replies is 0: replace drafts area */}
+              {isRepliesExhausted ? (
+                <RepliesExhaustedNotice quota={replyQuota ?? 15} />
+              ) : (
+                <>
+                  <div className="grid gap-3">
+                    {pendingDrafts.map((draft) => (
+                      <ReviewDraftCard
+                        key={`${draft.id}-${draft.status}`}
+                        draft={draft}
+                        onApprove={onApproveDraft}
+                        onReject={onRejectDraft}
+                        onEdit={onEditDraft}
+                        canLearnFromEdits={!isWeekly}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Highlighted line when more unreplied reviews exist than drafts shown */}
+                  {isWeekly && moreReviewsCount > 0 && (
+                    <MoreReviewsWaiting count={moreReviewsCount} />
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Pending Suggested Posts */}
+          {pendingPosts.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-ui-8 flex items-center gap-2">
+                <span>📝</span>
+                {pendingPosts.length}{" "}
+                {pendingPosts.length === 1
+                  ? t("suggested_post")
+                  : t("suggested_posts")}
+              </h3>
+              <div className="grid gap-3">
+                {pendingPosts.map((post) => (
+                  <SuggestedPostCard
+                    key={post.id}
+                    post={post}
+                    locationId={locationId}
+                    onApprove={onApprovePost}
+                    onReject={onRejectPost}
+                    onRegenerate={isWeekly ? undefined : onRegeneratePost}
+                    canRegenerate={!isWeekly}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
     </motion.div>
   );
 }

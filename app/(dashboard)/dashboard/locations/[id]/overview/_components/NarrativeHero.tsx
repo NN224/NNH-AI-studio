@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { formatLocaleNumber } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
 import type { LocationDetail } from "@/app/data/locations";
@@ -138,11 +139,8 @@ export function NarrativeHero({
         : null;
 
   return (
-    <div className="relative bg-gradient-to-br from-brand/5 via-ui-2/50 to-ui-2/50 border border-border/50 rounded-2xl p-5 lg:p-6 overflow-hidden">
-      {/* Background glow */}
-      <div className="absolute top-0 end-0 w-64 h-64 bg-brand/5 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative">
+    <Card size="compact" className="p-5 lg:p-6">
+      <div>
         {/* Top header row with Live indicator and optional Google Maps link */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
@@ -201,6 +199,6 @@ export function NarrativeHero({
           <p className="text-md text-ui-7">{t("no_data_first_sync_notice")}</p>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -3,7 +3,7 @@
 import { goToPublicPage } from "@/lib/i18n/navigate";
 import { useState, useMemo, useTransition } from "react";
 import { motion } from "framer-motion";
-import { CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -147,129 +147,124 @@ export function ReviewDraftCard({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
-    >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
-      <div className="pb-1 relative z-10">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <Avatar className="size-10">
-              <AvatarFallback className="bg-ui-3 text-ui-7">
-                {reviewerInitial}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <CardTitle className="text-sm font-medium">
-                {displayReviewerName}
-              </CardTitle>
-              {hasStarRating && (
-                <StarRating rating={starRating ?? 0} size="sm" />
-              )}
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      <Card size="compact" className="gap-3">
+        <div className="pb-1">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <Avatar className="size-10">
+                <AvatarFallback className="bg-ui-3 text-ui-7">
+                  {reviewerInitial}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <CardTitle className="text-sm font-medium">
+                  {displayReviewerName}
+                </CardTitle>
+                {hasStarRating && (
+                  <StarRating rating={starRating ?? 0} size="sm" />
+                )}
+              </div>
             </div>
+            <Badge variant="outline" className="tabular-nums">
+              <Brain
+                className={cn(
+                  "size-3",
+                  isHighConfidence ? "text-success" : "text-warning",
+                )}
+              />
+              {Math.round(confidence * 100)}%
+            </Badge>
           </div>
-          <Badge
-            variant="outline"
-            className={cn(
-              "text-xs",
-              isHighConfidence
-                ? "border-success-border/30 text-success"
-                : "border-warning-border/30 text-warning",
-            )}
-          >
-            <Brain className="size-3 me-1" />
-            {Math.round(confidence * 100)}%
-          </Badge>
+          {hasComment && (
+            <CardDescription className="mt-2 text-ui-7 italic">
+              &ldquo;{commentText}&rdquo;
+            </CardDescription>
+          )}
         </div>
-        {hasComment && (
-          <CardDescription className="mt-2 text-ui-7 italic">
-            &ldquo;{commentText}&rdquo;
-          </CardDescription>
-        )}
-      </div>
-      <div className="space-y-3 relative z-10">
-        {isEditing ? (
-          <Textarea
-            value={editedReply}
-            onChange={(e) => setEditedReply(e.target.value)}
-            className="min-h-[100px] bg-ui-2/50 border-ui-12/10 focus:border-brand/50"
-          />
-        ) : (
-          <p className="text-sm text-ui-8">{draft.draftReply}</p>
-        )}
-      </div>
-      <Separator className="bg-ui-12/5 relative z-10" />
-      <div className="pt-1 flex flex-wrap gap-2 relative z-10">
-        {isEditing ? (
-          <>
-            <Button
-              size="sm"
-              onClick={() => {
-                void handleSaveEdit();
-              }}
-              disabled={isLoading}
-              className="bg-success-bg hover:bg-success-bg/90"
-            >
-              {isLoading ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                t("save")
-              )}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setIsEditing(false);
-                setEditedReply(draft.draftReply);
-              }}
-            >
-              {t("cancel")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              size="sm"
-              onClick={handleApprove}
-              disabled={isPending || isLoading}
-              className="bg-success-bg hover:bg-success-bg/90"
-            >
-              {isPending || isLoading ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <>
-                  <CheckCircle2 className="size-4 me-1" />
-                  {t("approve")}
-                </>
-              )}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setIsEditing(true);
-              }}
-              disabled={isPending || isLoading}
-            >
-              <Edit3 className="size-4 me-1" />
-              {t("edit")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={handleReject}
-              disabled={isPending || isLoading}
-              className="text-danger hover:text-danger"
-            >
-              <X className="size-4 me-1" />
-              {t("reject")}
-            </Button>
-          </>
-        )}
-      </div>
+        <div className="space-y-3">
+          {isEditing ? (
+            <Textarea
+              aria-label={t("edit")}
+              value={editedReply}
+              onChange={(e) => setEditedReply(e.target.value)}
+              className="min-h-[100px]"
+            />
+          ) : (
+            <p className="text-sm text-ui-8">{draft.draftReply}</p>
+          )}
+        </div>
+        <Separator />
+        <div className="pt-1 flex flex-wrap gap-2">
+          {isEditing ? (
+            <>
+              <Button
+                size="sm"
+                onClick={() => {
+                  void handleSaveEdit();
+                }}
+                disabled={isLoading}
+                variant="outline"
+              >
+                {isLoading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  t("save")
+                )}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setIsEditing(false);
+                  setEditedReply(draft.draftReply);
+                }}
+              >
+                {t("cancel")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                onClick={handleApprove}
+                disabled={isPending || isLoading}
+                variant="outline"
+              >
+                {isPending || isLoading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <>
+                    <CheckCircle2 className="size-4" />
+                    {t("approve")}
+                  </>
+                )}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setIsEditing(true);
+                }}
+                disabled={isPending || isLoading}
+              >
+                <Edit3 className="size-4" />
+                {t("edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleReject}
+                disabled={isPending || isLoading}
+                className="text-danger hover:text-danger"
+              >
+                <X className="size-4" />
+                {t("reject")}
+              </Button>
+            </>
+          )}
+        </div>
+      </Card>
     </motion.div>
   );
 }

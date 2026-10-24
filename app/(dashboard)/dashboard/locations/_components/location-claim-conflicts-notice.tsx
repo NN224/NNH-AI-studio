@@ -9,6 +9,7 @@ import {
   type LocationClaimConflictRecord,
 } from "@/app/actions/location-claim-conflicts";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
 interface LocationClaimConflictsNoticeProps {
@@ -48,13 +49,10 @@ export function LocationClaimConflictsNotice({
       size="compact"
       role="status"
       aria-live="polite"
-      className={cn(
-        "gap-3 border-warning-border/20 bg-warning-bg/10 text-ui-8",
-        className,
-      )}
+      className={cn("gap-3 text-ui-8", className)}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-warning-border/20 bg-warning-bg/15 text-warning">
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-warning-bg/10 text-warning">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0 space-y-1.5">
@@ -62,12 +60,13 @@ export function LocationClaimConflictsNotice({
           <p className="text-xs text-ui-8 leading-relaxed">{t("body")}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             {conflicts.map((conflict) => (
-              <span
+              <Badge
                 key={conflict.googleLocationId}
-                className="inline-flex items-center rounded-md border border-ui-12/10 bg-ui-2/80 px-2.5 py-1 text-xs font-medium text-ui-9 truncate max-w-[240px]"
+                variant="outline"
+                className="max-w-[240px] truncate"
               >
                 {conflict.locationName || t("unnamed")}
-              </span>
+              </Badge>
             ))}
           </div>
           <div className="pt-1">

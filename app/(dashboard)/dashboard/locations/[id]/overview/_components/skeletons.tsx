@@ -1,16 +1,14 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 /**
  * Skeleton Loaders for Overview Dashboard
  * Matches target layout: PriorityCard → NarrativeHero → MetricsStrip → TodayAction → MorePriorities
  */
 
-const CARD = "border border-ui-12/5 bg-ui-2/40 rounded-2xl";
-
 function NarrativeHeroSkeleton(): React.JSX.Element {
   return (
-    <div className={cn(CARD, "p-5 lg:p-6")}>
+    <Card size="compact" className="p-5 lg:p-6">
       <div className="flex items-center gap-2 mb-3">
         <Skeleton className="h-2 w-2 rounded-full" />
         <Skeleton className="h-4 w-20" />
@@ -23,13 +21,13 @@ function NarrativeHeroSkeleton(): React.JSX.Element {
         <Skeleton className="h-8 w-24 rounded-full" />
         <Skeleton className="h-8 w-16 rounded-full" />
       </div>
-    </div>
+    </Card>
   );
 }
 
 function PriorityCardSkeleton(): React.JSX.Element {
   return (
-    <div className={cn(CARD, "px-4 py-3 flex items-center gap-3")}>
+    <Card size="compact" className="flex-row items-center gap-3 px-4 py-3">
       <Skeleton className="h-4 w-4 flex-shrink-0" />
       <Skeleton className="h-4 w-28" />
       <div className="flex-1 h-1.5 bg-ui-3 rounded-full overflow-hidden">
@@ -37,7 +35,7 @@ function PriorityCardSkeleton(): React.JSX.Element {
       </div>
       <Skeleton className="h-4 w-10" />
       <Skeleton className="h-4 w-12" />
-    </div>
+    </Card>
   );
 }
 
@@ -47,13 +45,10 @@ function MetricsStripSkeleton(): React.JSX.Element {
       <Skeleton className="h-4 w-40 mb-2" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={`metric-${i}`}
-            className="bg-ui-3/40 border border-ui-12/5 rounded-xl p-3 lg:p-4 space-y-2"
-          >
+          <Card key={`metric-${i}`} size="compact" className="gap-2 p-3 lg:p-4">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-7 w-14" />
-          </div>
+          </Card>
         ))}
       </div>
     </div>
@@ -62,7 +57,7 @@ function MetricsStripSkeleton(): React.JSX.Element {
 
 function TodayActionSkeleton(): React.JSX.Element {
   return (
-    <div className={cn(CARD, "p-5 lg:p-6 space-y-4")}>
+    <Card size="compact" className="gap-4 p-5 lg:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-10 rounded-full" />
@@ -77,13 +72,13 @@ function TodayActionSkeleton(): React.JSX.Element {
         <Skeleton className="h-28 w-full rounded-xl" />
         <Skeleton className="h-28 w-full rounded-xl" />
       </div>
-    </div>
+    </Card>
   );
 }
 
 function MorePrioritiesSkeleton(): React.JSX.Element {
   return (
-    <div className={cn(CARD, "p-5 lg:p-6")}>
+    <Card size="compact" className="p-5 lg:p-6">
       <div className="flex items-center gap-2 mb-4">
         <Skeleton className="h-4 w-4" />
         <Skeleton className="h-5 w-32" />
@@ -102,13 +97,13 @@ function MorePrioritiesSkeleton(): React.JSX.Element {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
 export function OverviewLoading(): React.JSX.Element {
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-mesh">
+    <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full [&>*]:shrink-0">
         <PriorityCardSkeleton />
         <NarrativeHeroSkeleton />

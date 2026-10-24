@@ -109,7 +109,7 @@ export function PhotoPickerDialog({
                   sizes="50vw"
                 />
                 {(photo.category ?? "") !== "" && (
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-3">
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-ui-1/90 via-ui-1/60 to-transparent pt-8 pb-3">
                     <span className="block text-ui-12 text-sm font-medium px-4">
                       {(photo.category ?? "").replace("_", " ")}
                     </span>

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { CardTitle } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -151,104 +151,100 @@ export function SuggestedPostCard({
   }, [post.content, isRegenerating]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="border border-ui-12/5 bg-ui-1/40 backdrop-blur-xl rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden"
-    >
-      <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-brand-500/5 pointer-events-none" />
-      <div className="pb-1 relative z-10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FileText className="size-4 text-info" />
-            <CardTitle className="text-sm font-medium">
-              {displayTopic}
-            </CardTitle>
-          </div>
-          {hasScheduledFor && (
-            <Badge variant="outline" className="text-xs">
-              <Calendar className="size-3 me-1" />
-              {format(new Date(scheduledFor), "MMM d")}
-            </Badge>
-          )}
-        </div>
-      </div>
-      <div className="space-y-3 relative z-10">
-        <p
-          className="text-sm text-ui-8"
-          dir={postLanguage === "ar" ? "rtl" : "ltr"}
-        >
-          {currentContent}
-        </p>
-
-        {/* Photo Section */}
-        {hasImageUrl && (
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-ui-3 group">
-            <Image
-              src={currentImageUrl!}
-              alt={imageAltText}
-              fill
-              className="object-cover"
-            />
-            {locationId !== undefined && (
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                <PhotoPickerDialog
-                  locationId={locationId}
-                  currentImageUrl={currentImageUrl}
-                  onSelect={(url) => {
-                    void handlePhotoChange(url);
-                  }}
-                />
-              </div>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      <Card size="compact" className="gap-3">
+        <div className="pb-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText className="size-4 text-info" />
+              <CardTitle className="text-sm font-medium">
+                {displayTopic}
+              </CardTitle>
+            </div>
+            {hasScheduledFor && (
+              <Badge variant="outline" className="text-xs">
+                <Calendar className="size-3" />
+                {format(new Date(scheduledFor), "MMM d")}
+              </Badge>
             )}
           </div>
-        )}
+        </div>
+        <div className="space-y-3">
+          <p
+            className="text-sm text-ui-8"
+            dir={postLanguage === "ar" ? "rtl" : "ltr"}
+          >
+            {currentContent}
+          </p>
 
-        {/* No photo yet — show add button */}
-        {!hasImageUrl && locationId !== undefined && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-ui-3/50 border border-border">
-            <ImageIcon className="size-4 text-ui-6 shrink-0" />
-            <span className="text-xs text-ui-6 flex-1">
-              {hasImagePrompt ? imagePrompt : t("no_photo_selected")}
-            </span>
-            <PhotoPickerDialog
-              locationId={locationId}
-              currentImageUrl={currentImageUrl}
-              onSelect={(url) => {
-                void handlePhotoChange(url);
-              }}
-            />
-          </div>
-        )}
+          {/* Photo Section */}
+          {hasImageUrl && (
+            <div className="relative aspect-video rounded-lg overflow-hidden bg-ui-3 group">
+              <Image
+                src={currentImageUrl!}
+                alt={imageAltText}
+                fill
+                className="object-cover"
+              />
+              {locationId !== undefined && (
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                  <PhotoPickerDialog
+                    locationId={locationId}
+                    currentImageUrl={currentImageUrl}
+                    onSelect={(url) => {
+                      void handlePhotoChange(url);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Fallback for preview without locationId */}
-        {!hasImageUrl && locationId === undefined && hasImagePrompt && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-ui-3/50 border border-border">
-            <ImageIcon className="size-4 text-ui-6" />
-            <span className="text-xs text-ui-6">{imagePrompt}</span>
-          </div>
-        )}
-      </div>
+          {/* No photo yet — show add button */}
+          {!hasImageUrl && locationId !== undefined && (
+            <Card size="compact" className="flex-row items-center gap-2 p-3">
+              <ImageIcon className="size-4 text-ui-6 shrink-0" />
+              <span className="text-xs text-ui-6 flex-1">
+                {hasImagePrompt ? imagePrompt : t("no_photo_selected")}
+              </span>
+              <PhotoPickerDialog
+                locationId={locationId}
+                currentImageUrl={currentImageUrl}
+                onSelect={(url) => {
+                  void handlePhotoChange(url);
+                }}
+              />
+            </Card>
+          )}
 
-      <Separator className="bg-ui-12/5 relative z-10" />
+          {/* Fallback for preview without locationId */}
+          {!hasImageUrl && locationId === undefined && hasImagePrompt && (
+            <Card size="compact" className="flex-row items-center gap-2 p-3">
+              <ImageIcon className="size-4 text-ui-6" />
+              <span className="text-xs text-ui-6">{imagePrompt}</span>
+            </Card>
+          )}
+        </div>
 
-      {/* Language & Regenerate Controls */}
-      {canRegenerate && onRegenerate !== undefined && (
-        <div className="flex items-center gap-2 relative z-10">
-          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+        <Separator />
+
+        {/* Language & Regenerate Controls */}
+        {canRegenerate && onRegenerate !== undefined && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Language toggle: outline with aria-pressed, no wrapper box */}
             <Button
-              size="sm"
-              variant={postLanguage === "en" ? "outline" : "ghost"}
-              className="h-7 px-2.5 text-xs"
+              size="xs"
+              variant="outline"
+              aria-pressed={postLanguage === "en"}
               onClick={() => setPostLanguage("en")}
               disabled={isRegenerating}
             >
               EN
             </Button>
             <Button
-              size="sm"
-              variant={postLanguage === "ar" ? "outline" : "ghost"}
-              className="h-7 px-2.5 text-xs"
+              size="xs"
+              variant="outline"
+              aria-pressed={postLanguage === "ar"}
               onClick={() => {
                 setPostLanguage("ar");
               }}
@@ -256,85 +252,79 @@ export function SuggestedPostCard({
             >
               AR
             </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                void handleRegenerate(postLanguage);
+              }}
+              disabled={isRegenerating || isLoading}
+            >
+              {isRegenerating ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <RefreshCw className="size-3" />
+              )}
+              {t("regenerate")}
+            </Button>
           </div>
+        )}
+
+        <div className="pt-1 flex flex-wrap gap-2">
+          {locationId !== undefined && (
+            <Button size="sm" asChild variant="outline">
+              <Link
+                href={`/dashboard/locations/${locationId}/posts?suggestion=${post.id}`}
+              >
+                <ExternalLink className="size-4" />
+                {t("open_in_posts")}
+              </Link>
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs gap-1"
             onClick={() => {
-              void handleRegenerate(postLanguage);
+              void handleCopy(currentContent);
             }}
-            disabled={isRegenerating || isLoading}
+            disabled={isLoading}
+            aria-label={t("copy_text")}
           >
-            {isRegenerating ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3" />
-            )}
-            {t("regenerate")}
+            <Copy className="size-4" />
+            {t("copy_text")}
           </Button>
-        </div>
-      )}
-
-      <div className="pt-1 flex flex-wrap gap-2 relative z-10">
-        {locationId !== undefined && (
           <Button
             size="sm"
-            asChild
-            className="bg-brand hover:bg-brand/90 text-ui-1"
+            onClick={() => {
+              void handleApprove();
+            }}
+            disabled={isLoading}
+            variant="outline"
+            aria-label={t("mark_as_posted")}
           >
-            <Link
-              href={`/dashboard/locations/${locationId}/posts?suggestion=${post.id}`}
-            >
-              <ExternalLink className="size-4 me-1.5" />
-              {t("open_in_posts")}
-            </Link>
+            {isLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <>
+                <Check className="size-4" />
+                {t("mark_as_posted")}
+              </>
+            )}
           </Button>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void handleCopy(currentContent);
-          }}
-          disabled={isLoading}
-          className="border-ui-12/10 hover:bg-ui-12/5"
-          aria-label={t("copy_text")}
-        >
-          <Copy className="size-4 me-1" />
-          {t("copy_text")}
-        </Button>
-        <Button
-          size="sm"
-          onClick={() => {
-            void handleApprove();
-          }}
-          disabled={isLoading}
-          className="bg-success-bg hover:bg-success-bg/90"
-          aria-label={t("mark_as_posted")}
-        >
-          {isLoading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <>
-              <Check className="size-4 me-1" />
-              {t("mark_as_posted")}
-            </>
-          )}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            void handleReject();
-          }}
-          disabled={isLoading}
-          className="text-danger hover:text-danger"
-        >
-          <X className="size-4 me-1" />
-          {t("reject")}
-        </Button>
-      </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              void handleReject();
+            }}
+            disabled={isLoading}
+            className="text-danger hover:text-danger"
+          >
+            <X className="size-4" />
+            {t("reject")}
+          </Button>
+        </div>
+      </Card>
     </motion.div>
   );
 }

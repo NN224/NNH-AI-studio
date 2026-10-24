@@ -13,13 +13,9 @@ import type { LocationData } from "../location-card";
 import type { LocationPerformanceSummary } from "@/app/data/locations";
 import { usePerformanceRefresh } from "./use-performance-refresh";
 import { getOpenStatus, getStatusBadge } from "./helpers";
-import {
-  CommandCenterCardHeader,
-} from "./command-center-card-header";
+import { CommandCenterCardHeader } from "./command-center-card-header";
 import { CommandCenterCardStats } from "./command-center-card-stats";
-import {
-  CommandCenterCardFooter,
-} from "./command-center-card-footer";
+import { CommandCenterCardFooter } from "./command-center-card-footer";
 
 interface CommandCenterCardProps {
   readonly location: LocationData;
@@ -102,14 +98,8 @@ export function CommandCenterCard({
   );
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-    >
-      <Card
-        size="compact"
-        className="overflow-hidden transition-all hover:border-primary/30"
-      >
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+      <Card size="compact" className="p-0 overflow-hidden">
         <CommandCenterCardHeader
           location={location}
           isPaused={isPaused}

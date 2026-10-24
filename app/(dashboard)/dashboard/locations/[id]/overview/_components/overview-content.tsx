@@ -76,15 +76,10 @@ export function OverviewContent({
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
   const comparison = performanceData?.comparison ?? null;
-  const averageRating =
-    (location.averageRating ?? "") !== ""
-      ? parseFloat(location.averageRating ?? "0")
-      : 0;
-
   const sanitizedMapsUri = sanitizeUrl(location.metadata?.mapsUri ?? null);
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin max-w-7xl mx-auto w-full [&>*]:shrink-0">
+    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full [&>*]:shrink-0">
       {/* 1. PriorityCard (or all-good green banner) */}
       {priorities.length > 0 && priorities[0] ? (
         <PriorityCard
@@ -112,7 +107,7 @@ export function OverviewContent({
       />
 
       {/* 3. MetricsStrip */}
-      <MetricsStrip comparison={comparison} averageRating={averageRating} />
+      <MetricsStrip comparison={comparison} />
 
       {/* 4. ONE 'Today' action section */}
       <DailyBriefCard

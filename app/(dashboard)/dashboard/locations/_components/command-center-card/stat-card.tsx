@@ -19,7 +19,7 @@ export function StatCard({
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="p-4 hover:bg-ui-12/5 transition-colors cursor-pointer">
+    <div className="p-4">
       <div className="flex items-center justify-between mb-2">
         <span className="text-ui-6 text-xs font-medium uppercase tracking-wider">
           {label}
@@ -31,7 +31,7 @@ export function StatCard({
           trendValue !== "" && (
             <span
               className={cn(
-                "flex items-center gap-0.5 text-xs",
+                "flex items-center gap-0.5 text-xs tabular-nums",
                 trend === "up" && "text-success",
                 trend === "down" && "text-danger",
                 trend === "neutral" && "text-ui-7",
@@ -44,7 +44,9 @@ export function StatCard({
           )}
       </div>
       <div className="flex items-baseline gap-2 mb-1">
-        <span className="text-3xl font-bold text-ui-12">{value}</span>
+        <span className="text-3xl font-bold text-ui-12 tabular-nums">
+          {value}
+        </span>
         {suffix !== null && suffix !== undefined && suffix !== "" && (
           <span className="text-ui-6 text-sm">{suffix}</span>
         )}

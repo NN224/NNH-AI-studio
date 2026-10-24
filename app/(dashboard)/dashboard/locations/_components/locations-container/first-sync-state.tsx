@@ -9,19 +9,13 @@ export function FirstSyncState(): React.JSX.Element {
   const t = useTranslations("locations");
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-    >
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
       <Card
         size="compact"
         className="items-center justify-center px-8 py-16 text-center"
       >
-        <div className="relative mb-6">
-          <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl animate-pulse" />
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-border bg-ui-2/80">
-            <RefreshCw className="h-10 w-10 text-primary animate-spin" />
-          </div>
+        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-ui-3 text-ui-9">
+          <RefreshCw className="h-10 w-10 animate-spin" />
         </div>
         <h3 className="mb-2 text-xl font-semibold text-ui-12">
           {t("syncing_business")}

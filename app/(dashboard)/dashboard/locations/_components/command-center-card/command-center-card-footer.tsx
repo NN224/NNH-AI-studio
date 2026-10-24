@@ -41,17 +41,22 @@ export function CommandCenterCardFooter({
   const locale = useLocale();
 
   return (
-    <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex items-center justify-between">
-      <div className={cn("flex items-center gap-2", isPaused && "invisible")}>
+    <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          isPaused && "invisible",
+        )}
+      >
         <Button variant="outline" size="sm" asChild>
           <Link href={`/dashboard/locations/${location.id}/reviews`}>
-            <MessageSquare className="size-3.5 me-2" />
+            <MessageSquare className="size-3.5" />
             {t("reply_to_reviews")}
           </Link>
         </Button>
         <Button variant="outline" size="sm" asChild>
           <Link href={`/dashboard/locations/${location.id}/profile`}>
-            <Edit className="size-3.5 me-2" />
+            <Edit className="size-3.5" />
             {t("edit_profile")}
           </Link>
         </Button>

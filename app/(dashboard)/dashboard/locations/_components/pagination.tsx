@@ -43,15 +43,17 @@ export function Pagination({
 
   const canGoPrevious = currentPage > 1;
   const canGoNext = currentPage < totalPages;
+  // The chevrons point along the reading direction.
+  const flip = "h-4 w-4 rtl:rotate-180";
 
   return (
-    <div className="flex items-center justify-between px-2 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-3">
       {/* Items info */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-sm text-muted-foreground tabular-nums">
         {t("showing", { start: startItem, end: endItem, total: totalItems })}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         {/* Items per page selector */}
         {showItemsPerPage && onItemsPerPageChange && (
           <div className="flex items-center gap-2">
@@ -62,7 +64,10 @@ export function Pagination({
               value={itemsPerPage.toString()}
               onValueChange={(value) => onItemsPerPageChange(Number(value))}
             >
-              <SelectTrigger className="h-8 w-[70px]">
+              <SelectTrigger
+                className="h-8 w-[70px]"
+                aria-label={t("per_page")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -77,49 +82,47 @@ export function Pagination({
 
         {/* Page navigation */}
         <div className="flex items-center gap-1">
-          {/* First page */}
           <Button
             variant="outline"
             size="icon-sm"
             onClick={() => onPageChange(1)}
             disabled={!canGoPrevious}
+            aria-label={t("first_page")}
           >
-            <ChevronsLeft className="h-4 w-4" />
+            <ChevronsLeft className={flip} />
           </Button>
-
-          {/* Previous page */}
           <Button
             variant="outline"
             size="icon-sm"
             onClick={() => onPageChange(currentPage - 1)}
             disabled={!canGoPrevious}
+            aria-label={t("previous_page")}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className={flip} />
           </Button>
 
           {/* Page indicator */}
-          <span className="px-3 text-sm">
+          <span className="px-3 text-sm tabular-nums">
             {t("page_of", { current: currentPage, total: totalPages })}
           </span>
 
-          {/* Next page */}
           <Button
             variant="outline"
             size="icon-sm"
             onClick={() => onPageChange(currentPage + 1)}
             disabled={!canGoNext}
+            aria-label={t("next_page")}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className={flip} />
           </Button>
-
-          {/* Last page */}
           <Button
             variant="outline"
             size="icon-sm"
             onClick={() => onPageChange(totalPages)}
             disabled={!canGoNext}
+            aria-label={t("last_page")}
           >
-            <ChevronsRight className="h-4 w-4" />
+            <ChevronsRight className={flip} />
           </Button>
         </div>
       </div>

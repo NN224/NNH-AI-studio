@@ -18,6 +18,7 @@ import {
   Search,
 } from "lucide-react";
 import { cn, formatLocaleNumber } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { useTranslations, useLocale } from "next-intl";
 import type { PeriodComparison } from "@/lib/google/types/performance";
 
@@ -50,14 +51,14 @@ function MetricPill({
   };
 
   return (
-    <div className="flex-1 min-w-0 bg-ui-3/40 border border-ui-12/5 rounded-xl p-3 lg:p-4">
+    <Card size="compact" className="min-w-0 p-3 lg:p-4">
       <div className="flex items-center gap-2 mb-2">
         <Icon className="w-4 h-4 text-ui-6" />
         <span className="text-xs text-ui-6 truncate">{label}</span>
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-xl lg:text-2xl font-bold text-ui-12 font-mono tabular-nums">
+        <span className="text-xl lg:text-2xl font-bold text-ui-12 tabular-nums">
           {formatVal(current)}
         </span>
         {change === null ? (
@@ -77,11 +78,11 @@ function MetricPill({
       </div>
 
       {previous !== null && previous !== undefined && (
-        <p className="text-caption text-muted-foreground mt-1 font-mono">
+        <p className="text-caption text-muted-foreground mt-1 tabular-nums">
           {formatVal(previous)} {t("last_week_short")}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -91,7 +92,6 @@ function MetricPill({
 
 interface MetricsStripProps {
   comparison: PeriodComparison | null;
-  averageRating?: number;
 }
 
 export function MetricsStrip({
