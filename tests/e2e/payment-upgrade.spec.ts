@@ -51,7 +51,7 @@ test.describe("🎬 Payment & Upgrade Journey", () => {
             waitUntil: "domcontentloaded",
           }),
           page
-            .locator(".text-red-400")
+            .locator(".text-danger")
             .first()
             .waitFor({ state: "visible", timeout: 5000 })
             .then(() => {

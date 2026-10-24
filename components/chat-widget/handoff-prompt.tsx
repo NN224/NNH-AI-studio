@@ -72,7 +72,7 @@ export function HandoffPrompt({
       <div className="flex-1 overflow-y-auto p-4" dir={isRTL ? "rtl" : "ltr"}>
         {success ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <CheckCircle className="w-12 h-12 text-green-500 mb-3" />
+            <CheckCircle className="w-12 h-12 text-success mb-3" />
             <p className="text-sm text-ui-8">{t("handoff_success")}</p>
           </div>
         ) : (
@@ -135,7 +135,7 @@ export function HandoffPrompt({
               </div>
 
               {error !== null && error !== "" && (
-                <p className="text-xs text-red-400">{error}</p>
+                <p className="text-xs text-danger">{error}</p>
               )}
 
               <Button

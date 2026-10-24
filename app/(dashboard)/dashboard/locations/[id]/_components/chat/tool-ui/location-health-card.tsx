@@ -74,12 +74,12 @@ export function LocationHealthCard({
   const trendIcons = {
     improving: {
       icon: TrendingUp,
-      color: "text-emerald-400",
+      color: "text-success",
       label: t("trend_improving"),
     },
     declining: {
       icon: TrendingDown,
-      color: "text-red-400",
+      color: "text-danger",
       label: t("trend_declining"),
     },
     stable: { icon: Minus, color: "text-ui-7", label: t("trend_stable") },
@@ -167,7 +167,7 @@ export function LocationHealthCard({
             <p
               className={cn(
                 "text-lg font-bold",
-                health.unrepliedCount > 0 ? "text-red-400" : "text-ui-6",
+                health.unrepliedCount > 0 ? "text-danger" : "text-ui-6",
               )}
             >
               {health.unrepliedCount}
@@ -193,8 +193,8 @@ export function LocationHealthCard({
                   className={cn(
                     "flex items-start gap-2 text-xs p-2 rounded-md border",
                     issue.severity === "high"
-                      ? "bg-red-500/10 border-red-500/20 text-red-300"
-                      : "bg-amber-500/10 border-amber-500/20 text-amber-300",
+                      ? "bg-danger-bg/10 border-danger-border/20 text-danger"
+                      : "bg-warning-bg/10 border-warning-border/20 text-warning",
                   )}
                 >
                   <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
@@ -207,7 +207,7 @@ export function LocationHealthCard({
 
         {/* Success State */}
         {urgentIssues.length === 0 && (
-          <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 p-2 rounded-md border border-emerald-500/20">
+          <div className="flex items-center gap-2 text-xs text-success bg-success-bg/10 p-2 rounded-md border border-success-border/20">
             <CheckCircle2 className="size-3.5" />
             <span>{t("all_systems_optimized")}</span>
           </div>

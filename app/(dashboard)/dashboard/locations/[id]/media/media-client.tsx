@@ -87,9 +87,7 @@ export function MediaClient({
       }
     } catch (err) {
       setActionError(
-        err instanceof Error
-          ? err.message
-          : t("delete_unexpected_error"),
+        err instanceof Error ? err.message : t("delete_unexpected_error"),
       );
     } finally {
       setIsDeleting(false);
@@ -151,10 +149,10 @@ export function MediaClient({
       {isGoogleExpired && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+            <AlertTriangle className="size-4 text-warning shrink-0" />
             <span dir="auto" className="truncate text-xs sm:text-sm">
               {t("expired_banner_text")}
             </span>
@@ -163,7 +161,7 @@ export function MediaClient({
             variant="outline"
             size="sm"
             asChild
-            className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+            className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning"
           >
             <Link href="/dashboard/settings?tab=connected">
               {t("expired_banner_reconnect")}
@@ -176,9 +174,9 @@ export function MediaClient({
       {actionError && (
         <Alert
           variant="destructive"
-          className="bg-red-950/40 border-red-900/60 text-red-200"
+          className="bg-danger-bg/10 border-danger-border/60 text-danger"
         >
-          <AlertCircle className="h-4 w-4 text-red-400" />
+          <AlertCircle className="h-4 w-4 text-danger" />
           <AlertTitle className="text-sm font-semibold">
             {t("error_alert_title")}
           </AlertTitle>

@@ -122,7 +122,7 @@ export default function OwnerLayout({
       {/* Sidebar */}
       <aside
         className={cn(
-          "border-r bg-ui-1/50 transition-all duration-300 flex flex-col",
+          "border-e bg-ui-1/50 transition-all duration-300 flex flex-col",
           collapsed ? "w-16" : "w-64",
         )}
       >
@@ -201,7 +201,7 @@ export default function OwnerLayout({
         {!collapsed && (
           <div className="border-t p-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <div className="h-2 w-2 rounded-full bg-green-500" />
+              <div className="h-2 w-2 rounded-full bg-success-bg" />
               <span>{t("system_online")}</span>
             </div>
           </div>

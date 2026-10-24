@@ -27,8 +27,8 @@ export default function SettingsError({
 
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="text-center space-y-4 max-w-md">
-          <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 flex items-center justify-center">
-            <AlertCircle className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto rounded-full bg-danger-bg/10 flex items-center justify-center">
+            <AlertCircle className="w-8 h-8 text-danger" />
           </div>
           <h2 className="text-xl font-semibold text-ui-12">
             {t("error_title")}

@@ -37,20 +37,20 @@ const SEVERITY_STYLES: Record<
 > = {
   critical: {
     icon: XCircle,
-    text: "text-red-400",
-    dot: "bg-red-500",
-    border: "border-red-500/30",
+    text: "text-danger",
+    dot: "bg-danger-bg",
+    border: "border-danger-border/30",
   },
   warning: {
     icon: AlertTriangle,
-    text: "text-amber-400",
-    dot: "bg-amber-500",
-    border: "border-amber-500/30",
+    text: "text-warning",
+    dot: "bg-warning-bg",
+    border: "border-warning-border/30",
   },
   ok: {
     icon: CheckCircle2,
-    text: "text-emerald-400",
-    dot: "bg-emerald-500",
+    text: "text-success",
+    dot: "bg-success-bg",
     border: "border-ui-12/5",
   },
   unknown: {
@@ -271,10 +271,7 @@ export async function AuditReport({
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6">
       {/* Verdict */}
       <header
-        className={cn(
-          "rounded-2xl border bg-ui-2/40 p-5",
-          verdictStyle.border,
-        )}
+        className={cn("rounded-2xl border bg-ui-2/40 p-5", verdictStyle.border)}
       >
         <p className="text-xs font-bold uppercase tracking-wider text-ui-6">
           {t("title")}
@@ -354,7 +351,7 @@ export async function AuditReport({
                     className="flex items-center justify-between gap-3 text-sm text-ui-7"
                   >
                     <div className="flex items-start gap-2 min-w-0">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-warning-bg" />
                       <span className="truncate">{improvement.title}</span>
                     </div>
                     {actionHref !== null && (

@@ -86,7 +86,7 @@ export function SearchKeywordsCard({
     return (
       <Wrapper className={cn(isEmbedded ? "" : "", className)}>
         <Content className={cn("py-8 text-center", isEmbedded ? "px-0" : "")}>
-          <Search className="w-10 h-10 text-ui-5 mx-auto mb-3" />
+          <Search className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-ui-7">{error}</p>
           <Button
             variant="outline"
@@ -118,7 +118,9 @@ export function SearchKeywordsCard({
               <Search className="w-5 h-5 text-ui-12" />
             </div>
             <div>
-              <CardTitle className="text-base">{t("search_keywords")}</CardTitle>
+              <CardTitle className="text-base">
+                {t("search_keywords")}
+              </CardTitle>
               <p className="text-xs text-ui-6 mt-0.5">
                 {t("search_keywords_calendar_month_note")}
               </p>

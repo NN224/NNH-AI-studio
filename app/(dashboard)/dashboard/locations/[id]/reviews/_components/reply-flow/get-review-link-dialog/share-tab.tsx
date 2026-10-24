@@ -65,18 +65,18 @@ export function ShareTab({
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="outline"
-            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-green-500/10 hover:border-green-500/30"
+            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-success-bg/10 hover:border-success-border/30"
             onClick={() => onShare("whatsapp")}
           >
-            <MessageCircle className="w-5 h-5 mb-1 text-green-400" />
+            <MessageCircle className="w-5 h-5 mb-1 text-success" />
             <span className="text-xs text-ui-7">WhatsApp</span>
           </Button>
           <Button
             variant="outline"
-            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-blue-500/10 hover:border-blue-500/30"
+            className="flex-col h-auto py-3 bg-ui-3/50 border-ui-12/10 hover:bg-info-bg/10 hover:border-info-border/30"
             onClick={() => onShare("email")}
           >
-            <Mail className="w-5 h-5 mb-1 text-blue-400" />
+            <Mail className="w-5 h-5 mb-1 text-info" />
             <span className="text-xs text-ui-7">Email</span>
           </Button>
           <Button
@@ -91,10 +91,8 @@ export function ShareTab({
       </div>
 
       {/* Pro Tips */}
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-        <p className="text-amber-400 text-xs font-medium mb-1">
-          {t("pro_tips")}
-        </p>
+      <div className="bg-warning-bg/10 border border-warning-border/20 rounded-lg p-3">
+        <p className="text-warning text-xs font-medium mb-1">{t("pro_tips")}</p>
         <ul className="text-ui-7 text-xs space-y-1">
           <li>• {t("tip_send_after")}</li>
           <li>• {t("tip_personalize")}</li>
@@ -109,7 +107,7 @@ export function ShareTab({
           className="text-ui-7 hover:text-ui-12"
           onClick={() => window.open(safeReviewLink, "_blank")}
         >
-          <ExternalLink className="w-4 h-4 mr-2" />
+          <ExternalLink className="w-4 h-4 me-2" />
           {t("preview_link")}
         </Button>
       </div>

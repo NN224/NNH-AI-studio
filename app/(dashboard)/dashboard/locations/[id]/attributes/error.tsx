@@ -29,10 +29,10 @@ export default function AttributesError({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <Card className="max-w-md w-full border-red-500/20 bg-red-950/10">
+      <Card className="max-w-md w-full border-danger-border/20 bg-danger-bg/10">
         <CardContent className="flex flex-col items-center text-center py-8">
-          <div className="size-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-            <AlertTriangle className="size-8 text-red-500" />
+          <div className="size-16 rounded-full bg-danger-bg/10 flex items-center justify-center mb-4">
+            <AlertTriangle className="size-8 text-danger" />
           </div>
 
           <h2 className="text-xl font-semibold mb-2 text-ui-12">

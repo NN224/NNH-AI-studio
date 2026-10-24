@@ -117,7 +117,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-caption"
+            className="border-success-border/30 bg-success-bg/10 text-success text-caption"
           >
             {t("status_live")}
           </Badge>
@@ -126,7 +126,7 @@ export function PostItem({
         return (
           <Badge
             variant="outline"
-            className="border-amber-500/30 bg-amber-500/10 text-amber-500 text-caption"
+            className="border-warning-border/30 bg-warning-bg/10 text-warning text-caption"
           >
             {t("status_processing")}
           </Badge>
@@ -176,7 +176,10 @@ export function PostItem({
   });
 
   return (
-    <Card size="compact" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4">
+    <Card
+      size="compact"
+      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4"
+    >
       {/* Post Thumbnail */}
       {post.imageUrl && (
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/40 bg-muted/30 sm:h-24 sm:w-24">
@@ -201,7 +204,7 @@ export function PostItem({
               {post.topicType === "EVENT" && (
                 <Badge
                   variant="outline"
-                  className="border-blue-500/30 bg-blue-500/10 text-blue-500 text-caption"
+                  className="border-info-border/30 bg-info-bg/10 text-info text-caption"
                 >
                   {t("badge_event")}
                 </Badge>
@@ -209,7 +212,7 @@ export function PostItem({
               {post.topicType === "OFFER" && (
                 <Badge
                   variant="outline"
-                  className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-caption"
+                  className="border-success-border/30 bg-success-bg/10 text-success text-caption"
                 >
                   {t("badge_offer")}
                 </Badge>
@@ -317,8 +320,8 @@ export function PostItem({
               >
                 {copied ? (
                   <>
-                    <Check className="me-1 h-3.5 w-3.5 text-emerald-500" />
-                    <span className="text-emerald-500">{t("coupon_copied")}</span>
+                    <Check className="me-1 h-3.5 w-3.5 text-success" />
+                    <span className="text-success">{t("coupon_copied")}</span>
                   </>
                 ) : (
                   <>
@@ -349,7 +352,7 @@ export function PostItem({
                   href={post.callToAction.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline flex items-center gap-0.5 ms-1"
+                  className="text-brand hover:underline flex items-center gap-0.5 ms-1"
                 >
                   <ExternalLink className="h-3 w-3" />
                 </a>

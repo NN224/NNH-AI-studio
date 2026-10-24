@@ -34,9 +34,9 @@ export function TerminalDisplay({
       {/* Terminal Header */}
       <div className="flex items-center gap-2 px-4 py-3 bg-ui-2 border-b border-ui-3">
         <div className="flex gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-red-500/80" />
-          <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-          <div className="w-3 h-3 rounded-full bg-green-500/80" />
+          <div className="w-3 h-3 rounded-full bg-danger-bg/80" />
+          <div className="w-3 h-3 rounded-full bg-warning-bg/80" />
+          <div className="w-3 h-3 rounded-full bg-success-bg/80" />
         </div>
         <span className="text-xs text-ui-6 font-mono ml-2">
           nnh-ai-studio — bash
@@ -78,13 +78,11 @@ export function MobileTerminalDisplay({
     <div className="lg:hidden fixed bottom-0 left-0 right-0 h-48 bg-ui-1 border-t border-ui-3">
       <div className="flex items-center gap-2 px-4 py-2 bg-ui-2 border-b border-ui-3">
         <div className="flex gap-1.5">
-          <div className="w-2 h-2 rounded-full bg-red-500/50" />
-          <div className="w-2 h-2 rounded-full bg-yellow-500/50" />
-          <div className="w-2 h-2 rounded-full bg-green-500/50" />
+          <div className="w-2 h-2 rounded-full bg-danger-bg/50" />
+          <div className="w-2 h-2 rounded-full bg-warning-bg/50" />
+          <div className="w-2 h-2 rounded-full bg-success-bg/50" />
         </div>
-        <span className="text-2xs text-ui-5 font-mono ml-2">
-          terminal
-        </span>
+        <span className="text-2xs text-ui-5 font-mono ml-2">terminal</span>
       </div>
       <div className="p-3 overflow-y-auto h-[calc(100%-32px)] font-mono text-xs">
         {logs.slice(-8).map((log, idx) => (
@@ -111,8 +109,8 @@ function TerminalLine({
         "leading-relaxed whitespace-pre",
         log.type === "command" &&
           (size === "sm" ? "text-cyan-400" : "text-cyan-400 font-semibold"),
-        log.type === "success" && "text-emerald-400",
-        log.type === "error" && "text-red-400",
+        log.type === "success" && "text-success",
+        log.type === "error" && "text-danger",
         log.type === "result" && "text-ui-7",
         log.type === "info" && "text-ui-6",
         log.type === "header" && "text-primary",

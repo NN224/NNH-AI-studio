@@ -38,9 +38,7 @@ function Mark({ good }: { good: boolean }): React.JSX.Element {
     <span
       className={cn(
         "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
-        good
-          ? "bg-emerald-500/10 text-emerald-400"
-          : "bg-red-500/10 text-red-400",
+        good ? "bg-success-bg/10 text-success" : "bg-danger-bg/10 text-danger",
       )}
     >
       {good ? (
@@ -174,7 +172,7 @@ export function VenueCheckResult({
           {result.rating !== null && (
             <p className="mt-2 flex items-center gap-1 text-sm text-ui-12">
               <Star
-                className="size-4 fill-amber-400 text-amber-400"
+                className="size-4 fill-warning-bg text-warning"
                 aria-hidden="true"
               />
               <span className="font-semibold">{result.rating.toFixed(1)}</span>
@@ -260,9 +258,9 @@ export function VenueCheckResult({
                 className="flex items-start gap-2.5 text-sm text-ui-8"
               >
                 {d.good ? (
-                  <TrendingUp className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+                  <TrendingUp className="mt-0.5 size-4 shrink-0 text-success" />
                 ) : (
-                  <TrendingDown className="mt-0.5 size-4 shrink-0 text-red-400" />
+                  <TrendingDown className="mt-0.5 size-4 shrink-0 text-danger" />
                 )}
                 <span>{d.text}</span>
               </li>

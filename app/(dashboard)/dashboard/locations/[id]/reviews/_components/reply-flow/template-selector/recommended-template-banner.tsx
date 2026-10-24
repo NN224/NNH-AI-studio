@@ -1,19 +1,16 @@
 "use client";
 
 import type React from "react";
-import {
-  FileText,
-  Star,
-  MapPin,
-  Clock3,
-  CheckCircle2,
-} from "lucide-react";
+import { FileText, Star, MapPin, Clock3, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { TemplateContent } from "@/lib/db/schema";
-import type { SupportedLanguage, TargetSentiment } from "@/lib/validations/review-templates";
+import type {
+  SupportedLanguage,
+  TargetSentiment,
+} from "@/lib/validations/review-templates";
 import {
   getContentPreview,
   getSentimentVariant,
@@ -55,7 +52,7 @@ export function RecommendedTemplateBanner({
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300">
+            <Badge className="bg-warning-bg/15 text-warning hover:bg-warning-bg/15 dark:text-warning">
               {t("recommended")}
             </Badge>
             <Badge className={getConfidenceClass(recommendation.confidence)}>
@@ -64,7 +61,7 @@ export function RecommendedTemplateBanner({
             {recommendation.template.isDefault === true && (
               <Badge
                 variant="secondary"
-                className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                className="bg-success-bg/15 text-success dark:text-success"
               >
                 {t("default")}
               </Badge>
@@ -97,7 +94,7 @@ export function RecommendedTemplateBanner({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge variant="outline">
-          <Star className="mr-1 h-3 w-3 fill-yellow-400 text-yellow-400" />
+          <Star className="me-1 h-3 w-3 fill-warning-bg text-warning" />
           {getRatingDisplay(
             recommendation.template.minRating,
             recommendation.template.maxRating,
@@ -134,7 +131,7 @@ export function RecommendedTemplateBanner({
           </Badge>
         )}
         {selected && (
-          <Badge className="bg-blue-500/15 text-blue-700 hover:bg-blue-500/15 dark:text-blue-300">
+          <Badge className="bg-info-bg/15 text-info hover:bg-info-bg/15 dark:text-info">
             <CheckCircle2 className="h-3 w-3" />
             {t("active_in_editor")}
           </Badge>

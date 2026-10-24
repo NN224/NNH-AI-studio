@@ -121,11 +121,11 @@ export function GoogleSuggestionsCard({
   return (
     <Card
       size="compact"
-      className="border-blue-500/20 bg-blue-500/5 sm:p-5 space-y-4"
+      className="border-info-border/20 bg-info-bg/5 sm:p-5 space-y-4"
     >
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-bg/10 text-info">
           <Sparkles className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
@@ -184,10 +184,12 @@ export function GoogleSuggestionsCard({
                       {yourValueText}
                     </span>
                   </div>
-                  <span className="hidden sm:inline text-ui-5">•</span>
+                  <span className="hidden sm:inline text-muted-foreground">
+                    •
+                  </span>
                   <div>
                     <span className="text-ui-6">{t("google_shows")}: </span>
-                    <span className="text-blue-400 font-medium">
+                    <span className="text-info font-medium">
                       {googleValueText}
                     </span>
                   </div>
@@ -202,7 +204,7 @@ export function GoogleSuggestionsCard({
                   onClick={() => {
                     void handleAction(suggestion.attributeId, "google");
                   }}
-                  className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 gap-1.5"
+                  className="border-info-border/30 text-info hover:bg-info-bg/10 hover:text-info gap-1.5"
                 >
                   {isApplyingGoogle && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -84,14 +84,14 @@ export function GetReviewLinkDialog({
               value="poster"
               className="data-[state=active]:bg-brand-500/20"
             >
-              <Image className="w-4 h-4 mr-2" />
+              <Image className="w-4 h-4 me-2" />
               {t("tab_poster")}
             </TabsTrigger>
             <TabsTrigger
               value="share"
               className="data-[state=active]:bg-brand-500/20"
             >
-              <MessageCircle className="w-4 h-4 mr-2" />
+              <MessageCircle className="w-4 h-4 me-2" />
               {t("tab_share")}
             </TabsTrigger>
           </TabsList>

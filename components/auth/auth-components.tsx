@@ -89,7 +89,12 @@ export function PasswordStrength({
   const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
   const strength = metCount + (hasSpecialChar && allMet ? 1 : 0);
 
-  const colors = ["bg-red-500", "bg-yellow-500", "bg-yellow-500", "bg-primary"];
+  const colors = [
+    "bg-danger-bg",
+    "bg-warning-bg",
+    "bg-warning-bg",
+    "bg-primary",
+  ];
   const labels = [
     t("password_weak"),
     t("password_fair"),
@@ -109,8 +114,8 @@ export function PasswordStrength({
               password.length === 0
                 ? "text-ui-6"
                 : req.met
-                  ? "text-green-500"
-                  : "text-red-400",
+                  ? "text-success"
+                  : "text-danger",
             )}
           >
             <div
@@ -119,8 +124,8 @@ export function PasswordStrength({
                 password.length === 0
                   ? "bg-ui-3"
                   : req.met
-                    ? "bg-green-500/20"
-                    : "bg-red-500/20",
+                    ? "bg-success-bg/20"
+                    : "bg-danger-bg/20",
               )}
             >
               {password.length > 0 &&
@@ -142,9 +147,7 @@ export function PasswordStrength({
             key={index}
             className={cn(
               "flex-1 rounded-full transition-all duration-300",
-              index < strength
-                ? colors[Math.max(0, strength - 1)]
-                : "bg-ui-3",
+              index < strength ? colors[Math.max(0, strength - 1)] : "bg-ui-3",
             )}
           />
         ))}
@@ -158,11 +161,11 @@ export function PasswordStrength({
             strength === 4
               ? "text-primary"
               : strength === 3
-                ? "text-green-500"
+                ? "text-success"
                 : strength === 2
-                  ? "text-yellow-500"
+                  ? "text-warning"
                   : strength === 1
-                    ? "text-red-500"
+                    ? "text-danger"
                     : "text-ui-6",
           )}
         >
@@ -204,8 +207,8 @@ export function SuccessOverlay({
               size="compact"
               className="p-8 shadow-2xl flex flex-col items-center text-center"
             >
-              <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
-                <Check className="h-8 w-8 text-green-500" />
+              <div className="w-16 h-16 bg-success-bg/10 rounded-full flex items-center justify-center mb-4">
+                <Check className="h-8 w-8 text-success" />
               </div>
               <h3 className="text-xl font-semibold text-ui-12 mb-2">{title}</h3>
               <p className="text-sm text-ui-7 mb-6">{message}</p>
@@ -263,9 +266,9 @@ export function FieldErrors({
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.05 }}
-          className="text-xs text-red-400 flex items-start gap-1.5"
+          className="text-xs text-danger flex items-start gap-1.5"
         >
-          <span className="shrink-0 mt-0.5 w-1 h-1 rounded-full bg-red-400" />
+          <span className="shrink-0 mt-0.5 w-1 h-1 rounded-full bg-danger-bg" />
           <span>{error}</span>
         </motion.p>
       ))}

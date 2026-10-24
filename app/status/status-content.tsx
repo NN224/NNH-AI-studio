@@ -60,15 +60,15 @@ export default function StatusContent(): React.JSX.Element {
   const statusConfig = {
     operational: {
       label: t("all_systems_operational"),
-      color: "text-blue-400",
+      color: "text-info",
     },
     degraded: {
       label: t("partial_outage"),
-      color: "text-yellow-400",
+      color: "text-warning",
     },
     down: {
       label: t("major_outage"),
-      color: "text-red-400",
+      color: "text-danger",
     },
   };
 
@@ -150,7 +150,7 @@ export default function StatusContent(): React.JSX.Element {
       <main className="flex-grow w-full max-w-4xl mx-auto px-6 py-16">
         {loading ? (
           <div className="flex items-center justify-center py-32">
-            <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-info-border border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
           <>
@@ -161,10 +161,10 @@ export default function StatusContent(): React.JSX.Element {
                   className={cn(
                     "w-3 h-3 rounded-full",
                     overallStatus === "operational"
-                      ? "bg-blue-500"
+                      ? "bg-info-bg"
                       : overallStatus === "degraded"
-                        ? "bg-yellow-500"
-                        : "bg-red-500",
+                        ? "bg-warning-bg"
+                        : "bg-danger-bg",
                   )}
                 />
                 <h1 className={cn("text-2xl font-medium", config.color)}>
@@ -184,9 +184,7 @@ export default function StatusContent(): React.JSX.Element {
                 })}
               </p>
               {fetchError ? (
-                <p className="mt-2 text-sm text-yellow-400">
-                  {t("fetch_failed")}
-                </p>
+                <p className="mt-2 text-sm text-warning">{t("fetch_failed")}</p>
               ) : null}
             </div>
 
@@ -261,9 +259,7 @@ export default function StatusContent(): React.JSX.Element {
                       year: "numeric",
                     })}
                   </h3>
-                  <p className="text-ui-5 text-sm">
-                    {t("no_incidents_today")}
-                  </p>
+                  <p className="text-ui-5 text-sm">{t("no_incidents_today")}</p>
                 </div>
 
                 <div>

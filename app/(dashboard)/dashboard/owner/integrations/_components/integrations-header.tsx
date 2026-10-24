@@ -29,9 +29,13 @@ export function IntegrationsHeader({
             Last: {lastChecked.toLocaleTimeString()}
           </span>
         )}
-        <Button onClick={() => void onRefresh()} variant="outline" disabled={loading}>
+        <Button
+          onClick={() => void onRefresh()}
+          variant="outline"
+          disabled={loading}
+        >
           <RefreshCw
-            className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+            className={`h-4 w-4 me-2 ${loading ? "animate-spin" : ""}`}
           />
           {loading ? "Checking..." : "Refresh"}
         </Button>

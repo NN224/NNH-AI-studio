@@ -82,7 +82,9 @@ export function BatchPublishDialog({
         onPublishComplete(publishedIds);
         onOpenChange(false);
       } else {
-        const errorMsg = result.error || t("publish_summary_failed", { count: draftIds.length });
+        const errorMsg =
+          result.error ||
+          t("publish_summary_failed", { count: draftIds.length });
         toast.error(errorMsg);
       }
     } catch (err) {
@@ -115,9 +117,9 @@ export function BatchPublishDialog({
         </DialogHeader>
 
         <div className="py-3 space-y-3">
-          <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-300">
-            <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
-            <AlertDescription className="text-xs text-amber-200">
+          <Alert className="border-warning-border/30 bg-warning-bg/10 text-warning">
+            <AlertCircle className="h-4 w-4 text-warning shrink-0" />
+            <AlertDescription className="text-xs text-warning">
               {t("publish_drafts_public_warning")}
             </AlertDescription>
           </Alert>
@@ -135,15 +137,17 @@ export function BatchPublishDialog({
           <Button
             onClick={() => void handleBatchPublish()}
             disabled={isBatchPublishing || selectedDraftReviews.length === 0}
-            className="bg-emerald-600 hover:bg-emerald-500 text-ui-12 gap-1.5"
+            className="bg-success-bg hover:bg-success-bg/90 text-ui-12 gap-1.5"
           >
             {isBatchPublishing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{t("publishing_drafts_progress", {
-                  current: 1,
-                  total: selectedDraftReviews.length,
-                })}</span>
+                <span>
+                  {t("publishing_drafts_progress", {
+                    current: 1,
+                    total: selectedDraftReviews.length,
+                  })}
+                </span>
               </>
             ) : (
               <span>{t("publish_drafts_confirm_btn")}</span>

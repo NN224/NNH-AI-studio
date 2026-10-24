@@ -86,11 +86,10 @@ function SettingsSection({
                     className={cn(
                       "px-2 py-0.5 text-2xs font-medium rounded-full",
                       badgeVariant === "success" &&
-                        "bg-emerald-500/10 text-emerald-400",
+                        "bg-success-bg/10 text-success",
                       badgeVariant === "warning" &&
-                        "bg-amber-500/10 text-amber-400",
-                      badgeVariant === "default" &&
-                        "bg-ui-6/10 text-ui-7",
+                        "bg-warning-bg/10 text-warning",
+                      badgeVariant === "default" && "bg-ui-6/10 text-ui-7",
                     )}
                   >
                     {badge}
@@ -205,10 +204,10 @@ export function SettingsClient({
         <Card
           size="compact"
           role="alert"
-          className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-amber-500/10 border-amber-500/20 text-amber-200 text-sm"
+          className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-warning-bg/10 border-warning-border/20 text-warning text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+            <AlertTriangle className="size-4 text-warning shrink-0" />
             <span dir="auto" className="truncate">
               {t("expired_google_banner_title")}
             </span>
@@ -217,7 +216,7 @@ export function SettingsClient({
             variant="outline"
             size="sm"
             asChild
-            className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100 ms-auto sm:ms-0"
+            className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning ms-auto sm:ms-0"
           >
             <Link href="/dashboard/settings?tab=connected">
               {t("expired_google_banner_reconnect")}
@@ -232,7 +231,7 @@ export function SettingsClient({
           {t("ai_settings_notice_text")}{" "}
           <Link
             href={`/dashboard/locations/${locationId}/profile`}
-            className="text-primary hover:underline font-medium"
+            className="text-brand hover:underline font-medium"
           >
             {t("ai_settings_notice_link")}
           </Link>
@@ -316,14 +315,14 @@ export function SettingsClient({
       ═══════════════════════════════════════════════════════ */}
       <Card
         size="compact"
-        className="border-red-500/20 bg-red-500/5 space-y-4"
+        className="border-danger-border/20 bg-danger-bg/5 space-y-4"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-red-500/10">
-            <Trash2 className="h-5 w-5 text-red-400" />
+          <div className="p-2 rounded-lg bg-danger-bg/10">
+            <Trash2 className="h-5 w-5 text-danger" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-red-400">
+            <h3 className="text-sm font-medium text-danger">
               {t("danger_zone")}
             </h3>
             <p className="text-xs text-ui-6">{t("danger_zone_desc")}</p>
@@ -332,17 +331,14 @@ export function SettingsClient({
 
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button
-              variant="destructive"
-              className="w-full"
-            >
+            <Button variant="destructive" className="w-full">
               {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="bg-ui-2 border-border">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-ui-12">
-                <AlertTriangle className="h-5 w-5 text-red-400" />
+                <AlertTriangle className="h-5 w-5 text-danger" />
                 {t("remove_location_confirm_title")}
               </AlertDialogTitle>
               <AlertDialogDescription className="text-ui-7">

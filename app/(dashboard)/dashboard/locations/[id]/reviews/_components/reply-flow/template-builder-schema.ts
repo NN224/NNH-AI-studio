@@ -26,23 +26,24 @@ export const sentimentOptions: Array<{
   {
     value: "all",
     labelKey: "sentiment_all",
-    color: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+    color: "bg-ui-10 text-ui-4 dark:bg-ui-3 dark:text-ui-8",
   },
   {
     value: "positive",
     labelKey: "sentiment_positive",
-    color: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+    color:
+      "bg-success-bg/10 text-success dark:bg-success-bg/10 dark:text-success",
   },
   {
     value: "neutral",
     labelKey: "sentiment_neutral",
     color:
-      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
+      "bg-warning-bg/10 text-warning dark:bg-warning-bg/10 dark:text-warning",
   },
   {
     value: "negative",
     labelKey: "sentiment_negative",
-    color: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
+    color: "bg-danger-bg/10 text-danger dark:bg-danger-bg/10 dark:text-danger",
   },
 ];
 
@@ -95,7 +96,9 @@ export type TemplateBuilderFormData = {
 
 // Let Zod infer the exact schema type so zodResolver keeps strong typing.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function createTemplateBuilderSchema(t: ReturnType<typeof useTranslations>) {
+export function createTemplateBuilderSchema(
+  t: ReturnType<typeof useTranslations>,
+) {
   return z
     .object({
       name: z
@@ -193,7 +196,9 @@ export const defaultFormData: TemplateBuilderFormData = {
   isDefault: false,
 };
 
-export function templateToForm(template: ReviewTemplate): TemplateBuilderFormData {
+export function templateToForm(
+  template: ReviewTemplate,
+): TemplateBuilderFormData {
   const content = template.content as TemplateContent;
 
   return {
@@ -292,4 +297,3 @@ export function assignTextareaRef(
 export function getRawStringMessage(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
-

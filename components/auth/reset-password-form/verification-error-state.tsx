@@ -21,8 +21,8 @@ export function VerificationErrorState({
       transition={{ duration: 0.3 }}
       className="text-center py-8"
     >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-        <Lock className="h-8 w-8 text-red-500" />
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-danger-bg/10">
+        <Lock className="h-8 w-8 text-danger" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-ui-12">{t("reset_failed")}</h2>
       <p className="mb-6 text-sm text-ui-7">{error}</p>

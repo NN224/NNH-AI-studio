@@ -21,7 +21,7 @@ export function SuggestionChips({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-amber-500/90">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-warning/90">
         <Sparkles className="h-3.5 w-3.5" />
         <span>{t("suggestions_title")}</span>
       </div>
@@ -38,7 +38,7 @@ export function SuggestionChips({
             <span className="max-w-[240px] truncate sm:max-w-xs text-start">
               {suggestion.content}
             </span>
-            <span className="shrink-0 font-medium text-amber-500 group-hover:underline">
+            <span className="shrink-0 font-medium text-warning group-hover:underline">
               • {t("use_this_text")}
             </span>
           </Button>

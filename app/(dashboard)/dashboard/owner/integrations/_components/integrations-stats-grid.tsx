@@ -11,12 +11,14 @@ export function IntegrationsStatsGrid({
 }: IntegrationsStatsGridProps): React.ReactElement {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <Card className={(summary?.online ?? 0) > 0 ? "border-green-500/30" : ""}>
+      <Card
+        className={(summary?.online ?? 0) > 0 ? "border-success-border/30" : ""}
+      >
         <CardContent className="pt-6">
           <div className="flex items-center gap-3">
-            <CheckCircle className="h-8 w-8 text-green-500" />
+            <CheckCircle className="h-8 w-8 text-success" />
             <div>
-              <div className="text-2xl font-bold text-green-500">
+              <div className="text-2xl font-bold text-success">
                 {summary?.online ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Online</div>
@@ -26,13 +28,15 @@ export function IntegrationsStatsGrid({
       </Card>
 
       <Card
-        className={(summary?.degraded ?? 0) > 0 ? "border-yellow-500/30" : ""}
+        className={
+          (summary?.degraded ?? 0) > 0 ? "border-warning-border/30" : ""
+        }
       >
         <CardContent className="pt-6">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-8 w-8 text-yellow-500" />
+            <AlertTriangle className="h-8 w-8 text-warning" />
             <div>
-              <div className="text-2xl font-bold text-yellow-500">
+              <div className="text-2xl font-bold text-warning">
                 {summary?.degraded ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Degraded</div>
@@ -42,13 +46,13 @@ export function IntegrationsStatsGrid({
       </Card>
 
       <Card
-        className={(summary?.offline ?? 0) > 0 ? "border-red-500/30" : ""}
+        className={(summary?.offline ?? 0) > 0 ? "border-danger-border/30" : ""}
       >
         <CardContent className="pt-6">
           <div className="flex items-center gap-3">
-            <XCircle className="h-8 w-8 text-red-500" />
+            <XCircle className="h-8 w-8 text-danger" />
             <div>
-              <div className="text-2xl font-bold text-red-500">
+              <div className="text-2xl font-bold text-danger">
                 {summary?.offline ?? 0}
               </div>
               <div className="text-xs text-muted-foreground">Offline</div>

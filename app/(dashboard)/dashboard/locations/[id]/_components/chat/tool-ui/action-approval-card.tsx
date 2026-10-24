@@ -276,9 +276,9 @@ export function ActionApprovalCard({
 
           {/* Inline Error with Retry */}
           {errorMessage && !isResolved && (
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-red-950/20 border border-red-500/30 text-xs text-red-300">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-danger-bg/10 border border-danger-border/30 text-xs text-danger">
               <div className="flex items-center gap-1.5 min-w-0">
-                <AlertCircle className="size-4 shrink-0 text-red-400" />
+                <AlertCircle className="size-4 shrink-0 text-danger" />
                 <span className="truncate">{errorMessage}</span>
               </div>
               <Button
@@ -286,7 +286,7 @@ export function ActionApprovalCard({
                 size="sm"
                 onClick={() => void handleApprove()}
                 disabled={isApproving}
-                className="h-7 px-2.5 text-xs border-red-500/40 text-red-200 hover:bg-red-500/20 shrink-0 gap-1"
+                className="h-7 px-2.5 text-xs border-danger-border/40 text-danger hover:bg-danger-bg/20 shrink-0 gap-1"
               >
                 <RotateCcw className="size-3" />
                 {t("retry")}
@@ -326,11 +326,11 @@ export function ActionApprovalCard({
               </Button>
             </div>
           ) : isApproved ? (
-            <div className="flex items-center gap-2 text-green-400 text-sm">
+            <div className="flex items-center gap-2 text-success text-sm">
               <CheckCircle2 className="size-4 shrink-0" />
               <Badge
                 variant="outline"
-                className="border-green-500/40 text-green-400 bg-green-500/10"
+                className="border-success-border/40 text-success bg-success-bg/10"
               >
                 {t("approved")}
               </Badge>

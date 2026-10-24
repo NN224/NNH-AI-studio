@@ -3,7 +3,13 @@
 import { useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { useTranslations, useLocale } from "next-intl";
-import { X, ExternalLink, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  X,
+  ExternalLink,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { sanitizeUrl, cn } from "@/lib/utils";
@@ -176,16 +182,8 @@ export function Lightbox({
         {/* Right / End actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {safeUrl && (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-            >
-              <a
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            <Button asChild variant="outline" size="sm">
+              <a href={safeUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="size-3.5" />
                 <span className="hidden sm:inline">{t("view_original")}</span>
               </a>
@@ -198,7 +196,7 @@ export function Lightbox({
               variant="outline"
               size="sm"
               onClick={() => onDeleteRequest(item)}
-              className="h-8 sm:h-9 px-2.5 sm:px-3 border-red-900/40 bg-red-950/20 text-red-400 hover:bg-red-950/40 hover:text-red-300 gap-1.5"
+              className="h-8 sm:h-9 px-2.5 sm:px-3 border-danger-border/40 bg-danger-bg/10 text-danger hover:bg-danger-bg/10 hover:text-danger gap-1.5"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{t("delete_photo")}</span>

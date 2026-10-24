@@ -29,13 +29,18 @@
 /* Floating layers are the only glass: they sit over content, so the blur has something to show. */
 [data-theme="glass"] [data-radix-popper-content-wrapper] > *,
 [data-theme="glass"] [data-slot="dialog-content"],
-[data-theme="glass"] [data-slot="alert-dialog-content"] {
+[data-theme="glass"] [data-slot="alert-dialog-content"],
+[data-theme="glass"] [data-slot="sheet-content"] {
   background-color: rgb(255 255 255 / 0.75);
   /* No -webkit- twin: the CSS build keeps only the last of the pair and adds prefixes itself. */
   backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgb(var(--border) / 0.6);
   border-radius: var(--radius);
   box-shadow: 0 12px 32px -12px rgb(15 23 42 / 0.2);
+}
+/* The mobile sidebar is flush with the screen edge: no rounded corners. */
+[data-theme="glass"] [data-slot="sheet-content"] {
+  border-radius: 0;
 }
 
 /* Buttons: one radius, a 1px lift on hover. */
@@ -72,7 +77,8 @@
     inset 0 1px 0 rgb(255 255 255 / 0.45),
     0 4px 10px -6px rgb(240 98 0 / 0.3);
 }
-[data-theme="glass"] [data-slot="button"][data-variant="default"]:not(:disabled):hover {
+[data-theme="glass"]
+  [data-slot="button"][data-variant="default"]:not(:disabled):hover {
   box-shadow:
     inset 3px 3px 0.5px -3px rgb(90 25 0 / 0.6),
     inset -3px -3px 0.5px -3px rgb(90 25 0 / 0.55),
@@ -80,7 +86,8 @@
     inset 0 1px 0 rgb(255 255 255 / 0.45),
     0 8px 16px -8px rgb(240 98 0 / 0.35);
 }
-[data-theme="glass"] [data-slot="button"][data-variant="default"][data-size="lg"] {
+[data-theme="glass"]
+  [data-slot="button"][data-variant="default"][data-size="lg"] {
   height: 2.75rem;
   padding-inline: 1.5rem;
 }
@@ -92,36 +99,27 @@
   color: rgb(var(--ui-12));
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
 }
-[data-theme="glass"] [data-slot="button"][data-variant="outline"]:not(:disabled):hover {
+[data-theme="glass"]
+  [data-slot="button"][data-variant="outline"]:not(:disabled):hover {
   background-color: rgb(255 255 255);
   border-color: rgb(15 23 42 / 0.22);
   box-shadow: 0 3px 8px -4px rgb(15 23 42 / 0.15);
 }
 /* Selected toggle: the same outline, ink text and a 2px orange underline. */
-[data-theme="glass"] [data-slot="button"][data-variant="outline"][aria-pressed="true"] {
+[data-theme="glass"]
+  [data-slot="button"][data-variant="outline"][aria-pressed="true"] {
   background:
-    linear-gradient(rgb(var(--primary)), rgb(var(--primary))) bottom center / calc(100% - 1.25rem) 2px
-      no-repeat,
+    linear-gradient(rgb(var(--primary)), rgb(var(--primary))) bottom center /
+      calc(100% - 1.25rem) 2px no-repeat,
     rgb(255 255 255);
   border-color: rgb(15 23 42 / 0.22);
   color: rgb(var(--ui-12));
 }
 
 /* Ghost: text only, a faint tint on hover. */
-[data-theme="glass"] [data-slot="button"][data-variant="ghost"]:not(:disabled):hover {
+[data-theme="glass"]
+  [data-slot="button"][data-variant="ghost"]:not(:disabled):hover {
   background-color: rgb(15 23 42 / 0.04);
-}
-
-/* Destructive: red text (6.5:1) on a quiet button, filled red only on hover. */
-[data-theme="glass"] [data-slot="button"][data-variant="destructive"] {
-  background-color: rgb(255 255 255);
-  border: 1px solid rgb(220 38 38 / 0.3);
-  color: rgb(185 28 28);
-}
-[data-theme="glass"] [data-slot="button"][data-variant="destructive"]:not(:disabled):hover {
-  background-color: rgb(220 38 38);
-  border-color: rgb(220 38 38);
-  color: rgb(255 255 255);
 }
 
 /* Fields: the same radius and hairline as the buttons. */

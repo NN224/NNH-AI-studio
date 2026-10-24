@@ -47,7 +47,7 @@ test.describe("🎬 Google API Error Handling", () => {
             waitUntil: "domcontentloaded",
           }),
           page
-            .locator(".text-red-400")
+            .locator(".text-danger")
             .first()
             .waitFor({ state: "visible", timeout: 5000 })
             .then(() => {
@@ -164,10 +164,10 @@ test.describe("🎬 Google API Error Handling", () => {
 
         // Look for error messages
         const errorMessage = page
-          .locator('.text-red-500, .text-destructive, [role="alert"]')
+          .locator('.text-danger, .text-destructive, [role="alert"]')
           .first();
         const successMessage = page
-          .locator('.text-green-500, .text-success, [role="status"]')
+          .locator('.text-success, .text-success, [role="status"]')
           .first();
 
         const hasError = await errorMessage
@@ -249,7 +249,7 @@ test.describe("🎬 Google API Error Handling", () => {
 
           // Check for Google API errors
           const errorMessage = page
-            .locator('.text-red-500, .text-destructive, [role="alert"]')
+            .locator('.text-danger, .text-destructive, [role="alert"]')
             .first();
 
           if (

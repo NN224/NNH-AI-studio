@@ -35,8 +35,8 @@ export function ReviewCardActions({
     <>
       {review.isReplied ? (
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-            <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
+          <div className="flex items-center gap-2 text-success dark:text-success">
+            <div className="h-2 w-2 rounded-full bg-success-bg dark:bg-success-bg"></div>
             <span className="text-sm font-medium">{t("replied")}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -65,15 +65,15 @@ export function ReviewCardActions({
         </div>
       ) : hasDraftReply ? (
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-            <div className="h-2 w-2 rounded-full bg-amber-600 dark:bg-amber-400"></div>
+          <div className="flex items-center gap-2 text-warning dark:text-warning">
+            <div className="h-2 w-2 rounded-full bg-warning-bg dark:bg-warning-bg"></div>
             <span className="text-sm font-medium">{t("pending_approval")}</span>
           </div>
           <Button
             onClick={() => onEditReply?.(review)}
             variant="outline"
             size="sm"
-            className="gap-2 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+            className="gap-2 border-warning-border/40 text-warning hover:bg-warning-bg/10 dark:text-warning"
           >
             <Edit3 className="h-3.5 w-3.5" />
             {t("edit_draft")}
@@ -84,7 +84,7 @@ export function ReviewCardActions({
           {canDraftAIReply ? (
             <Button
               onClick={() => onGenerateAIReply?.(review)}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-ui-12 shadow-md hover:shadow-lg transition-all gap-2"
+              className="flex-1 bg-gradient-to-r from-purple-600 to-info-bg hover:from-purple-700 hover:to-info-bg text-ui-12 shadow-md hover:shadow-lg transition-all gap-2"
             >
               <Sparkles className="h-4 w-4" />
               {t("generate_ai_reply")}

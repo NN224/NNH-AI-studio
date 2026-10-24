@@ -52,7 +52,7 @@ export function WeeklyHoursGrid({
             {isClosed ? (
               <p className="text-2xs text-ui-6">{t("closed")}</p>
             ) : is24Hours ? (
-              <p className="text-2xs text-emerald-400">{t("open_24_hours")}</p>
+              <p className="text-2xs text-success">{t("open_24_hours")}</p>
             ) : (
               <div className="space-y-0.5">
                 {dayPeriods.map((period, i) => (
@@ -61,7 +61,7 @@ export function WeeklyHoursGrid({
                     <br />
                     {formatTime(period.closeTime)}
                     {isGooglePeriodOvernight(period) && (
-                      <span className="block text-3xs text-amber-400 font-medium">
+                      <span className="block text-3xs text-warning font-medium">
                         {t("next_day")}
                       </span>
                     )}

@@ -5,13 +5,13 @@ export const quickActions = [
     titleKey: "system_health",
     href: "/dashboard/owner/health",
     icon: Activity,
-    color: "text-blue-500",
+    color: "text-info",
   },
   {
     titleKey: "data_integrity",
     href: "/dashboard/owner/data",
     icon: Database,
-    color: "text-green-500",
+    color: "text-success",
   },
   {
     titleKey: "google_tests",

@@ -58,7 +58,7 @@ export function DeleteDialog({
               e.preventDefault();
               onConfirm();
             }}
-            className="bg-red-600 hover:bg-red-700 text-ui-12 font-medium gap-2"
+            className="bg-danger-bg hover:bg-danger-bg/90 text-ui-12 font-medium gap-2"
           >
             {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{isDeleting ? t("deleting") : t("delete_button")}</span>

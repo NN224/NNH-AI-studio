@@ -42,9 +42,10 @@ export function SelectedReviewsBar({
             className={cn(
               "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
               "bg-ui-3 border border-ui-12/10",
-              review.starRating <= 3 && "border-red-500/30 bg-red-500/10",
+              review.starRating <= 3 &&
+                "border-danger-border/30 bg-danger-bg/10",
               review.starRating >= 4 &&
-                "border-emerald-500/30 bg-emerald-500/10",
+                "border-success-border/30 bg-success-bg/10",
             )}
           >
             {/* Stars indicator */}
@@ -52,7 +53,7 @@ export function SelectedReviewsBar({
               {Array.from({ length: review.starRating }, (_, i) => (
                 <Star
                   key={i}
-                  className="w-2.5 h-2.5 fill-amber-400 text-amber-400"
+                  className="w-2.5 h-2.5 fill-warning-bg text-warning"
                 />
               ))}
             </div>

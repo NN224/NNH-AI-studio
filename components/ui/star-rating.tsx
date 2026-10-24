@@ -32,7 +32,7 @@ export function StarRating({
               className={cn(
                 sizeClasses[size],
                 filled
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "fill-warning-bg text-warning"
                   : "fill-muted text-muted",
               )}
             />

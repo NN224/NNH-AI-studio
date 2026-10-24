@@ -13,7 +13,7 @@ export function FeatureCell({
 
   if (value === "yes") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-emerald-400">
+      <span className="inline-flex items-center gap-1.5 text-success">
         <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
@@ -27,7 +27,7 @@ export function FeatureCell({
   }
   if (value === "no") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-red-400">
+      <span className="inline-flex items-center gap-1.5 text-danger">
         <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
@@ -41,7 +41,7 @@ export function FeatureCell({
   }
   if (value === "partial") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-amber-400">
+      <span className="inline-flex items-center gap-1.5 text-warning">
         <svg className="h-5 w-5" fill="none" viewBox="0 0 20 20">
           <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" />
           <path
@@ -57,7 +57,7 @@ export function FeatureCell({
   }
   if (value === "coming-soon") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-blue-400">
+      <span className="inline-flex items-center gap-1.5 text-info">
         <svg className="h-5 w-5" fill="none" viewBox="0 0 20 20">
           <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" />
           <path

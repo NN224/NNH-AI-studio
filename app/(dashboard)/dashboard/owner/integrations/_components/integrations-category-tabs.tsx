@@ -44,16 +44,14 @@ export function IntegrationsCategoryTabs({
                       className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
                     >
                       {
-                        categoryConfig[
-                          category as keyof typeof categoryConfig
-                        ]?.icon
+                        categoryConfig[category as keyof typeof categoryConfig]
+                          ?.icon
                       }
                     </div>
                     <div>
                       <CardTitle className="text-lg">
-                        {categoryConfig[
-                          category as keyof typeof categoryConfig
-                        ]?.label || category}
+                        {categoryConfig[category as keyof typeof categoryConfig]
+                          ?.label || category}
                       </CardTitle>
                       <CardDescription>
                         {
@@ -107,22 +105,19 @@ export function IntegrationsCategoryTabs({
                     className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
                   >
                     {
-                      categoryConfig[
-                        category as keyof typeof categoryConfig
-                      ]?.icon
+                      categoryConfig[category as keyof typeof categoryConfig]
+                        ?.icon
                     }
                   </div>
                   <div>
                     <CardTitle>
-                      {categoryConfig[
-                        category as keyof typeof categoryConfig
-                      ]?.label || category}
+                      {categoryConfig[category as keyof typeof categoryConfig]
+                        ?.label || category}
                     </CardTitle>
                     <CardDescription>
                       {
-                        categoryConfig[
-                          category as keyof typeof categoryConfig
-                        ]?.description
+                        categoryConfig[category as keyof typeof categoryConfig]
+                          ?.description
                       }
                     </CardDescription>
                   </div>
@@ -139,7 +134,7 @@ export function IntegrationsCategoryTabs({
                     >
                       <Button variant="outline" size="sm">
                         {link.label}
-                        <ExternalLink className="h-3 w-3 ml-1" />
+                        <ExternalLink className="h-3 w-3 ms-1" />
                       </Button>
                     </a>
                   ))}

@@ -22,7 +22,11 @@ export function FaqAddForm({
   onCancel,
 }: FaqAddFormProps): React.JSX.Element {
   const t = useTranslations("brandDna");
-  const [entry, setEntry] = useState({ question: "", answer: "", category: "" });
+  const [entry, setEntry] = useState({
+    question: "",
+    answer: "",
+    category: "",
+  });
 
   const handleAdd = async (): Promise<void> => {
     await onAdd(entry);
@@ -30,7 +34,7 @@ export function FaqAddForm({
   };
 
   return (
-    <Card className="mb-6 border-dashed border-emerald-500/50 bg-emerald-500/5">
+    <Card className="mb-6 border-dashed border-success-border/50 bg-success-bg/5">
       <CardContent className="pt-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="md:col-span-1 space-y-2">

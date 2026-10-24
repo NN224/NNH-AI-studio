@@ -78,16 +78,16 @@ export default function SettingsLoading(): React.JSX.Element {
       {/* Danger Zone */}
       <Card
         size="compact"
-        className="border-red-500/20 bg-red-500/5 space-y-4"
+        className="border-danger-border/20 bg-danger-bg/5 space-y-4"
       >
         <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-9 rounded-lg bg-red-500/10" />
+          <Skeleton className="h-9 w-9 rounded-lg bg-danger-bg/10" />
           <div className="space-y-1.5">
-            <Skeleton className="h-4 w-24 bg-red-500/10" />
+            <Skeleton className="h-4 w-24 bg-danger-bg/10" />
             <Skeleton className="h-3 w-48" />
           </div>
         </div>
-        <Skeleton className="h-9 w-full rounded-lg border border-red-500/30 bg-red-500/5" />
+        <Skeleton className="h-9 w-full rounded-lg border border-danger-border/30 bg-danger-bg/5" />
       </Card>
     </div>
   );

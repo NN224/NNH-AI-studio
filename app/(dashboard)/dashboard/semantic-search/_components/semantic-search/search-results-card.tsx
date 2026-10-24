@@ -24,10 +24,7 @@ export function SearchResultsCard({
 
   const renderStars = (rating: number): React.JSX.Element[] => {
     return Array.from({ length: 5 }, (_, i) => (
-      <span
-        key={i}
-        className={i < rating ? "text-yellow-400" : "text-ui-8"}
-      >
+      <span key={i} className={i < rating ? "text-warning" : "text-ui-8"}>
         ★
       </span>
     ));
@@ -51,7 +48,9 @@ export function SearchResultsCard({
                     })}
                   </Badge>
                 </div>
-                <p className="text-sm text-ui-5 mb-2">{result.text}</p>
+                <p className="text-sm text-muted-foreground mb-2">
+                  {result.text}
+                </p>
                 {result.reviewDate !== undefined &&
                   result.reviewDate !== "" && (
                     <p className="text-xs text-ui-6">
@@ -85,7 +84,7 @@ export function SearchResultsCard({
                     )}
                 </div>
                 <h4 className="font-medium mb-2">{result.question}</h4>
-                <p className="text-sm text-ui-5">{result.answer}</p>
+                <p className="text-sm text-muted-foreground">{result.answer}</p>
               </div>
             </div>
           </CardContent>

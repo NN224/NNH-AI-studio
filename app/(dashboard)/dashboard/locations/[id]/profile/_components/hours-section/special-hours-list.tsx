@@ -34,7 +34,7 @@ export function SpecialHoursList({
               className={cn(
                 "px-2 py-1 rounded text-2xs",
                 isClosed
-                  ? "bg-red-500/10 text-red-400"
+                  ? "bg-danger-bg/10 text-danger"
                   : "bg-muted text-foreground",
               )}
             >

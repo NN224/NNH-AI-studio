@@ -7,16 +7,16 @@ import { Button } from "@/components/ui/button";
 
 const statusColors = {
   operational: {
-    color: "text-blue-400",
-    barColor: "bg-blue-500",
+    color: "text-info",
+    barColor: "bg-info-bg",
   },
   degraded: {
-    color: "text-yellow-400",
-    barColor: "bg-yellow-500",
+    color: "text-warning",
+    barColor: "bg-warning-bg",
   },
   down: {
-    color: "text-red-400",
-    barColor: "bg-red-500",
+    color: "text-danger",
+    barColor: "bg-danger-bg",
   },
 };
 

@@ -58,8 +58,8 @@ export function ConnectGoogleStep({
       icon: Zap,
       titleKey: "feature_sync_title",
       descKey: "feature_sync_desc",
-      color: "text-yellow-500",
-      bgColor: "bg-yellow-500/10",
+      color: "text-warning",
+      bgColor: "bg-warning-bg/10",
     },
     {
       icon: BarChart3,
@@ -72,8 +72,8 @@ export function ConnectGoogleStep({
       icon: Shield,
       titleKey: "feature_security_title",
       descKey: "feature_security_desc",
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
+      color: "text-success",
+      bgColor: "bg-success-bg/10",
     },
   ];
 

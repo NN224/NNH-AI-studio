@@ -7,7 +7,10 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { scopeDescription, type AutoReplyScope } from "./auto-reply-settings-helpers";
+import {
+  scopeDescription,
+  type AutoReplyScope,
+} from "./auto-reply-settings-helpers";
 
 interface AutoReplyHeaderProps {
   enabled: boolean;
@@ -42,7 +45,7 @@ export function AutoReplyHeader({
         <div
           className={cn(
             "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0",
-            enabled ? "bg-emerald-500/20 text-emerald-400" : "bg-ui-3 text-ui-7",
+            enabled ? "bg-success-bg/20 text-success" : "bg-ui-3 text-ui-7",
           )}
         >
           {enabled ? (
@@ -58,7 +61,7 @@ export function AutoReplyHeader({
             {enabled && (
               <Badge
                 variant="outline"
-                className="text-2xs border-emerald-500/30 text-emerald-400 bg-emerald-500/10"
+                className="text-2xs border-success-border/30 text-success bg-success-bg/10"
               >
                 {t("active")}
               </Badge>

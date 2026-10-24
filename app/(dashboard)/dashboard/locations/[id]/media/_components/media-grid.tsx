@@ -57,7 +57,7 @@ export function MediaGrid({
             {/* Image or fallback tile */}
             {hasFailed ? (
               <div className="flex flex-col items-center justify-center h-full w-full bg-ui-2/90 text-ui-6 p-3 text-center">
-                <ImageOff className="h-7 w-7 mb-1.5 text-ui-5" />
+                <ImageOff className="h-7 w-7 mb-1.5 text-muted-foreground" />
                 <span className="text-caption text-ui-7 font-medium">
                   {t("image_load_failed")}
                 </span>

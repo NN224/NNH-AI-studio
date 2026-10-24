@@ -175,11 +175,11 @@ export function ReviewDraftCard({
             className={cn(
               "text-xs",
               isHighConfidence
-                ? "border-green-500/30 text-green-400"
-                : "border-amber-500/30 text-amber-400",
+                ? "border-success-border/30 text-success"
+                : "border-warning-border/30 text-warning",
             )}
           >
-            <Brain className="size-3 mr-1" />
+            <Brain className="size-3 me-1" />
             {Math.round(confidence * 100)}%
           </Badge>
         </div>
@@ -210,7 +210,7 @@ export function ReviewDraftCard({
                 void handleSaveEdit();
               }}
               disabled={isLoading}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-success-bg hover:bg-success-bg/90"
             >
               {isLoading ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -235,13 +235,13 @@ export function ReviewDraftCard({
               size="sm"
               onClick={handleApprove}
               disabled={isPending || isLoading}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-success-bg hover:bg-success-bg/90"
             >
               {isPending || isLoading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <>
-                  <CheckCircle2 className="size-4 mr-1" />
+                  <CheckCircle2 className="size-4 me-1" />
                   {t("approve")}
                 </>
               )}
@@ -254,7 +254,7 @@ export function ReviewDraftCard({
               }}
               disabled={isPending || isLoading}
             >
-              <Edit3 className="size-4 mr-1" />
+              <Edit3 className="size-4 me-1" />
               {t("edit")}
             </Button>
             <Button
@@ -262,9 +262,9 @@ export function ReviewDraftCard({
               variant="ghost"
               onClick={handleReject}
               disabled={isPending || isLoading}
-              className="text-red-400 hover:text-red-300"
+              className="text-danger hover:text-danger"
             >
-              <X className="size-4 mr-1" />
+              <X className="size-4 me-1" />
               {t("reject")}
             </Button>
           </>

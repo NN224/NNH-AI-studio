@@ -95,7 +95,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
 
       {/* Footer */}
       <div className="mt-8 text-center">
-        <p className="text-2xs text-ui-5">
+        <p className="text-2xs text-muted-foreground">
           © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
@@ -145,7 +145,7 @@ function ForgotPasswordFormContent({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+            className="rounded-lg border border-danger-border/20 bg-danger-bg/10 p-3 text-sm text-danger"
           >
             {actionError}
           </motion.div>
@@ -174,7 +174,7 @@ function ForgotPasswordFormContent({
             />
           </div>
           {errors.email && (
-            <p className="text-xs text-red-400">{errors.email.message}</p>
+            <p className="text-xs text-danger">{errors.email.message}</p>
           )}
         </div>
 
@@ -184,11 +184,13 @@ function ForgotPasswordFormContent({
       </form>
 
       {/* Back to Sign In */}
-      <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground">
-        <Link
-          href="/login"
-          className="flex items-center justify-center gap-2"
-        >
+      <Button
+        asChild
+        variant="ghost"
+        size="auto"
+        className="text-muted-foreground hover:text-foreground"
+      >
+        <Link href="/login" className="flex items-center justify-center gap-2">
           <ArrowLeft className="h-4 w-4" />
           {t("back_to_sign_in")}
         </Link>
@@ -211,8 +213,8 @@ function EmailSentSuccess({
       transition={{ duration: 0.3 }}
       className="text-center py-8"
     >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
-        <Check className="h-8 w-8 text-green-500" />
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-success-bg/10">
+        <Check className="h-8 w-8 text-success" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("check_your_email")}

@@ -46,7 +46,7 @@ test.describe("🎬 Review Reply Journey", () => {
             waitUntil: "domcontentloaded",
           }),
           page
-            .locator(".text-red-400, .text-destructive")
+            .locator(".text-danger, .text-destructive")
             .first()
             .waitFor({ state: "visible", timeout: 5000 })
             .then(async () => {
@@ -220,10 +220,10 @@ test.describe("🎬 Review Reply Journey", () => {
 
         // Look for success indicator
         const successMessage = page
-          .locator('.text-green-500, .text-success, [role="status"]')
+          .locator('.text-success, .text-success, [role="status"]')
           .first();
         const errorMessage = page
-          .locator('.text-red-500, .text-destructive, [role="alert"]')
+          .locator('.text-danger, .text-destructive, [role="alert"]')
           .first();
 
         const hasSuccess = await successMessage
@@ -410,7 +410,7 @@ test.describe("🎬 Review Reply Journey", () => {
 
           // Look for validation error
           const errorMessage = page
-            .locator('.text-red-500, .text-destructive, [role="alert"]')
+            .locator('.text-danger, .text-destructive, [role="alert"]')
             .first();
 
           if (
@@ -444,7 +444,7 @@ test.describe("🎬 Review Reply Journey", () => {
         await page.waitForTimeout(1000);
 
         const errorMessage = page
-          .locator(".text-red-500, .text-destructive")
+          .locator(".text-danger, .text-destructive")
           .first();
 
         if (
@@ -544,7 +544,7 @@ test.describe("📊 Review Sync & Management", () => {
 
         // Look for success message
         const successMessage = page
-          .locator(".text-green-500, .text-success")
+          .locator(".text-success, .text-success")
           .first();
 
         if (

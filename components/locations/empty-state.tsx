@@ -54,7 +54,7 @@ export function EmptyLocationsState({
           actions={
             <Button className="w-full" size="lg" asChild>
               <Link href="/dashboard/settings?tab=connected">
-                <Settings className="mr-2 h-4 w-4" />
+                <Settings className="me-2 h-4 w-4" />
                 {t("empty_go_to_settings")}
               </Link>
             </Button>
@@ -86,7 +86,7 @@ export function EmptyLocationsState({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink className="mr-2 h-4 w-4" />
+                <ExternalLink className="me-2 h-4 w-4" />
                 {t("empty_create_profile")}
               </a>
             </Button>
@@ -101,12 +101,12 @@ export function EmptyLocationsState({
             >
               {isDisconnecting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
                   {t("disconnecting")}
                 </>
               ) : (
                 <>
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <LogOut className="me-2 h-4 w-4" />
                   {t("empty_connect_different")}
                 </>
               )}
@@ -122,13 +122,13 @@ export function EmptyLocationsState({
               >
                 {isContinuing ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
                     {t("continuing")}
                   </>
                 ) : (
                   <>
                     {t("empty_continue_dashboard")}
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight className="ms-2 h-4 w-4" />
                   </>
                 )}
               </Button>

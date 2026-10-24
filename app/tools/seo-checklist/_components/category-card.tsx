@@ -35,23 +35,18 @@ export function CategoryCard({
   const catChecked = category.items.filter((item) =>
     checkedItems.has(item.id),
   ).length;
-  const catPct = Math.round(
-    (catChecked / category.items.length) * 100,
-  );
+  const catPct = Math.round((catChecked / category.items.length) * 100);
   const catColor =
     catPct >= 66
-      ? "text-emerald-400"
+      ? "text-success"
       : catPct >= 33
-        ? "text-yellow-400"
+        ? "text-warning"
         : catPct > 0
-          ? "text-red-400"
+          ? "text-danger"
           : "text-ui-5";
 
   return (
-    <Card
-      size="compact"
-      className="overflow-hidden"
-    >
+    <Card size="compact" className="overflow-hidden">
       {/* Category Header */}
       <Button
         onClick={onToggleCategory}
@@ -76,9 +71,7 @@ export function CategoryCard({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <span className={`text-sm font-medium ${catColor}`}>
-            {catPct}%
-          </span>
+          <span className={`text-sm font-medium ${catColor}`}>{catPct}%</span>
           {isCollapsed ? (
             <ChevronDown className="w-4 h-4 text-ui-6" />
           ) : (
@@ -93,10 +86,10 @@ export function CategoryCard({
           <motion.div
             className={`h-full rounded-full ${
               catPct >= 66
-                ? "bg-emerald-500"
+                ? "bg-success-bg"
                 : catPct >= 33
-                  ? "bg-yellow-500"
-                  : "bg-red-500"
+                  ? "bg-warning-bg"
+                  : "bg-danger-bg"
             }`}
             animate={{ width: `${catPct}%` }}
             transition={{ duration: 0.3 }}

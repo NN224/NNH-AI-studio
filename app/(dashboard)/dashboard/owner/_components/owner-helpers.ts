@@ -1,20 +1,17 @@
 import type { DashboardStats } from "./use-owner-stats";
 
 export function getHealthColor(score: number): string {
-  if (score >= 90) return "text-green-500";
-  if (score >= 70) return "text-yellow-500";
-  return "text-red-500";
+  if (score >= 90) return "text-success";
+  if (score >= 70) return "text-warning";
+  return "text-danger";
 }
 
-export function getHealthBadge(
-  score: number,
-): {
+export function getHealthBadge(score: number): {
   variant: "default" | "secondary" | "destructive";
   textKey: string;
 } {
   if (score >= 90) return { variant: "default" as const, textKey: "healthy" };
-  if (score >= 70)
-    return { variant: "secondary" as const, textKey: "warning" };
+  if (score >= 70) return { variant: "secondary" as const, textKey: "warning" };
   return { variant: "destructive" as const, textKey: "critical" };
 }
 

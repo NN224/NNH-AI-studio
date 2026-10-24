@@ -54,11 +54,11 @@ export function getContentPreview(
 export function getSentimentVariant(sentiment: TargetSentiment): string {
   switch (sentiment) {
     case "positive":
-      return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+      return "bg-success-bg/10 text-success dark:text-success";
     case "neutral":
-      return "bg-amber-500/10 text-amber-700 dark:text-amber-300";
+      return "bg-warning-bg/10 text-warning dark:text-warning";
     case "negative":
-      return "bg-rose-500/10 text-rose-700 dark:text-rose-300";
+      return "bg-danger-bg/10 text-danger dark:text-danger";
     default:
       return "bg-ui-6/10 text-ui-4 dark:text-ui-8";
   }
@@ -124,11 +124,11 @@ export function getConfidenceClass(
   confidence: RecommendationConfidence,
 ): string {
   if (confidence === "high") {
-    return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+    return "bg-success-bg/15 text-success dark:text-success";
   }
 
   if (confidence === "medium") {
-    return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
+    return "bg-warning-bg/15 text-warning dark:text-warning";
   }
 
   return "bg-ui-6/10 text-ui-4 dark:text-ui-8";

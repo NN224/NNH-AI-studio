@@ -41,7 +41,7 @@ export function StarRating({
             <Star
               className={`size-8 ${
                 s <= (hoveredStar || stars)
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "fill-warning-bg text-warning"
                   : "fill-ui-4 text-ui-4"
               } transition-colors`}
             />

@@ -6,12 +6,7 @@ import {
   Package,
   TrendingUp,
 } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import type { DashboardStats } from "./use-owner-stats";
 import { getHealthColor } from "./owner-helpers";
@@ -31,18 +26,16 @@ export function OwnerQuickStatsGrid({
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-medium">
-              {t("system")}
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">{t("system")}</CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2">
             {stats.systemHealth?.dbConnected === true ? (
-              <CheckCircle className="h-5 w-5 text-green-500" />
+              <CheckCircle className="h-5 w-5 text-success" />
             ) : (
-              <AlertCircle className="h-5 w-5 text-red-500" />
+              <AlertCircle className="h-5 w-5 text-danger" />
             )}
             <span className="text-2xl font-bold">
               {stats.systemHealth?.dbConnected === true

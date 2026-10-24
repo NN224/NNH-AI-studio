@@ -100,7 +100,7 @@ export function NotificationsDropdown(): React.JSX.Element {
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary text-2xs font-bold text-ui-12 flex items-center justify-center shadow-lg shadow-primary/50">
+            <span className="absolute -top-0.5 -end-0.5 h-5 w-5 rounded-full bg-primary text-2xs font-bold text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/50">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -119,7 +119,7 @@ export function NotificationsDropdown(): React.JSX.Element {
 
         {recentReviews.length === 0 ? (
           <div className="py-6 text-center">
-            <Bell className="h-8 w-8 text-ui-5 mx-auto mb-2" />
+            <Bell className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
             <p className="text-sm text-ui-6">{t("no_notifications")}</p>
           </div>
         ) : (
@@ -134,10 +134,10 @@ export function NotificationsDropdown(): React.JSX.Element {
                     className={cn(
                       "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
                       review.rating >= 4
-                        ? "bg-green-500/10 text-green-400"
+                        ? "bg-success-bg/10 text-success"
                         : review.rating >= 3
-                          ? "bg-yellow-500/10 text-yellow-400"
-                          : "bg-red-500/10 text-red-400",
+                          ? "bg-warning-bg/10 text-warning"
+                          : "bg-danger-bg/10 text-danger",
                     )}
                   >
                     {review.rating}★
@@ -171,7 +171,7 @@ export function NotificationsDropdown(): React.JSX.Element {
         <DropdownMenuItem asChild>
           <Link
             href="/dashboard/locations"
-            className="w-full text-center text-sm text-primary cursor-pointer"
+            className="w-full text-center text-sm text-brand hover:underline cursor-pointer"
           >
             {t("view_locations")}
           </Link>

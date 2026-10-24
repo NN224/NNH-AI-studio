@@ -2,12 +2,7 @@
 
 import { goToPublicPage } from "@/lib/i18n/navigate";
 import Link from "next/link";
-import {
-  Loader2,
-  AlertTriangle,
-  CheckCircle2,
-  ArrowRight,
-} from "lucide-react";
+import { Loader2, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useProfileData, type ProfileData } from "./hooks/use-profile-data";
@@ -69,10 +64,10 @@ export function ProfileClient({
       {isGoogleExpired ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+            <AlertTriangle className="size-4 text-warning shrink-0" />
             <span dir="auto" className="truncate">
               {t("expired_banner.title")}
             </span>
@@ -81,7 +76,7 @@ export function ProfileClient({
             variant="outline"
             size="sm"
             asChild
-            className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+            className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning"
           >
             <Link href="/dashboard/settings?tab=connected">
               {t("expired_banner.reconnect")}
@@ -94,7 +89,7 @@ export function ProfileClient({
             {auditIssueCount > 0 ? (
               <Link
                 href={`/dashboard/locations/${locationId}/audit`}
-                className="font-medium text-primary hover:underline flex items-center gap-1.5"
+                className="font-medium text-brand hover:underline flex items-center gap-1.5"
               >
                 <span>
                   {t("audit_line.issues", { count: auditIssueCount })}

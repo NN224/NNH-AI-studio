@@ -17,7 +17,7 @@
   --ui-3: 226 230 236;
   --ui-4: 205 211 220;
   --ui-5: 165 173 186;
-  --ui-6: 108 117 132;
+  --ui-6: 100 108 122; /* faint text: 5.3:1 on white, 4.9:1 on the Paper page */
   --ui-7: 78 87 102;
   --ui-8: 54 62 76;
   --ui-9: 41 48 61;
@@ -35,6 +35,22 @@
   --primary: 245 100 0;
   --primary-foreground: 20 14 8;
   --accent: 214 82 0;
+  /* Text colours on white: brand 5.2:1, destructive 6.5:1, status 5.0:1 or better. */
+  --brand: 194 65 12;
+  --destructive: 185 28 28;
+  --destructive-foreground: 255 255 255;
+  --danger: 185 28 28;
+  --danger-bg: 239 68 68;
+  --danger-border: 220 38 38;
+  --warning: 180 83 9;
+  --warning-bg: 245 158 11;
+  --warning-border: 217 119 6;
+  --success: 4 120 87;
+  --success-bg: 16 185 129;
+  --success-border: 5 150 105;
+  --info: 29 78 216;
+  --info-bg: 59 130 246;
+  --info-border: 37 99 235;
   --muted: 238 241 245;
   --secondary: 238 241 245;
   --secondary-foreground: 41 48 61;

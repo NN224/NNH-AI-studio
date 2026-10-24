@@ -68,7 +68,7 @@ export function BlogPostView({
                 post.updatedAt !== undefined &&
                 post.updatedAt !== "" &&
                 post.updatedAt !== post.date && (
-                  <span className="text-ui-5">
+                  <span className="text-muted-foreground">
                     ({copy.updated}{" "}
                     {formatLocaleDate(post.updatedAt, post.lang)})
                   </span>
@@ -77,7 +77,7 @@ export function BlogPostView({
                 <Clock className="h-4 w-4" />
                 {getBlogReadTimeLabel(post.readingTime, post.lang)}
               </span>
-              <span className="text-ui-5">
+              <span className="text-muted-foreground">
                 {copy.by} {post.author}
               </span>
             </div>
@@ -134,7 +134,12 @@ export function BlogPostView({
 
           {/* Back to blog */}
           <div className="mt-8">
-            <Button asChild variant="ghost" size="auto" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">
+            <Button
+              asChild
+              variant="ghost"
+              size="auto"
+              className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"
+            >
               <Link href="/blog">
                 <ArrowLeft className="h-4 w-4" />
                 {copy.backToPosts}

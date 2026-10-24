@@ -138,13 +138,13 @@ class InsightsErrorBoundaryClass extends Component<
 
     return (
       <Card
-        className="border-red-500/20 bg-red-950/5"
+        className="border-danger-border/20 bg-danger-bg/10"
         data-testid="insights-error-boundary"
       >
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           {/* Error Icon */}
-          <div className="size-14 rounded-full bg-red-500/10 flex items-center justify-center mb-5">
-            <AlertCircle className="size-7 text-red-500" />
+          <div className="size-14 rounded-full bg-danger-bg/10 flex items-center justify-center mb-5">
+            <AlertCircle className="size-7 text-danger" />
           </div>
 
           {/* Error Title */}
@@ -153,9 +153,7 @@ class InsightsErrorBoundaryClass extends Component<
           </h3>
 
           {/* Error Description */}
-          <p className="text-sm text-ui-7 mb-6 max-w-md">
-            {displayMessage}
-          </p>
+          <p className="text-sm text-ui-7 mb-6 max-w-md">{displayMessage}</p>
 
           {/* Action Buttons */}
           <div className="flex items-center gap-3">
@@ -186,10 +184,10 @@ class InsightsErrorBoundaryClass extends Component<
           {/* Debug Info (only in development) */}
           {process.env.NODE_ENV === "development" && error !== null && (
             <details className="mt-6 w-full max-w-lg text-start">
-              <summary className="text-xs text-ui-5 cursor-pointer hover:text-ui-7">
+              <summary className="text-xs text-muted-foreground cursor-pointer hover:text-ui-7">
                 Technical Details
               </summary>
-              <pre className="mt-2 p-3 bg-ui-2 rounded-lg text-xs text-red-400 overflow-auto max-h-40">
+              <pre className="mt-2 p-3 bg-ui-2 rounded-lg text-xs text-danger overflow-auto max-h-40">
                 {error.stack ?? error.message}
               </pre>
             </details>
@@ -273,8 +271,8 @@ function _ErrorDisplay({
     <div
       className={`flex flex-col items-center justify-center py-8 text-center ${className ?? ""}`}
     >
-      <div className="size-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-        <AlertCircle className="size-6 text-red-500" />
+      <div className="size-12 rounded-full bg-danger-bg/10 flex items-center justify-center mb-4">
+        <AlertCircle className="size-6 text-danger" />
       </div>
       <h4 className="text-sm font-medium text-ui-8 mb-1">{title}</h4>
       <p className="text-xs text-ui-6 mb-4 max-w-xs">{message}</p>
@@ -321,9 +319,7 @@ function _LoadingSpinner({
       <RefreshCw
         className={`${sizeClasses[size]} text-indigo-500 animate-spin`}
       />
-      {label !== undefined && (
-        <p className="text-xs text-ui-6 mt-3">{label}</p>
-      )}
+      {label !== undefined && <p className="text-xs text-ui-6 mt-3">{label}</p>}
     </div>
   );
 }

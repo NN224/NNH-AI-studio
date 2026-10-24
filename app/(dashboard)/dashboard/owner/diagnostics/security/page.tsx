@@ -15,7 +15,7 @@ export default function SecurityDiagnosticsPage(): React.ReactElement {
         'Click "Run All Tests" to check RLS policies, auth configuration, rate limiting, and other security settings.'
       }
       icon={Shield}
-      iconClassName="bg-red-500/10 text-red-500"
+      iconClassName="bg-danger-bg/10 text-danger"
       scoreTitle="Security Score"
       runAction={runSecurityDiagnosticsAction}
     />

@@ -150,8 +150,8 @@ export function PriorityCard({
       className={cn(
         "relative overflow-hidden rounded-2xl border p-5 lg:p-6 transition-all",
         isCritical
-          ? "border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-ui-2/90 to-ui-1 shadow-lg shadow-rose-950/20"
-          : "border-amber-500/30 bg-gradient-to-br from-amber-950/25 via-ui-2/90 to-ui-1 shadow-lg shadow-amber-950/20",
+          ? "border-danger-border/30 bg-gradient-to-br from-danger-bg/30 via-ui-2/90 to-ui-1 shadow-lg shadow-danger-bg/20"
+          : "border-warning-border/30 bg-gradient-to-br from-warning-bg/25 via-ui-2/90 to-ui-1 shadow-lg shadow-warning-bg/20",
       )}
     >
       {/* Decorative top accent line */}
@@ -159,8 +159,8 @@ export function PriorityCard({
         className={cn(
           "absolute top-0 inset-x-0 h-1",
           isCritical
-            ? "bg-gradient-to-r from-rose-500 via-brand-500 to-rose-600"
-            : "bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600",
+            ? "bg-gradient-to-r from-danger-bg via-brand-500 to-danger-bg"
+            : "bg-gradient-to-r from-warning-bg via-warning-bg to-warning-bg",
         )}
       />
 
@@ -172,14 +172,14 @@ export function PriorityCard({
               className={cn(
                 "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase",
                 isCritical
-                  ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                  : "bg-amber-500/15 text-amber-300 border border-amber-500/30",
+                  ? "bg-danger-bg/15 text-danger border border-danger-border/30"
+                  : "bg-warning-bg/15 text-warning border border-warning-border/30",
               )}
             >
               {isCritical ? (
-                <Flame className="w-3.5 h-3.5 text-rose-400" />
+                <Flame className="w-3.5 h-3.5 text-danger" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                <AlertTriangle className="w-3.5 h-3.5 text-warning" />
               )}
               {t("card_label")}
             </span>
@@ -189,8 +189,8 @@ export function PriorityCard({
             className={cn(
               "text-xs font-medium px-2 py-0.5 rounded-md",
               isCritical
-                ? "text-rose-400 bg-rose-950/50"
-                : "text-amber-400 bg-amber-950/50",
+                ? "text-danger bg-danger-bg/10"
+                : "text-warning bg-warning-bg/10",
             )}
           >
             {isCritical ? t("severity_critical") : t("severity_warning")}
@@ -219,7 +219,7 @@ export function PriorityCard({
             ) : (
               <Button
                 asChild
-                className="bg-amber-600 hover:bg-amber-500 text-ui-12 font-medium"
+                className="bg-warning-bg hover:bg-warning-bg/90 text-ui-12 font-medium"
               >
                 <Link href={`/dashboard/locations/${locationId}/audit`}>
                   {t("action_open_audit")}
@@ -230,7 +230,7 @@ export function PriorityCard({
           ) : priority.action === "reply_negative" ? (
             <Button
               asChild
-              className="bg-rose-600 hover:bg-rose-500 text-ui-12 font-medium"
+              className="bg-danger-bg hover:bg-danger-bg/90 text-ui-12 font-medium"
             >
               <Link href={`/dashboard/locations/${locationId}/reviews`}>
                 {t("action_reply_now")}

@@ -39,7 +39,7 @@ export function TemplateList({
         </div>
       ) : loadError ? (
         <div className="text-center py-8 text-muted-foreground">
-          <AlertCircle className="h-12 w-12 mx-auto mb-3 text-amber-500" />
+          <AlertCircle className="h-12 w-12 mx-auto mb-3 text-warning" />
           <p>{t("load_templates_failed")}</p>
           <p className="text-sm">{t("load_templates_failed_desc")}</p>
           <Button
@@ -58,7 +58,7 @@ export function TemplateList({
           <p className="text-sm">{t("no_templates_hint")}</p>
         </div>
       ) : (
-        <div className="space-y-2 pr-4">
+        <div className="space-y-2 pe-4">
           {templates.map((template) => (
             <TemplateRow
               key={template.id}

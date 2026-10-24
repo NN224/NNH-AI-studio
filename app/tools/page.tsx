@@ -154,7 +154,7 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           tool.available
-                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                            ? "bg-success-bg/10 text-success border border-success-border/20"
                             : "bg-ui-3 text-ui-6 border border-ui-4"
                         }`}
                       >

@@ -29,8 +29,8 @@ export function AppliedTemplateNotice({
         variant="secondary"
         className={cn(
           hasGenerated
-            ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-            : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+            ? "bg-info-bg/15 text-info dark:text-info"
+            : "bg-warning-bg/15 text-warning dark:text-warning",
         )}
       >
         {hasGenerated ? (

@@ -14,7 +14,7 @@ export function NoResultsCard(): React.JSX.Element {
           <h3 className="text-lg font-medium text-ui-2 mb-2">
             {t("no_results")}
           </h3>
-          <p className="text-ui-5">{t("try_adjusting")}</p>
+          <p className="text-muted-foreground">{t("try_adjusting")}</p>
         </div>
       </CardContent>
     </Card>

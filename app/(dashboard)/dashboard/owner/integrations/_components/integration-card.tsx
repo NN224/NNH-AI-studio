@@ -11,11 +11,11 @@ export function IntegrationCard({
   const getStatusColor = (status: string): string => {
     switch (status) {
       case "online":
-        return "border-green-500/30 bg-green-500/5";
+        return "border-success-border/30 bg-success-bg/5";
       case "degraded":
-        return "border-yellow-500/30 bg-yellow-500/5";
+        return "border-warning-border/30 bg-warning-bg/5";
       case "offline":
-        return "border-red-500/30 bg-red-500/5";
+        return "border-danger-border/30 bg-danger-bg/5";
       default:
         return "";
     }
@@ -27,13 +27,13 @@ export function IntegrationCard({
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             {integration.status === "online" && (
-              <CheckCircle className="h-4 w-4 text-green-500" />
+              <CheckCircle className="h-4 w-4 text-success" />
             )}
             {integration.status === "degraded" && (
-              <AlertTriangle className="h-4 w-4 text-yellow-500" />
+              <AlertTriangle className="h-4 w-4 text-warning" />
             )}
             {integration.status === "offline" && (
-              <XCircle className="h-4 w-4 text-red-500" />
+              <XCircle className="h-4 w-4 text-danger" />
             )}
             <span className="font-medium text-sm">{integration.name}</span>
           </div>
@@ -59,7 +59,7 @@ export function IntegrationCard({
             )}
           </div>
           {(integration.errorMessage ?? "").trim() !== "" && (
-            <p className="text-xs text-red-500 mt-2">
+            <p className="text-xs text-danger mt-2">
               {integration.errorMessage}
             </p>
           )}

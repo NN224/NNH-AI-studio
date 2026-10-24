@@ -83,7 +83,7 @@ export function TemplateLibraryMenu({
                 {recommendation.template.isDefault === true && (
                   <Badge
                     variant="secondary"
-                    className="text-2xs h-4 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    className="text-2xs h-4 bg-success-bg/15 text-success dark:text-success"
                   >
                     {t("default")}
                   </Badge>
@@ -91,7 +91,7 @@ export function TemplateLibraryMenu({
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                  <Star className="h-3 w-3 fill-warning-bg text-warning" />
                   {getRatingDisplay(
                     recommendation.template.minRating,
                     recommendation.template.maxRating,

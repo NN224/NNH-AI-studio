@@ -221,16 +221,16 @@ export function DailyBriefCard({
             onClick={handleApproveAll}
             disabled={isApprovingAll}
             aria-label={`${t("approve_all")} ${pendingDrafts.length} ${t("replies_ready")}`}
-            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-ui-12 shadow-md shadow-green-900/20 shrink-0"
+            className="bg-gradient-to-r from-success-bg to-success-bg hover:from-success-bg hover:to-success-bg text-ui-12 shadow-md shadow-success-bg/20 shrink-0"
           >
             {isApprovingAll ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
                 {t("approving")}
               </>
             ) : (
               <>
-                <CheckCircle2 className="mr-2 h-4 w-4" />
+                <CheckCircle2 className="me-2 h-4 w-4" />
                 {t("approve_all")} ({pendingDrafts.length})
               </>
             )}
@@ -248,7 +248,7 @@ export function DailyBriefCard({
             </div>
           )}
           {formattedNextDate !== "" && (
-            <span className="text-ui-5 hidden sm:inline">•</span>
+            <span className="text-muted-foreground hidden sm:inline">•</span>
           )}
           <div className="flex items-center gap-1.5">
             <Sparkles className="size-3.5 text-purple-400 shrink-0" />

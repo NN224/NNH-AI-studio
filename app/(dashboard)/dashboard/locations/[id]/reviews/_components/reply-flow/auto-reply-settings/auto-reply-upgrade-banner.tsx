@@ -10,10 +10,10 @@ export function AutoReplyUpgradeBanner(): JSX.Element {
   const tPlan = useTranslations("plan");
 
   return (
-    <div className="mx-3 mb-2.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
+    <div className="mx-3 mb-2.5 p-2.5 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <p className="font-semibold text-amber-400">
+          <p className="font-semibold text-warning">
             {tPlan("upgrade_required_title")}
           </p>
           <p className="text-ui-7 text-caption mt-0.5">
@@ -27,7 +27,7 @@ export function AutoReplyUpgradeBanner(): JSX.Element {
           asChild
           size="sm"
           variant="outline"
-          className="text-xs h-7 border-amber-500/30 text-amber-400 hover:bg-amber-500/20 shrink-0 self-start sm:self-auto"
+          className="text-xs h-7 border-warning-border/30 text-warning hover:bg-warning-bg/20 shrink-0 self-start sm:self-auto"
         >
           <Link href="/pricing">{tPlan("upgrade_cta")}</Link>
         </Button>

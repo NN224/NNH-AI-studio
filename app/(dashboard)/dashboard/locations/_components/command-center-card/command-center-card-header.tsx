@@ -54,7 +54,7 @@ export function CommandCenterCardHeader({
             )}
           </div>
           {(location.logoUrl ?? location.metadata?.logoUrl ?? "") !== "" && (
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-ui-2 border-2 border-ui-3 overflow-hidden">
+            <div className="absolute -bottom-1 -end-1 w-7 h-7 rounded-lg bg-ui-2 border-2 border-ui-3 overflow-hidden">
               <Image
                 src={(location.logoUrl ?? location.metadata?.logoUrl)!}
                 alt={tCommon("logo_alt")}
@@ -73,7 +73,7 @@ export function CommandCenterCardHeader({
               {location.locationName}
             </h3>
             {isPaused ? (
-              <span className="px-2 py-0.5 text-2xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <span className="px-2 py-0.5 text-2xs font-semibold rounded-full bg-warning-bg/10 text-warning border border-warning-border/20">
                 {tPaused("badge")}
               </span>
             ) : (
@@ -91,9 +91,7 @@ export function CommandCenterCardHeader({
             {location.primaryCategory !== null &&
               location.primaryCategory !== undefined &&
               location.primaryCategory !== "" && (
-                <span className="text-ui-6">
-                  {location.primaryCategory}
-                </span>
+                <span className="text-ui-6">{location.primaryCategory}</span>
               )}
             <span className="text-ui-4">•</span>
             <span className="text-ui-7 flex items-center gap-1">
@@ -106,13 +104,13 @@ export function CommandCenterCardHeader({
                 <span
                   className={cn(
                     "flex items-center gap-1",
-                    openStatus.isOpen ? "text-emerald-400" : "text-ui-6",
+                    openStatus.isOpen ? "text-success" : "text-ui-6",
                   )}
                 >
                   <span
                     className={cn(
                       "w-1.5 h-1.5 rounded-full",
-                      openStatus.isOpen ? "bg-emerald-400" : "bg-ui-6",
+                      openStatus.isOpen ? "bg-success-bg" : "bg-ui-6",
                     )}
                   />
                   {openStatus.text}
@@ -134,12 +132,7 @@ export function CommandCenterCardHeader({
         >
           <RefreshCw className={cn("size-5", isSyncing && "animate-spin")} />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t("settings")}
-          asChild
-        >
+        <Button variant="ghost" size="icon" title={t("settings")} asChild>
           <Link href={`/dashboard/locations/${location.id}/settings`}>
             <Settings className="size-5" />
           </Link>

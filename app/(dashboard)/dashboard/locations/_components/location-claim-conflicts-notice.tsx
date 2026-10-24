@@ -49,21 +49,17 @@ export function LocationClaimConflictsNotice({
       role="status"
       aria-live="polite"
       className={cn(
-        "gap-3 border-amber-500/20 bg-amber-500/10 text-ui-8",
+        "gap-3 border-warning-border/20 bg-warning-bg/10 text-ui-8",
         className,
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/15 text-amber-400">
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-warning-border/20 bg-warning-bg/15 text-warning">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0 space-y-1.5">
-          <h4 className="text-sm font-semibold text-amber-200">
-            {t("title")}
-          </h4>
-          <p className="text-xs text-ui-8 leading-relaxed">
-            {t("body")}
-          </p>
+          <h4 className="text-sm font-semibold text-warning">{t("title")}</h4>
+          <p className="text-xs text-ui-8 leading-relaxed">{t("body")}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             {conflicts.map((conflict) => (
               <span
@@ -77,7 +73,7 @@ export function LocationClaimConflictsNotice({
           <div className="pt-1">
             <a
               href="mailto:support@nnh.ai?subject=Google Business Profile Issue"
-              className="inline-flex items-center text-xs font-medium text-amber-400 hover:text-amber-300 underline underline-offset-4"
+              className="inline-flex items-center text-xs font-medium text-warning hover:text-warning underline underline-offset-4"
             >
               {t("contact")}
             </a>

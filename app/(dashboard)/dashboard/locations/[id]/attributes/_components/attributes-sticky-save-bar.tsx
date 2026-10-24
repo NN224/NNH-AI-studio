@@ -78,7 +78,7 @@ export function AttributesStickySaveBar({
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={onDiscard}
-                className="bg-red-600 text-ui-12 hover:bg-red-700"
+                className="bg-danger-bg text-ui-12 hover:bg-danger-bg/90"
               >
                 {t("confirm_discard")}
               </AlertDialogAction>

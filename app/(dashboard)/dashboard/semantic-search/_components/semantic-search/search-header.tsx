@@ -16,7 +16,7 @@ export function SearchHeader({
     <div className="flex justify-between items-center">
       <div>
         <h2 className="text-2xl font-bold">{t("title")}</h2>
-        <p className="text-ui-5">{t("description")}</p>
+        <p className="text-muted-foreground">{t("description")}</p>
       </div>
       {fromCache && (
         <Badge variant="secondary" className="flex items-center gap-1">

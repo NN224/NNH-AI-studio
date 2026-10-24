@@ -135,8 +135,8 @@ function StatsCard({
             <p className="text-xs text-ui-6">{t("local_seo_assistant")}</p>
           </div>
         </div>
-        <span className="px-2 py-1 rounded-full bg-green-500/10 text-green-500 text-2xs font-medium border border-green-500/20 flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+        <span className="px-2 py-1 rounded-full bg-success-bg/10 text-success text-2xs font-medium border border-success-border/20 flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-success-bg animate-pulse" />
           {t("active")}
         </span>
       </div>
@@ -175,9 +175,7 @@ function StatsCard({
                   animate={{ opacity: 1, y: 0 }}
                   className="absolute -top-12 left-1/2 -translate-x-1/2 bg-ui-2 text-xs py-2 px-3 rounded-lg border border-ui-4/50 text-ui-12 whitespace-nowrap z-50 shadow-xl"
                 >
-                  <div className="text-2xs text-ui-7 mb-0.5">
-                    {day.name}
-                  </div>
+                  <div className="text-2xs text-ui-7 mb-0.5">{day.name}</div>
                   <div className="font-bold text-primary text-sm">
                     {day.growth}
                   </div>
@@ -191,7 +189,9 @@ function StatsCard({
 
               {/* Day Label */}
               <div className="absolute -bottom-5 left-0 right-0 text-center">
-                <span className="text-3xs text-ui-5">{day.name}</span>
+                <span className="text-3xs text-muted-foreground">
+                  {day.name}
+                </span>
               </div>
             </div>
           ))}

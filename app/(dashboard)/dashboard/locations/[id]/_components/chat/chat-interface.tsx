@@ -10,10 +10,7 @@ import { ChatHeader } from "./chat-header";
 import { ChatHistoryList } from "./chat-history-list";
 import { ChatMessages } from "./chat-messages";
 import { ChatLoading } from "./chat-loading";
-import {
-  EmptyChatState,
-  type LocationStats,
-} from "./empty-chat-state";
+import { EmptyChatState, type LocationStats } from "./empty-chat-state";
 import { cn } from "@/lib/utils";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
@@ -287,10 +284,10 @@ export function ChatInterface({
             {!isGoogleConnected && (
               <div
                 role="alert"
-                className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200 sm:text-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-warning-border/20 bg-warning-bg/10 p-3 text-xs text-warning sm:text-sm"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <AlertTriangle className="size-4 shrink-0 text-amber-400" />
+                  <AlertTriangle className="size-4 shrink-0 text-warning" />
                   <span dir="auto" className="truncate">
                     {tAgent("google_disconnected_banner")}
                   </span>
@@ -299,7 +296,7 @@ export function ChatInterface({
                   variant="outline"
                   size="sm"
                   asChild
-                  className="h-7 shrink-0 border-amber-500/30 text-xs text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+                  className="h-7 shrink-0 border-warning-border/30 text-xs text-warning hover:bg-warning-bg/20 hover:text-warning"
                 >
                   <Link href="/dashboard/settings?tab=connected">
                     {tAgent("reconnect_google")}

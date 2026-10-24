@@ -174,7 +174,7 @@ export function getGroupCategoryVisuals(category: GroupCategory): {
 } {
   switch (category) {
     case "highlights":
-      return { icon: Flame, colorClass: "text-red-400 bg-red-500/10" };
+      return { icon: Flame, colorClass: "text-danger bg-danger-bg/10" };
     case "planning":
       return {
         icon: CalendarCheck,
@@ -185,16 +185,16 @@ export function getGroupCategoryVisuals(category: GroupCategory): {
     case "payments":
       return {
         icon: CreditCard,
-        colorClass: "text-emerald-400 bg-emerald-500/10",
+        colorClass: "text-success bg-success-bg/10",
       };
     case "amenities":
       return { icon: Wifi, colorClass: "text-cyan-400 bg-cyan-500/10" };
     case "parking":
-      return { icon: Car, colorClass: "text-amber-400 bg-amber-500/10" };
+      return { icon: Car, colorClass: "text-warning bg-warning-bg/10" };
     case "accessibility":
       return {
         icon: Accessibility,
-        colorClass: "text-blue-400 bg-blue-500/10",
+        colorClass: "text-info bg-info-bg/10",
       };
     case "other":
     default:

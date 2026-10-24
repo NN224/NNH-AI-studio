@@ -324,7 +324,7 @@ export function VenueCheck(): React.JSX.Element {
             {error && (
               <Card
                 size="compact"
-                className="mt-3 flex-row items-center gap-2 border-red-500/20 bg-red-500/10 p-3 text-xs text-red-400"
+                className="mt-3 flex-row items-center gap-2 border-danger-border/20 bg-danger-bg/10 p-3 text-xs text-danger"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>

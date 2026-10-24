@@ -147,17 +147,17 @@ export default function SystemHealthPage(): React.ReactElement {
             variant="outline"
           >
             {loadingType === "quick" ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Zap className="h-4 w-4 mr-2" />
+              <Zap className="h-4 w-4 me-2" />
             )}
             Quick Check
           </Button>
           <Button onClick={() => void runFullCheck()} disabled={loading}>
             {loadingType === "full" ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
+              <RefreshCw className="h-4 w-4 me-2" />
             )}
             Full Check
           </Button>
@@ -171,25 +171,25 @@ export default function SystemHealthPage(): React.ReactElement {
           <Card
             className={
               result.overall === "healthy"
-                ? "border-green-500/50"
-                : "border-red-500/50"
+                ? "border-success-border/50"
+                : "border-danger-border/50"
             }
           >
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   {result.overall === "healthy" ? (
-                    <div className="p-3 rounded-full bg-green-500/10">
-                      <CheckCircle className="h-10 w-10 text-green-500" />
+                    <div className="p-3 rounded-full bg-success-bg/10">
+                      <CheckCircle className="h-10 w-10 text-success" />
                     </div>
                   ) : (
-                    <div className="p-3 rounded-full bg-red-500/10">
-                      <XCircle className="h-10 w-10 text-red-500" />
+                    <div className="p-3 rounded-full bg-danger-bg/10">
+                      <XCircle className="h-10 w-10 text-danger" />
                     </div>
                   )}
                   <div>
                     <h2
-                      className={`text-3xl font-bold ${result.overall === "healthy" ? "text-green-500" : "text-red-500"}`}
+                      className={`text-3xl font-bold ${result.overall === "healthy" ? "text-success" : "text-danger"}`}
                     >
                       {result.overall === "healthy"
                         ? "All Systems Healthy"
@@ -206,7 +206,7 @@ export default function SystemHealthPage(): React.ReactElement {
                     onClick={() => void copyAllErrors()}
                     variant="destructive"
                   >
-                    <Copy className="h-4 w-4 mr-2" />
+                    <Copy className="h-4 w-4 me-2" />
                     Copy All Errors
                   </Button>
                 )}
@@ -221,7 +221,7 @@ export default function SystemHealthPage(): React.ReactElement {
                 key={check.id}
                 className={
                   check.status === "fail"
-                    ? "border-red-500/30 bg-red-500/5"
+                    ? "border-danger-border/30 bg-danger-bg/5"
                     : ""
                 }
               >
@@ -229,9 +229,9 @@ export default function SystemHealthPage(): React.ReactElement {
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-3">
                       {check.status === "pass" ? (
-                        <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                        <CheckCircle className="h-5 w-5 text-success mt-0.5" />
                       ) : (
-                        <XCircle className="h-5 w-5 text-red-500 mt-0.5" />
+                        <XCircle className="h-5 w-5 text-danger mt-0.5" />
                       )}
                       <div>
                         <div className="flex items-center gap-2">
@@ -251,16 +251,16 @@ export default function SystemHealthPage(): React.ReactElement {
                           </span>
                         </div>
                         <p
-                          className={`text-sm mt-1 ${check.status === "fail" ? "text-red-600" : "text-muted-foreground"}`}
+                          className={`text-sm mt-1 ${check.status === "fail" ? "text-danger" : "text-muted-foreground"}`}
                         >
                           {check.message}
                         </p>
 
                         {/* Errors List */}
                         {check.errors && check.errors.length > 0 && (
-                          <div className="mt-3 p-3 bg-red-100 dark:bg-red-950/30 rounded-lg">
+                          <div className="mt-3 p-3 bg-danger-bg/10 dark:bg-danger-bg/10 rounded-lg">
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-medium text-red-600">
+                              <span className="text-xs font-medium text-danger">
                                 Errors (copy and paste to AI):
                               </span>
                               <Button
@@ -269,11 +269,11 @@ export default function SystemHealthPage(): React.ReactElement {
                                 className="h-6 text-xs"
                                 onClick={() => void copyErrors(check)}
                               >
-                                <Copy className="h-3 w-3 mr-1" />
+                                <Copy className="h-3 w-3 me-1" />
                                 Copy
                               </Button>
                             </div>
-                            <pre className="text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap font-mono overflow-x-auto">
+                            <pre className="text-xs text-danger dark:text-danger whitespace-pre-wrap font-mono overflow-x-auto">
                               {check.errors.join("\n")}
                             </pre>
                           </div>
@@ -310,11 +310,11 @@ export default function SystemHealthPage(): React.ReactElement {
             </p>
             <div className="flex gap-3">
               <Button onClick={() => void runQuickCheck()} variant="outline">
-                <Zap className="h-4 w-4 mr-2" />
+                <Zap className="h-4 w-4 me-2" />
                 Quick Check
               </Button>
               <Button onClick={() => void runFullCheck()}>
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className="h-4 w-4 me-2" />
                 Full Check
               </Button>
             </div>

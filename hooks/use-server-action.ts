@@ -113,7 +113,7 @@ interface UseServerActionReturn<TInput, TOutput> {
  *   return (
  *     <form onSubmit={handleSubmit}>
  *       <input name="name" />
- *       {fieldErrors?.name && <p className="text-red-500">{fieldErrors.name[0]}</p>}
+ *       {fieldErrors?.name && <p className="text-danger">{fieldErrors.name[0]}</p>}
  *
  *       <button disabled={isPending}>
  *         {isPending ? "Saving..." : "Save"}

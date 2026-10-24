@@ -23,7 +23,7 @@ export function FeatureList({
                 "w-4 h-4 mt-0.5 flex-shrink-0",
                 accent || feature.highlight === true
                   ? "text-primary"
-                  : "text-green-500",
+                  : "text-success",
               )}
             />
           ) : (

@@ -18,7 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { formatRelativeTime, type ReviewCardReview } from "./review-card-helpers";
+import {
+  formatRelativeTime,
+  type ReviewCardReview,
+} from "./review-card-helpers";
 
 interface ReviewCardCompactProps {
   review: ReviewCardReview;
@@ -96,7 +99,7 @@ export function ReviewCardCompact({
             e.currentTarget.style.display = "none";
           }}
         />
-        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-ui-12 text-xs font-semibold">
+        <AvatarFallback className="bg-gradient-to-br from-info-bg to-purple-600 text-ui-12 text-xs font-semibold">
           {initials}
         </AvatarFallback>
       </Avatar>
@@ -116,7 +119,7 @@ export function ReviewCardCompact({
                   className={cn(
                     "w-3 h-3",
                     i < review.starRating
-                      ? "fill-amber-400 text-amber-400"
+                      ? "fill-warning-bg text-warning"
                       : "fill-ui-4 text-ui-4",
                   )}
                 />
@@ -129,16 +132,16 @@ export function ReviewCardCompact({
 
           {/* Status Badge */}
           {review.isReplied ? (
-            <span className="flex items-center gap-0.5 text-emerald-400 text-3xs flex-shrink-0">
+            <span className="flex items-center gap-0.5 text-success text-3xs flex-shrink-0">
               <Check className="w-2.5 h-2.5" />
               {t("replied")}
             </span>
           ) : hasDraftReply ? (
-            <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 text-3xs font-medium rounded flex-shrink-0">
+            <span className="px-1.5 py-0.5 bg-warning-bg/20 text-warning text-3xs font-medium rounded flex-shrink-0">
               {t("pending_approval")}
             </span>
           ) : (
-            <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-3xs font-medium rounded flex-shrink-0">
+            <span className="px-1.5 py-0.5 bg-danger-bg/20 text-danger text-3xs font-medium rounded flex-shrink-0">
               {t("needs_reply")}
             </span>
           )}
@@ -170,7 +173,7 @@ export function ReviewCardCompact({
         )}
 
         {showReply && hasReplyText && (
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
+          <div className="bg-info-bg/10 border border-info-border/20 rounded-lg p-2 mb-2">
             <p className="text-ui-8 text-xs">{review.reply}</p>
           </div>
         )}
@@ -211,7 +214,7 @@ export function ReviewCardCompact({
               e.stopPropagation();
               onEditReply?.(review);
             }}
-            className="h-7 px-2.5 text-2xs border-amber-500/40 text-amber-300"
+            className="h-7 px-2.5 text-2xs border-warning-border/40 text-warning"
           >
             <Edit3 className="w-3 h-3 me-1" />
             {t("edit_draft")}
@@ -225,7 +228,7 @@ export function ReviewCardCompact({
                   e.stopPropagation();
                   onGenerateAIReply?.(review);
                 }}
-                className="h-7 px-2.5 text-2xs bg-primary hover:bg-primary/80 text-ui-12"
+                className="h-7 px-2.5 text-2xs"
               >
                 <Sparkles className="w-3 h-3 me-1" />
                 {t("ai_reply")}

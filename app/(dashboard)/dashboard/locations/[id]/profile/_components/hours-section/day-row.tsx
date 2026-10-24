@@ -43,7 +43,9 @@ export function DayRow({
     <div
       className={cn(
         "rounded-lg border p-2 transition-colors",
-        daySchedule.isOpen ? "bg-ui-3/50 border-border" : "bg-ui-2/50 border-border",
+        daySchedule.isOpen
+          ? "bg-ui-3/50 border-border"
+          : "bg-ui-2/50 border-border",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -72,14 +74,14 @@ export function DayRow({
                   onChange={(v) => onUpdatePeriod(dayValue, idx, "open", v)}
                   options={TIME_OPTIONS}
                 />
-                <span className="text-ui-5 text-2xs">-</span>
+                <span className="text-muted-foreground text-2xs">-</span>
                 <TimeSelect
                   value={period.close}
                   onChange={(v) => onUpdatePeriod(dayValue, idx, "close", v)}
                   options={CLOSE_TIME_OPTIONS}
                 />
                 {isOvernightPeriod(period.open, period.close) && (
-                  <span className="text-2xs text-amber-400 font-medium px-1 whitespace-nowrap">
+                  <span className="text-2xs text-warning font-medium px-1 whitespace-nowrap">
                     {t("until_next_day", { time: period.close })}
                   </span>
                 )}

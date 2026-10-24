@@ -38,13 +38,11 @@ export function ResetConfirmModal({
               <h4 className="text-lg font-semibold text-ui-12 mb-2">
                 {copy.resetTitle}
               </h4>
-              <p className="text-sm text-ui-7 mb-4">
-                {copy.resetDescription}
-              </p>
+              <p className="text-sm text-ui-7 mb-4">{copy.resetDescription}</p>
               <div className="flex gap-2">
                 <Button
                   onClick={onConfirm}
-                  className="flex-1 bg-red-500 hover:bg-red-600 text-ui-12"
+                  className="flex-1 bg-danger-bg hover:bg-danger-bg/90 text-ui-12"
                 >
                   {copy.resetAll}
                 </Button>

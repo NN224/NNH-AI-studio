@@ -33,9 +33,12 @@ export function LocationsMap({
 
   if (error !== null && error !== undefined && error !== "") {
     return (
-      <Card size="compact" className="h-full w-full items-center justify-center">
+      <Card
+        size="compact"
+        className="h-full w-full items-center justify-center"
+      >
         <div className="text-center p-6">
-          <p className="text-red-400 font-medium mb-2">{error}</p>
+          <p className="text-danger font-medium mb-2">{error}</p>
           <p className="text-sm text-ui-6">{t("map_check_config")}</p>
         </div>
       </Card>

@@ -6,9 +6,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 
-type CurrentHoursStatus = NonNullable<
-  ReturnType<typeof getCurrentHoursStatus>
->;
+type CurrentHoursStatus = NonNullable<ReturnType<typeof getCurrentHoursStatus>>;
 
 interface HoursStatusCardProps {
   currentStatus: CurrentHoursStatus;
@@ -26,12 +24,12 @@ export function HoursStatusCard({
       className={cn(
         "flex items-center gap-3 p-3 rounded-lg",
         currentStatus.isOpen
-          ? "bg-emerald-500/10 border border-emerald-500/20"
+          ? "bg-success-bg/10 border border-success-border/20"
           : "bg-muted",
       )}
     >
       {currentStatus.isOpen ? (
-        <Sun className="h-5 w-5 text-emerald-400" />
+        <Sun className="h-5 w-5 text-success" />
       ) : (
         <Moon className="h-5 w-5 text-ui-7" />
       )}
@@ -39,7 +37,7 @@ export function HoursStatusCard({
         <p
           className={cn(
             "text-sm font-medium",
-            currentStatus.isOpen ? "text-emerald-400" : "text-ui-7",
+            currentStatus.isOpen ? "text-success" : "text-ui-7",
           )}
         >
           {currentStatus.isOpen ? t("open_now") : t("currently_closed")}

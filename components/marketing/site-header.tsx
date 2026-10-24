@@ -131,7 +131,7 @@ export function SiteHeader(): React.ReactElement {
               <Button asChild variant="outline" size="xs">
                 <Link href="/dashboard" className="group relative rounded-full">
                   <span>{t("nav_dashboard")}</span>
-                  <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
+                  <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-muted-foreground" />
                 </Link>
               </Button>
             ) : (
@@ -145,7 +145,7 @@ export function SiteHeader(): React.ReactElement {
                 <Button asChild variant="outline" size="xs">
                   <Link href="/signup" className="group relative rounded-full">
                     <span>{t("nav_start_free")}</span>
-                    <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-ui-5" />
+                    <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-muted-foreground" />
                   </Link>
                 </Button>
               </>

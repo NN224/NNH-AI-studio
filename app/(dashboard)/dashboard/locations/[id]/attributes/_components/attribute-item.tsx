@@ -50,15 +50,15 @@ export function AttributeItem({
         isModified
           ? "border-primary/40 bg-primary/5"
           : isSet
-            ? "border-emerald-500/20 bg-emerald-500/5"
+            ? "border-success-border/20 bg-success-bg/5"
             : "border-border bg-ui-2/30 hover:border-ui-4/60",
       )}
     >
       {/* Top / Left: Status Indicator & Attribute Name */}
       <div className="flex items-center gap-3 flex-1 min-w-0">
         {isSet || isModified ? (
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-bg/20">
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" />
           </div>
         ) : (
           <div className="h-6 w-6 shrink-0 rounded-full border-2 border-dashed border-ui-4" />
@@ -128,7 +128,9 @@ export function AttributeItem({
         {metadata.valueType === "ENUM" && (
           <Select
             disabled={disabled}
-            value={typeof value === "string" && value !== "" ? value : "__not_set__"}
+            value={
+              typeof value === "string" && value !== "" ? value : "__not_set__"
+            }
             onValueChange={(val) => {
               onChange(val === "__not_set__" ? "" : val);
             }}
@@ -196,7 +198,9 @@ export function AttributeItem({
                         size="auto"
                         onClick={() => {
                           if (isSelected) {
-                            onChange(selectedList.filter((v) => v !== optValue));
+                            onChange(
+                              selectedList.filter((v) => v !== optValue),
+                            );
                           } else {
                             onChange([...selectedList, optValue]);
                           }
@@ -204,7 +208,7 @@ export function AttributeItem({
                         className="w-full justify-between whitespace-normal rounded-lg text-start font-normal gap-3 px-3 py-2"
                       >
                         {isSelected ? (
-                          <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                          <Check className="h-4 w-4 shrink-0 text-success" />
                         ) : (
                           <div className="w-4 h-4 shrink-0" />
                         )}

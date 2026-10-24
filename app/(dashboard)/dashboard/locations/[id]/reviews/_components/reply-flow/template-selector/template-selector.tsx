@@ -114,7 +114,7 @@ export function TemplateSelector({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-gradient-to-br from-brand-500/10 via-background to-blue-500/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
+        "rounded-2xl border border-border bg-gradient-to-br from-brand-500/10 via-background to-info-bg/5 p-4 shadow-[0_0_0_1px_rgba(255,107,0,0.08)]",
         className,
       )}
     >
@@ -151,7 +151,9 @@ export function TemplateSelector({
                 recommendation={recommendedTemplate}
                 rating={rating}
                 language={language}
-                selected={selectedTemplateId === recommendedTemplate.template.id}
+                selected={
+                  selectedTemplateId === recommendedTemplate.template.id
+                }
                 disabled={disabled}
                 isApplying={isApplying}
                 onApply={() =>
@@ -169,7 +171,9 @@ export function TemplateSelector({
                   selected={selectedTemplateId === recommendation.template.id}
                   disabled={disabled}
                   isApplying={isApplying}
-                  onApply={() => void handleApplyTemplate(recommendation.template)}
+                  onApply={() =>
+                    void handleApplyTemplate(recommendation.template)
+                  }
                 />
               ))}
             </div>

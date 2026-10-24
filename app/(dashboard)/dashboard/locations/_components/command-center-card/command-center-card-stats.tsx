@@ -22,8 +22,8 @@ function renderStars(rating: number): ReactElement[] {
       className={cn(
         "w-4 h-4",
         i < fullStars
-          ? "text-amber-400 fill-amber-400"
-          : "text-ui-5 fill-ui-5",
+          ? "text-warning fill-warning-bg"
+          : "text-muted-foreground fill-muted-foreground",
       )}
     />
   ));
@@ -64,7 +64,7 @@ export function CommandCenterCardStats({
         suffix={t("total")}
       >
         {pendingReviews > 0 && (
-          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs font-medium rounded">
+          <span className="px-2 py-0.5 bg-warning-bg/20 text-warning text-xs font-medium rounded">
             {pendingReviews} {t("pending")}
           </span>
         )}

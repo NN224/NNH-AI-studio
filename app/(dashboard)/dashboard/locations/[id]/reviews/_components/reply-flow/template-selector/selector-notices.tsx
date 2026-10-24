@@ -30,7 +30,7 @@ export function SelectorErrorNotice({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-medium">
-            <AlertCircle className="h-4 w-4 text-amber-500" />
+            <AlertCircle className="h-4 w-4 text-warning" />
             <span>{t("load_templates_failed")}</span>
           </div>
           <p className="text-xs text-muted-foreground">

@@ -88,24 +88,20 @@ export function ReviewLinkPanel({
               aria-label={t("copy")}
             >
               {copied ? (
-                <Check className="size-3.5 text-emerald-400" />
+                <Check className="size-3.5 text-success" />
               ) : (
                 <Copy className="size-3.5" />
               )}
               <span>{copied ? t("copied") : t("copy")}</span>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-            >
+            <Button asChild variant="outline" size="sm">
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t("whatsapp")}
               >
-                <MessageCircle className="size-3.5 text-emerald-500" />
+                <MessageCircle className="size-3.5 text-success" />
                 <span>{t("whatsapp")}</span>
               </a>
             </Button>
@@ -152,9 +148,7 @@ export function ReviewLinkPanel({
               <Download className="size-3.5" />
               <span>{t("download_qr")}</span>
             </Button>
-            <p className="mt-2 text-center text-xs text-ui-6">
-              {t("qr_tip")}
-            </p>
+            <p className="mt-2 text-center text-xs text-ui-6">{t("qr_tip")}</p>
           </div>
         )}
       </Card>
@@ -198,7 +192,7 @@ export function ReviewLinkPanel({
                 aria-label={t("copy")}
               >
                 {copied ? (
-                  <Check className="size-3.5 text-emerald-400" />
+                  <Check className="size-3.5 text-success" />
                 ) : (
                   <Copy className="size-3.5" />
                 )}
@@ -215,7 +209,7 @@ export function ReviewLinkPanel({
                 rel="noopener noreferrer"
                 aria-label={t("whatsapp")}
               >
-                <MessageCircle className="size-3.5 text-emerald-500" />
+                <MessageCircle className="size-3.5 text-success" />
                 <span>{t("whatsapp")}</span>
               </a>
             </Button>
@@ -249,9 +243,7 @@ export function ReviewLinkPanel({
             <Download className="size-3.5" />
             <span>{t("download_qr")}</span>
           </Button>
-          <p className="mt-2 text-center text-xs text-ui-6">
-            {t("qr_tip")}
-          </p>
+          <p className="mt-2 text-center text-xs text-ui-6">{t("qr_tip")}</p>
         </div>
       </div>
     </Card>

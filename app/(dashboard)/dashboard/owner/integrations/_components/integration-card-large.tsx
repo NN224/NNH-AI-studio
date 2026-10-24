@@ -11,11 +11,11 @@ export function IntegrationCardLarge({
   const getStatusColor = (status: string): string => {
     switch (status) {
       case "online":
-        return "border-green-500/30";
+        return "border-success-border/30";
       case "degraded":
-        return "border-yellow-500/30";
+        return "border-warning-border/30";
       case "offline":
-        return "border-red-500/30";
+        return "border-danger-border/30";
       default:
         return "";
     }
@@ -29,18 +29,18 @@ export function IntegrationCardLarge({
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
           {integration.status === "online" && (
-            <div className="p-2 rounded-full bg-green-500/10">
-              <CheckCircle className="h-6 w-6 text-green-500" />
+            <div className="p-2 rounded-full bg-success-bg/10">
+              <CheckCircle className="h-6 w-6 text-success" />
             </div>
           )}
           {integration.status === "degraded" && (
-            <div className="p-2 rounded-full bg-yellow-500/10">
-              <AlertTriangle className="h-6 w-6 text-yellow-500" />
+            <div className="p-2 rounded-full bg-warning-bg/10">
+              <AlertTriangle className="h-6 w-6 text-warning" />
             </div>
           )}
           {integration.status === "offline" && (
-            <div className="p-2 rounded-full bg-red-500/10">
-              <XCircle className="h-6 w-6 text-red-500" />
+            <div className="p-2 rounded-full bg-danger-bg/10">
+              <XCircle className="h-6 w-6 text-danger" />
             </div>
           )}
           <div>
@@ -65,8 +65,8 @@ export function IntegrationCardLarge({
       </div>
 
       {(integration.errorMessage ?? "") !== "" && (
-        <div className="p-3 rounded bg-red-500/10 border border-red-500/20 mb-4">
-          <p className="text-sm text-red-600">{integration.errorMessage}</p>
+        <div className="p-3 rounded bg-danger-bg/10 border border-danger-border/20 mb-4">
+          <p className="text-sm text-danger">{integration.errorMessage}</p>
         </div>
       )}
 

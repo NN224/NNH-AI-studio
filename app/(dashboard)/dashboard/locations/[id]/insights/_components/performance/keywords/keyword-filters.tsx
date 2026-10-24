@@ -3,7 +3,14 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/keywords/keyword-filters.tsx
 // Filter tabs for filtering keywords by relevance tag and hidden status
 
-import { Filter, TrendingUp, MapPin, Eye, AlertTriangle, EyeOff } from "lucide-react";
+import {
+  Filter,
+  TrendingUp,
+  MapPin,
+  Eye,
+  AlertTriangle,
+  EyeOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { TagFilter, RelevanceCounts } from "./types";
 
@@ -57,11 +64,11 @@ export function KeywordFilters({
           }}
           className="gap-1.5"
         >
-          <TrendingUp className="size-3 text-emerald-400" />
-          <span className="text-caption text-emerald-300 font-medium">
+          <TrendingUp className="size-3 text-success" />
+          <span className="text-caption text-success font-medium">
             {t("keyword_relevant")}
           </span>
-          <span className="text-2xs text-emerald-400/60 font-mono">
+          <span className="text-2xs text-success/60 font-mono">
             {relevanceCounts.relevant}
           </span>
         </Button>
@@ -80,11 +87,11 @@ export function KeywordFilters({
           }}
           className="gap-1.5"
         >
-          <MapPin className="size-3 text-amber-400" />
-          <span className="text-caption text-amber-300 font-medium">
+          <MapPin className="size-3 text-warning" />
+          <span className="text-caption text-warning font-medium">
             {t("keyword_location")}
           </span>
-          <span className="text-2xs text-amber-400/60 font-mono">
+          <span className="text-2xs text-warning/60 font-mono">
             {relevanceCounts.location}
           </span>
         </Button>
@@ -126,11 +133,11 @@ export function KeywordFilters({
           }}
           className="gap-1.5"
         >
-          <AlertTriangle className="size-3 text-red-400" />
-          <span className="text-caption text-red-300 font-medium">
+          <AlertTriangle className="size-3 text-danger" />
+          <span className="text-caption text-danger font-medium">
             {t("keyword_irrelevant")}
           </span>
-          <span className="text-2xs text-red-400/60 font-mono">
+          <span className="text-2xs text-danger/60 font-mono">
             {relevanceCounts.irrelevant}
           </span>
         </Button>

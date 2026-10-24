@@ -69,9 +69,7 @@ export function NotificationsTab(): React.JSX.Element {
       });
 
       if (!result.success) {
-        throw new Error(
-          result.error ?? tCommon("update_failed"),
-        );
+        throw new Error(result.error ?? tCommon("update_failed"));
       }
     } catch (err) {
       logError("Failed to update urgent review settings:", err);
@@ -96,9 +94,7 @@ export function NotificationsTab(): React.JSX.Element {
       });
 
       if (!result.success) {
-        throw new Error(
-          result.error ?? tCommon("update_failed"),
-        );
+        throw new Error(result.error ?? tCommon("update_failed"));
       }
     } catch (err) {
       logError("Failed to update new review settings:", err);
@@ -121,9 +117,7 @@ export function NotificationsTab(): React.JSX.Element {
       });
 
       if (!result.success) {
-        throw new Error(
-          result.error ?? tCommon("update_failed"),
-        );
+        throw new Error(result.error ?? tCommon("update_failed"));
       }
     } catch (err) {
       logError("Failed to update weekly report settings:", err);
@@ -165,7 +159,7 @@ export function NotificationsTab(): React.JSX.Element {
           <p className="text-sm text-ui-6 mt-0.5">{t("description")}</p>
         </div>
         <Card className="p-6 space-y-4">
-          <div className="flex items-center gap-2 text-red-400 text-sm">
+          <div className="flex items-center gap-2 text-danger text-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>

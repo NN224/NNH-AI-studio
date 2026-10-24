@@ -15,7 +15,7 @@ export default function DatabaseDiagnosticsPage(): React.ReactElement {
         'Click "Run All Tests" to test PostgreSQL connection and query performance, Redis PING, and SET/GET operations.'
       }
       icon={Database}
-      iconClassName="bg-green-500/10 text-green-500"
+      iconClassName="bg-success-bg/10 text-success"
       runAction={runDatabaseDiagnosticsAction}
     />
   );

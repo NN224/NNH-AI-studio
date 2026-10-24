@@ -106,8 +106,8 @@ export function MorePriorities({
                       className={cn(
                         "p-2 rounded-lg shrink-0",
                         isCritical
-                          ? "bg-rose-500/10 text-rose-400"
-                          : "bg-amber-500/10 text-amber-400",
+                          ? "bg-danger-bg/10 text-danger"
+                          : "bg-warning-bg/10 text-warning",
                       )}
                     >
                       <Icon className="w-4 h-4" />
@@ -128,7 +128,12 @@ export function MorePriorities({
 
       {/* Footer link to Audit */}
       <div className="pt-1">
-        <Button asChild variant="ghost" size="auto" className="text-muted-foreground hover:text-foreground group gap-1.5">
+        <Button
+          asChild
+          variant="ghost"
+          size="auto"
+          className="text-muted-foreground hover:text-foreground group gap-1.5"
+        >
           <Link href={auditHref}>
             <span>{t("see_all_checks", { count: auditIssueCount })}</span>
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />

@@ -83,7 +83,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
     <>
       <header
         className={cn(
-          "fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between",
+          "fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between",
           "border-b border-border bg-ui-1/80 backdrop-blur-xl",
           "shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)]",
           "px-4 md:px-6",
@@ -118,7 +118,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-4">
               <SheetHeader>
-                <SheetTitle className="flex items-center gap-2 text-left">
+                <SheetTitle className="flex items-center gap-2 text-start">
                   <Image
                     src="/nnh-logo.png"
                     alt={tCommon("app_name")}
@@ -150,7 +150,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
           >
             <Search className="h-4 w-4" />
             <span className="text-sm">{t("search_placeholder")}</span>
-            <kbd className="ml-auto px-1.5 py-0.5 text-2xs font-mono bg-ui-2/80 rounded border border-border">
+            <kbd className="ms-auto px-1.5 py-0.5 text-2xs font-mono bg-ui-2/80 rounded border border-border">
               ⌘K
             </kbd>
           </Button>
@@ -213,7 +213,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
                   href="/dashboard/settings"
                   className="flex cursor-pointer items-center"
                 >
-                  <Settings className="mr-2 h-4 w-4" />
+                  <Settings className="me-2 h-4 w-4" />
                   {t("settings")}
                 </Link>
               </DropdownMenuItem>
@@ -223,7 +223,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
                 onClick={() => void handleSignOut()}
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
-                <LogOut className="mr-2 h-4 w-4" />
+                <LogOut className="me-2 h-4 w-4" />
                 {t("sign_out")}
               </DropdownMenuItem>
             </DropdownMenuContent>

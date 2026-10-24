@@ -5,7 +5,10 @@ import { Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { formatRelativeTime, type ReviewCardReview } from "./review-card-helpers";
+import {
+  formatRelativeTime,
+  type ReviewCardReview,
+} from "./review-card-helpers";
 
 interface ReviewCardHeaderProps {
   review: ReviewCardReview;
@@ -29,7 +32,7 @@ export function ReviewCardHeader({
             e.currentTarget.style.display = "none";
           }}
         />
-        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-ui-12 font-semibold">
+        <AvatarFallback className="bg-gradient-to-br from-info-bg to-purple-600 text-ui-12 font-semibold">
           {initials}
         </AvatarFallback>
       </Avatar>
@@ -53,7 +56,7 @@ export function ReviewCardHeader({
                 className={cn(
                   "h-4 w-4",
                   i < review.starRating
-                    ? "fill-yellow-400 text-yellow-400"
+                    ? "fill-warning-bg text-warning"
                     : "fill-muted text-muted",
                 )}
               />

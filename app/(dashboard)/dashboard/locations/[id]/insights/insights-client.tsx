@@ -83,10 +83,10 @@ export function InsightsClient({
         <div className="shrink-0 px-4 sm:px-6 pt-4 print:hidden">
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
+            className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+              <AlertTriangle className="size-4 text-warning shrink-0" />
               <span dir="auto" className="truncate">
                 {tInsights("expired_banner_title")}
               </span>
@@ -95,7 +95,7 @@ export function InsightsClient({
               variant="outline"
               size="sm"
               asChild
-              className="shrink-0 h-8 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-100"
+              className="shrink-0 h-8 text-xs border-warning-border/30 text-warning hover:bg-warning-bg/20 hover:text-warning"
             >
               <Link href="/dashboard/settings?tab=connected">
                 {tInsights("reconnect")}

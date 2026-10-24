@@ -117,7 +117,7 @@ export function KeywordList({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-ui-3/50">
-          <span className="text-caption text-ui-5 font-medium">
+          <span className="text-caption text-muted-foreground font-medium">
             {t("showing_keywords", {
               start: currentPage * ITEMS_PER_PAGE + 1,
               end: Math.min(

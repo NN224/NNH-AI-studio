@@ -221,7 +221,7 @@ export function MediaUploader({
                   <p className="text-sm text-ui-6 mt-1">
                     {t("file_requirements")}
                   </p>
-                  <p className="text-xs text-ui-5 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {t("min_dimensions", { minWidth, minHeight })}
                   </p>
                 </div>
@@ -264,7 +264,7 @@ export function MediaUploader({
           {(error ?? "").trim() !== "" && (
             <Card
               size="compact"
-              className="flex-row items-center gap-2 bg-red-500/10 border-red-500/20 text-sm text-red-400"
+              className="flex-row items-center gap-2 bg-danger-bg/10 border-danger-border/20 text-sm text-danger"
             >
               <AlertCircle className="h-4 w-4 shrink-0" />
               {error}

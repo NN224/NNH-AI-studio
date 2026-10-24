@@ -29,13 +29,10 @@ export function GenerateErrorAlert({
           size="sm"
           onClick={onRetry}
           disabled={isGenerating}
-          className="border-red-300 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
+          className="border-danger-border hover:bg-danger-bg/10 dark:border-danger-border dark:hover:bg-danger-bg/10"
         >
           <RefreshCw
-            className={cn(
-              "me-1 h-3 w-3",
-              isGenerating && "animate-spin",
-            )}
+            className={cn("me-1 h-3 w-3", isGenerating && "animate-spin")}
           />
           {t("retry")}
         </Button>

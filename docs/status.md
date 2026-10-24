@@ -76,7 +76,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    `.scratch/design-system/glass-rollout-briefs.md` (A glass on by default, B shared fixes,
    C one per tab). A done 2026-10-24: glass is the server-rendered default for
    `/dashboard/**` and `/preview/design/**`, `?theme=` previews Paper and Night only,
-   `styles/dashboard-borders.css` removed. Next: brief B.
+   `styles/dashboard-borders.css` removed. B done 2026-10-24: light `brand` / `destructive`,
+   status tokens `danger` / `warning` / `success` / `info` (text, -bg, -border) replacing 1,079 raw
+   Tailwind colours, guard widened, mobile sheet glass, tabs underline, RTL sweep (70 to 0).
+   Next: brief C, one tab at a time (locations list, overview, reviews, posts, profile, account settings).
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.
 3. Language leftovers: customer emails in the recipient's language; actions that return

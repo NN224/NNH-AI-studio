@@ -1,10 +1,10 @@
-import { AlertCircle, AlertOctagon, AlertTriangle, Database } from "lucide-react";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  AlertCircle,
+  AlertOctagon,
+  AlertTriangle,
+  Database,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DataIntegrityIssue } from "@/app/actions/owner/owner-health";
 
 interface SeveritySummaryGridProps {
@@ -18,19 +18,20 @@ export function SeveritySummaryGrid({
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       <Card
         className={
-          (bySeverity["critical"]?.length ?? 0) > 0 ? "border-red-500/50" : ""
+          (bySeverity["critical"]?.length ?? 0) > 0
+            ? "border-danger-border/50"
+            : ""
         }
       >
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <AlertOctagon className="h-4 w-4 text-red-500" />
+            <AlertOctagon className="h-4 w-4 text-danger" />
             Critical
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-red-500">
-            {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ??
-              0}
+          <div className="text-3xl font-bold text-danger">
+            {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>
       </Card>
@@ -56,12 +57,12 @@ export function SeveritySummaryGrid({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-yellow-500" />
+            <AlertCircle className="h-4 w-4 text-warning" />
             Medium
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-yellow-500">
+          <div className="text-3xl font-bold text-warning">
             {bySeverity["medium"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>
@@ -70,12 +71,12 @@ export function SeveritySummaryGrid({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Database className="h-4 w-4 text-blue-500" />
+            <Database className="h-4 w-4 text-info" />
             Low
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold text-blue-500">
+          <div className="text-3xl font-bold text-info">
             {bySeverity["low"]?.reduce((sum, i) => sum + i.count, 0) ?? 0}
           </div>
         </CardContent>

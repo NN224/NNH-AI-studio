@@ -94,24 +94,24 @@ export function getStatusBadge(
   if (pendingReviews > 5) {
     return {
       label: t("status_needs_attention"),
-      color: "bg-amber-500/20 text-amber-400",
+      color: "bg-warning-bg/20 text-warning",
     };
   }
   if (rating < 3.5) {
     return {
       label: t("status_low_rating"),
-      color: "bg-red-500/20 text-red-400",
+      color: "bg-danger-bg/20 text-danger",
     };
   }
   if (profilePercentage < 70) {
     return {
       label: t("status_incomplete_profile"),
-      color: "bg-blue-500/20 text-blue-400",
+      color: "bg-info-bg/20 text-info",
     };
   }
   return {
     label: t("status_all_good"),
-    color: "bg-emerald-500/20 text-emerald-400",
+    color: "bg-success-bg/20 text-success",
   };
 }
 

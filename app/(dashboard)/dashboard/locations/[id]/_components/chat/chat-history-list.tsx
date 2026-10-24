@@ -249,7 +249,7 @@ export function ChatHistoryList({
                     {onDeleteChat !== undefined && (
                       <DropdownMenuItem
                         onSelect={() => setPendingDeleteId(chat.id)}
-                        className="text-red-400 focus:text-red-300"
+                        className="text-danger focus:text-danger"
                       >
                         <Trash2 className="size-4 me-2" />
                         {t("delete_chat")}
@@ -298,7 +298,9 @@ export function ChatHistoryList({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{tAgent("delete_chat_confirm_title")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {tAgent("delete_chat_confirm_title")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {tAgent("delete_chat_confirm_desc")}
             </AlertDialogDescription>
@@ -313,7 +315,7 @@ export function ChatHistoryList({
                 e.preventDefault();
                 void confirmDelete();
               }}
-              className="bg-red-600 text-ui-12 hover:bg-red-600/90"
+              className="bg-danger-bg text-ui-12 hover:bg-danger-bg/90"
             >
               {t("delete_chat")}
             </AlertDialogAction>

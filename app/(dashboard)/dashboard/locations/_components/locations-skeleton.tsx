@@ -5,13 +5,9 @@ export function LocationsSkeleton(): React.ReactElement {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <Card
-          key={i}
-          size="compact"
-          className="relative overflow-hidden p-5"
-        >
+        <Card key={i} size="compact" className="relative overflow-hidden p-5">
           {/* Status indicator skeleton */}
-          <div className="absolute right-4 top-4 flex items-center gap-2">
+          <div className="absolute end-4 top-4 flex items-center gap-2">
             <div className="h-2 w-2 animate-pulse rounded-full bg-ui-4" />
             <div className="h-3 w-12 animate-pulse rounded bg-ui-3" />
           </div>

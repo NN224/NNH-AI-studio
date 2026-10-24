@@ -50,14 +50,14 @@ export function TemplateRow({
     if (min === max) {
       return (
         <Badge variant="outline" className="text-xs gap-1">
-          <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+          <Star className="h-3 w-3 fill-warning-bg text-warning" />
           {min}
         </Badge>
       );
     }
     return (
       <Badge variant="outline" className="text-xs gap-1">
-        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+        <Star className="h-3 w-3 fill-warning-bg text-warning" />
         {min}-{max}
       </Badge>
     );
@@ -70,10 +70,11 @@ export function TemplateRow({
 
     const colorMap: Record<string, string> = {
       positive:
-        "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+        "bg-success-bg/10 text-success dark:bg-success-bg/10 dark:text-success",
       neutral:
-        "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300",
-      negative: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+        "bg-warning-bg/10 text-warning dark:bg-warning-bg/10 dark:text-warning",
+      negative:
+        "bg-danger-bg/10 text-danger dark:bg-danger-bg/10 dark:text-danger",
     };
 
     return (
@@ -98,7 +99,7 @@ export function TemplateRow({
             {template.isDefault === true && (
               <Badge
                 variant="secondary"
-                className="text-xs bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+                className="text-xs bg-success-bg/10 text-success dark:bg-success-bg/10 dark:text-success"
               >
                 {t("default")}
               </Badge>
@@ -168,9 +169,7 @@ export function TemplateRow({
                 </p>
               )}
             <div className="rounded border border-border bg-muted/50 p-3 text-sm whitespace-pre-wrap">
-              {preview.length > 200
-                ? `${preview.slice(0, 200)}...`
-                : preview}
+              {preview.length > 200 ? `${preview.slice(0, 200)}...` : preview}
             </div>
             {((content.en?.length ?? 0) > 1 ||
               (content.ar?.length ?? 0) > 1 ||

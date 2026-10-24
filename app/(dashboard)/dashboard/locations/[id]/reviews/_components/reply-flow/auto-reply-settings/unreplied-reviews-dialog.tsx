@@ -39,7 +39,7 @@ export function UnrepliedReviewsDialog({
       <DialogContent className="sm:max-w-md bg-ui-2 border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-ui-12">
-            <MessageSquarePlus className="w-5 h-5 text-emerald-400" />
+            <MessageSquarePlus className="w-5 h-5 text-success" />
             {t("unreplied_dialog_title")}
           </DialogTitle>
           <DialogDescription className="text-ui-7">
@@ -57,7 +57,7 @@ export function UnrepliedReviewsDialog({
                   {[4, 5].map((s) => (
                     <Star
                       key={s}
-                      className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400"
+                      className="w-3.5 h-3.5 fill-success-bg text-success"
                     />
                   ))}
                 </div>
@@ -67,7 +67,7 @@ export function UnrepliedReviewsDialog({
               </div>
               <Badge
                 variant="outline"
-                className="border-emerald-500/30 text-emerald-400"
+                className="border-success-border/30 text-success"
               >
                 {unrepliedData.positiveCount}
               </Badge>
@@ -79,7 +79,7 @@ export function UnrepliedReviewsDialog({
                   {[1, 2, 3].map((s) => (
                     <Star
                       key={s}
-                      className="w-3.5 h-3.5 fill-red-400 text-red-400"
+                      className="w-3.5 h-3.5 fill-danger-bg text-danger"
                     />
                   ))}
                 </div>
@@ -89,14 +89,14 @@ export function UnrepliedReviewsDialog({
               </div>
               <Badge
                 variant="outline"
-                className="border-red-500/30 text-red-400"
+                className="border-danger-border/30 text-danger"
               >
                 {unrepliedData.negativeCount}
               </Badge>
             </div>
 
             {unrepliedData.negativeCount > 0 && (
-              <div className="flex items-center gap-1.5 mt-2 text-amber-400">
+              <div className="flex items-center gap-1.5 mt-2 text-warning">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span className="text-2xs">
                   {t("negative_will_need_approval")}
@@ -118,7 +118,7 @@ export function UnrepliedReviewsDialog({
           <Button
             onClick={onReply}
             disabled={isProcessing}
-            className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-ui-12"
+            className="flex-1 bg-success-bg hover:bg-success-bg/90 text-ui-12"
           >
             {isProcessing ? (
               <Loader2 className="w-4 h-4 animate-spin" />

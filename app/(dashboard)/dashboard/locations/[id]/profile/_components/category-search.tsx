@@ -104,7 +104,7 @@ export function CategorySearch({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-10 w-full justify-between border-amber-500/20 bg-ui-2/50 text-start font-normal hover:bg-ui-2",
+            "h-10 w-full justify-between border-warning-border/20 bg-ui-2/50 text-start font-normal hover:bg-ui-2",
             !value && "text-ui-6",
           )}
         >
@@ -165,7 +165,9 @@ export function CategorySearch({
               <p className="p-4 text-sm text-ui-6 text-center">
                 {t("type_to_search")}
                 <br />
-                <span className="text-xs text-ui-5">{t("search_hint")}</span>
+                <span className="text-xs text-muted-foreground">
+                  {t("search_hint")}
+                </span>
               </p>
             )}
             {categories.length > 0 && (

@@ -60,8 +60,8 @@ export function LocationsHeader({
             {t("locations")}
           </h1>
           {allSynced && (
-            <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-medium rounded-full flex items-center gap-1">
-              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+            <span className="px-2 py-0.5 bg-success-bg/20 text-success text-xs font-medium rounded-full flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-success-bg rounded-full animate-pulse" />
               {t("all_synced")}
             </span>
           )}
@@ -75,19 +75,15 @@ export function LocationsHeader({
 
       {/* Quick Actions */}
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          onClick={onSyncAll}
-          disabled={isSyncing}
-        >
+        <Button variant="outline" onClick={onSyncAll} disabled={isSyncing}>
           <RefreshCw
-            className={cn("w-4 h-4 mr-2", isSyncing && "animate-spin")}
+            className={cn("w-4 h-4 me-2", isSyncing && "animate-spin")}
           />
           {isSyncing ? t("syncing") : t("sync_all")}
         </Button>
         <Button asChild>
           <Link href={addAction.href}>
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4 me-2" />
             {t(`add_action_${addAction.kind}`)}
           </Link>
         </Button>

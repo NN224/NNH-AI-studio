@@ -78,9 +78,9 @@ export function AIInsightsBanner({
   const getColorClasses = (color: InsightAction["color"]): string => {
     switch (color) {
       case "amber":
-        return "bg-amber-500/20 border-amber-500/30 text-amber-400";
+        return "bg-warning-bg/20 border-warning-border/30 text-warning";
       case "blue":
-        return "bg-blue-500/20 border-blue-500/30 text-blue-400";
+        return "bg-info-bg/20 border-info-border/30 text-info";
     }
   };
 
@@ -99,52 +99,54 @@ export function AIInsightsBanner({
             className,
           )}
         >
-        <div className="flex items-start gap-4">
-          {/* Icon */}
-          <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-6 h-6 text-primary" />
-          </div>
-
-          {/* Content */}
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-ui-12 font-semibold text-sm">{t("title")}</h3>
-              <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-2xs font-medium rounded">
-                {actions.length === 1
-                  ? t("suggestion", { count: actions.length })
-                  : t("suggestions", { count: actions.length })}
-              </span>
+          <div className="flex items-start gap-4">
+            {/* Icon */}
+            <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-6 h-6 text-primary" />
             </div>
-            <p className="text-ui-7 text-sm mb-3">{t("description")}</p>
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-2">
-              {actions.map((action) => (
-                <Button
-                  key={action.id}
-                  asChild
-                  variant="outline"
-                  size="xs"
-                  className={cn(getColorClasses(action.color))}
-                >
-                  <Link href={action.href}>
-                    {getIcon(action.icon)}
-                    {action.label}
-                  </Link>
-                </Button>
-              ))}
+            {/* Content */}
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="text-ui-12 font-semibold text-sm">
+                  {t("title")}
+                </h3>
+                <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-2xs font-medium rounded">
+                  {actions.length === 1
+                    ? t("suggestion", { count: actions.length })
+                    : t("suggestions", { count: actions.length })}
+                </span>
+              </div>
+              <p className="text-ui-7 text-sm mb-3">{t("description")}</p>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-2">
+                {actions.map((action) => (
+                  <Button
+                    key={action.id}
+                    asChild
+                    variant="outline"
+                    size="xs"
+                    className={cn(getColorClasses(action.color))}
+                  >
+                    <Link href={action.href}>
+                      {getIcon(action.icon)}
+                      {action.label}
+                    </Link>
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Dismiss Button */}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => setDismissed(true)}
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
+            {/* Dismiss Button */}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => setDismissed(true)}
+            >
+              <X className="size-5" />
+            </Button>
+          </div>
         </Card>
       </motion.div>
     </AnimatePresence>

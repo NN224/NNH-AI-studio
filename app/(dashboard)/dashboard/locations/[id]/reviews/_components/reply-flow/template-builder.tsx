@@ -11,11 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  useForm,
-  type FieldErrors,
-  type Resolver,
-} from "react-hook-form";
+import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -294,7 +290,7 @@ export function TemplateBuilder({
       </div>
 
       <div className="grid flex-1 grid-cols-1 gap-0 overflow-hidden lg:grid-cols-2">
-        <ScrollArea className="border-r">
+        <ScrollArea className="border-e">
           <div className="space-y-6 p-6">
             <div className="space-y-2">
               <Label className="text-sm font-medium" htmlFor="name">

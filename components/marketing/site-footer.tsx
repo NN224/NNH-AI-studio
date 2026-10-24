@@ -150,14 +150,14 @@ export function SiteFooter(): React.ReactElement {
 
         {/* Bottom Bar */}
         <div className="border-t border-ui-2 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-xs text-ui-5">
+          <p className="text-xs text-muted-foreground">
             © {currentYear} NNH AI Studio. {t("footer_all_rights_reserved")}
           </p>
           <Button asChild variant="outline" size="xs" className="rounded-full">
             <Link href="/status">
               <div className="relative w-2 h-2">
-                <div className="absolute w-full h-full bg-green-500 rounded-full animate-pulse" />
-                <div className="relative w-full h-full bg-green-500 rounded-full" />
+                <div className="absolute w-full h-full bg-success-bg rounded-full animate-pulse" />
+                <div className="relative w-full h-full bg-success-bg rounded-full" />
               </div>
               <span className="text-2xs font-mono text-ui-7">
                 {t("footer_all_systems_operational")}

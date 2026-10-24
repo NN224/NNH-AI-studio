@@ -58,7 +58,7 @@ export function ReviewCardFull({
     <Card
       className={cn(
         "relative transition-all",
-        isUrgent && "border-red-500/30",
+        isUrgent && "border-danger-border/30",
         selectable && "cursor-pointer hover:border-primary/50",
         isSelected && "border-primary bg-primary/5 ring-1 ring-primary/30",
       )}
@@ -95,15 +95,17 @@ export function ReviewCardFull({
             className="absolute top-3 end-3 gap-1 text-xs font-semibold"
           >
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500"></span>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-bg opacity-75"></span>
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-bg"></span>
             </span>
             {t("urgent")}
           </Badge>
         )}
 
         {/* Header: Avatar, Name, Stars, Time */}
-        <div className={cn("flex items-start gap-3 mb-3", selectable && "ms-7")}>
+        <div
+          className={cn("flex items-start gap-3 mb-3", selectable && "ms-7")}
+        >
           <ReviewCardHeader review={review} initials={initials} />
         </div>
 

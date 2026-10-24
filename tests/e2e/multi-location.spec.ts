@@ -35,12 +35,12 @@ test.describe("🏢 Multi-Location Management Journey", () => {
         await Promise.race([
           page.waitForURL(/\/dashboard/, { timeout: 20000 }),
           page
-            .locator(".text-red-400, .text-destructive")
+            .locator(".text-danger, .text-destructive")
             .first()
             .waitFor({ state: "visible", timeout: 5000 })
             .then(async () => {
               const errorText = await page
-                .locator(".text-red-400, .text-destructive")
+                .locator(".text-danger, .text-destructive")
                 .first()
                 .textContent();
               throw new Error(`Login failed: ${errorText}`);

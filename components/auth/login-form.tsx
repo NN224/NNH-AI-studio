@@ -82,7 +82,7 @@ export function LoginForm({
 
       {/* Footer */}
       <div className="mt-8 text-center">
-        <p className="text-2xs text-ui-5">
+        <p className="text-2xs text-muted-foreground">
           © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>

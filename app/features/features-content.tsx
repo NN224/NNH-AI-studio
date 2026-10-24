@@ -36,7 +36,7 @@ export default function FeaturesContent(): React.ReactElement {
         t("main_ai_b3"),
         t("main_ai_b4"),
       ],
-      color: "bg-blue-500/10 text-blue-400",
+      color: "bg-info-bg/10 text-info",
     },
     {
       icon: MapPin,
@@ -111,7 +111,12 @@ export default function FeaturesContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <Button
+            asChild
+            variant="ghost"
+            size="auto"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />
               {t("back")}

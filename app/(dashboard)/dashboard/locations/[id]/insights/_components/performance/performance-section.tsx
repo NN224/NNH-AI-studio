@@ -219,7 +219,7 @@ export function PerformanceSection({
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-blue-400" />
+                  <BarChart3 className="h-4 w-4 text-info" />
                   {t("performance_trends")}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">

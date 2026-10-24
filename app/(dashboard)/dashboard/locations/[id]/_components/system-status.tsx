@@ -40,18 +40,18 @@ const STATUS_CONFIG: Record<
   { color: string; pulseColor: string; labelKey: string }
 > = {
   operational: {
-    color: "bg-emerald-500",
-    pulseColor: "bg-emerald-500",
+    color: "bg-success-bg",
+    pulseColor: "bg-success-bg",
     labelKey: "status_operational",
   },
   degraded: {
-    color: "bg-yellow-500",
-    pulseColor: "bg-yellow-500",
+    color: "bg-warning-bg",
+    pulseColor: "bg-warning-bg",
     labelKey: "status_degraded",
   },
   down: {
-    color: "bg-red-500",
-    pulseColor: "bg-red-500",
+    color: "bg-danger-bg",
+    pulseColor: "bg-danger-bg",
     labelKey: "status_down",
   },
   unknown: {

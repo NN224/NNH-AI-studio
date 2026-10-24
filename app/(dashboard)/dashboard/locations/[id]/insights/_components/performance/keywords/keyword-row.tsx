@@ -31,30 +31,30 @@ import type { RelevanceTag } from "./types";
 
 const RELEVANCE_CONFIG = {
   relevant: {
-    bar: "from-emerald-500 to-teal-400",
-    bg: "bg-emerald-500/5",
-    border: "border-emerald-500/10",
+    bar: "from-success-bg to-teal-400",
+    bg: "bg-success-bg/5",
+    border: "border-success-border/10",
     icon: TrendingUp,
-    iconColor: "text-emerald-400",
-    rankBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20",
+    iconColor: "text-success",
+    rankBg: "bg-success-bg/15 text-success border-success-border/20",
     label: "keyword_relevant",
   },
   location: {
-    bar: "from-amber-500 to-yellow-400",
-    bg: "bg-amber-500/5",
-    border: "border-amber-500/10",
+    bar: "from-warning-bg to-warning-bg",
+    bg: "bg-warning-bg/5",
+    border: "border-warning-border/10",
     icon: MapPin,
-    iconColor: "text-amber-400",
-    rankBg: "bg-amber-500/15 text-amber-400 border-amber-500/20",
+    iconColor: "text-warning",
+    rankBg: "bg-warning-bg/15 text-warning border-warning-border/20",
     label: "keyword_location",
   },
   irrelevant: {
-    bar: "from-red-500/50 to-red-400/50",
-    bg: "bg-red-500/5",
-    border: "border-red-500/10",
+    bar: "from-danger-bg/50 to-danger-bg/50",
+    bg: "bg-danger-bg/5",
+    border: "border-danger-border/10",
     icon: AlertTriangle,
-    iconColor: "text-red-400",
-    rankBg: "bg-red-500/15 text-red-400 border-red-500/20",
+    iconColor: "text-danger",
+    rankBg: "bg-danger-bg/15 text-danger border-danger-border/20",
     label: "keyword_irrelevant",
   },
   competitor: {
@@ -183,7 +183,7 @@ export function KeywordRow({
             <span className="text-sm font-semibold text-ui-8 tabular-nums">
               {isBelowThreshold ? "< 15" : impressions.toLocaleString()}
             </span>
-            <span className="text-2xs text-ui-5 font-medium w-8 text-end tabular-nums">
+            <span className="text-2xs text-muted-foreground font-medium w-8 text-end tabular-nums">
               {isBelowThreshold ? "—" : `${percentage}%`}
             </span>
 
@@ -208,20 +208,20 @@ export function KeywordRow({
                     }}
                     className="gap-2"
                   >
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                    <TrendingUp className="w-3.5 h-3.5 text-success" />
                     <span>{t("keyword_relevant")}</span>
                     {relevance === "relevant" && (
-                      <Check className="w-3.5 h-3.5 ms-auto text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 ms-auto text-success" />
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => onTagChange(keywordId, "location")}
                     className="gap-2"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                    <MapPin className="w-3.5 h-3.5 text-warning" />
                     <span>{t("keyword_location")}</span>
                     {relevance === "location" && (
-                      <Check className="w-3.5 h-3.5 ms-auto text-amber-400" />
+                      <Check className="w-3.5 h-3.5 ms-auto text-warning" />
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -242,10 +242,10 @@ export function KeywordRow({
                     }}
                     className="gap-2"
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-danger" />
                     <span>{t("keyword_irrelevant")}</span>
                     {relevance === "irrelevant" && (
-                      <Check className="w-3.5 h-3.5 ms-auto text-red-400" />
+                      <Check className="w-3.5 h-3.5 ms-auto text-danger" />
                     )}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -258,7 +258,7 @@ export function KeywordRow({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 w-6 p-0 text-ui-6 hover:text-red-400 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-red-400"
+                      className="h-6 w-6 p-0 text-ui-6 hover:text-danger focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-danger-border"
                       onClick={() => onHide(keywordId)}
                       aria-label={t("hide_keyword")}
                     >

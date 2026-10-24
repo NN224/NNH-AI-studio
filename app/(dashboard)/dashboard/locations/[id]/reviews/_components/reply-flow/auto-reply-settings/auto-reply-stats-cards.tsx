@@ -17,7 +17,7 @@ export function AutoReplyStatsCards({
   return (
     <div className="grid grid-cols-2 gap-2">
       <div className="bg-ui-2/50 rounded-lg p-2 text-center">
-        <span className="text-emerald-400 text-lg font-bold block">
+        <span className="text-success text-lg font-bold block">
           {stats.repliesSentToday}
         </span>
         <span className="text-ui-6 text-2xs">{t("sent_today")}</span>
@@ -26,7 +26,7 @@ export function AutoReplyStatsCards({
         <span
           className={cn(
             "text-lg font-bold block",
-            stats.pendingApproval > 0 ? "text-amber-400" : "text-ui-7",
+            stats.pendingApproval > 0 ? "text-warning" : "text-ui-7",
           )}
         >
           {stats.pendingApproval}

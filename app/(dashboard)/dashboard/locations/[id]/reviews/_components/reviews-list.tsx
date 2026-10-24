@@ -67,9 +67,9 @@ export function ReviewsList({
   return (
     <div className="divide-y divide-border">
       {error && (
-        <div className="p-4 bg-red-500/10 border-b border-red-500/20 text-red-400 text-sm">
+        <div className="p-4 bg-danger-bg/10 border-b border-danger-border/20 text-danger text-sm">
           <p className="font-medium">{t("failed_load_reviews")}</p>
-          <p className="text-xs text-red-400/80 mt-0.5">{error}</p>
+          <p className="text-xs text-danger/80 mt-0.5">{error}</p>
         </div>
       )}
 
@@ -105,7 +105,8 @@ export function ReviewsList({
                 key={review.id}
                 className={cn(
                   "p-4",
-                  isUrgentReview && "bg-red-500/5 border-s-2 border-red-500",
+                  isUrgentReview &&
+                    "bg-danger-bg/5 border-s-2 border-danger-border",
                 )}
               >
                 <ReviewCardNew

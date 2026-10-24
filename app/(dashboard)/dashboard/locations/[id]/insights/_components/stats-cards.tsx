@@ -97,9 +97,9 @@ export function StatsCards({
         label: t("profile_views"),
         explanation: t("explanation_views"),
         color: "blue",
-        bgClass: "bg-blue-500/10",
-        iconClass: "text-blue-500",
-        gradient: "via-blue-500",
+        bgClass: "bg-info-bg/10",
+        iconClass: "text-info",
+        gradient: "via-info-bg",
       },
       {
         id: "calls",
@@ -110,9 +110,9 @@ export function StatsCards({
         label: t("phone_calls"),
         explanation: t("explanation_calls"),
         color: "emerald",
-        bgClass: "bg-emerald-500/10",
-        iconClass: "text-emerald-500",
-        gradient: "via-emerald-500",
+        bgClass: "bg-success-bg/10",
+        iconClass: "text-success",
+        gradient: "via-success-bg",
       },
       {
         id: "directions",
@@ -152,9 +152,9 @@ export function StatsCards({
         label: t("bookings"),
         explanation: t("explanation_bookings"),
         color: "amber",
-        bgClass: "bg-amber-500/10",
-        iconClass: "text-amber-500",
-        gradient: "via-amber-500",
+        bgClass: "bg-warning-bg/10",
+        iconClass: "text-warning",
+        gradient: "via-warning-bg",
       });
     }
 
@@ -222,7 +222,7 @@ export function StatsCards({
           <span>{t("stats_snapshot")}</span>
           {isRefreshing && (
             <span className="inline-flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-warning-bg animate-pulse" />
               {t("refreshing")}
             </span>
           )}

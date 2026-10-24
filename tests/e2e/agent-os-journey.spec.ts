@@ -24,7 +24,7 @@ test.describe("🕵️ Agent OS UI/UX Journey", () => {
         await page.getByPlaceholder("••••••••").fill(TEST_PASSWORD);
         const submitButton = page.locator('button[type="submit"]');
         const errorLocator = page
-          .locator(".text-red-400, .text-destructive")
+          .locator(".text-danger, .text-destructive")
           .first();
 
         await submitButton.click();
@@ -49,7 +49,7 @@ test.describe("🕵️ Agent OS UI/UX Journey", () => {
 
       // الانتظار حتى يتم تحميل الداشبورد فعلياً، أو فشل واضح برسالة خطأ
       const errorLocator = page
-        .locator(".text-red-400, .text-destructive")
+        .locator(".text-danger, .text-destructive")
         .first();
       await Promise.race([
         page.waitForURL(/\/dashboard/, {

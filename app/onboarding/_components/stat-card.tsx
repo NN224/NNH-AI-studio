@@ -28,14 +28,14 @@ export function StatCard({
       glow: "shadow-primary/20",
     },
     yellow: {
-      icon: "text-yellow-500",
-      bg: "bg-yellow-500/10",
-      glow: "shadow-yellow-500/20",
+      icon: "text-warning",
+      bg: "bg-warning-bg/10",
+      glow: "shadow-warning-bg/20",
     },
     blue: {
-      icon: "text-blue-500",
-      bg: "bg-blue-500/10",
-      glow: "shadow-blue-500/20",
+      icon: "text-info",
+      bg: "bg-info-bg/10",
+      glow: "shadow-info-bg/20",
     },
   };
 

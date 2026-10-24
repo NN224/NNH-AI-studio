@@ -58,7 +58,7 @@ export function AutoReplySettingsPanel({
     <div
       className={cn(
         "bg-ui-2/30 border rounded-xl overflow-hidden transition-colors",
-        state.enabled ? "bg-emerald-500/5" : "",
+        state.enabled ? "bg-success-bg/5" : "",
       )}
     >
       {/* Header Row — Always visible */}

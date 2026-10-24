@@ -12,10 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TemplateSelector } from "../template-selector/template-selector";
-import {
-  useReplyComposer,
-  type ComposerMode,
-} from "./use-reply-composer";
+import { useReplyComposer, type ComposerMode } from "./use-reply-composer";
 import { ReviewContextCard } from "./review-context-card";
 import { ReplyPathCards } from "./reply-path-cards";
 import { AppliedTemplateNotice } from "./applied-template-notice";
@@ -91,7 +88,7 @@ export function AIReplyDialog({
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto bg-ui-2 border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-500" />
+            <Sparkles className="h-5 w-5 text-warning" />
             {isEditing ? t("edit_reply_title") : t("reply_workbench_title")}
           </DialogTitle>
           <DialogDescription>

@@ -217,7 +217,7 @@ export function DescriptionSection({
                 size="sm"
                 variant="outline"
                 onClick={onUpgradeClick}
-                className="h-7 text-xs border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
+                className="h-7 text-xs border-warning-border/30 bg-warning-bg/10 text-warning hover:bg-warning-bg/20 hover:text-warning"
               >
                 <Lock className="w-3 h-3 me-1.5" />
                 {t("upgrade_for_ai")}

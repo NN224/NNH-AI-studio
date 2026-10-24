@@ -163,7 +163,7 @@ export function BasicInfoSection({
               className="bg-ui-2 border-ui-12/10"
             />
             {businessName.trim() !== (data.locationName ?? "").trim() && (
-              <p className="text-2xs text-amber-400 mt-1">
+              <p className="text-2xs text-warning mt-1">
                 {t("business_name_change_warning")}
               </p>
             )}
@@ -294,7 +294,7 @@ export function BasicInfoSection({
             hasPhoneValue ? (
               <a
                 href={`tel:${phoneValue}`}
-                className="text-primary hover:underline"
+                className="text-brand hover:underline"
               >
                 {phoneValue}
               </a>
@@ -310,7 +310,7 @@ export function BasicInfoSection({
                 href={safeWebsiteUrl ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="text-brand hover:underline"
               >
                 {safeWebsiteUrl?.replace(/^https?:\/\//, "").split("/")[0]}
               </a>

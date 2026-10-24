@@ -94,7 +94,7 @@ export function LocationSyncButton({
               )}
             />
             {lastSyncTime && !isSyncing && (
-              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="absolute -top-1 -end-1 h-2 w-2 rounded-full bg-success-bg animate-pulse" />
             )}
           </Button>
         </TooltipTrigger>

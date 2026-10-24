@@ -42,7 +42,7 @@ export function LocationLimitNotice({
       )}
     >
       <div className="flex items-start sm:items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0 text-blue-400">
+        <div className="w-10 h-10 rounded-lg bg-info-bg/10 border border-info-border/20 flex items-center justify-center flex-shrink-0 text-info">
           <Info className="w-5 h-5" aria-hidden="true" />
         </div>
         <p className="text-sm text-ui-8">

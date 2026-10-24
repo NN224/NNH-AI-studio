@@ -93,9 +93,12 @@ export default async function LocationDetailLayout({
         <div className="flex-1 flex flex-col min-h-0 overflow-auto">
           {isPaused && tPaused ? (
             <div className="flex-1 flex items-center justify-center p-6">
-              <Card size="compact" className="flex flex-col items-center justify-center p-8 sm:p-12 text-center border-ui-12/10 max-w-lg w-full">
-                <div className="p-4 rounded-full bg-amber-500/10 border border-amber-500/20 mb-4 text-amber-400">
-                  <PauseCircle className="h-10 w-10 text-amber-400" />
+              <Card
+                size="compact"
+                className="flex flex-col items-center justify-center p-8 sm:p-12 text-center border-ui-12/10 max-w-lg w-full"
+              >
+                <div className="p-4 rounded-full bg-warning-bg/10 border border-warning-border/20 mb-4 text-warning">
+                  <PauseCircle className="h-10 w-10 text-warning" />
                 </div>
                 <h3 className="text-xl font-semibold text-ui-12 mb-2">
                   {tPaused("title")}
@@ -105,7 +108,7 @@ export default async function LocationDetailLayout({
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                   <Button
-                    className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-black font-semibold"
+                    className="w-full sm:w-auto bg-warning-bg hover:bg-warning-bg/90 text-black font-semibold"
                     asChild
                   >
                     <Link href="/pricing">{tPaused("resume_cta")}</Link>

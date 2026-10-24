@@ -89,7 +89,7 @@ export function AttributesClient({
         /* Proper Error State with Retry when loading attributes fails */
         <Card size="compact" className="p-0">
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-            <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
+            <AlertCircle className="h-12 w-12 text-danger mb-4" />
             <h3 className="text-base font-semibold text-ui-12 mb-2">
               {t("failed_to_load_attributes")}
             </h3>
@@ -149,9 +149,10 @@ export function AttributesClient({
               disabled={isGoogleExpired}
               modifiedAttributes={
                 new Map(
-                  Array.from(modifiedAttributes.entries()).map(
-                    ([k, v]) => [k, v.value],
-                  ),
+                  Array.from(modifiedAttributes.entries()).map(([k, v]) => [
+                    k,
+                    v.value,
+                  ]),
                 )
               }
               getCurrentValue={getCurrentValue}
@@ -163,10 +164,10 @@ export function AttributesClient({
       )}
 
       {/* Info Card */}
-      <Card size="compact" className="border-blue-500/20 bg-blue-500/5">
+      <Card size="compact" className="border-info-border/20 bg-info-bg/5">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
-            <Tags className="h-5 w-5 text-blue-400" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-info-bg/10">
+            <Tags className="h-5 w-5 text-info" />
           </div>
           <div>
             <h4 className="font-medium text-ui-12">

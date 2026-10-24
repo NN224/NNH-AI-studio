@@ -112,16 +112,14 @@ export function SettingsDesktopSidebar({
                 <User className="w-5 h-5 text-ui-7" />
               )}
             </div>
-            <div className="absolute -bottom-0.5 -end-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-ui-2" />
+            <div className="absolute -bottom-0.5 -end-0.5 w-3.5 h-3.5 bg-success-bg rounded-full border-2 border-ui-2" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-ui-12 font-medium text-sm truncate">
               {fullName || t("user_fallback")}
             </h3>
-            <p className="text-caption text-ui-6 truncate">
-              {profile.email}
-            </p>
-            <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
+            <p className="text-caption text-ui-6 truncate">{profile.email}</p>
+            <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium bg-success-bg/10 text-success border border-success-border/20">
               {tPlan(subscriptionTier)}
             </div>
           </div>

@@ -44,7 +44,7 @@ export function EmbeddingStatsCard({
               <p>
                 {t("total")}: {stats.reviews?.total ?? 0}
               </p>
-              <p className="text-green-600">
+              <p className="text-success">
                 {t("with_embeddings")}: {stats.reviews?.withEmbeddings ?? 0}
               </p>
               <p className="text-brand-600">
@@ -78,7 +78,7 @@ export function EmbeddingStatsCard({
               <p>
                 {t("total")}: {stats.knowledgeBase?.total ?? 0}
               </p>
-              <p className="text-green-600">
+              <p className="text-success">
                 {t("with_embeddings")}:{" "}
                 {stats.knowledgeBase?.withEmbeddings ?? 0}
               </p>
@@ -113,10 +113,10 @@ export function EmbeddingStatsCard({
               <p>
                 {t("total")}: {stats.cache?.total ?? 0}
               </p>
-              <p className="text-green-600">
+              <p className="text-success">
                 {t("active")}: {stats.cache?.active ?? 0}
               </p>
-              <p className="text-red-600">
+              <p className="text-danger">
                 {t("expired")}: {stats.cache?.expired ?? 0}
               </p>
             </div>

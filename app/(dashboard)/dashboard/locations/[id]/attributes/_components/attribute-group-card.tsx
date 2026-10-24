@@ -104,7 +104,7 @@ export function AttributeGroupCard({
           <div className="hidden sm:flex items-center gap-2">
             <div className="w-24 h-1.5 bg-ui-3 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                className="h-full bg-success-bg rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>

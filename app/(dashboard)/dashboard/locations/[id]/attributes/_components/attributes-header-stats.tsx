@@ -46,13 +46,16 @@ export function AttributesHeaderStats({
           </Card>
           <Card
             size="compact"
-            className="border-emerald-500/20 bg-emerald-500/5"
+            className="border-success-border/20 bg-success-bg/5"
           >
-            <p className="text-2xl font-bold text-emerald-400">{stats.set}</p>
+            <p className="text-2xl font-bold text-success">{stats.set}</p>
             <p className="text-xs text-ui-6">{t("configured")}</p>
           </Card>
-          <Card size="compact" className="border-amber-500/20 bg-amber-500/5">
-            <p className="text-2xl font-bold text-amber-400">{stats.missing}</p>
+          <Card
+            size="compact"
+            className="border-warning-border/20 bg-warning-bg/5"
+          >
+            <p className="text-2xl font-bold text-warning">{stats.missing}</p>
             <p className="text-xs text-ui-6">{t("missing")}</p>
           </Card>
         </div>
@@ -85,7 +88,9 @@ export function AttributesHeaderStats({
                 type="button"
                 variant="outline"
                 size="xs"
-                onClick={() => onFilterChange(tab.key as "all" | "set" | "missing")}
+                onClick={() =>
+                  onFilterChange(tab.key as "all" | "set" | "missing")
+                }
                 aria-pressed={activeFilter === tab.key}
                 className="whitespace-nowrap"
               >

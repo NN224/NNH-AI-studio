@@ -43,9 +43,8 @@ export function TrendBadge({
       variant="outline"
       className={cn(
         "gap-1 text-xs px-1.5 py-0.5",
-        isPositive &&
-          "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-        isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
+        isPositive && "bg-success-bg/10 text-success border-success-border/20",
+        isNegative && "bg-danger-bg/10 text-danger border-danger-border/20",
         isNeutral && "bg-ui-6/10 text-ui-7 border-ui-6/20",
       )}
       aria-label={t("trend_aria_label", {

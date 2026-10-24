@@ -75,10 +75,7 @@ export function DeleteAccountSection({
       const message =
         err instanceof Error
           ? err.message
-          : getTranslation(
-              "delete_account_failed",
-              "Failed to delete account",
-            );
+          : getTranslation("delete_account_failed", "Failed to delete account");
       toast.error(message);
       setIsDeleting(false);
     }
@@ -103,17 +100,15 @@ export function DeleteAccountSection({
 
       <Card
         size="compact"
-        className="border-red-500/20 bg-red-950/10 p-6 space-y-4"
+        className="border-danger-border/20 bg-danger-bg/10 p-6 space-y-4"
       >
         <div className="flex items-start gap-3">
-          <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h3 className="text-sm font-medium text-red-200">
+            <h3 className="text-sm font-medium text-danger">
               {getTranslation("delete_account_title", "Delete account")}
             </h3>
-            <p className="text-sm text-ui-7 leading-relaxed">
-              {explanation}
-            </p>
+            <p className="text-sm text-ui-7 leading-relaxed">{explanation}</p>
           </div>
         </div>
 
@@ -136,7 +131,7 @@ export function DeleteAccountSection({
             </AlertDialogTrigger>
             <AlertDialogContent className="bg-ui-2 border-ui-3 text-ui-10 sm:max-w-lg">
               <AlertDialogHeader className="text-start sm:text-start">
-                <AlertDialogTitle className="text-red-400 flex items-center gap-2">
+                <AlertDialogTitle className="text-danger flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5" />
                   {getTranslation(
                     "delete_account_dialog_title",

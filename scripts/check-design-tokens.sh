@@ -1,12 +1,13 @@
 #!/bin/bash
 # Fails when UI code uses hardcoded colours or text sizes instead of the design tokens in
-# styles/tokens/. Class mapping: .scratch/design-system/plan.md.
+# styles/tokens/. Class mapping: .scratch/design-system/plan.md. Status colours (red, amber,
+# green, blue, ...) use the danger / warning / success / info tokens.
 
 CONVERTED=(app components hooks)
 # Drawings of Google's own apps keep Google's colours on purpose.
 EXCLUDED='^(components/marketing/hero-v2/phone-scene(\.tsx|/[a-z-]+\.tsx?)|app/\(dashboard\)/dashboard/locations/\[id\]/reviews/_components/reply-flow/live-mobile-preview\.tsx):'
 
-PATTERN='\b(bg|text|border(-[trblxyse])?|ring(-offset)?|divide|placeholder|from|via|to|fill|stroke|outline|shadow|decoration|caret|accent)-(zinc-[0-9]+|white|orange-[0-9]+)\b|\[#[0-9a-fA-F]{3,8}\]|text-\[(9|10|11|15)px\]'
+PATTERN='\b(bg|text|border(-[trblxyse])?|ring(-offset)?|divide|placeholder|from|via|to|fill|stroke|outline|shadow|decoration|caret|accent)-(zinc-[0-9]+|white|orange-[0-9]+|(red|rose|amber|yellow|emerald|green|blue|sky|gray|slate|neutral|stone)-[0-9]+)\b|\[#[0-9a-fA-F]{3,8}\]|text-\[(9|10|11|15)px\]'
 
 HITS=$(grep -rnE --include='*.tsx' --include='*.ts' "$PATTERN" "${CONVERTED[@]}" 2>/dev/null \
   | grep -vE "$EXCLUDED")

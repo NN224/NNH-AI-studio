@@ -95,19 +95,19 @@ export function DiagnosticsRunner({
               onClick={() => void copyAllErrors(suiteName, result.tests)}
               variant="destructive"
             >
-              <Copy className="mr-2 h-4 w-4" />
+              <Copy className="me-2 h-4 w-4" />
               Copy All Errors
             </Button>
           )}
           <Button onClick={() => void runTests()} disabled={loading} size="lg">
             {loading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
                 Running...
               </>
             ) : (
               <>
-                <PlayCircle className="mr-2 h-4 w-4" />
+                <PlayCircle className="me-2 h-4 w-4" />
                 Run All Tests
               </>
             )}
@@ -147,7 +147,7 @@ export function DiagnosticsRunner({
               {emptyText}
             </p>
             <Button onClick={() => void runTests()} size="lg">
-              <PlayCircle className="mr-2 h-4 w-4" />
+              <PlayCircle className="me-2 h-4 w-4" />
               Run All Tests
             </Button>
           </CardContent>

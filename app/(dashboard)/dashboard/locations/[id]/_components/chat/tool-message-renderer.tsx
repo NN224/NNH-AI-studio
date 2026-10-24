@@ -154,10 +154,10 @@ function ToolMessageRendererComponent({
           {tool.state === "pending" ? (
             <MemoPendingToolCard toolName={tool.toolName} />
           ) : tool.state === "error" ? (
-            <Card className="p-3 border-red-500/20 bg-red-950/10">
+            <Card className="p-3 border-danger-border/20 bg-danger-bg/10">
               <div className="flex items-center gap-2">
-                <AlertCircle className="size-4 text-red-400 shrink-0" />
-                <span className="text-sm text-red-300">
+                <AlertCircle className="size-4 text-danger shrink-0" />
+                <span className="text-sm text-danger">
                   {t("tool_error", { tool: tool.toolName })}
                 </span>
               </div>

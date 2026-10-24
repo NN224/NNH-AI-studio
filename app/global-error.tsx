@@ -81,7 +81,7 @@ export default function GlobalError({
           {/* Error Icon */}
           <div className="mb-6">
             <svg
-              className="mx-auto h-16 w-16 text-red-500"
+              className="mx-auto h-16 w-16 text-danger"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -96,9 +96,7 @@ export default function GlobalError({
             </svg>
           </div>
 
-          <h1 className="text-2xl font-bold text-ui-12 mb-3">
-            {t.title}
-          </h1>
+          <h1 className="text-2xl font-bold text-ui-12 mb-3">{t.title}</h1>
 
           {/* Safe error message (sanitized in production) */}
           <p className="text-ui-7 mb-6">{safeMessage}</p>
@@ -106,7 +104,8 @@ export default function GlobalError({
           {/* Error digest for support reference (safe to show) */}
           {(error.digest ?? "").trim() !== "" && (
             <p className="text-xs text-ui-6 mb-6">
-              {t.errorIdPrefix}{error.digest}
+              {t.errorIdPrefix}
+              {error.digest}
             </p>
           )}
 
@@ -131,7 +130,7 @@ export default function GlobalError({
               <summary className="cursor-pointer text-sm text-ui-6 hover:text-ui-7">
                 {t.devInfo}
               </summary>
-              <pre className="mt-2 p-4 bg-ui-1 rounded-lg text-xs text-red-400 overflow-auto max-h-64">
+              <pre className="mt-2 p-4 bg-ui-1 rounded-lg text-xs text-danger overflow-auto max-h-64">
                 {error.stack ?? error.message}
               </pre>
             </details>

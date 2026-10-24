@@ -118,8 +118,8 @@ export default function ContactContent(): ReactElement {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-5 h-5 text-blue-400" />
+                  <div className="w-10 h-10 rounded-lg bg-info-bg/10 flex items-center justify-center flex-shrink-0">
+                    <MapPin className="w-5 h-5 text-info" />
                   </div>
                   <div>
                     <h3 className="text-ui-12 font-medium mb-1">
@@ -130,8 +130,8 @@ export default function ContactContent(): ReactElement {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center flex-shrink-0">
-                    <Clock className="w-5 h-5 text-green-400" />
+                  <div className="w-10 h-10 rounded-lg bg-success-bg/10 flex items-center justify-center flex-shrink-0">
+                    <Clock className="w-5 h-5 text-success" />
                   </div>
                   <div>
                     <h3 className="text-ui-12 font-medium mb-1">
@@ -166,10 +166,7 @@ export default function ContactContent(): ReactElement {
             </h2>
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm text-ui-7 mb-2"
-                >
+                <label htmlFor="name" className="block text-sm text-ui-7 mb-2">
                   {t("form_name")}
                 </label>
                 <Input
@@ -185,10 +182,7 @@ export default function ContactContent(): ReactElement {
               </div>
 
               <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm text-ui-7 mb-2"
-                >
+                <label htmlFor="email" className="block text-sm text-ui-7 mb-2">
                   {t("form_email")}
                 </label>
                 <Input
@@ -221,10 +215,18 @@ export default function ContactContent(): ReactElement {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="general">{t("subject_general")}</SelectItem>
-                    <SelectItem value="support">{t("subject_support")}</SelectItem>
-                    <SelectItem value="billing">{t("subject_billing")}</SelectItem>
-                    <SelectItem value="feedback">{t("subject_feedback")}</SelectItem>
+                    <SelectItem value="general">
+                      {t("subject_general")}
+                    </SelectItem>
+                    <SelectItem value="support">
+                      {t("subject_support")}
+                    </SelectItem>
+                    <SelectItem value="billing">
+                      {t("subject_billing")}
+                    </SelectItem>
+                    <SelectItem value="feedback">
+                      {t("subject_feedback")}
+                    </SelectItem>
                     <SelectItem value="other">{t("subject_other")}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -260,10 +262,7 @@ export default function ContactContent(): ReactElement {
 
               <p className="text-xs text-ui-5 text-center">
                 {t("form_privacy_notice")}{" "}
-                <Link
-                  href="/privacy"
-                  className="text-ui-7 hover:text-ui-12"
-                >
+                <Link href="/privacy" className="text-ui-7 hover:text-ui-12">
                   {t("form_privacy_link")}
                 </Link>
               </p>

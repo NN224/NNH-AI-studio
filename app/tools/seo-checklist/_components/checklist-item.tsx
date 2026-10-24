@@ -36,7 +36,7 @@ export function ChecklistItem({
         >
           <motion.div whileTap={{ scale: 0.85 }}>
             {isChecked ? (
-              <CheckCircle2 className="size-5 text-emerald-400" />
+              <CheckCircle2 className="size-5 text-success" />
             ) : (
               <Circle className="size-5 text-ui-5" />
             )}

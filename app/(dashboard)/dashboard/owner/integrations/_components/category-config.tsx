@@ -1,18 +1,12 @@
-import {
-  Cloud,
-  Cpu,
-  Database,
-  Globe,
-  Zap,
-} from "lucide-react";
+import { Cloud, Cpu, Database, Globe, Zap } from "lucide-react";
 
 export const categoryConfig = {
   google: {
     icon: <Globe className="h-5 w-5" />,
     label: "Google Services",
     description: "OAuth, Business Profile API",
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
+    color: "text-info",
+    bgColor: "bg-info-bg/10",
     links: [
       {
         label: "Google Cloud Console",
@@ -36,8 +30,8 @@ export const categoryConfig = {
     icon: <Database className="h-5 w-5" />,
     label: "Database Services",
     description: "PostgreSQL, Redis",
-    color: "text-green-500",
-    bgColor: "bg-green-500/10",
+    color: "text-success",
+    bgColor: "bg-success-bg/10",
     links: [
       { label: "Supabase Dashboard", url: "https://supabase.com/dashboard" },
       { label: "Upstash Console", url: "https://console.upstash.com" },

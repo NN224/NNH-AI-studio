@@ -38,9 +38,9 @@ export function ActionListCard({
   const getPriorityColor = (priority: string): string => {
     switch (priority) {
       case "high":
-        return "text-red-400 border-red-400/40";
+        return "text-danger border-danger-border/40";
       case "medium":
-        return "text-amber-400 border-amber-400/40";
+        return "text-warning border-warning-border/40";
       default:
         return "text-ui-7 border-ui-4";
     }
@@ -111,8 +111,8 @@ export function ActionListCard({
                               className={cn(
                                 "size-3",
                                 i < action.rating
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-ui-5",
+                                  ? "fill-warning-bg text-warning"
+                                  : "text-muted-foreground",
                               )}
                             />
                           ))}

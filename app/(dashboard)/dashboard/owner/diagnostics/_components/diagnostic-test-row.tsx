@@ -17,11 +17,11 @@ function getStatusIcon(
 ): React.ReactElement {
   switch (status) {
     case "pass":
-      return <CheckCircle className="h-5 w-5 text-green-500" />;
+      return <CheckCircle className="h-5 w-5 text-success" />;
     case "fail":
-      return <XCircle className="h-5 w-5 text-red-500" />;
+      return <XCircle className="h-5 w-5 text-danger" />;
     case "warning":
-      return <AlertCircle className="h-5 w-5 text-yellow-500" />;
+      return <AlertCircle className="h-5 w-5 text-warning" />;
     case "skipped":
       return <SkipForward className="h-5 w-5 text-ui-7" />;
   }
@@ -32,11 +32,11 @@ function getStatusBadge(
 ): React.ReactElement {
   switch (status) {
     case "pass":
-      return <Badge className="bg-green-500">PASS</Badge>;
+      return <Badge className="bg-success-bg">PASS</Badge>;
     case "fail":
       return <Badge variant="destructive">FAIL</Badge>;
     case "warning":
-      return <Badge className="bg-yellow-500">WARNING</Badge>;
+      return <Badge className="bg-warning-bg">WARNING</Badge>;
     case "skipped":
       return <Badge variant="outline">SKIPPED</Badge>;
   }
@@ -53,9 +53,9 @@ export function DiagnosticTestRow({
       size="compact"
       className={`transition-colors ${
         test.status === "fail"
-          ? "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800"
+          ? "bg-danger-bg/10 dark:bg-danger-bg/10 border-danger-border dark:border-danger-border"
           : test.status === "warning"
-            ? "bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800"
+            ? "bg-warning-bg/10 dark:bg-warning-bg/10 border-warning-border dark:border-warning-border"
             : test.status === "skipped"
               ? "bg-ui-11 dark:bg-ui-1/20 border-ui-9 dark:border-ui-3"
               : ""
@@ -76,9 +76,9 @@ export function DiagnosticTestRow({
           <p
             className={`text-sm ${
               test.status === "fail"
-                ? "text-red-600 dark:text-red-400"
+                ? "text-danger dark:text-danger"
                 : test.status === "warning"
-                  ? "text-yellow-600 dark:text-yellow-400"
+                  ? "text-warning dark:text-warning"
                   : test.status === "skipped"
                     ? "text-ui-6"
                     : "text-muted-foreground"
@@ -88,9 +88,9 @@ export function DiagnosticTestRow({
           </p>
 
           {(test.error ?? "").trim() !== "" && (
-            <div className="mt-3 p-3 bg-red-100 dark:bg-red-950/30 rounded-lg">
+            <div className="mt-3 p-3 bg-danger-bg/10 dark:bg-danger-bg/10 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-red-600">
+                <span className="text-xs font-medium text-danger">
                   Error (copy and paste to AI):
                 </span>
                 <Button
@@ -99,11 +99,11 @@ export function DiagnosticTestRow({
                   className="h-6 text-xs"
                   onClick={() => void copyError(test)}
                 >
-                  <Copy className="h-3 w-3 mr-1" />
+                  <Copy className="h-3 w-3 me-1" />
                   Copy
                 </Button>
               </div>
-              <pre className="text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap font-mono overflow-x-auto">
+              <pre className="text-xs text-danger dark:text-danger whitespace-pre-wrap font-mono overflow-x-auto">
                 {test.error}
               </pre>
             </div>

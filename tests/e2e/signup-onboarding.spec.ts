@@ -127,7 +127,7 @@ test.describe("🎬 User Signup & Onboarding Journey", () => {
 
         // Look for validation error
         const errorMessage = page
-          .locator('.text-red-500, .text-destructive, [role="alert"]')
+          .locator('.text-danger, .text-destructive, [role="alert"]')
           .first();
 
         if (
@@ -164,7 +164,7 @@ test.describe("🎬 User Signup & Onboarding Journey", () => {
         await page.waitForTimeout(1000);
 
         const errorMessage = page
-          .locator(".text-red-500, .text-destructive")
+          .locator(".text-danger, .text-destructive")
           .first();
 
         if (
@@ -204,7 +204,7 @@ test.describe("🎬 User Signup & Onboarding Journey", () => {
 
         // Should show "email already exists" error
         const errorMessage = page
-          .locator('.text-red-500, .text-destructive, [role="alert"]')
+          .locator('.text-danger, .text-destructive, [role="alert"]')
           .first();
 
         if (

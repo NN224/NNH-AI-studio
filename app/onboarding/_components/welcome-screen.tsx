@@ -22,8 +22,8 @@ export function WelcomeScreen({
       icon: Zap,
       titleKey: "welcome_feature_1_title",
       descKey: "welcome_feature_1_desc",
-      color: "text-yellow-500",
-      bgColor: "bg-yellow-500/10",
+      color: "text-warning",
+      bgColor: "bg-warning-bg/10",
     },
     {
       icon: Sparkles,
@@ -36,8 +36,8 @@ export function WelcomeScreen({
       icon: Shield,
       titleKey: "welcome_feature_3_title",
       descKey: "welcome_feature_3_desc",
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
+      color: "text-success",
+      bgColor: "bg-success-bg/10",
     },
   ];
 

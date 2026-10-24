@@ -57,15 +57,15 @@ export function LocationsFooter({
         </span>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full" />
+            <span className="w-2.5 h-2.5 bg-success-bg rounded-full" />
             <span>4.5+</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-amber-400 rounded-full" />
+            <span className="w-2.5 h-2.5 bg-warning-bg rounded-full" />
             <span>3.5-4.4</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-red-400 rounded-full" />
+            <span className="w-2.5 h-2.5 bg-danger-bg rounded-full" />
             <span>&lt;3.5</span>
           </div>
         </div>

@@ -103,10 +103,7 @@ const VALID_TABS = [
   "settings",
 ] as const;
 
-function getActiveTab(
-  pathname: string,
-  locationId: string,
-): string {
+function getActiveTab(pathname: string, locationId: string): string {
   const basePath = `/dashboard/locations/${locationId}`;
 
   // Extract the first segment after basePath
@@ -134,14 +131,16 @@ export function TabsNavigation({
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
   const navRef = useRef<HTMLElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [canScrollStart, setCanScrollStart] = useState(false);
+  const [canScrollEnd, setCanScrollEnd] = useState(false);
 
   const updateScrollState = useCallback((): void => {
     const el = navRef.current;
     if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    // scrollLeft is negative in RTL; the distance from the start edge is what matters.
+    const scrolled = Math.abs(el.scrollLeft);
+    setCanScrollStart(scrolled > 4);
+    setCanScrollEnd(scrolled + el.clientWidth < el.scrollWidth - 4);
   }, []);
 
   useEffect((): (() => void) | void => {
@@ -159,13 +158,13 @@ export function TabsNavigation({
 
   return (
     <div className="relative">
-      {/* Left fade indicator */}
-      {canScrollLeft && (
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-r from-ui-1 to-transparent" />
+      {/* Fade at the start edge when tabs are hidden there */}
+      {canScrollStart && (
+        <div className="pointer-events-none absolute start-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-r from-ui-1 to-transparent rtl:bg-gradient-to-l" />
       )}
-      {/* Right fade indicator */}
-      {canScrollRight && (
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-l from-ui-1 to-transparent" />
+      {/* Fade at the end edge */}
+      {canScrollEnd && (
+        <div className="pointer-events-none absolute end-0 top-0 bottom-0 w-8 z-10 bg-gradient-to-l from-ui-1 to-transparent rtl:bg-gradient-to-r" />
       )}
       <nav
         ref={navRef}
@@ -181,7 +180,7 @@ export function TabsNavigation({
               href={tab.href}
               prefetch={true}
               className={cn(
-                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 snap-start normal-case",
+                "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 snap-start normal-case",
                 isActive
                   ? "text-brand"
                   : "text-ui-6 hover:text-ui-8 hover:bg-ui-12/5",
@@ -195,10 +194,11 @@ export function TabsNavigation({
               />
               <span>{t(tab.labelKey)}</span>
 
+              {/* Selected state: the kit's 2px underline, no fill or shadow */}
               {isActive && (
                 <motion.div
                   layoutId="activeTabIndicator"
-                  className="absolute inset-0 -z-10 bg-brand/10 border border-brand/20 rounded-xl shadow-[0_0_15px_rgba(249,115,22,0.1)]"
+                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand"
                   initial={false}
                   transition={{ type: "spring", bounce: 0.15, duration: 0.25 }}
                 />

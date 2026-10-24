@@ -236,7 +236,7 @@ export function ProfileSection({
                 variant="ghost"
                 size="sm"
                 onClick={() => void handleRemoveAvatar()}
-                className="text-ui-7 hover:text-red-400 hover:bg-red-500/10"
+                className="text-ui-7 hover:text-danger hover:bg-danger-bg/10"
               >
                 <X className="w-3.5 h-3.5" />
                 {t("remove")}
@@ -286,7 +286,7 @@ export function ProfileSection({
               className="w-full py-2 text-sm cursor-not-allowed pe-10"
             />
             <div className="absolute inset-y-0 end-0 pe-3 flex items-center pointer-events-none">
-              <Lock className="h-3.5 w-3.5 text-ui-5" />
+              <Lock className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
           </div>
           <p className="mt-1 text-caption text-ui-6">{t("email_hint")}</p>

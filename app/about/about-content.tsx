@@ -26,7 +26,12 @@ export default function AboutContent(): React.ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <Button
+            asChild
+            variant="ghost"
+            size="auto"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
             <Link href="/">
               <ArrowLeft className="w-4 h-4" />
               {t("back")}
@@ -70,14 +75,12 @@ export default function AboutContent(): React.ReactElement {
             <h3 className="text-lg font-medium text-ui-12 mb-2">
               {t("value_innovation")}
             </h3>
-            <p className="text-ui-6 text-sm">
-              {t("value_innovation_desc")}
-            </p>
+            <p className="text-ui-6 text-sm">{t("value_innovation_desc")}</p>
           </Card>
 
           <Card size="compact" className="p-6">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center mb-4">
-              <Shield className="w-5 h-5 text-blue-400" />
+            <div className="w-10 h-10 rounded-lg bg-info-bg/10 flex items-center justify-center mb-4">
+              <Shield className="w-5 h-5 text-info" />
             </div>
             <h3 className="text-lg font-medium text-ui-12 mb-2">
               {t("value_trust")}
@@ -86,15 +89,13 @@ export default function AboutContent(): React.ReactElement {
           </Card>
 
           <Card size="compact" className="p-6">
-            <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center mb-4">
-              <Globe className="w-5 h-5 text-green-400" />
+            <div className="w-10 h-10 rounded-lg bg-success-bg/10 flex items-center justify-center mb-4">
+              <Globe className="w-5 h-5 text-success" />
             </div>
             <h3 className="text-lg font-medium text-ui-12 mb-2">
               {t("value_simplicity")}
             </h3>
-            <p className="text-ui-6 text-sm">
-              {t("value_simplicity_desc")}
-            </p>
+            <p className="text-ui-6 text-sm">{t("value_simplicity_desc")}</p>
           </Card>
         </div>
       </section>

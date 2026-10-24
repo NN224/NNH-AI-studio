@@ -6,9 +6,7 @@ import { cn } from "@/lib/utils";
 import { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
-import type {
-  ProfileData,
-} from "../../hooks/use-profile-data";
+import type { ProfileData } from "../../hooks/use-profile-data";
 import { SectionWrapper } from "../section-wrapper";
 import { TEMPLATES } from "./hours-constants";
 import { formatTime } from "./hours-helpers";
@@ -100,14 +98,14 @@ export function HoursSection({
               className={cn(
                 "w-2 h-2 rounded-full",
                 currentStatus.isOpen
-                  ? "bg-emerald-500 animate-pulse"
+                  ? "bg-success-bg animate-pulse"
                   : "bg-ui-6",
               )}
             />
             <span
               className={cn(
                 "text-xs",
-                currentStatus.isOpen ? "text-emerald-400" : "text-ui-7",
+                currentStatus.isOpen ? "text-success" : "text-ui-7",
               )}
             >
               {currentStatus.isOpen ? t("open") : t("closed")}

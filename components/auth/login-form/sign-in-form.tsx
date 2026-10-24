@@ -118,7 +118,7 @@ export function SignInForm({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+            className="rounded-lg border border-danger-border/20 bg-danger-bg/10 p-3 text-sm text-danger"
           >
             {actionError}
           </motion.div>
@@ -146,7 +146,7 @@ export function SignInForm({
           <span className="w-full border-t border-ui-3" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-ui-5">
+          <span className="bg-black px-2 text-muted-foreground">
             {t("or_continue_with")}
           </span>
         </div>
@@ -175,7 +175,7 @@ export function SignInForm({
             />
           </div>
           {errors.email && (
-            <p className="text-xs text-red-400">{errors.email.message}</p>
+            <p className="text-xs text-danger">{errors.email.message}</p>
           )}
         </div>
 
@@ -212,7 +212,7 @@ export function SignInForm({
             </Button>
           </div>
           {errors.password && (
-            <p className="text-xs text-red-400">{errors.password.message}</p>
+            <p className="text-xs text-danger">{errors.password.message}</p>
           )}
         </div>
 

@@ -181,14 +181,14 @@ export function AiWriter({
 
       {/* Quota Depleted State */}
       {isDepleted ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border/30 bg-warning-bg/10 px-3 py-2.5 text-xs text-warning dark:text-warning">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
+            <Sparkles className="h-4 w-4 shrink-0 text-warning" />
             <span>{t("ai_writes_depleted", { limit: aiWritesLimit })}</span>
           </div>
           <Link
             href="/pricing"
-            className="font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+            className="font-semibold text-brand underline underline-offset-4 hover:opacity-80"
           >
             {t("upgrade_to_pro")}
           </Link>

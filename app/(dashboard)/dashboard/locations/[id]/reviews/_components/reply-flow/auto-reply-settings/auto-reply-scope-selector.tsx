@@ -38,7 +38,7 @@ export function AutoReplyScopeSelector({
           className={cn(
             "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
             scope === "all"
-              ? "border-emerald-500/40 bg-emerald-500/10"
+              ? "border-success-border/40 bg-success-bg/10"
               : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
           )}
         >
@@ -52,15 +52,15 @@ export function AutoReplyScopeSelector({
                 {[1, 2, 3, 4, 5].map((s) => (
                   <Star
                     key={s}
-                    className="w-3 h-3 fill-amber-400 text-amber-400"
+                    className="w-3 h-3 fill-warning-bg text-warning"
                   />
                 ))}
               </div>
             </div>
             <p className="text-xs text-ui-7 mt-0.5">{t("scope_all_desc")}</p>
             <div className="flex items-center gap-1 mt-1.5">
-              <ShieldCheck className="w-3 h-3 text-amber-400" />
-              <span className="text-2xs text-amber-400">
+              <ShieldCheck className="w-3 h-3 text-warning" />
+              <span className="text-2xs text-warning">
                 {t("negative_approval_note")}
               </span>
             </div>
@@ -73,7 +73,7 @@ export function AutoReplyScopeSelector({
           className={cn(
             "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
             scope === "positive_only"
-              ? "border-emerald-500/40 bg-emerald-500/10"
+              ? "border-success-border/40 bg-success-bg/10"
               : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
           )}
         >
@@ -91,7 +91,7 @@ export function AutoReplyScopeSelector({
                 {[4, 5].map((s) => (
                   <Star
                     key={s}
-                    className="w-3 h-3 fill-emerald-400 text-emerald-400"
+                    className="w-3 h-3 fill-success-bg text-success"
                   />
                 ))}
               </div>
@@ -108,7 +108,7 @@ export function AutoReplyScopeSelector({
           className={cn(
             "flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors",
             scope === "negative_only"
-              ? "border-emerald-500/40 bg-emerald-500/10"
+              ? "border-success-border/40 bg-success-bg/10"
               : "border-ui-12/10 hover:border-ui-12/20 bg-ui-2/30",
           )}
         >
@@ -126,7 +126,7 @@ export function AutoReplyScopeSelector({
                 {[1, 2, 3].map((s) => (
                   <Star
                     key={s}
-                    className="w-3 h-3 fill-red-400 text-red-400"
+                    className="w-3 h-3 fill-danger-bg text-danger"
                   />
                 ))}
               </div>
@@ -135,8 +135,8 @@ export function AutoReplyScopeSelector({
               {t("scope_negative_desc")}
             </p>
             <div className="flex items-center gap-1 mt-1.5">
-              <ShieldCheck className="w-3 h-3 text-amber-400" />
-              <span className="text-2xs text-amber-400">
+              <ShieldCheck className="w-3 h-3 text-warning" />
+              <span className="text-2xs text-warning">
                 {t("always_requires_approval")}
               </span>
             </div>

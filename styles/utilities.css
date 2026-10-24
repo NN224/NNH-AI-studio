@@ -64,27 +64,6 @@
   color: rgb(var(--blue-light));
 }
 
-/* Success, Warning, Error text */
-.text-success {
-  color: rgb(var(--success));
-}
-
-.text-warning {
-  color: rgb(var(--warning));
-}
-
-.text-error {
-  color: rgb(var(--destructive));
-}
-
-.text-destructive {
-  color: rgb(var(--destructive));
-}
-
-.text-info {
-  color: rgb(var(--info));
-}
-
 /* Border Radius Utilities */
 .radius-sm {
   border-radius: 8px;

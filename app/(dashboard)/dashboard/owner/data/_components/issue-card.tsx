@@ -28,7 +28,7 @@ export function IssueCard({
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Badge className={severity.color}>
               {severity.icon}
-              <span className="ml-1">{issue.severity}</span>
+              <span className="ms-1">{issue.severity}</span>
             </Badge>
             <span className="text-xs text-muted-foreground">
               {(category?.label ?? "").trim() !== ""
@@ -54,7 +54,7 @@ export function IssueCard({
               loadingText="Fixing..."
               className="shrink-0"
             >
-              <Wrench className="h-4 w-4 mr-1" />
+              <Wrench className="h-4 w-4 me-1" />
               Fix
             </Button>
           )}

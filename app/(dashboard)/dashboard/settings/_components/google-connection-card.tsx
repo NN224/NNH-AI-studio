@@ -2,9 +2,21 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { RefreshCw, Plug, Trash2, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  RefreshCw,
+  Plug,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,10 +48,22 @@ interface ConnectionStatus {
 function GoogleIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg className={className} viewBox="0 0 24 24">
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
     </svg>
   );
 }
@@ -53,7 +77,10 @@ function StatusBadge({
 }): React.JSX.Element {
   if (status === "connected") {
     return (
-      <Badge variant="outline" className="border-green-500/50 bg-green-500/10 text-green-600 dark:text-green-400">
+      <Badge
+        variant="outline"
+        className="border-success-border/50 bg-success-bg/10 text-success dark:text-success"
+      >
         <CheckCircle2 className="me-1 h-3 w-3" />
         {t("connected")}
       </Badge>
@@ -61,7 +88,10 @@ function StatusBadge({
   }
   if (status === "expired") {
     return (
-      <Badge variant="outline" className="border-yellow-500/50 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400">
+      <Badge
+        variant="outline"
+        className="border-warning-border/50 bg-warning-bg/10 text-warning dark:text-warning"
+      >
         <AlertCircle className="me-1 h-3 w-3" />
         {t("expired")}
       </Badge>
@@ -75,7 +105,11 @@ function StatusBadge({
       </Badge>
     );
   }
-  return <Badge variant="outline" className="text-muted-foreground">{t("not_connected")}</Badge>;
+  return (
+    <Badge variant="outline" className="text-muted-foreground">
+      {t("not_connected")}
+    </Badge>
+  );
 }
 
 export function GoogleConnectionCard(): React.JSX.Element {
@@ -101,26 +135,30 @@ export function GoogleConnectionCard(): React.JSX.Element {
     setIsLoading(false);
   }, []);
 
-  const { execute: executeGetStatus } = useServerAction(getGoogleConnectionStatusAction, {
-    showSuccessToast: false,
-    showErrorToast: false,
-    onSuccess: handleStatusSuccess,
-    onError: handleStatusError,
-  });
-
-  const { execute: executeDisconnect, isPending: isDisconnecting } = useServerAction(disconnectGoogleAction, {
-    showSuccessToast: false,
-    onSuccess: () => {
-      toast.success(t("disconnected_success"));
-      setConnectionStatus((prev) => ({
-        isConnected: false,
-        status: "disconnected",
-        email: prev.email,
-        lastSyncAt: prev.lastSyncAt,
-      }));
-      setIsDisconnectDialogOpen(false);
+  const { execute: executeGetStatus } = useServerAction(
+    getGoogleConnectionStatusAction,
+    {
+      showSuccessToast: false,
+      showErrorToast: false,
+      onSuccess: handleStatusSuccess,
+      onError: handleStatusError,
     },
-  });
+  );
+
+  const { execute: executeDisconnect, isPending: isDisconnecting } =
+    useServerAction(disconnectGoogleAction, {
+      showSuccessToast: false,
+      onSuccess: () => {
+        toast.success(t("disconnected_success"));
+        setConnectionStatus((prev) => ({
+          isConnected: false,
+          status: "disconnected",
+          email: prev.email,
+          lastSyncAt: prev.lastSyncAt,
+        }));
+        setIsDisconnectDialogOpen(false);
+      },
+    });
 
   useEffect(() => {
     void executeGetStatus();
@@ -129,7 +167,9 @@ export function GoogleConnectionCard(): React.JSX.Element {
   const initiateOAuth = async (contextMsg: string): Promise<void> => {
     setIsConnecting(true);
     try {
-      const result = await signInWithGoogleAction({ nextPath: SETTINGS_CONNECTED_PATH });
+      const result = await signInWithGoogleAction({
+        nextPath: SETTINGS_CONNECTED_PATH,
+      });
       if (result.success && result.data?.authUrl) {
         window.location.href = result.data.authUrl;
       } else {
@@ -173,7 +213,8 @@ export function GoogleConnectionCard(): React.JSX.Element {
 
   const isConnected = connectionStatus.status === "connected";
   const isDisconnectedOrExpired =
-    connectionStatus.status === "disconnected" || connectionStatus.status === "expired";
+    connectionStatus.status === "disconnected" ||
+    connectionStatus.status === "expired";
 
   return (
     <>
@@ -197,25 +238,35 @@ export function GoogleConnectionCard(): React.JSX.Element {
           {(isConnected || connectionStatus.email) && (
             <div className="rounded-lg bg-muted/50 p-4 space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">{t("connected_account")}</span>
+                <span className="text-muted-foreground">
+                  {t("connected_account")}
+                </span>
                 <span className="font-medium">{connectionStatus.email}</span>
               </div>
               {connectionStatus.lastSyncAt && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">{t("last_synced")}</span>
-                  <span className="font-medium">{formatDate(connectionStatus.lastSyncAt)}</span>
+                  <span className="text-muted-foreground">
+                    {t("last_synced")}
+                  </span>
+                  <span className="font-medium">
+                    {formatDate(connectionStatus.lastSyncAt)}
+                  </span>
                 </div>
               )}
             </div>
           )}
 
           {connectionStatus.status === "expired" && (
-            <div className="rounded-lg border border-yellow-500/50 bg-yellow-500/10 p-4">
+            <div className="rounded-lg border border-warning-border/50 bg-warning-bg/10 p-4">
               <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
+                <AlertCircle className="h-5 w-5 text-warning dark:text-warning shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-yellow-600 dark:text-yellow-400">{t("connection_expired")}</p>
-                  <p className="text-sm text-muted-foreground">{t("expired_description")}</p>
+                  <p className="text-sm font-medium text-warning dark:text-warning">
+                    {t("connection_expired")}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("expired_description")}
+                  </p>
                 </div>
               </div>
             </div>
@@ -229,7 +280,11 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 variant="outline"
                 className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10"
               >
-                {isDisconnecting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {isDisconnecting ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
                 {t("disconnect")}
               </Button>
             ) : isDisconnectedOrExpired ? (
@@ -237,9 +292,11 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 onClick={() => void initiateOAuth("reconnect")}
                 disabled={isConnecting || isDisconnecting}
                 variant="outline"
-                className="gap-2 border-yellow-500/50 text-yellow-600 hover:bg-yellow-500/10 dark:text-yellow-400"
+                className="gap-2 border-warning-border/50 text-warning hover:bg-warning-bg/10 dark:text-warning"
               >
-                <RefreshCw className={isConnecting ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+                <RefreshCw
+                  className={isConnecting ? "h-4 w-4 animate-spin" : "h-4 w-4"}
+                />
                 {t("reconnect")}
               </Button>
             ) : (
@@ -248,7 +305,11 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 disabled={isConnecting || isDisconnecting}
                 className="gap-2"
               >
-                {isConnecting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
+                {isConnecting ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Plug className="h-4 w-4" />
+                )}
                 {t("connect_google")}
               </Button>
             )}
@@ -256,14 +317,21 @@ export function GoogleConnectionCard(): React.JSX.Element {
         </CardContent>
       </Card>
 
-      <AlertDialog open={isDisconnectDialogOpen} onOpenChange={setIsDisconnectDialogOpen}>
+      <AlertDialog
+        open={isDisconnectDialogOpen}
+        onOpenChange={setIsDisconnectDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("disconnect_dialog_title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("disconnect_dialog_desc")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("disconnect_dialog_desc")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDisconnecting}>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDisconnecting}>
+              {t("cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={isDisconnecting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -272,7 +340,11 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 void executeDisconnect();
               }}
             >
-              {isDisconnecting ? <RefreshCw className="h-4 w-4 animate-spin" /> : t("disconnect_confirm")}
+              {isDisconnecting ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                t("disconnect_confirm")
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

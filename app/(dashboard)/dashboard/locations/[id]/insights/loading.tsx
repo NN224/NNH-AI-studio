@@ -27,7 +27,7 @@ export default function InsightsLoading(): React.JSX.Element {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-ui-4 to-transparent animate-pulse" />
+              <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-ui-4 to-transparent animate-pulse" />
               <CardContent className="pt-6">
                 <div className="flex items-start justify-between mb-4">
                   <Skeleton className="w-10 h-10 rounded-lg" />

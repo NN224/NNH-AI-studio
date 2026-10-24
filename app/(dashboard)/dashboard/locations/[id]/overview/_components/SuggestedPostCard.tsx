@@ -160,14 +160,14 @@ export function SuggestedPostCard({
       <div className="pb-1 relative z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="size-4 text-blue-400" />
+            <FileText className="size-4 text-info" />
             <CardTitle className="text-sm font-medium">
               {displayTopic}
             </CardTitle>
           </div>
           {hasScheduledFor && (
             <Badge variant="outline" className="text-xs">
-              <Calendar className="size-3 mr-1" />
+              <Calendar className="size-3 me-1" />
               {format(new Date(scheduledFor), "MMM d")}
             </Badge>
           )}
@@ -286,7 +286,7 @@ export function SuggestedPostCard({
             <Link
               href={`/dashboard/locations/${locationId}/posts?suggestion=${post.id}`}
             >
-              <ExternalLink className="size-4 mr-1.5" />
+              <ExternalLink className="size-4 me-1.5" />
               {t("open_in_posts")}
             </Link>
           </Button>
@@ -301,7 +301,7 @@ export function SuggestedPostCard({
           className="border-ui-12/10 hover:bg-ui-12/5"
           aria-label={t("copy_text")}
         >
-          <Copy className="size-4 mr-1" />
+          <Copy className="size-4 me-1" />
           {t("copy_text")}
         </Button>
         <Button
@@ -310,14 +310,14 @@ export function SuggestedPostCard({
             void handleApprove();
           }}
           disabled={isLoading}
-          className="bg-green-600 hover:bg-green-700"
+          className="bg-success-bg hover:bg-success-bg/90"
           aria-label={t("mark_as_posted")}
         >
           {isLoading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <>
-              <Check className="size-4 mr-1" />
+              <Check className="size-4 me-1" />
               {t("mark_as_posted")}
             </>
           )}
@@ -329,9 +329,9 @@ export function SuggestedPostCard({
             void handleReject();
           }}
           disabled={isLoading}
-          className="text-red-400 hover:text-red-300"
+          className="text-danger hover:text-danger"
         >
-          <X className="size-4 mr-1" />
+          <X className="size-4 me-1" />
           {t("reject")}
         </Button>
       </div>

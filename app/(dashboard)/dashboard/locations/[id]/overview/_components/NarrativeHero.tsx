@@ -140,15 +140,15 @@ export function NarrativeHero({
   return (
     <div className="relative bg-gradient-to-br from-brand/5 via-ui-2/50 to-ui-2/50 border border-border/50 rounded-2xl p-5 lg:p-6 overflow-hidden">
       {/* Background glow */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-brand/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 end-0 w-64 h-64 bg-brand/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative">
         {/* Top header row with Live indicator and optional Google Maps link */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-bg opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-success-bg" />
             </span>
             <span className="text-xs text-ui-6 font-medium">
               {t("live_data")}
@@ -156,17 +156,8 @@ export function NarrativeHero({
           </div>
 
           {googleMapsUri && (
-            <Button
-              asChild
-              variant="outline"
-              size="xs"
-              className="gap-1.5"
-            >
-              <a
-                href={googleMapsUri}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            <Button asChild variant="outline" size="xs" className="gap-1.5">
+              <a href={googleMapsUri} target="_blank" rel="noopener noreferrer">
                 <span>{t("view_on_maps")}</span>
                 <ExternalLink className="size-3 text-ui-7" />
               </a>
@@ -207,9 +198,7 @@ export function NarrativeHero({
             {narrative.reviewsText}
           </p>
         ) : (
-          <p className="text-md text-ui-7">
-            {t("no_data_first_sync_notice")}
-          </p>
+          <p className="text-md text-ui-7">{t("no_data_first_sync_notice")}</p>
         )}
       </div>
     </div>

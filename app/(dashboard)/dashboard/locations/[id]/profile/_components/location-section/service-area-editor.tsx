@@ -114,9 +114,7 @@ export function ServiceAreaEditor({
               >
                 <div className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs text-ui-12">
-                    {place.placeName}
-                  </span>
+                  <span className="text-xs text-ui-12">{place.placeName}</span>
                 </div>
                 <Button
                   variant="ghost"
@@ -135,10 +133,8 @@ export function ServiceAreaEditor({
         </div>
       ) : (
         <div className="text-center py-4 border border-dashed border-border rounded-lg">
-          <MapPin className="h-5 w-5 text-ui-5 mx-auto mb-1" />
-          <p className="text-2xs text-ui-6">
-            {t("no_service_areas_selected")}
-          </p>
+          <MapPin className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
+          <p className="text-2xs text-ui-6">{t("no_service_areas_selected")}</p>
         </div>
       )}
     </div>

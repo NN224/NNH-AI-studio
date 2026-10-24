@@ -29,9 +29,9 @@ export default function LocationsError({
       >
         {/* Icon */}
         <div className="relative mb-6">
-          <div className="absolute inset-0 rounded-full bg-red-500/20 blur-xl" />
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-red-500/20 bg-ui-2/80">
-            <AlertTriangle className="h-10 w-10 text-red-500" />
+          <div className="absolute inset-0 rounded-full bg-danger-bg/20 blur-xl" />
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-danger-border/20 bg-ui-2/80">
+            <AlertTriangle className="h-10 w-10 text-danger" />
           </div>
         </div>
 
@@ -65,7 +65,9 @@ export default function LocationsError({
         </div>
 
         {(error.digest ?? "").trim() !== "" && (
-          <p className="mt-4 text-xs text-ui-5">Error ID: {error.digest}</p>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Error ID: {error.digest}
+          </p>
         )}
       </motion.div>
     </div>

@@ -295,7 +295,7 @@ export function SettingsClient(): React.JSX.Element {
         <div className="px-6 pt-6 pb-2">
           <Alert
             variant="destructive"
-            className="border-red-500/50 bg-red-950/20"
+            className="border-danger-border/50 bg-danger-bg/10"
           >
             <AlertCircle className="h-4 w-4" />
             <AlertTitle className="font-semibold">

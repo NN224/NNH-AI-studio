@@ -9,16 +9,16 @@ export function AttributesExpiredBanner(): React.JSX.Element {
   const t = useAttrTranslations();
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-warning-border/30 bg-warning-bg/10 text-warning">
       <div className="flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400 shrink-0 mt-0.5 sm:mt-0">
+        <div className="p-2 rounded-lg bg-warning-bg/20 text-warning shrink-0 mt-0.5 sm:mt-0">
           <AlertTriangle className="h-5 w-5" />
         </div>
         <div>
           <h4 className="text-sm font-semibold text-ui-12">
             {t("google_expired_title")}
           </h4>
-          <p className="text-xs text-amber-200/80 mt-0.5">
+          <p className="text-xs text-warning/80 mt-0.5">
             {t("google_expired_desc")}
           </p>
         </div>
@@ -29,7 +29,7 @@ export function AttributesExpiredBanner(): React.JSX.Element {
           size="sm"
           variant="outline"
           asChild
-          className="border-amber-500/40 text-amber-200 hover:bg-amber-500/20 hover:text-ui-12 gap-2 w-full sm:w-auto"
+          className="border-warning-border/40 text-warning hover:bg-warning-bg/20 hover:text-ui-12 gap-2 w-full sm:w-auto"
         >
           <Link href="/dashboard/settings?tab=connected">
             <span>{t("reconnect_account")}</span>

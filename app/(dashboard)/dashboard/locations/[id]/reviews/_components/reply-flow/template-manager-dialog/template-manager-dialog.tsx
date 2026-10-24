@@ -62,7 +62,7 @@ export function TemplateManagerDialog({
         <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col bg-ui-2 border-border">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
+              <FileText className="h-5 w-5 text-info" />
               {t("manage_templates")}
             </DialogTitle>
             <DialogDescription>{t("manage_templates_desc")}</DialogDescription>
@@ -81,7 +81,9 @@ export function TemplateManagerDialog({
               isLoading={isLoading}
               loadError={loadError}
               expandedId={expandedId}
-              onToggleExpand={(id) => setExpandedId(id === expandedId ? null : id)}
+              onToggleExpand={(id) =>
+                setExpandedId(id === expandedId ? null : id)
+              }
               onEdit={handleEdit}
               onDelete={setDeleteConfirmId}
               onRetry={() => void loadTemplates()}

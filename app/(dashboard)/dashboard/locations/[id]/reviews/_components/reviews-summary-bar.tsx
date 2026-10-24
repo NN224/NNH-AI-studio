@@ -44,7 +44,7 @@ export function ReviewsSummaryBar({
       <div className="flex flex-wrap items-center gap-3">
         {/* Rating & count */}
         <div className="flex items-center gap-1.5 pe-3 border-e border-border">
-          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+          <Star className="h-4 w-4 fill-warning-bg text-warning" />
           <span className="text-sm font-semibold text-ui-12">
             {averageRating}
           </span>
@@ -66,7 +66,7 @@ export function ReviewsSummaryBar({
           variant="outline"
           className={
             pendingCount > 0
-              ? "border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs py-0.5 px-2 font-normal flex items-center gap-1"
+              ? "border-warning-border/40 bg-warning-bg/10 text-warning text-xs py-0.5 px-2 font-normal flex items-center gap-1"
               : "border-border text-ui-7 text-xs py-0.5 px-2 font-normal flex items-center gap-1"
           }
         >
@@ -106,7 +106,9 @@ export function ReviewsSummaryBar({
           <Bot className="h-3.5 w-3.5 text-ui-7" />
           <span>
             {t("auto_reply_button", {
-              status: autoReplyEnabled ? t("auto_reply_on") : t("auto_reply_off"),
+              status: autoReplyEnabled
+                ? t("auto_reply_on")
+                : t("auto_reply_off"),
             })}
           </span>
         </Button>

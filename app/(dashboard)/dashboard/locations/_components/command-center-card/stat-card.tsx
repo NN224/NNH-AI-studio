@@ -32,8 +32,8 @@ export function StatCard({
             <span
               className={cn(
                 "flex items-center gap-0.5 text-xs",
-                trend === "up" && "text-emerald-400",
-                trend === "down" && "text-red-400",
+                trend === "up" && "text-success",
+                trend === "down" && "text-danger",
                 trend === "neutral" && "text-ui-7",
               )}
             >

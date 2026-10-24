@@ -15,8 +15,8 @@ export function ReviewReplyDisplay({
   const t = useTranslations("review_card");
 
   return (
-    <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30 p-3">
-      <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
+    <div className="mb-4 rounded-lg bg-info-bg/10 dark:bg-info-bg/10 border border-info-border dark:border-info-border/30 p-3">
+      <p className="text-xs font-medium text-info dark:text-info mb-1">
         {isDraft ? t("draft_reply") : t("your_reply")}
       </p>
       <p className="text-sm text-foreground">{reply}</p>

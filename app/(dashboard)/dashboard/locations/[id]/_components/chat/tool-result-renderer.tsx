@@ -139,10 +139,10 @@ export const ToolResultRenderer = memo(function ToolResultRenderer({
 
   if (result === null || result === undefined) {
     return (
-      <Card className="p-3 border-red-500/20 bg-red-950/10">
+      <Card className="p-3 border-danger-border/20 bg-danger-bg/10">
         <div className="flex items-center gap-2">
-          <AlertCircle className="size-4 text-red-400 shrink-0" />
-          <span className="text-sm text-red-300">{t("tool_no_result")}</span>
+          <AlertCircle className="size-4 text-danger shrink-0" />
+          <span className="text-sm text-danger">{t("tool_no_result")}</span>
         </div>
       </Card>
     );
@@ -305,8 +305,8 @@ export const ToolResultRenderer = memo(function ToolResultRenderer({
     const errorText = t("tool_failed_step");
 
     return (
-      <div className="flex items-center gap-1.5 text-xs text-red-400 py-0.5">
-        <AlertCircle className="size-3.5 shrink-0 text-red-400" />
+      <div className="flex items-center gap-1.5 text-xs text-danger py-0.5">
+        <AlertCircle className="size-3.5 shrink-0 text-danger" />
         <span>{errorText}</span>
       </div>
     );

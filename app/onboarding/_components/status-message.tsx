@@ -35,7 +35,7 @@ export function StatusMessage({
       className={cn(
         "flex items-center gap-3 px-4 py-3 rounded-xl",
         isComplete
-          ? "bg-emerald-500/10 border border-emerald-500/20"
+          ? "bg-success-bg/10 border border-success-border/20"
           : "bg-ui-2/50 border border-ui-3",
       )}
     >
@@ -48,11 +48,11 @@ export function StatusMessage({
         }
         className={cn(
           "w-10 h-10 rounded-full flex items-center justify-center",
-          isComplete ? "bg-emerald-500/20" : "bg-primary/20",
+          isComplete ? "bg-success-bg/20" : "bg-primary/20",
         )}
       >
         {isComplete ? (
-          <Check className="w-5 h-5 text-emerald-500" strokeWidth={3} />
+          <Check className="w-5 h-5 text-success" strokeWidth={3} />
         ) : (
           <Loader2 className="w-5 h-5 text-primary" />
         )}
@@ -61,7 +61,7 @@ export function StatusMessage({
         <span
           className={cn(
             "font-semibold text-sm",
-            isComplete ? "text-emerald-500" : "text-ui-12",
+            isComplete ? "text-success" : "text-ui-12",
           )}
         >
           {getMessage()}

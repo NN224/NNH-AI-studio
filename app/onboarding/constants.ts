@@ -16,7 +16,7 @@ export const BUSINESS_TYPES: readonly BusinessTypeConfig[] = [
     icon: Stethoscope,
     labelKey: "business_type_medical",
     descKey: "business_type_medical_desc",
-    color: "bg-blue-500/10 text-blue-500 border-blue-500/30",
+    color: "bg-info-bg/10 text-info border-info-border/30",
   },
   {
     id: "restaurant",
@@ -37,14 +37,14 @@ export const BUSINESS_TYPES: readonly BusinessTypeConfig[] = [
     icon: Briefcase,
     labelKey: "business_type_services",
     descKey: "business_type_services_desc",
-    color: "bg-slate-500/10 text-slate-400 border-slate-500/30",
+    color: "bg-ui-6/10 text-ui-7 border-ui-6/30",
   },
   {
     id: "other",
     icon: Store,
     labelKey: "business_type_other",
     descKey: "business_type_other_desc",
-    color: "bg-green-500/10 text-green-500 border-green-500/30",
+    color: "bg-success-bg/10 text-success border-success-border/30",
   },
 ] as const;
 

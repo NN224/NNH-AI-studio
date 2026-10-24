@@ -25,15 +25,15 @@ export function ProgressCard({
   onResetClick,
 }: ProgressCardProps): React.ReactElement {
   const progressColor = useMemo(() => {
-    if (overallProgress >= 66) return "bg-emerald-500";
-    if (overallProgress >= 33) return "bg-yellow-500";
-    return "bg-red-500";
+    if (overallProgress >= 66) return "bg-success-bg";
+    if (overallProgress >= 33) return "bg-warning-bg";
+    return "bg-danger-bg";
   }, [overallProgress]);
 
   const progressTextColor = useMemo(() => {
-    if (overallProgress >= 66) return "text-emerald-400";
-    if (overallProgress >= 33) return "text-yellow-400";
-    return "text-red-400";
+    if (overallProgress >= 66) return "text-success";
+    if (overallProgress >= 33) return "text-warning";
+    return "text-danger";
   }, [overallProgress]);
 
   return (
@@ -69,7 +69,7 @@ export function ProgressCard({
             onClick={onResetClick}
             variant="ghost"
             size="sm"
-            className="text-ui-6 hover:text-red-400 text-xs h-8"
+            className="text-ui-6 hover:text-danger text-xs h-8"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
             {copy.reset}

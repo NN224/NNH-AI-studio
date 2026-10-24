@@ -78,7 +78,7 @@ export function LocationHeader({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {hasAverageRating && (
               <span className="flex items-center gap-1">
-                <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+                <Star className="h-3 w-3 text-warning fill-warning-bg" />
                 {parseFloat(location.averageRating ?? "0").toFixed(1)}
               </span>
             )}
@@ -93,7 +93,7 @@ export function LocationHeader({
       </div>
 
       {/* Action Buttons */}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         <BetaBadge className="hidden sm:inline-flex" />
         <LocationSyncButton
           locationId={location.id}

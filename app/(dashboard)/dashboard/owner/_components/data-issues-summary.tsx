@@ -1,12 +1,7 @@
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 
 interface DataIssuesSummaryProps {
@@ -19,11 +14,11 @@ export function DataIssuesSummary({
   const t = useTranslations("owner");
 
   return (
-    <Card className="border-yellow-500/50">
+    <Card className="border-warning-border/50">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <AlertCircle className="h-5 w-5 text-yellow-500" />
-          <CardTitle className="text-yellow-500">
+          <AlertCircle className="h-5 w-5 text-warning" />
+          <CardTitle className="text-warning">
             {t("data_issues_detected")}
           </CardTitle>
         </div>

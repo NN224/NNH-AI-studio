@@ -71,9 +71,7 @@ export function ReviewsSelectionBar({
           onClearAll={onClearAll}
         />
       ) : (
-        <p className="text-xs text-ui-7">
-          {t("click_reviews_to_select")}
-        </p>
+        <p className="text-xs text-ui-7">{t("click_reviews_to_select")}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2 mt-2.5">
@@ -123,7 +121,7 @@ export function ReviewsSelectionBar({
         {selectedDraftCount > 0 && (
           <Button
             size="sm"
-            className="text-xs bg-emerald-600 hover:bg-emerald-500 text-ui-12 font-medium gap-1.5"
+            className="text-xs bg-success-bg hover:bg-success-bg/90 text-ui-12 font-medium gap-1.5"
             onClick={onOpenPublishConfirm}
             disabled={isPublishDisabled}
           >

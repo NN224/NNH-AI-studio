@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { TemplateContent } from "@/lib/db/schema";
-import type { SupportedLanguage, TargetSentiment } from "@/lib/validations/review-templates";
+import type {
+  SupportedLanguage,
+  TargetSentiment,
+} from "@/lib/validations/review-templates";
 import {
   getContentPreview,
   getSentimentVariant,
@@ -61,7 +64,7 @@ export function SuggestedTemplateCard({
             {recommendation.template.isDefault === true && (
               <Badge
                 variant="secondary"
-                className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                className="bg-success-bg/15 text-success dark:text-success"
               >
                 {t("default")}
               </Badge>
@@ -116,7 +119,7 @@ export function SuggestedTemplateCard({
       </p>
       {selected && (
         <div className="mt-3">
-          <Badge className="bg-blue-500/15 text-blue-700 hover:bg-blue-500/15 dark:text-blue-300">
+          <Badge className="bg-info-bg/15 text-info hover:bg-info-bg/15 dark:text-info">
             <CheckCircle2 className="h-3 w-3" />
             {t("active_in_editor")}
           </Badge>

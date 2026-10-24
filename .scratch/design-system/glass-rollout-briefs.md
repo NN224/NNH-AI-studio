@@ -1,6 +1,6 @@
 # Glass rollout: agent briefs
 
-Status: ready-for-agent (A done 2026-10-24; B next; C briefs run one tab at a time after B)
+Status: ready-for-agent (A and B done 2026-10-24; C briefs run one tab at a time, three tabs in parallel at most)
 
 Decision: `docs/decisions/2026-10-24-glass-default-for-dashboard.md`. Findings behind every item:
 `dashboard-audit-2026-10-24.md`. Rules: `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`,
@@ -152,9 +152,13 @@ another page's `_components`. Keep every string in `messages/*.json`; delete wha
    shadow or border on them.
 2. One orange per view: the main action. Other orange (top borders, icon tiles, pills, counts)
    goes neutral or to a status token. Selected toggles are `outline` + `aria-pressed`.
-3. Buttons: only the four variants; icon-only buttons keep an `aria-label`. Fields have visible labels.
-4. Numbers use `tabular-nums`; headings and body use the two weights only.
-5. Done when: the shared check passes on the tab in Arabic and English, desktop and 375px;
+3. Purple / indigo / violet / cyan / teal / pink accents (AI and premium hints, about 150 uses,
+   `text-purple-400` is 3.2:1 on white): not a status, not the accent. Make them neutral
+   (`text-foreground` / `text-muted-foreground`, `bg-muted`) or the single brand accent when
+   they ARE the main action. Never add a fifth colour token for them.
+4. Buttons: only the four variants; icon-only buttons keep an `aria-label`. Fields have visible labels.
+5. Numbers use `tabular-nums`; headings and body use the two weights only.
+6. Done when: the shared check passes on the tab in Arabic and English, desktop and 375px;
    the tab is reached by clicking from the locations list; no orange except the main action;
    tsc, eslint, jest pass; before/after screenshots attached and judged (the owner decides).
    Report what was verified in the browser and what only by tests. Then add a line to

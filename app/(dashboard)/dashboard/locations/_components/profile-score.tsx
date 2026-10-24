@@ -7,10 +7,10 @@ export function getScoreColors(percentage: number): {
 } {
   if (percentage >= 90)
     return {
-      text: "text-emerald-400",
-      bg: "bg-emerald-500",
-      border: "border-emerald-500/20",
-      fill: "bg-emerald-500/10",
+      text: "text-success",
+      bg: "bg-success-bg",
+      border: "border-success-border/20",
+      fill: "bg-success-bg/10",
       hex: "#10B981",
     };
   if (percentage >= 70)
@@ -23,17 +23,17 @@ export function getScoreColors(percentage: number): {
     };
   if (percentage >= 50)
     return {
-      text: "text-amber-400",
-      bg: "bg-amber-500",
-      border: "border-amber-500/20",
-      fill: "bg-amber-500/10",
+      text: "text-warning",
+      bg: "bg-warning-bg",
+      border: "border-warning-border/20",
+      fill: "bg-warning-bg/10",
       hex: "#F59E0B",
     };
   return {
-    text: "text-red-400",
-    bg: "bg-red-500",
-    border: "border-red-500/20",
-    fill: "bg-red-500/10",
+    text: "text-danger",
+    bg: "bg-danger-bg",
+    border: "border-danger-border/20",
+    fill: "bg-danger-bg/10",
     hex: "#EF4444",
   };
 }

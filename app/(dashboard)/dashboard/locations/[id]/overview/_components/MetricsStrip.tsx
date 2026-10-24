@@ -66,7 +66,7 @@ function MetricPill({
           <span
             className={cn(
               "text-xs font-medium",
-              change >= 0 ? "text-emerald-400" : "text-red-400",
+              change >= 0 ? "text-success" : "text-danger",
             )}
           >
             {change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(change))}%
@@ -77,7 +77,7 @@ function MetricPill({
       </div>
 
       {previous !== null && previous !== undefined && (
-        <p className="text-caption text-ui-5 mt-1 font-mono">
+        <p className="text-caption text-muted-foreground mt-1 font-mono">
           {formatVal(previous)} {t("last_week_short")}
         </p>
       )}
@@ -146,7 +146,7 @@ export function MetricsStrip({
     <div>
       {/* Period label */}
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs text-ui-5">
+        <span className="text-xs text-muted-foreground">
           {t("compared_to_last_week")}
         </span>
       </div>

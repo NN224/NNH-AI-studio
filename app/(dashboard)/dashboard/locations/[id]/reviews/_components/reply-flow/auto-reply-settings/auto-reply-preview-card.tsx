@@ -16,22 +16,24 @@ export function AutoReplyPreviewCard(): JSX.Element {
       </Label>
       <div className="bg-ui-2/50 border border-border rounded-lg p-2.5">
         <div className="flex items-center gap-1.5 mb-1.5">
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+          <Star className="w-3 h-3 fill-warning-bg text-warning" />
+          <Star className="w-3 h-3 fill-warning-bg text-warning" />
+          <Star className="w-3 h-3 fill-warning-bg text-warning" />
+          <Star className="w-3 h-3 fill-warning-bg text-warning" />
+          <Star className="w-3 h-3 fill-warning-bg text-warning" />
           <span className="text-ui-6 text-2xs ms-1">{t("sample_review")}</span>
         </div>
         <p className="text-ui-6 text-2xs italic mb-2">
           &quot;{t("sample_review_text")}&quot;
         </p>
-        <div className="border-s-2 border-emerald-500/50 ps-2">
+        <div className="border-s-2 border-success-border/50 ps-2">
           <p className="text-ui-7 text-2xs leading-relaxed">
             {t("sample_reply_text")}
           </p>
         </div>
-        <p className="text-ui-5 text-3xs mt-1.5">{t("preview_note")}</p>
+        <p className="text-muted-foreground text-3xs mt-1.5">
+          {t("preview_note")}
+        </p>
       </div>
     </div>
   );

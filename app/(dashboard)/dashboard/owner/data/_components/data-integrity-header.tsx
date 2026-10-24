@@ -26,7 +26,7 @@ export function DataIntegrityHeader({
         isLoading={loading}
         loadingText="Checking..."
       >
-        <RefreshCw className="h-4 w-4 mr-2" />
+        <RefreshCw className="h-4 w-4 me-2" />
         Run Check
       </Button>
     </div>

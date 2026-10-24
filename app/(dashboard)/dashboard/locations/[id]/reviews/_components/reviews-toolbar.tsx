@@ -72,7 +72,7 @@ export function ReviewsToolbar({
               >
                 {f === "negative" && (
                   <span
-                    className="w-1.5 h-1.5 bg-red-400 rounded-full inline-block me-1"
+                    className="w-1.5 h-1.5 bg-danger-bg rounded-full inline-block me-1"
                     aria-hidden="true"
                   />
                 )}

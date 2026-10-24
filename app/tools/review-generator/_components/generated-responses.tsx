@@ -58,16 +58,14 @@ export function GeneratedResponses({
                 {copy.variation} {index + 1}
               </span>
               <Button
-                onClick={() =>
-                  void onCopy(response.id, response.text)
-                }
+                onClick={() => void onCopy(response.id, response.text)}
                 variant="ghost"
                 size="auto"
                 className={`flex items-center gap-1.5 text-muted-foreground hover:text-foreground ${
                   response.copied
-                    ? "text-emerald-400"
+                    ? "text-success"
                     : failedCopyId === response.id
-                      ? "text-red-400"
+                      ? "text-danger"
                       : ""
                 }`}
               >

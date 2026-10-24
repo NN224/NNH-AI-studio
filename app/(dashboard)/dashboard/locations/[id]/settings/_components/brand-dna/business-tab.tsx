@@ -43,7 +43,7 @@ export function BusinessTab({ form }: BusinessTabProps): React.JSX.Element {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <BookOpen className="size-5 text-blue-500" />
+          <BookOpen className="size-5 text-info" />
           <span>{t("business_context")}</span>
         </CardTitle>
         <CardDescription>{t("business_context_desc")}</CardDescription>
@@ -90,7 +90,9 @@ export function BusinessTab({ form }: BusinessTabProps): React.JSX.Element {
         {/* Contact Info - Clarified as AI-only */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="brand-dna-contact-phone">{t("support_phone")}</Label>
+            <Label htmlFor="brand-dna-contact-phone">
+              {t("support_phone")}
+            </Label>
             <Input
               id="brand-dna-contact-phone"
               placeholder={t("support_phone_placeholder")}
@@ -100,7 +102,9 @@ export function BusinessTab({ form }: BusinessTabProps): React.JSX.Element {
             <p className="text-xs text-muted-foreground">{phoneAiNote}</p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="brand-dna-contact-email">{t("support_email")}</Label>
+            <Label htmlFor="brand-dna-contact-email">
+              {t("support_email")}
+            </Label>
             <Input
               id="brand-dna-contact-email"
               type="email"
@@ -116,7 +120,9 @@ export function BusinessTab({ form }: BusinessTabProps): React.JSX.Element {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="brand-dna-refund-policy">{t("refund_policy")}</Label>
+              <Label htmlFor="brand-dna-refund-policy">
+                {t("refund_policy")}
+              </Label>
               <span className="text-xs text-muted-foreground tabular-nums">
                 {refundPolicyValue.length} / {BRAND_DNA_LIMITS.refundPolicy}
               </span>
@@ -131,7 +137,9 @@ export function BusinessTab({ form }: BusinessTabProps): React.JSX.Element {
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="brand-dna-booking-policy">{t("booking_policy")}</Label>
+              <Label htmlFor="brand-dna-booking-policy">
+                {t("booking_policy")}
+              </Label>
               <span className="text-xs text-muted-foreground tabular-nums">
                 {bookingPolicyValue.length} / {BRAND_DNA_LIMITS.bookingPolicy}
               </span>

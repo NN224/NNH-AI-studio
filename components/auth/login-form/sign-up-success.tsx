@@ -15,8 +15,8 @@ export function SignUpSuccess({ t }: { t: TranslateFn }): React.JSX.Element {
       transition={{ duration: 0.3 }}
       className="text-center py-8"
     >
-      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
-        <Check className="h-8 w-8 text-green-500" />
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-success-bg/10">
+        <Check className="h-8 w-8 text-success" />
       </div>
       <h2 className="mb-2 text-xl font-bold text-ui-12">
         {t("check_your_email")}

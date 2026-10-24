@@ -39,7 +39,7 @@ export function TemplateSelectorHeader({
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300">
+          <Badge className="bg-warning-bg/15 text-warning hover:bg-warning-bg/15 dark:text-warning">
             <Sparkles className="h-3 w-3" />
             {t("suggested_templates")}
           </Badge>

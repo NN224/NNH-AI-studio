@@ -16,7 +16,7 @@ export function CompareCellView({
       <Check
         className={cn(
           "w-4 h-4 mx-auto",
-          accent ? "text-primary" : "text-green-500",
+          accent ? "text-primary" : "text-success",
         )}
       />
     );

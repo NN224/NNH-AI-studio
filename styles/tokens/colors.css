@@ -30,6 +30,8 @@
   --brand-500: oklch(70.5% 0.213 47.604);
   --brand-600: oklch(64.6% 0.222 41.116);
   --brand-950: oklch(26.6% 0.079 36.259);
+  /* The orange used as text and small fills (text-brand, bg-brand). Light themes darken it. */
+  --brand: 255 140 0; /* #ff8c00 */
 
   /* Roles. Components use these names; they point at the scales above. */
   --background: var(--ui-1);
@@ -50,15 +52,23 @@
   --input: var(--ui-2);
   --ring: var(--primary);
 
-  /* Status */
+  /* Status. Three roles each: the plain name is text and icons (text-danger), -bg is fills,
+     dots and bars (bg-danger-bg; add /10 for a tint), -border is borders and rings.
+     Dark values are Tailwind's 400 (text) and 500 (fills); light themes override them. */
   --destructive: 239 68 68; /* #ef4444 */
   --destructive-foreground: var(--ui-12);
-  --success: 16 185 129; /* #10b981 */
-  --success-foreground: var(--ui-12);
-  --warning: 245 158 11; /* #f59e0b */
-  --warning-foreground: var(--ui-12);
-  --info: 59 130 246; /* #3b82f6 */
-  --info-foreground: var(--ui-12);
+  --danger: 248 113 113; /* red-400 */
+  --danger-bg: 239 68 68; /* red-500 */
+  --danger-border: 239 68 68;
+  --warning: 251 191 36; /* amber-400 */
+  --warning-bg: 245 158 11; /* amber-500 */
+  --warning-border: 245 158 11;
+  --success: 52 211 153; /* emerald-400 */
+  --success-bg: 16 185 129; /* emerald-500 */
+  --success-border: 16 185 129;
+  --info: 96 165 250; /* blue-400 */
+  --info-bg: 59 130 246; /* blue-500 */
+  --info-border: 59 130 246;
 
   /* Extra accents and charts */
   --neon-pink: 255 46 151; /* #ff2e97 */
@@ -66,9 +76,9 @@
   --cyan: 0 229 255; /* #00e5ff */
   --blue-light: 96 165 250; /* #60a5fa */
   --chart-1: var(--primary);
-  --chart-2: var(--info);
+  --chart-2: var(--info-bg);
   --chart-3: 168 85 247; /* #a855f7 */
-  --chart-4: var(--success);
+  --chart-4: var(--success-bg);
   --chart-5: var(--gold);
 }
 
@@ -127,6 +137,18 @@
   --color-accent-foreground: rgb(var(--accent-foreground));
   --color-destructive: rgb(var(--destructive));
   --color-destructive-foreground: rgb(var(--destructive-foreground));
+  --color-danger: rgb(var(--danger));
+  --color-danger-bg: rgb(var(--danger-bg));
+  --color-danger-border: rgb(var(--danger-border));
+  --color-warning: rgb(var(--warning));
+  --color-warning-bg: rgb(var(--warning-bg));
+  --color-warning-border: rgb(var(--warning-border));
+  --color-success: rgb(var(--success));
+  --color-success-bg: rgb(var(--success-bg));
+  --color-success-border: rgb(var(--success-border));
+  --color-info: rgb(var(--info));
+  --color-info-bg: rgb(var(--info-bg));
+  --color-info-border: rgb(var(--info-border));
   --color-border: rgb(var(--border));
   --color-input: rgb(var(--input));
   --color-ring: rgb(var(--ring));
@@ -136,7 +158,7 @@
   --color-chart-4: rgb(var(--chart-4));
   --color-chart-5: rgb(var(--chart-5));
 
-  --color-brand: #ff8c00;
+  --color-brand: rgb(var(--brand));
   --color-brand-hover: #ff6b00;
   --color-brand-light: rgba(255, 140, 0, 0.1);
   --color-brand-muted: rgba(255, 140, 0, 0.2);

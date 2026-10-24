@@ -73,7 +73,7 @@ export function SocialProfilesEditor({
 
           {/* Error Message */}
           {error !== null && error !== undefined && error !== "" && (
-            <p className="text-sm text-red-400">{error}</p>
+            <p className="text-sm text-danger">{error}</p>
           )}
 
           {/* Add New Platform */}

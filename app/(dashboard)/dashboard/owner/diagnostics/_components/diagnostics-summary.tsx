@@ -18,9 +18,9 @@ import { Progress } from "@/components/ui/progress";
 import type { DiagnosticSuiteResult } from "@/app/actions/owner/diagnostics";
 
 function getScoreColor(score: number): string {
-  if (score >= 80) return "text-green-500";
-  if (score >= 60) return "text-yellow-500";
-  return "text-red-500";
+  if (score >= 80) return "text-success";
+  if (score >= 60) return "text-warning";
+  return "text-danger";
 }
 
 /** Overall score and the passed / failed / warnings / skipped / time tiles. */
@@ -72,13 +72,15 @@ export function DiagnosticsSummary({
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card
-          className={result.summary.passed > 0 ? "border-green-500/30" : ""}
+          className={
+            result.summary.passed > 0 ? "border-success-border/30" : ""
+          }
         >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <CheckCircle className="h-8 w-8 text-green-500" />
+              <CheckCircle className="h-8 w-8 text-success" />
               <div>
-                <div className="text-2xl font-bold text-green-500">
+                <div className="text-2xl font-bold text-success">
                   {result.summary.passed}
                 </div>
                 <div className="text-xs text-muted-foreground">Passed</div>
@@ -87,12 +89,14 @@ export function DiagnosticsSummary({
           </CardContent>
         </Card>
 
-        <Card className={result.summary.failed > 0 ? "border-red-500/30" : ""}>
+        <Card
+          className={result.summary.failed > 0 ? "border-danger-border/30" : ""}
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <XCircle className="h-8 w-8 text-red-500" />
+              <XCircle className="h-8 w-8 text-danger" />
               <div>
-                <div className="text-2xl font-bold text-red-500">
+                <div className="text-2xl font-bold text-danger">
                   {result.summary.failed}
                 </div>
                 <div className="text-xs text-muted-foreground">Failed</div>
@@ -102,13 +106,15 @@ export function DiagnosticsSummary({
         </Card>
 
         <Card
-          className={result.summary.warnings > 0 ? "border-yellow-500/30" : ""}
+          className={
+            result.summary.warnings > 0 ? "border-warning-border/30" : ""
+          }
         >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <AlertCircle className="h-8 w-8 text-yellow-500" />
+              <AlertCircle className="h-8 w-8 text-warning" />
               <div>
-                <div className="text-2xl font-bold text-yellow-500">
+                <div className="text-2xl font-bold text-warning">
                   {result.summary.warnings}
                 </div>
                 <div className="text-xs text-muted-foreground">Warnings</div>

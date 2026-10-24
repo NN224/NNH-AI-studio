@@ -83,7 +83,7 @@ export function SyncProgressDisplay({
               }}
               className={cn(
                 "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full blur-[80px]",
-                isComplete ? "bg-emerald-500" : "bg-primary",
+                isComplete ? "bg-success-bg" : "bg-primary",
               )}
             />
           </div>
@@ -103,7 +103,7 @@ export function SyncProgressDisplay({
                   animate={{ scale: 1, opacity: 1 }}
                   className={cn(
                     "text-2xl font-bold",
-                    isComplete ? "text-emerald-500" : "text-ui-12",
+                    isComplete ? "text-success" : "text-ui-12",
                   )}
                 >
                   {syncProgress.progress}%
@@ -126,7 +126,7 @@ export function SyncProgressDisplay({
                   className={cn(
                     "h-full rounded-full relative",
                     isComplete
-                      ? "bg-gradient-to-r from-emerald-500 to-emerald-400"
+                      ? "bg-gradient-to-r from-success-bg to-success-bg"
                       : "bg-gradient-to-r from-primary via-brand-500 to-primary",
                   )}
                 >
@@ -165,7 +165,7 @@ export function SyncProgressDisplay({
                           className={cn(
                             "h-full origin-left",
                             status === "complete" || status === "active"
-                              ? "bg-emerald-500"
+                              ? "bg-success-bg"
                               : "bg-ui-4",
                           )}
                         />
@@ -185,7 +185,7 @@ export function SyncProgressDisplay({
                         className={cn(
                           "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300",
                           status === "complete" &&
-                            "bg-emerald-500 shadow-lg shadow-emerald-500/30",
+                            "bg-success-bg shadow-lg shadow-success-bg/30",
                           status === "active" &&
                             "bg-primary shadow-lg shadow-primary/30",
                           status === "pending" && "bg-ui-3",
@@ -229,7 +229,7 @@ export function SyncProgressDisplay({
                         className={cn(
                           "text-2xs mt-1.5 font-medium whitespace-nowrap",
                           status === "active" && "text-primary",
-                          status === "complete" && "text-emerald-500",
+                          status === "complete" && "text-success",
                           status === "pending" && "text-ui-5",
                         )}
                       >

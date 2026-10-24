@@ -147,7 +147,7 @@ export function ReplyApprovalCard({
       <Card
         size="compact"
         className={cn(
-          isApproved && "border-green-500/30 bg-green-950/20",
+          isApproved && "border-success-border/30 bg-success-bg/10",
           isRejected && "border-ui-4/40 bg-ui-2/30",
         )}
       >
@@ -160,7 +160,7 @@ export function ReplyApprovalCard({
             <h4 className="text-sm font-semibold text-ui-12 flex items-center gap-2">
               <span>{t("generated_reply")}</span>
               {isApproved && (
-                <CheckCircle2 className="size-4 text-green-400 shrink-0" />
+                <CheckCircle2 className="size-4 text-success shrink-0" />
               )}
               {isRejected && <XCircle className="size-4 text-ui-7 shrink-0" />}
             </h4>
@@ -193,15 +193,15 @@ export function ReplyApprovalCard({
 
         {/* Existing Reply Notice if Replacing */}
         {existingReply ? (
-          <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
-            <span className="font-medium text-amber-300 block mb-1">
+          <div className="mb-3 p-2.5 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-xs">
+            <span className="font-medium text-warning block mb-1">
               {t("replacing_existing_reply")}
             </span>
             <p dir="auto" className="text-ui-7 line-clamp-3 italic">
               &ldquo;{existingReply}&rdquo;
             </p>
             {note ? (
-              <p className="text-caption text-amber-200/80 mt-1">{note}</p>
+              <p className="text-caption text-warning/80 mt-1">{note}</p>
             ) : null}
           </div>
         ) : null}
@@ -231,9 +231,9 @@ export function ReplyApprovalCard({
 
         {/* Inline Error with Retry */}
         {errorMessage && !isResolved && (
-          <div className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-lg bg-red-950/20 border border-red-500/30 text-xs text-red-300">
+          <div className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-lg bg-danger-bg/10 border border-danger-border/30 text-xs text-danger">
             <div className="flex items-center gap-1.5 min-w-0">
-              <AlertCircle className="size-4 shrink-0 text-red-400" />
+              <AlertCircle className="size-4 shrink-0 text-danger" />
               <span className="truncate">{errorMessage}</span>
             </div>
             <Button
@@ -241,7 +241,7 @@ export function ReplyApprovalCard({
               size="sm"
               onClick={() => void handleApprove()}
               disabled={isApproving}
-              className="h-7 px-2.5 text-xs border-red-500/40 text-red-200 hover:bg-red-500/20 shrink-0 gap-1"
+              className="h-7 px-2.5 text-xs border-danger-border/40 text-danger hover:bg-danger-bg/20 shrink-0 gap-1"
             >
               <RotateCcw className="size-3" />
               {t("retry")}
@@ -329,11 +329,11 @@ export function ReplyApprovalCard({
 
         {/* Read-only Resolved States */}
         {isApproved && (
-          <div className="flex items-center gap-2 text-green-400 text-sm">
+          <div className="flex items-center gap-2 text-success text-sm">
             <CheckCircle2 className="size-4 shrink-0" />
             <Badge
               variant="outline"
-              className="border-green-500/40 text-green-400 bg-green-500/10"
+              className="border-success-border/40 text-success bg-success-bg/10"
             >
               {t("approved")}
             </Badge>

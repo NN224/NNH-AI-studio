@@ -202,7 +202,7 @@ export function FaqTab({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <MessageCircle className="size-5 text-emerald-500" />
+                <MessageCircle className="size-5 text-success" />
                 <span>{t("faq_title")}</span>
               </CardTitle>
               <CardDescription>{t("faq_desc")}</CardDescription>

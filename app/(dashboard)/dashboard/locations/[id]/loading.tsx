@@ -21,7 +21,7 @@ export default function OverviewLoading(): React.JSX.Element {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col gap-6 min-w-0">
         {/* Daily Brief Skeleton */}
-        <Card className="border-border bg-gradient-to-br from-brand-500/5 to-yellow-500/5">
+        <Card className="border-border bg-gradient-to-br from-brand-500/5 to-warning-bg/5">
           <CardHeader>
             <div className="flex items-center gap-3">
               <Skeleton className="size-12 rounded-full" />

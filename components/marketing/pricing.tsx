@@ -226,7 +226,9 @@ export function Pricing(): React.ReactElement {
                     >
                       <Check
                         className={`w-4 h-4 mt-0.5 shrink-0 ${
-                          plan.highlighted ? "text-primary" : "text-ui-5"
+                          plan.highlighted
+                            ? "text-primary"
+                            : "text-muted-foreground"
                         }`}
                       />
                       <span className="flex-1 flex items-center justify-between gap-2">
@@ -263,7 +265,7 @@ export function Pricing(): React.ReactElement {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="text-center mt-12 space-y-4"
         >
-          <p className="text-xs text-ui-5">{t("pricing_note")}</p>
+          <p className="text-xs text-muted-foreground">{t("pricing_note")}</p>
           <Link
             href="/pricing"
             className="inline-flex items-center gap-2 text-sm text-ui-7 hover:text-primary transition-colors group"

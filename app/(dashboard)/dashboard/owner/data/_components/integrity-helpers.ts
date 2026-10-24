@@ -1,9 +1,9 @@
 import type { DataIntegrityIssue } from "@/app/actions/owner/owner-health";
 
 export function getHealthColor(score: number): string {
-  if (score >= 90) return "text-green-500";
-  if (score >= 70) return "text-yellow-500";
-  return "text-red-500";
+  if (score >= 90) return "text-success";
+  if (score >= 70) return "text-warning";
+  return "text-danger";
 }
 
 export function groupByCategory(

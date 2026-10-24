@@ -25,7 +25,7 @@ export function OwnerDashboardHeader({
       </div>
       <Button onClick={onRefresh} variant="outline" disabled={isPending}>
         <RefreshCw
-          className={`h-4 w-4 mr-2 ${isPending ? "animate-spin" : ""}`}
+          className={`h-4 w-4 me-2 ${isPending ? "animate-spin" : ""}`}
         />
         {t("refresh_all")}
       </Button>

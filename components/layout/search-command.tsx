@@ -158,7 +158,7 @@ export function SearchCommand({
           ) : !query ? (
             <div className="py-8 text-center">
               <p className="text-sm text-ui-6">{t("start_typing")}</p>
-              <p className="text-xs text-ui-5 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("press_shortcut")}{" "}
                 <kbd className="px-1.5 py-0.5 bg-ui-3 rounded text-2xs font-mono">
                   ⌘K

@@ -35,8 +35,8 @@ export default function InsightsError({
     <div className="flex flex-col h-full items-center justify-center p-8">
       <Card className="max-w-md w-full">
         <CardContent className="pt-8 pb-8 text-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-6">
-            <AlertTriangle className="h-8 w-8 text-red-500" />
+          <div className="mx-auto w-16 h-16 rounded-full bg-danger-bg/10 flex items-center justify-center mb-6">
+            <AlertTriangle className="h-8 w-8 text-danger" />
           </div>
 
           <h2 className="text-xl font-semibold mb-2">{t("error.title")}</h2>
