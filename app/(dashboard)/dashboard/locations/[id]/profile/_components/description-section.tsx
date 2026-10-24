@@ -10,6 +10,7 @@ import {
   Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,31 @@ const TONE_OPTIONS = [
     icon: "✨",
   },
 ];
+
+// ============================================================================
+// AI hint box (tips in edit mode, suggestion in view mode)
+// ============================================================================
+
+interface AiHintProps {
+  title: string;
+  text: string;
+  action?: React.ReactNode;
+}
+
+function AiHint({ title, text, action }: AiHintProps): React.JSX.Element {
+  return (
+    <Card size="compact" className="flex-row items-start gap-3 p-3">
+      <div className="w-7 h-7 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+        <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
+      </div>
+      <div className="flex-1">
+        <p className="text-foreground text-xs font-medium mb-0.5">{title}</p>
+        <p className="text-muted-foreground text-2xs">{text}</p>
+      </div>
+      {action}
+    </Card>
+  );
+}
 
 // ============================================================================
 // Component
@@ -162,49 +188,47 @@ export function DescriptionSection({
         <div className="space-y-3">
           {/* AI Generate Button */}
           <div className="flex items-center justify-between">
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-description" className="text-xs">
               {t("description")}
             </Label>
             {canOptimizeDescription ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    size="sm"
+                    size="xs"
                     variant="outline"
                     disabled={isGenerating}
-                    className="h-7 text-xs bg-purple-500/10 border-purple-500/30 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300"
+                    // shortcut: Radix asChild overwrites Button's data-slot; drop once Button spreads props first.
+                    data-slot="button"
                   >
                     {isGenerating ? (
                       <>
-                        <Loader2 className="w-3 h-3 me-1.5 animate-spin" />
+                        <Loader2 className="w-3 h-3 animate-spin" />
                         {t("generating")}
                       </>
                     ) : (
                       <>
-                        <Wand2 className="w-3 h-3 me-1.5" />
+                        <Wand2 className="w-3 h-3" />
                         {t("generate_with_ai")}
                       </>
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-48 bg-ui-2 border-ui-4"
-                >
+                <DropdownMenuContent align="end" className="w-48">
                   {TONE_OPTIONS.map((tone) => (
                     <DropdownMenuItem
                       key={tone.value}
                       onClick={() => {
                         void handleGenerate(tone.value);
                       }}
-                      className="cursor-pointer text-ui-8 hover:text-ui-12 focus:text-ui-12"
+                      className="cursor-pointer"
                     >
                       <span className="me-2">{tone.icon}</span>
                       <div className="flex-1">
                         <p className="text-sm font-medium">
                           {t(tone.labelKey)}
                         </p>
-                        <p className="text-2xs text-ui-6">
+                        <p className="text-2xs text-muted-foreground">
                           {t(tone.descriptionKey)}
                         </p>
                       </div>
@@ -213,13 +237,8 @@ export function DescriptionSection({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onUpgradeClick}
-                className="h-7 text-xs border-warning-border/30 bg-warning-bg/10 text-warning hover:bg-warning-bg/20 hover:text-warning"
-              >
-                <Lock className="w-3 h-3 me-1.5" />
+              <Button size="xs" variant="outline" onClick={onUpgradeClick}>
+                <Lock className="w-3 h-3" />
                 {t("upgrade_for_ai")}
               </Button>
             )}
@@ -227,14 +246,12 @@ export function DescriptionSection({
 
           {/* Textarea */}
           <Textarea
+            id="profile-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("description_placeholder")}
             rows={6}
-            className={cn(
-              "bg-ui-2 border-ui-12/10 resize-none",
-              isOverLimit && "border-destructive",
-            )}
+            className={cn("resize-none", isOverLimit && "border-destructive")}
             dir="auto"
             disabled={isGenerating}
           />
@@ -252,7 +269,7 @@ export function DescriptionSection({
             </span>
             <span
               className={cn(
-                "text-2xs",
+                "text-2xs tabular-nums",
                 isOverLimit ? "text-destructive" : "text-muted-foreground",
               )}
             >
@@ -260,22 +277,7 @@ export function DescriptionSection({
             </span>
           </div>
 
-          {/* AI Tips */}
-          <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg">
-            <div className="flex items-start gap-3">
-              <div className="w-7 h-7 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-foreground text-xs font-medium mb-0.5">
-                  {t("seo_tips")}
-                </p>
-                <p className="text-muted-foreground text-2xs">
-                  {t("seo_tips_description")}
-                </p>
-              </div>
-            </div>
-          </div>
+          <AiHint title={t("seo_tips")} text={t("seo_tips_description")} />
         </div>
       }
     >
@@ -291,7 +293,7 @@ export function DescriptionSection({
 
           {/* Character Count */}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
+            <span className="tabular-nums">
               📝 {descriptionLength}/{MAX_DESCRIPTION_LENGTH} {t("characters")}
             </span>
             {!isLongEnough && (
@@ -304,29 +306,20 @@ export function DescriptionSection({
 
           {/* AI Improvement Suggestion */}
           {descriptionLength < 400 && (
-            <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Sparkles className="w-4 h-4 text-purple-400" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-foreground text-xs font-medium mb-1">
-                    {t("ai_suggestion")}
-                  </p>
-                  <p className="text-muted-foreground text-2xs">
-                    {t("ai_suggestion_description")}
-                  </p>
-                </div>
+            <AiHint
+              title={t("ai_suggestion")}
+              text={t("ai_suggestion_description")}
+              action={
                 <Button
-                  size="sm"
+                  size="xs"
+                  variant="outline"
                   onClick={() => setIsEditing(true)}
-                  className="bg-purple-500 hover:bg-purple-600 text-ui-12 text-xs"
                 >
-                  <Wand2 className="w-3.5 h-3.5 me-1" />
+                  <Wand2 className="w-3.5 h-3.5" />
                   {t("improve")}
                 </Button>
-              </div>
-            </div>
+              }
+            />
           )}
         </div>
       ) : (

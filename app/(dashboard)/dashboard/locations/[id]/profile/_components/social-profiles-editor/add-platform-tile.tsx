@@ -3,6 +3,7 @@
 import type React from "react";
 import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,8 @@ export function AddPlatformTile({
   onCancel,
   onStartEdit,
 }: AddPlatformTileProps): React.JSX.Element {
+  const t = useTranslations("socialProfiles");
+  const tProfile = useTranslations("profile");
   const Icon = platform.icon;
 
   if (isAdding) {
@@ -44,19 +47,21 @@ export function AddPlatformTile({
       >
         <div
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ui-12",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ui-1",
             platform.color,
           )}
         >
           <Icon className="h-3.5 w-3.5" />
         </div>
         <Input
+          variant="bare"
           value={inputValue}
           onChange={(e) => {
             onInputChange(e.target.value);
           }}
           placeholder={platform.placeholder}
-          className="h-8 flex-1 border-0 bg-transparent p-0 text-sm focus-visible:ring-0"
+          aria-label={platform.name}
+          className="h-8 flex-1 p-0 text-sm"
           disabled={disabled}
           autoFocus
           onKeyDown={(e) => {
@@ -70,10 +75,17 @@ export function AddPlatformTile({
           variant="ghost"
           onClick={() => onSave(platform.id)}
           disabled={disabled}
+          aria-label={tProfile("save_changes")}
         >
           <Check className="h-4 w-4" />
         </Button>
-        <Button type="button" size="icon-sm" variant="ghost" onClick={() => void onCancel()}>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          onClick={() => void onCancel()}
+          aria-label={tProfile("cancel")}
+        >
           <X className="h-4 w-4" />
         </Button>
       </MotionCard>
@@ -83,11 +95,11 @@ export function AddPlatformTile({
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       size="icon-lg"
       onClick={() => onStartEdit(platform.id)}
       disabled={disabled}
-      title={`Add ${platform.name}`}
+      aria-label={`${t("add_profile")}: ${platform.name}`}
     >
       <Icon className="h-4 w-4" />
     </Button>

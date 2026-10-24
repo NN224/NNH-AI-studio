@@ -2,8 +2,9 @@
 
 import type React from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Link2, Loader2 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useSocialProfiles } from "./use-social-profiles";
 import { PlatformRow } from "./platform-row";
 import { AddPlatformTile } from "./add-platform-tile";
@@ -38,77 +39,76 @@ export function SocialProfilesEditor({
     handleCancel,
   } = useSocialProfiles(value, onChange, locationId);
 
+  if (isLoading === true) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <span className="ms-2 text-sm text-ui-7">{t("loading")}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {/* Loading State */}
-      {isLoading === true ? (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="ms-2 text-sm text-ui-7">{t("loading")}</span>
-        </div>
-      ) : null}
+      {/* Active Social Profiles */}
+      <div className="space-y-2">
+        <AnimatePresence mode="popLayout">
+          {activePlatforms.map((platform) => (
+            <PlatformRow
+              key={platform.id}
+              platform={platform}
+              url={profiles[platform.id as keyof SocialProfiles]}
+              isEditing={editingPlatform === platform.id}
+              inputValue={inputValue}
+              disabled={disabled}
+              onInputChange={handleInputChange}
+              onSave={handleSave}
+              onCancel={handleCancel}
+              onStartEdit={handleStartEdit}
+              onRemove={handleRemove}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
 
-      {isLoading !== true ? (
-        <>
-          {/* Active Social Profiles */}
-          <div className="space-y-2">
-            <AnimatePresence mode="popLayout">
-              {activePlatforms.map((platform) => (
-                <PlatformRow
-                  key={platform.id}
-                  platform={platform}
-                  url={profiles[platform.id as keyof SocialProfiles]}
-                  isEditing={editingPlatform === platform.id}
-                  inputValue={inputValue}
-                  disabled={disabled}
-                  onInputChange={handleInputChange}
-                  onSave={handleSave}
-                  onCancel={handleCancel}
-                  onStartEdit={handleStartEdit}
-                  onRemove={handleRemove}
-                />
-              ))}
-            </AnimatePresence>
+      {/* Error Message */}
+      {error !== null && error !== undefined && error !== "" && (
+        <p className="text-sm text-danger">{error}</p>
+      )}
+
+      {/* Add New Platform */}
+      {availablePlatforms.length > 0 && (
+        <div className="pt-2">
+          <p className="mb-3 text-xs font-medium text-ui-6">
+            {t("add_profile")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {availablePlatforms.map((platform) => (
+              <AddPlatformTile
+                key={platform.id}
+                platform={platform}
+                isAdding={editingPlatform === platform.id}
+                inputValue={inputValue}
+                disabled={disabled}
+                onInputChange={handleInputChange}
+                onSave={handleSave}
+                onCancel={handleCancel}
+                onStartEdit={handleStartEdit}
+              />
+            ))}
           </div>
+        </div>
+      )}
 
-          {/* Error Message */}
-          {error !== null && error !== undefined && error !== "" && (
-            <p className="text-sm text-danger">{error}</p>
-          )}
-
-          {/* Add New Platform */}
-          {availablePlatforms.length > 0 && (
-            <div className="pt-2">
-              <p className="mb-3 text-xs font-medium text-ui-6">
-                {t("add_profile")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {availablePlatforms.map((platform) => (
-                  <AddPlatformTile
-                    key={platform.id}
-                    platform={platform}
-                    isAdding={editingPlatform === platform.id}
-                    inputValue={inputValue}
-                    disabled={disabled}
-                    onInputChange={handleInputChange}
-                    onSave={handleSave}
-                    onCancel={handleCancel}
-                    onStartEdit={handleStartEdit}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {isLoading === false &&
-          activePlatforms.length === 0 &&
-          (editingPlatform === null || editingPlatform === undefined) ? (
-            <div className="rounded-lg border border-dashed border-ui-12/[0.08] bg-ui-3/20 p-6 text-center">
-              <p className="text-sm text-ui-6">{t("no_profiles_empty")}</p>
-            </div>
-          ) : null}
-        </>
+      {/* Empty State */}
+      {activePlatforms.length === 0 &&
+      (editingPlatform === null || editingPlatform === undefined) ? (
+        <EmptyState
+          icon={Link2}
+          title={t("no_profiles_empty")}
+          bordered
+          className="py-6"
+        />
       ) : null}
     </div>
   );

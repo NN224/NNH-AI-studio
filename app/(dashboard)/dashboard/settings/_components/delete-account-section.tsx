@@ -7,9 +7,9 @@ import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
-  AlertDialogTrigger,
   AlertDialogContent,
   AlertDialogHeader,
   AlertDialogFooter,
@@ -32,20 +32,6 @@ export function DeleteAccountSection({
   const [confirmEmail, setConfirmEmail] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const getTranslation = (key: string, fallback: string): string => {
-    try {
-      const val = t(key);
-      return val && val !== `settings.${key}` && val !== key ? val : fallback;
-    } catch {
-      return fallback;
-    }
-  };
-
-  const explanation = getTranslation(
-    "delete_account_explanation",
-    "This permanently deletes your account, your locations' data in NNH, AI drafts and settings. Your Google Business Profile itself is not affected. Any paid subscription is cancelled immediately and is not refunded.",
-  );
-
   const isEmailMatch =
     email.trim().length > 0 &&
     confirmEmail.trim().toLowerCase() === email.trim().toLowerCase();
@@ -60,10 +46,7 @@ export function DeleteAccountSection({
       });
 
       if (result && "success" in result && !result.success) {
-        toast.error(
-          result.error ??
-            getTranslation("delete_account_failed", "Failed to delete account"),
-        );
+        toast.error(result.error ?? t("delete_account_failed"));
         setIsDeleting(false);
         return;
       }
@@ -73,9 +56,7 @@ export function DeleteAccountSection({
       window.location.href = "/?account_deleted=1";
     } catch (err: unknown) {
       const message =
-        err instanceof Error
-          ? err.message
-          : getTranslation("delete_account_failed", "Failed to delete account");
+        err instanceof Error ? err.message : t("delete_account_failed");
       toast.error(message);
       setIsDeleting(false);
     }
@@ -88,106 +69,91 @@ export function DeleteAccountSection({
     >
       <div>
         <h2 className="text-lg font-medium text-ui-12 tracking-tight">
-          {getTranslation("delete_account_title", "Delete account")}
+          {t("delete_account_title")}
         </h2>
-        <p className="text-sm text-ui-6 mt-0.5">
-          {getTranslation(
-            "delete_account_desc",
-            "Permanently delete your account and all associated data.",
-          )}
-        </p>
+        <p className="text-sm text-ui-6 mt-0.5">{t("delete_account_desc")}</p>
       </div>
 
-      <Card
-        size="compact"
-        className="border-danger-border/20 bg-danger-bg/10 p-6 space-y-4"
-      >
+      <Card size="compact" className="space-y-4">
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-danger shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h3 className="text-sm font-medium text-danger">
-              {getTranslation("delete_account_title", "Delete account")}
+              {t("delete_account_title")}
             </h3>
-            <p className="text-sm text-ui-7 leading-relaxed">{explanation}</p>
+            <p className="text-sm text-ui-7 leading-relaxed">
+              {t("delete_account_explanation")}
+            </p>
           </div>
         </div>
 
         <div className="pt-2 flex justify-start">
-          <AlertDialog
-            open={isOpen}
-            onOpenChange={(open) => {
-              if (!isDeleting) {
-                setIsOpen(open);
-                if (!open) {
-                  setConfirmEmail("");
-                }
-              }
-            }}
-          >
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive">
-                {getTranslation("delete_account_button", "Delete account")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="bg-ui-2 border-ui-3 text-ui-10 sm:max-w-lg">
-              <AlertDialogHeader className="text-start sm:text-start">
-                <AlertDialogTitle className="text-danger flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  {getTranslation(
-                    "delete_account_dialog_title",
-                    "Delete account",
-                  )}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-ui-7 text-sm mt-2">
-                  {explanation}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-
-              <div className="space-y-2 py-3 border-y border-ui-3/80 my-2">
-                <p className="text-sm text-ui-8">
-                  {getTranslation(
-                    "delete_account_confirm_label",
-                    "To confirm deletion, please enter your email address:",
-                  )}
-                </p>
-                <p className="text-sm font-mono text-ui-12 bg-ui-1 px-3 py-1.5 rounded border border-ui-3 select-all">
-                  {email}
-                </p>
-                <Input
-                  type="email"
-                  value={confirmEmail}
-                  onChange={(e) => setConfirmEmail(e.target.value)}
-                  placeholder={email}
-                  disabled={isDeleting}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </div>
-
-              <AlertDialogFooter className="flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                <AlertDialogCancel
-                  disabled={isDeleting}
-                  className="bg-ui-3 border-ui-4 text-ui-9 hover:bg-ui-4 hover:text-ui-12"
-                >
-                  {getTranslation("delete_account_cancel", "Cancel")}
-                </AlertDialogCancel>
-                <Button
-                  variant="destructive"
-                  disabled={!isEmailMatch || isDeleting}
-                  onClick={handleDelete}
-                >
-                  {isDeleting
-                    ? getTranslation("delete_account_deleting", "Deleting...")
-                    : getTranslation(
-                        "delete_account_action_button",
-                        "Delete my account",
-                      )}
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button variant="destructive" onClick={() => setIsOpen(true)}>
+            {t("delete_account_button")}
+          </Button>
         </div>
       </Card>
+
+      <AlertDialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!isDeleting) {
+            setIsOpen(open);
+            if (!open) {
+              setConfirmEmail("");
+            }
+          }
+        }}
+      >
+        <AlertDialogContent className="sm:max-w-lg">
+          <AlertDialogHeader className="text-start sm:text-start">
+            <AlertDialogTitle className="text-danger flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" />
+              {t("delete_account_dialog_title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm mt-2">
+              {t("delete_account_explanation")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-2 py-3 border-y border-border my-2">
+            <Label
+              htmlFor="delete-account-email"
+              className="text-sm font-normal"
+            >
+              {t("delete_account_confirm_label")}
+            </Label>
+            <p className="text-sm font-mono text-ui-12 bg-muted px-3 py-1.5 rounded-md select-all">
+              {email}
+            </p>
+            <Input
+              id="delete-account-email"
+              type="email"
+              value={confirmEmail}
+              onChange={(e) => setConfirmEmail(e.target.value)}
+              placeholder={email}
+              disabled={isDeleting}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+
+          <AlertDialogFooter className="flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <AlertDialogCancel disabled={isDeleting}>
+              {t("delete_account_cancel")}
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={!isEmailMatch || isDeleting}
+              onClick={handleDelete}
+            >
+              {isDeleting
+                ? t("delete_account_deleting")
+                : t("delete_account_action_button")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

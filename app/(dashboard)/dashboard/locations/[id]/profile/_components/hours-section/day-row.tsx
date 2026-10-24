@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { isOvernightPeriod } from "@/lib/profile/opening-hours";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import { CLOSE_TIME_OPTIONS, TIME_OPTIONS } from "./hours-constants";
 import type { DaySchedule } from "./hours-helpers";
@@ -38,22 +39,20 @@ export function DayRow({
   onCopyToAll,
 }: DayRowProps): React.JSX.Element {
   const t = useTranslations("profile");
+  const tSettings = useTranslations("settings");
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border p-2 transition-colors",
-        daySchedule.isOpen
-          ? "bg-ui-3/50 border-border"
-          : "bg-ui-2/50 border-border",
-      )}
+    <Card
+      size="compact"
+      className={cn("p-2", !daySchedule.isOpen && "bg-muted/40")}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Switch
             checked={daySchedule.isOpen}
             onCheckedChange={() => onToggle(dayValue)}
-            className="data-[state=checked]:bg-primary scale-75"
+            aria-label={dayName}
+            className="scale-75"
           />
           <span
             className={cn(
@@ -73,12 +72,14 @@ export function DayRow({
                   value={period.open}
                   onChange={(v) => onUpdatePeriod(dayValue, idx, "open", v)}
                   options={TIME_OPTIONS}
+                  label={`${dayName} ${t("open")}`}
                 />
                 <span className="text-muted-foreground text-2xs">-</span>
                 <TimeSelect
                   value={period.close}
                   onChange={(v) => onUpdatePeriod(dayValue, idx, "close", v)}
                   options={CLOSE_TIME_OPTIONS}
+                  label={`${dayName} ${t("closed")}`}
                 />
                 {isOvernightPeriod(period.open, period.close) && (
                   <span className="text-2xs text-warning font-medium px-1 whitespace-nowrap">
@@ -90,6 +91,7 @@ export function DayRow({
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => onRemovePeriod(dayValue, idx)}
+                    aria-label={tSettings("remove")}
                   >
                     <X className="size-3" />
                   </Button>
@@ -100,7 +102,7 @@ export function DayRow({
               variant="ghost"
               size="icon-xs"
               onClick={() => onAddPeriod(dayValue)}
-              title={t("add_time_slot")}
+              aria-label={t("add_time_slot")}
             >
               <Plus className="size-3" />
             </Button>
@@ -108,7 +110,7 @@ export function DayRow({
               variant="ghost"
               size="icon-xs"
               onClick={() => onCopyToAll(dayValue)}
-              title={t("copy_to_all_days")}
+              aria-label={t("copy_to_all_days")}
             >
               <Copy className="size-3" />
             </Button>
@@ -117,6 +119,6 @@ export function DayRow({
           <span className="text-2xs text-ui-6">{t("closed")}</span>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 
 interface AddressInfoBoxProps {
   formattedAddress: string;
@@ -19,16 +20,16 @@ export function AddressInfoBox({
   const t = useTranslations("profile");
 
   return (
-    <div className="p-3 bg-muted/30 rounded-lg border border-ui-12/5">
+    <Card size="compact" className="p-3">
       <p className="text-2xs text-muted-foreground mb-1">
         {t("address_managed_on_google")}
       </p>
       <p className="text-sm text-foreground">{formattedAddress}</p>
       {hasCoordinates && (
-        <p className="text-2xs text-muted-foreground mt-1">
+        <p className="text-2xs text-muted-foreground mt-1 tabular-nums">
           {parseFloat(latitude).toFixed(6)}, {parseFloat(longitude).toFixed(6)}
         </p>
       )}
-    </div>
+    </Card>
   );
 }

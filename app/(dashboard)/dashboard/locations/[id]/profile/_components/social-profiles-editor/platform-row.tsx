@@ -38,6 +38,8 @@ export function PlatformRow({
   onRemove,
 }: PlatformRowProps): React.JSX.Element {
   const t = useTranslations("socialProfiles");
+  const tProfile = useTranslations("profile");
+  const tSettings = useTranslations("settings");
   const Icon = platform.icon;
 
   return (
@@ -53,7 +55,7 @@ export function PlatformRow({
       {/* Platform Icon */}
       <div
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ui-12",
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ui-1",
           platform.color,
         )}
       >
@@ -69,6 +71,7 @@ export function PlatformRow({
               onInputChange(e.target.value);
             }}
             placeholder={platform.placeholder}
+            aria-label={platform.name}
             className="flex-1 min-w-0"
             disabled={disabled}
             autoFocus
@@ -79,6 +82,7 @@ export function PlatformRow({
             variant="ghost"
             onClick={() => onSave(platform.id)}
             disabled={disabled}
+            aria-label={tProfile("save_changes")}
           >
             <Check className="h-4 w-4" />
           </Button>
@@ -88,6 +92,7 @@ export function PlatformRow({
             variant="ghost"
             onClick={() => void onCancel()}
             disabled={disabled}
+            aria-label={tProfile("cancel")}
           >
             <X className="h-4 w-4" />
           </Button>
@@ -102,7 +107,12 @@ export function PlatformRow({
           <div className="flex items-center gap-1">
             {url !== null && url !== undefined && url !== "" ? (
               <Button type="button" size="icon-sm" variant="ghost" asChild>
-                <a href={url} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={platform.name}
+                >
                   <ExternalLink className="size-3.5" />
                 </a>
               </Button>
@@ -125,6 +135,7 @@ export function PlatformRow({
                 onRemove(platform.id);
               }}
               disabled={disabled}
+              aria-label={tSettings("remove")}
             >
               <X className="size-3.5" />
             </Button>

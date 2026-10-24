@@ -3,6 +3,7 @@
 import type React from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import type { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 
@@ -20,14 +21,7 @@ export function HoursStatusCard({
   const t = useTranslations("profile");
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 p-3 rounded-lg",
-        currentStatus.isOpen
-          ? "bg-success-bg/10 border border-success-border/20"
-          : "bg-muted",
-      )}
-    >
+    <Card size="compact" className="flex-row items-center gap-3 p-3">
       {currentStatus.isOpen ? (
         <Sun className="h-5 w-5 text-success" />
       ) : (
@@ -44,6 +38,6 @@ export function HoursStatusCard({
         </p>
         <p className="text-xs text-muted-foreground">{statusDetail}</p>
       </div>
-    </div>
+    </Card>
   );
 }

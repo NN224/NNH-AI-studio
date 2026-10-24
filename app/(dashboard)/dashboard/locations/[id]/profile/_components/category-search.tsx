@@ -29,6 +29,8 @@ interface Category {
 }
 
 interface CategorySearchProps {
+  /** Ties the visible Label to the combobox button. */
+  id?: string;
   value?: { displayName: string; categoryId: string } | null;
   onChange: (
     category: { displayName: string; categoryId: string } | null,
@@ -40,6 +42,7 @@ interface CategorySearchProps {
 }
 
 export function CategorySearch({
+  id,
   value,
   onChange,
   regionCode = "AE",
@@ -99,13 +102,16 @@ export function CategorySearch({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant="outline"
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
+          // shortcut: Radix asChild overwrites Button's data-slot; drop once Button spreads props first.
+          data-slot="button"
           className={cn(
-            "h-10 w-full justify-between border-warning-border/20 bg-ui-2/50 text-start font-normal hover:bg-ui-2",
-            !value && "text-ui-6",
+            "h-10 w-full justify-between text-start font-normal",
+            !value && "text-muted-foreground",
           )}
         >
           <span className="truncate">
@@ -115,11 +121,11 @@ export function CategorySearch({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[400px] p-0 bg-ui-2 border-ui-3"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[280px] p-0"
         align="start"
       >
         {suggestedCategories.length > 0 && search.length === 0 && (
-          <div className="p-3 border-b border-ui-3">
+          <div className="p-3 border-b border-border">
             <p className="text-2xs uppercase font-bold text-ui-6 mb-2 tracking-wider">
               {t("suggested_categories")}
             </p>
@@ -144,11 +150,12 @@ export function CategorySearch({
           </div>
         )}
         <Command className="bg-transparent">
-          <div className="flex items-center border-b border-ui-3 px-3">
+          <div className="flex items-center border-b border-border px-3">
             <Search className="me-2 h-4 w-4 shrink-0 opacity-50" />
             <Input
               variant="bare"
               placeholder={t("search_categories")}
+              aria-label={t("search_categories")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-11 w-full py-3 text-sm"
@@ -184,13 +191,13 @@ export function CategorySearch({
                       setOpen(false);
                       setSearch("");
                     }}
-                    className="cursor-pointer hover:bg-ui-3"
+                    className="cursor-pointer"
                   >
                     <Check
                       className={cn(
                         "me-2 h-4 w-4",
                         value?.categoryId === category.name
-                          ? "opacity-100 text-primary"
+                          ? "opacity-100 text-foreground"
                           : "opacity-0",
                       )}
                     />

@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { User, Camera, X, Loader2, Check, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   getAccountProfileAction,
   updateAccountProfile,
@@ -185,9 +187,9 @@ export function ProfileSection({
         <p className="text-sm text-ui-6 mt-0.5">{t("profile_desc")}</p>
       </div>
 
-      <div className="flex items-center gap-4 p-4 rounded-xl bg-ui-2/30 border border-ui-12/5">
+      <Card size="compact" className="flex-row items-center gap-4">
         <div className="relative group">
-          <div className="w-16 h-16 rounded-full bg-ui-3 flex items-center justify-center text-ui-12 font-medium border border-ui-12/10 overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-ui-3 flex items-center justify-center text-ui-12 font-medium overflow-hidden">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -204,8 +206,8 @@ export function ProfileSection({
             )}
           </div>
           {isUploadingAvatar && (
-            <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
-              <Loader2 className="w-5 h-5 animate-spin text-ui-12" />
+            <div className="absolute inset-0 rounded-full bg-ui-12/50 flex items-center justify-center">
+              <Loader2 className="w-5 h-5 animate-spin text-ui-1" />
             </div>
           )}
         </div>
@@ -215,11 +217,12 @@ export function ProfileSection({
           </h3>
           <p className="text-xs text-ui-6 mb-2">{t("photo_format_hint")}</p>
           <div className="flex items-center gap-2">
-            <input
+            <Input
               ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void handleAvatarUpload(e)}
+              aria-label={t("profile_photo")}
               className="hidden"
             />
             <Button
@@ -236,7 +239,6 @@ export function ProfileSection({
                 variant="ghost"
                 size="sm"
                 onClick={() => void handleRemoveAvatar()}
-                className="text-ui-7 hover:text-danger hover:bg-danger-bg/10"
               >
                 <X className="w-3.5 h-3.5" />
                 {t("remove")}
@@ -244,46 +246,49 @@ export function ProfileSection({
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+          <Label htmlFor="account-first-name" className="mb-1.5 block">
             {t("first_name")}
-          </label>
+          </Label>
           <Input
+            id="account-first-name"
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             placeholder={t("placeholder_first_name")}
             disabled={isLoading}
-            className="w-full py-2 text-sm"
+            className="w-full"
           />
         </div>
         <div>
-          <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+          <Label htmlFor="account-last-name" className="mb-1.5 block">
             {t("last_name")}
-          </label>
+          </Label>
           <Input
+            id="account-last-name"
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             placeholder={t("placeholder_last_name")}
             disabled={isLoading}
-            className="w-full py-2 text-sm"
+            className="w-full"
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+          <Label htmlFor="account-email" className="mb-1.5 block">
             {t("email_address")}
-          </label>
+          </Label>
           <div className="relative">
             <Input
+              id="account-email"
               type="email"
               value={email}
               readOnly
               disabled
-              className="w-full py-2 text-sm cursor-not-allowed pe-10"
+              className="w-full cursor-not-allowed pe-10"
             />
             <div className="absolute inset-y-0 end-0 pe-3 flex items-center pointer-events-none">
               <Lock className="h-3.5 w-3.5 text-muted-foreground" />

@@ -38,13 +38,13 @@ export function WeeklyHoursGrid({
             key={day.value}
             className={cn(
               "text-center p-2 rounded-lg",
-              today ? "bg-primary/10 border border-primary/20" : "bg-muted/50",
+              today ? "bg-ui-3" : "bg-muted/50",
             )}
           >
             <p
               className={cn(
-                "text-2xs font-medium mb-1",
-                today ? "text-primary" : "text-muted-foreground",
+                "text-2xs mb-1",
+                today ? "font-medium text-foreground" : "text-muted-foreground",
               )}
             >
               {getDayShortName(day.value)}
@@ -54,7 +54,7 @@ export function WeeklyHoursGrid({
             ) : is24Hours ? (
               <p className="text-2xs text-success">{t("open_24_hours")}</p>
             ) : (
-              <div className="space-y-0.5">
+              <div className="space-y-0.5 tabular-nums">
                 {dayPeriods.map((period, i) => (
                   <p key={i} className="text-2xs text-foreground">
                     {formatTime(period.openTime)}

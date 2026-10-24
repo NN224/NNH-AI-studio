@@ -7,6 +7,7 @@ import { AlertCircle, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   getAccountSecurityInfoAction,
   changePasswordAction,
@@ -136,9 +137,9 @@ export function SecuritySection(): React.JSX.Element {
         <p className="text-sm text-ui-6 mt-0.5">{t("security_desc")}</p>
       </div>
 
-      <Card size="compact" className="border-ui-12/5 p-5 space-y-4">
+      <Card size="compact" className="space-y-4">
         {!isLoading && !hasPassword && (
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-info-bg/10 border border-info-border/20 text-info">
+          <div className="flex items-start gap-3 text-muted-foreground">
             <Shield className="w-5 h-5 flex-shrink-0 mt-0.5" />
             <p className="text-xs leading-relaxed">
               {t("google_signin_password_hint")}
@@ -149,51 +150,60 @@ export function SecuritySection(): React.JSX.Element {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {hasPassword && (
             <div className="md:col-span-2">
-              <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+              <Label
+                htmlFor="account-current-password"
+                className="mb-1.5 block"
+              >
                 {t("current_password")}
-              </label>
+              </Label>
               <Input
+                id="account-current-password"
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 disabled={isLoading}
-                className="w-full py-2 text-sm"
+                className="w-full"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+            <Label htmlFor="account-new-password" className="mb-1.5 block">
               {t("new_password")}
-            </label>
+            </Label>
             <Input
+              id="account-new-password"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               disabled={isLoading}
-              className="w-full py-2 text-sm"
+              className="w-full"
             />
           </div>
 
           <div>
-            <label className="block text-caption font-medium text-ui-7 mb-1.5 uppercase tracking-wider">
+            <Label htmlFor="account-confirm-password" className="mb-1.5 block">
               {t("confirm_password")}
-            </label>
+            </Label>
             <Input
+              id="account-confirm-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={isLoading}
-              className="w-full py-2 text-sm"
+              className="w-full"
             />
           </div>
         </div>
 
         {passwordError && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-bg/10 border border-danger-border/20">
-            <AlertCircle className="w-4 h-4 text-danger flex-shrink-0" />
-            <p className="text-sm text-danger">{passwordError}</p>
-          </div>
+          <p
+            role="alert"
+            className="flex items-center gap-2 text-sm text-danger"
+          >
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            {passwordError}
+          </p>
         )}
       </Card>
 
@@ -208,6 +218,7 @@ export function SecuritySection(): React.JSX.Element {
           }
           isLoading={isUpdatingPassword}
           loadingText={t("updating")}
+          variant="outline"
         >
           {t("update_password")}
         </Button>

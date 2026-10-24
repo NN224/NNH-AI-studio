@@ -3,6 +3,7 @@
 import type React from "react";
 import { Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "next-intl";
 import type { SpecialHour } from "../../hooks/use-profile-data";
 import { formatDate, formatTime } from "./hours-helpers";
@@ -29,20 +30,16 @@ export function SpecialHoursList({
           const isClosed = special.isClosed === true;
 
           return (
-            <div
+            <Badge
               key={i}
-              className={cn(
-                "px-2 py-1 rounded text-2xs",
-                isClosed
-                  ? "bg-danger-bg/10 text-danger"
-                  : "bg-muted text-foreground",
-              )}
+              variant="outline"
+              className={cn("tabular-nums", isClosed && "text-danger")}
             >
               {formatDate(special.startDate)}
               {isClosed
                 ? ` - ${t("closed")}`
                 : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
-            </div>
+            </Badge>
           );
         })}
         {specialHours.length > 3 && (

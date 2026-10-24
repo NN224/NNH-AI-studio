@@ -76,20 +76,17 @@ export function SectionWrapper({
 
   const getStatusBg = (): string =>
     isComplete ? "bg-success/20" : "bg-warning/20";
-  const getBorderColor = (): string | undefined =>
-    isEditing ? "border-primary/50" : undefined;
   const getPercentageColor = (): string => {
     if (percentage === null || percentage === undefined) {
       return "text-muted-foreground";
     }
-    if (percentage >= 90) return "text-success";
-    if (percentage >= 70) return "text-primary";
+    if (percentage >= 70) return "text-success";
     if (percentage >= 50) return "text-warning";
     return "text-destructive";
   };
 
   return (
-    <Card size="compact" className={cn("overflow-hidden p-0", getBorderColor())}>
+    <Card size="compact" className="overflow-hidden p-0">
       {/* Header */}
       <div
         className={cn(
@@ -132,7 +129,12 @@ export function SectionWrapper({
         <div className="flex items-center gap-3">
           {preview}
           {hasPercentage && (
-            <span className={cn("text-xs font-medium", getPercentageColor())}>
+            <span
+              className={cn(
+                "text-xs font-medium tabular-nums",
+                getPercentageColor(),
+              )}
+            >
               {percentage}%
             </span>
           )}
@@ -171,7 +173,6 @@ export function SectionWrapper({
                   size="sm"
                   onClick={handleSaveClick}
                   disabled={isSaving || !canSave}
-                  className="bg-primary hover:bg-primary/90"
                 >
                   {isSaving ? (
                     <Loader2 className="w-4 h-4 me-1 animate-spin" />

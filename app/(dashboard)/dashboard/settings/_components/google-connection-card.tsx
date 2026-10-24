@@ -79,7 +79,7 @@ function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-success-border/50 bg-success-bg/10 text-success dark:text-success"
+        className="border-success-border/50 text-success"
       >
         <CheckCircle2 className="me-1 h-3 w-3" />
         {t("connected")}
@@ -90,7 +90,7 @@ function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-warning-border/50 bg-warning-bg/10 text-warning dark:text-warning"
+        className="border-warning-border/50 text-warning"
       >
         <AlertCircle className="me-1 h-3 w-3" />
         {t("expired")}
@@ -222,7 +222,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-ui-12 shadow-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
                 <GoogleIcon className="h-6 w-6" />
               </div>
               <div className="space-y-1">
@@ -236,7 +236,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
 
         <CardContent className="space-y-4">
           {(isConnected || connectionStatus.email) && (
-            <div className="rounded-lg bg-muted/50 p-4 space-y-2">
+            <Card size="compact" className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   {t("connected_account")}
@@ -253,15 +253,15 @@ export function GoogleConnectionCard(): React.JSX.Element {
                   </span>
                 </div>
               )}
-            </div>
+            </Card>
           )}
 
           {connectionStatus.status === "expired" && (
-            <div className="rounded-lg border border-warning-border/50 bg-warning-bg/10 p-4">
+            <Card size="compact">
               <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-warning dark:text-warning shrink-0 mt-0.5" />
+                <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-warning dark:text-warning">
+                  <p className="text-sm font-medium text-warning">
                     {t("connection_expired")}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -269,7 +269,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
                   </p>
                 </div>
               </div>
-            </div>
+            </Card>
           )}
 
           <div className="flex gap-3">
@@ -277,8 +277,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
               <Button
                 onClick={() => setIsDisconnectDialogOpen(true)}
                 disabled={isDisconnecting || isConnecting}
-                variant="outline"
-                className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10"
+                variant="destructive"
               >
                 {isDisconnecting ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -292,7 +291,6 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 onClick={() => void initiateOAuth("reconnect")}
                 disabled={isConnecting || isDisconnecting}
                 variant="outline"
-                className="gap-2 border-warning-border/50 text-warning hover:bg-warning-bg/10 dark:text-warning"
               >
                 <RefreshCw
                   className={isConnecting ? "h-4 w-4 animate-spin" : "h-4 w-4"}
@@ -303,7 +301,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
               <Button
                 onClick={() => void initiateOAuth("connect")}
                 disabled={isConnecting || isDisconnecting}
-                className="gap-2"
+                variant="outline"
               >
                 {isConnecting ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -334,7 +332,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={isDisconnecting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 void executeDisconnect();

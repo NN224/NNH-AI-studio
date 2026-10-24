@@ -74,11 +74,7 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update urgent review settings:", err);
       setUrgentReviews(previous);
-      toast.error(
-        t.has("failed_to_save")
-          ? t("failed_to_save")
-          : "Could not save notification settings.",
-      );
+      toast.error(t("failed_to_save"));
     }
   };
 
@@ -99,11 +95,7 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update new review settings:", err);
       setNewReviews(previous);
-      toast.error(
-        t.has("failed_to_save")
-          ? t("failed_to_save")
-          : "Could not save notification settings.",
-      );
+      toast.error(t("failed_to_save"));
     }
   };
 
@@ -122,11 +114,7 @@ export function NotificationsTab(): React.JSX.Element {
     } catch (err) {
       logError("Failed to update weekly report settings:", err);
       setWeeklyReport(previous);
-      toast.error(
-        t.has("failed_to_save")
-          ? t("failed_to_save")
-          : "Could not save notification settings.",
-      );
+      toast.error(t("failed_to_save"));
     }
   };
 
@@ -205,14 +193,10 @@ export function NotificationsTab(): React.JSX.Element {
                 htmlFor="email-urgent-reviews"
                 className="text-sm font-medium text-ui-12 cursor-pointer"
               >
-                {t.has("urgent_reviews_title")
-                  ? t("urgent_reviews_title")
-                  : "Urgent review emails"}
+                {t("urgent_reviews_title")}
               </Label>
               <p className="text-xs text-ui-6">
-                {t.has("urgent_reviews_explanation")
-                  ? t("urgent_reviews_explanation")
-                  : "Email me when a customer leaves a 1-2 star review"}
+                {t("urgent_reviews_explanation")}
               </p>
             </div>
             <Switch
@@ -233,14 +217,10 @@ export function NotificationsTab(): React.JSX.Element {
                 htmlFor="email-new-reviews"
                 className="text-sm font-medium text-ui-12 cursor-pointer"
               >
-                {t.has("new_reviews_title")
-                  ? t("new_reviews_title")
-                  : "New review emails"}
+                {t("new_reviews_title")}
               </Label>
               <p className="text-xs text-ui-6">
-                {t.has("new_reviews_explanation")
-                  ? t("new_reviews_explanation")
-                  : "Email me about every new review"}
+                {t("new_reviews_explanation")}
               </p>
             </div>
             <Switch
@@ -261,15 +241,9 @@ export function NotificationsTab(): React.JSX.Element {
                 htmlFor="email-weekly-report"
                 className="text-sm font-medium text-ui-12 cursor-pointer"
               >
-                {t.has("weekly_report_label")
-                  ? t("weekly_report_label")
-                  : "Weekly performance email"}
+                {t("weekly_report_label")}
               </Label>
-              <p className="text-xs text-ui-6">
-                {t.has("weekly_report_desc")
-                  ? t("weekly_report_desc")
-                  : "Every Monday morning: your views, calls and direction requests compared with the week before."}
-              </p>
+              <p className="text-xs text-ui-6">{t("weekly_report_desc")}</p>
             </div>
             <Switch
               id="email-weekly-report"
@@ -282,9 +256,7 @@ export function NotificationsTab(): React.JSX.Element {
 
           {userEmail ? (
             <p className="text-xs text-ui-6 pt-1">
-              {t.has("emails_go_to")
-                ? t("emails_go_to", { email: userEmail })
-                : `Emails go to ${userEmail}`}
+              {t("emails_go_to", { email: userEmail })}
             </p>
           ) : null}
         </CardContent>

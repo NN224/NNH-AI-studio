@@ -13,6 +13,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { SectionWrapper } from "./section-wrapper";
 import { SocialProfilesEditor } from "./social-profiles-editor/social-profiles-editor";
 import type { SocialProfiles } from "./social-profiles-editor/types";
@@ -25,28 +26,39 @@ import { useTranslations } from "next-intl";
 // ============================================================================
 
 const socialPlatforms = [
-  { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-social-facebook" },
+  {
+    key: "facebook",
+    name: "Facebook",
+    Icon: Facebook,
+    color: "bg-social-facebook",
+  },
   {
     key: "instagram",
     name: "Instagram",
     Icon: Instagram,
-    color: "bg-gradient-to-br from-social-instagram-1 via-social-instagram-2 to-social-instagram-3",
+    color:
+      "bg-gradient-to-br from-social-instagram-1 via-social-instagram-2 to-social-instagram-3",
+  },
+  { key: "twitter", name: "X", Icon: Twitter, color: "bg-ui-12" },
+  {
+    key: "youtube",
+    name: "YouTube",
+    Icon: Youtube,
+    color: "bg-social-youtube",
   },
   {
-    key: "twitter",
-    name: "X",
-    Icon: Twitter,
-    color: "bg-black border border-ui-12/20",
+    key: "linkedin",
+    name: "LinkedIn",
+    Icon: Linkedin,
+    color: "bg-social-linkedin",
   },
-  { key: "youtube", name: "YouTube", Icon: Youtube, color: "bg-social-youtube" },
-  { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-social-linkedin" },
-  { key: "pinterest", name: "Pinterest", Icon: PinIcon, color: "bg-social-pinterest" },
   {
-    key: "tiktok",
-    name: "TikTok",
-    Icon: Music2,
-    color: "bg-black border border-ui-12/20",
+    key: "pinterest",
+    name: "Pinterest",
+    Icon: PinIcon,
+    color: "bg-social-pinterest",
   },
+  { key: "tiktok", name: "TikTok", Icon: Music2, color: "bg-ui-12" },
   {
     key: "whatsapp",
     name: "WhatsApp",
@@ -142,12 +154,12 @@ export function SocialSection({
                   color,
                 )}
               >
-                <Icon className="w-3 h-3 text-ui-12" />
+                <Icon className="w-3 h-3 text-ui-1" />
               </div>
             );
           })}
           {connectedCount > 4 && (
-            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-2xs font-medium">
+            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-2xs font-medium tabular-nums">
               +{connectedCount - 4}
             </div>
           )}
@@ -196,7 +208,7 @@ export function SocialSection({
                   !hasProfile && "opacity-40",
                 )}
               >
-                <Icon className="w-4 h-4 text-ui-12" />
+                <Icon className="w-4 h-4 text-ui-1" />
               </div>
               <div className="min-w-0">
                 <p
@@ -219,32 +231,29 @@ export function SocialSection({
             </>
           );
 
-          const cardClassName = cn(
-            "p-2 rounded-lg flex items-center gap-2 transition-colors",
-            hasProfile
-              ? "bg-muted/30"
-              : "bg-muted/10 border border-dashed border-muted-foreground/20",
-            isClickable && "hover:bg-muted/50 cursor-pointer",
-          );
-
-          if (isClickable) {
-            return (
-              <a
-                key={key}
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cardClassName}
-              >
-                {content}
-              </a>
-            );
-          }
-
           return (
-            <div key={key} className={cardClassName}>
-              {content}
-            </div>
+            <Card
+              key={key}
+              size="compact"
+              interactive={isClickable}
+              className={cn(
+                "flex-row items-center gap-2 p-2",
+                !hasProfile && "bg-muted/30",
+              )}
+            >
+              {isClickable ? (
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 min-w-0"
+                >
+                  {content}
+                </a>
+              ) : (
+                content
+              )}
+            </Card>
           );
         })}
       </div>

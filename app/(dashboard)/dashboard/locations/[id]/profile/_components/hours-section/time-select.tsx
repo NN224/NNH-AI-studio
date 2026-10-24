@@ -13,24 +13,30 @@ interface TimeSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: typeof TIME_OPTIONS;
+  /** Spoken name of the field; the row's day name is the visible label. */
+  label: string;
 }
 
 export function TimeSelect({
   value,
   onChange,
   options,
+  label,
 }: TimeSelectProps): React.JSX.Element {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-[70px] h-7 bg-ui-3/50 border-ui-4 text-ui-12 text-2xs px-2">
+      <SelectTrigger
+        aria-label={label}
+        className="w-[70px] h-7 text-2xs px-2 tabular-nums"
+      >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-[200px] bg-ui-2 border-ui-4">
+      <SelectContent className="max-h-[200px]">
         {options.map((opt) => (
           <SelectItem
             key={opt.value}
             value={opt.value}
-            className="text-ui-8 text-xs"
+            className="text-xs tabular-nums"
           >
             {opt.label}
           </SelectItem>

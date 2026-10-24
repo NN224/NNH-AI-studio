@@ -285,7 +285,7 @@ export function SettingsClient(): React.JSX.Element {
 
   return (
     <div className="min-h-screen flex flex-col bg-ui-1">
-      <header className="h-14 border-b border-ui-12/5 flex items-center px-6 bg-ui-1/50 backdrop-blur-xl shrink-0 sticky top-0 z-10">
+      <header className="h-14 border-b border-border flex items-center px-6 bg-ui-1 shrink-0 sticky top-0 z-10">
         <h1 className="text-lg font-medium text-ui-12 tracking-tight">
           {t("settings_title")}
         </h1>
@@ -293,10 +293,7 @@ export function SettingsClient(): React.JSX.Element {
 
       {(disconnectError || tokenExpiredError) && (
         <div className="px-6 pt-6 pb-2">
-          <Alert
-            variant="destructive"
-            className="border-danger-border/50 bg-danger-bg/10"
-          >
+          <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle className="font-semibold">
               {tokenExpiredError

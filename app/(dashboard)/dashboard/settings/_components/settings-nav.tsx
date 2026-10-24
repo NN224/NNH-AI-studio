@@ -4,8 +4,11 @@ import React from "react";
 import { User, Lock, Bell, CreditCard, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { PlanId } from "@/lib/config/subscription-plans";
+import { SETTINGS_ASIDE_CLASS } from "./settings-skeleton";
 
 export type TabId =
   | "profile"
@@ -52,7 +55,7 @@ export function SettingsMobileNav({
   const t = useTranslations("settings");
 
   return (
-    <div className="md:hidden border-b border-ui-12/5 bg-ui-2/50 sticky top-14 z-10">
+    <div className="md:hidden border-b border-border bg-ui-2 sticky top-14 z-10">
       <div className="overflow-x-auto scrollbar-hide">
         <nav className="flex p-2 gap-1 min-w-max">
           {navItems.map((item) => {
@@ -91,41 +94,36 @@ export function SettingsDesktopSidebar({
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
 
   return (
-    <aside className="hidden md:block md:w-72 lg:w-80 border-e border-ui-12/5 bg-ui-2/20 shrink-0 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:overflow-y-auto">
+    <aside className={SETTINGS_ASIDE_CLASS}>
       <div className="p-5">
-        {/* User Card */}
-        <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-gradient-to-br from-ui-2 to-ui-2/50 border border-ui-12/5">
-          <div className="relative">
-            <div className="w-11 h-11 rounded-full bg-ui-3 flex items-center justify-center text-ui-12 font-medium border border-ui-12/10 overflow-hidden">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={tCommon("avatar_alt")}
-                  className="w-full h-full object-cover"
-                />
-              ) : profile.firstName ? (
-                <span className="text-sm">
-                  {profile.firstName.charAt(0)}
-                  {profile.lastName.charAt(0)}
-                </span>
-              ) : (
-                <User className="w-5 h-5 text-ui-7" />
-              )}
-            </div>
-            <div className="absolute -bottom-0.5 -end-0.5 w-3.5 h-3.5 bg-success-bg rounded-full border-2 border-ui-2" />
+        <Card size="compact" className="flex-row items-center gap-3 mb-6 p-3">
+          <div className="w-11 h-11 rounded-full bg-ui-3 flex items-center justify-center text-ui-12 font-medium overflow-hidden shrink-0">
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={tCommon("avatar_alt")}
+                className="w-full h-full object-cover"
+              />
+            ) : profile.firstName ? (
+              <span className="text-sm">
+                {profile.firstName.charAt(0)}
+                {profile.lastName.charAt(0)}
+              </span>
+            ) : (
+              <User className="w-5 h-5 text-ui-7" />
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-ui-12 font-medium text-sm truncate">
               {fullName || t("user_fallback")}
             </h3>
             <p className="text-caption text-ui-6 truncate">{profile.email}</p>
-            <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium bg-success-bg/10 text-success border border-success-border/20">
+            <Badge variant="outline" className="mt-1.5">
               {tPlan(subscriptionTier)}
-            </div>
+            </Badge>
           </div>
-        </div>
+        </Card>
 
-        {/* Desktop Navigation */}
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -137,20 +135,16 @@ export function SettingsDesktopSidebar({
                 onClick={() => onTabChange(item.id)}
                 variant="ghost"
                 size="auto"
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "w-full justify-between whitespace-normal rounded-lg text-start font-normal group flex items-center px-3 py-2 text-start border-s-[3px]",
-                  isActive
-                    ? "bg-primary/10 text-primary border-primary"
-                    : "border-transparent",
-                  "w-full justify-between whitespace-normal rounded-lg text-start font-normal",
+                  "w-full justify-start whitespace-normal text-start font-normal px-3 py-2",
+                  isActive && "bg-ui-3 font-medium text-foreground",
                 )}
               >
                 <Icon
                   className={cn(
-                    "w-4 h-4 me-3 transition-opacity",
-                    isActive
-                      ? "opacity-100"
-                      : "opacity-70 group-hover:opacity-100",
+                    "w-4 h-4 me-3",
+                    isActive ? "text-foreground" : "text-muted-foreground",
                   )}
                 />
                 {t(item.labelKey)}

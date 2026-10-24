@@ -23,8 +23,6 @@ interface BillingAddLocationDialogProps {
   onConfirm: () => void;
   nextTotalCents?: number;
   interval?: BillingInterval;
-  /** @deprecated use nextTotalCents */
-  nextMonthlyTotalCents?: number;
 }
 
 const formatUsd = (cents: number): string => {
@@ -40,13 +38,12 @@ export function BillingAddLocationDialog({
   onConfirm,
   nextTotalCents,
   interval = "month",
-  nextMonthlyTotalCents,
 }: BillingAddLocationDialogProps): React.JSX.Element {
   const t = useTranslations("settings");
   const tPlan = useTranslations("plan");
   const tLocations = useTranslations("locations");
 
-  const total = nextTotalCents ?? nextMonthlyTotalCents ?? 0;
+  const total = nextTotalCents ?? 0;
   const intervalLabel =
     interval === "year" ? t("billing_year") : t("billing_month");
 

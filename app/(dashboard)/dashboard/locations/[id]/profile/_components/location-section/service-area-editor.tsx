@@ -3,7 +3,10 @@
 import type React from "react";
 import { MapPin, Plus, Search, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useTranslations } from "next-intl";
 import type { ServiceAreaPlace } from "../../hooks/use-profile-data";
 import type { PlaceSuggestion } from "./suggested-areas";
@@ -32,21 +35,23 @@ export function ServiceAreaEditor({
   onRemovePlace,
 }: ServiceAreaEditorProps): React.JSX.Element {
   const t = useTranslations("profile");
+  const tSettings = useTranslations("settings");
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium text-foreground">
+      <Label htmlFor="service-area-search" className="text-xs">
         {t("service_areas")}
-      </p>
+      </Label>
 
       {/* Search Input */}
       <div className="relative">
         <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ui-6" />
         <Input
+          id="service-area-search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t("search_area")}
-          className="bg-ui-2 border-ui-12/10 ps-10"
+          className="ps-10"
         />
         {isSearching && (
           <Loader2 className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ui-6 animate-spin" />
@@ -64,9 +69,9 @@ export function ServiceAreaEditor({
               onClick={() => {
                 onAddPlace(result);
               }}
-              className="w-full justify-between whitespace-normal rounded-lg text-start font-normal items-center gap-2 p-2"
+              className="w-full justify-start whitespace-normal text-start font-normal items-center gap-2 p-2"
             >
-              <Plus className="size-3.5 text-primary shrink-0" />
+              <Plus className="size-3.5 text-muted-foreground shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs text-ui-12 truncate">
                   {result.placeName}
@@ -92,7 +97,7 @@ export function ServiceAreaEditor({
                 onAddPlace(area);
               }}
             >
-              <Plus className="size-3 text-primary" />
+              <Plus className="size-3" />
               {area.placeName}
             </Button>
           ))}
@@ -108,34 +113,36 @@ export function ServiceAreaEditor({
             const canRemove = placeId !== "";
 
             return (
-              <div
+              <Card
                 key={placeKey}
-                className="flex items-center justify-between p-2 rounded-lg bg-primary/10 border border-primary/30"
+                size="compact"
+                className="flex-row items-center justify-between p-2"
               >
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs text-ui-12">{place.placeName}</span>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => {
-                    if (canRemove) {
-                      onRemovePlace(placeId);
-                    }
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </div>
+                {canRemove && (
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => onRemovePlace(placeId)}
+                    aria-label={tSettings("remove")}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                )}
+              </Card>
             );
           })}
         </div>
       ) : (
-        <div className="text-center py-4 border border-dashed border-border rounded-lg">
-          <MapPin className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
-          <p className="text-2xs text-ui-6">{t("no_service_areas_selected")}</p>
-        </div>
+        <EmptyState
+          icon={MapPin}
+          title={t("no_service_areas_selected")}
+          bordered
+          className="py-6"
+        />
       )}
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Building2, Phone, Globe, Tag } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,7 @@ export function BasicInfoSection({
   disabled,
 }: BasicInfoSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
+  const tSettings = useTranslations("settings");
   const [isEditing, setIsEditing] = useState(false);
 
   const isNonEmptyString = (value: string | null | undefined): boolean =>
@@ -154,13 +156,13 @@ export function BasicInfoSection({
         <div className="space-y-4">
           {/* Business Name */}
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-business-name" className="text-xs">
               {t("business_name")}
             </Label>
             <Input
+              id="profile-business-name"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="bg-ui-2 border-ui-12/10"
             />
             {businessName.trim() !== (data.locationName ?? "").trim() && (
               <p className="text-2xs text-warning mt-1">
@@ -171,10 +173,11 @@ export function BasicInfoSection({
 
           {/* Primary Category */}
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-primary-category" className="text-xs">
               {t("primary_category")}
             </Label>
             <CategorySearch
+              id="profile-primary-category"
               value={primaryCategory}
               onChange={setPrimaryCategory}
               regionCode={data.address?.regionCode ?? "AE"}
@@ -183,10 +186,11 @@ export function BasicInfoSection({
 
           {/* Additional Categories */}
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-additional-category" className="text-xs">
               {t("additional_categories")}
             </Label>
             <CategorySearch
+              id="profile-additional-category"
               value={null}
               onChange={(cat) => {
                 if (
@@ -203,15 +207,13 @@ export function BasicInfoSection({
             {additionalCategories.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
                 {additionalCategories.map((cat) => (
-                  <span
-                    key={cat.categoryId}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-muted rounded text-xs"
-                  >
+                  <Badge key={cat.categoryId} variant="outline">
                     {cat.displayName}
                     <Button
                       variant="ghost"
                       size="auto"
                       className="text-muted-foreground hover:text-foreground"
+                      aria-label={tSettings("remove")}
                       onClick={() =>
                         setAdditionalCategories(
                           additionalCategories.filter(
@@ -222,7 +224,7 @@ export function BasicInfoSection({
                     >
                       ×
                     </Button>
-                  </span>
+                  </Badge>
                 ))}
               </div>
             )}
@@ -230,34 +232,36 @@ export function BasicInfoSection({
 
           {/* Phone */}
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-phone" className="text-xs">
               {t("phone_number")}
             </Label>
             <div className="relative">
               <Phone className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                id="profile-phone"
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+971 4 123 4567"
-                className="ps-10 bg-ui-2 border-ui-12/10"
+                className="ps-10"
               />
             </div>
           </div>
 
           {/* Website */}
           <div>
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor="profile-website" className="text-xs">
               {t("website")}
             </Label>
             <div className="relative">
               <Globe className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                id="profile-website"
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder={t("placeholder_website")}
-                className="ps-10 bg-ui-2 border-ui-12/10"
+                className="ps-10"
               />
             </div>
           </div>
