@@ -1,6 +1,6 @@
 # Glass rollout: agent briefs
 
-Status: ready-for-agent (A, B and C for the six customer tabs done 2026-10-24; C remains for insights, media, attributes, audit, assistant, owner pages)
+Status: ready-for-human (A, B and C for all 12 dashboard tabs done 2026-10-24; owner tests DEV; Brief D shared-component round pending)
 
 Decision: `docs/decisions/2026-10-24-glass-default-for-dashboard.md`. Findings behind every item:
 `dashboard-audit-2026-10-24.md`. Rules: `docs/decisions/2026-10-24-button-variants-and-glass-rules.md`,
