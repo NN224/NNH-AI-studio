@@ -44,7 +44,7 @@ export function ExpiredGoogleBanner({
           className="inline-flex items-center gap-1.5"
         >
           <span>{t("google_reconnect_link")}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
         </Link>
       </Button>
     </div>

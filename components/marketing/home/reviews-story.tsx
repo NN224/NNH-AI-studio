@@ -52,7 +52,7 @@ export function ReviewsStory(): React.JSX.Element {
                 <p className="mt-3 text-sm leading-6 text-ui-8" dir="auto">
                   {t(`items.${review.key}.text`)}
                 </p>
-                <div className="mt-3 rounded-xl border-s-2 border-ui-5 bg-ui-2/80 p-3">
+                <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
                   <div className="flex items-center justify-between gap-2 text-caption">
                     <span className="font-medium text-ui-8">
                       {t("owner_reply")}
@@ -66,10 +66,7 @@ export function ReviewsStory(): React.JSX.Element {
                       <span className="text-ui-6">{t("draft")}</span>
                     )}
                   </div>
-                  <p
-                    className="mt-1.5 text-[13px] leading-6 text-ui-7"
-                    dir="auto"
-                  >
+                  <p className="mt-1.5 text-xs leading-6 text-ui-7" dir="auto">
                     {t(`items.${review.key}.reply`)}
                   </p>
                   {!review.published && (

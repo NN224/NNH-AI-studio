@@ -222,7 +222,7 @@ function ResetPasswordFormContent({
       transition={{ duration: 0.2 }}
       className="space-y-5"
     >
-      <div className="space-y-1 text-center lg:text-left">
+      <div className="space-y-1 text-center lg:text-start">
         <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("set_new_password")}
         </h1>
@@ -255,13 +255,13 @@ function ResetPasswordFormContent({
             {t("new_password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
+            <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 ps-10 pe-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <Button
               type="button"
@@ -270,7 +270,7 @@ function ResetPasswordFormContent({
               onClick={() => {
                 setShowPassword(!showPassword);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
+              className="absolute end-3 top-1/2 -translate-y-1/2"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -293,20 +293,20 @@ function ResetPasswordFormContent({
             {t("confirm_password")}
           </Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
+            <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("confirmPassword")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 ps-10 pe-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <Button
               type="button"
               variant="ghost"
               size="auto"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
+              className="absolute end-3 top-1/2 -translate-y-1/2"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -325,7 +325,7 @@ function ResetPasswordFormContent({
         <LoadingButton isLoading={isPending} loadingText={t("updating")}>
           <>
             {t("update_password")}
-            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
           </>
         </LoadingButton>
       </form>

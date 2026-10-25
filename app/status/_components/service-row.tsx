@@ -94,7 +94,7 @@ export function ServiceRow({
                 {expanded ? (
                   <ChevronDown className="w-4 h-4" />
                 ) : (
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                 )}
               </Button>
             )}

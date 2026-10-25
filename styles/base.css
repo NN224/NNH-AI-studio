@@ -1,9 +1,28 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border) / 0.8) transparent;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background-color: rgb(var(--primary) / 0.22);
+    color: rgb(var(--foreground));
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: rgb(var(--primary));
+  }
+  a {
+    text-underline-offset: 4px;
+  }
+  table,
+  .tabular-nums,
+  [data-slot="metric"] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -18,4 +37,20 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+/* Custom scrollbars for WebKit browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border) / 0.8);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--muted-foreground) / 0.4);
 }

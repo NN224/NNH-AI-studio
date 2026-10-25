@@ -108,7 +108,7 @@ export function ReviewsBlock({
                   }}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-lg bg-[#f1f3f4] border-s-2 border-[#FF6B00] p-2 ps-2.5">
+                  <div className="rounded-lg bg-[#f1f3f4] border border-[#dadce0] p-2 ps-2.5">
                     <div className="flex items-center justify-between text-[10px] text-[#5f6368] mb-1">
                       <span className="font-medium text-[#3c4043]">
                         {responseLabel}

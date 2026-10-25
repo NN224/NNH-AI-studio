@@ -4,7 +4,6 @@ import type React from "react";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
 import type { LocationLimit } from "@/app/data/locations";
 
 interface LocationLimitNoticeProps {
@@ -31,20 +30,18 @@ export function LocationLimitNotice({
   }
 
   return (
-    <Card
-      size="compact"
+    <div
       role="status"
       aria-live="polite"
-      className={cn("flex-row items-center gap-4 text-ui-8", className)}
+      className={cn(
+        "flex items-center gap-3 px-4 py-2.5 rounded-xl border border-info-border/30 bg-info-bg/5 text-ui-8 text-xs",
+        className,
+      )}
     >
-      <div className="flex items-start sm:items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-bg/10 border border-info-border/20 flex items-center justify-center flex-shrink-0 text-info">
-          <Info className="w-5 h-5" aria-hidden="true" />
-        </div>
-        <p className="text-sm text-ui-8">
-          {t("plan_covers", { count: locationLimit.max })}
-        </p>
-      </div>
-    </Card>
+      <Info className="size-4 text-info shrink-0" aria-hidden="true" />
+      <p className="flex-1 text-ui-7">
+        {t("plan_covers", { count: locationLimit.max })}
+      </p>
+    </div>
   );
 }

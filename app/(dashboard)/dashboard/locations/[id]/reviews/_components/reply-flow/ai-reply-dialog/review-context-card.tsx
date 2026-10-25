@@ -29,7 +29,7 @@ export function ReviewContextCard({
         </div>
         <StarRating rating={review.starRating} size="sm" />
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p dir="auto" className="text-sm text-muted-foreground">
         {(review.comment ?? "").trim() !== ""
           ? review.comment
           : t("no_review_comment")}

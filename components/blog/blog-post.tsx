@@ -40,11 +40,11 @@ export function BlogPostView({
         <Link href="/" className="transition-colors hover:text-ui-12">
           {copy.home}
         </Link>
-        <ChevronRight className="h-3 w-3" />
+        <ChevronRight className="h-3 w-3 rtl:rotate-180" />
         <Link href="/blog" className="transition-colors hover:text-ui-12">
           {copy.blog}
         </Link>
-        <ChevronRight className="h-3 w-3" />
+        <ChevronRight className="h-3 w-3 rtl:rotate-180" />
         <span className="text-ui-8">{post.title}</span>
       </nav>
 
@@ -127,7 +127,7 @@ export function BlogPostView({
             <Button asChild className="gap-2">
               <Link href="/signup">
                 {copy.ctaButton}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
             </Button>
           </div>
@@ -141,7 +141,7 @@ export function BlogPostView({
               className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"
             >
               <Link href="/blog">
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 {copy.backToPosts}
               </Link>
             </Button>

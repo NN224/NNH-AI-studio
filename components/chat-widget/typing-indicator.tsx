@@ -21,18 +21,18 @@ export function TypingIndicator({
       </div>
 
       <div className="bg-ui-3 rounded-2xl rounded-tl-sm px-4 py-3">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 py-0.5">
           <span
-            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
-            style={{ animationDelay: "0ms" }}
+            className="w-2 h-2 rounded-full bg-ui-6 animate-pulse"
+            style={{ animationDuration: "1s", animationDelay: "0ms" }}
           />
           <span
-            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
-            style={{ animationDelay: "150ms" }}
+            className="w-2 h-2 rounded-full bg-ui-6 animate-pulse"
+            style={{ animationDuration: "1s", animationDelay: "200ms" }}
           />
           <span
-            className="w-2 h-2 rounded-full bg-ui-6 animate-bounce"
-            style={{ animationDelay: "300ms" }}
+            className="w-2 h-2 rounded-full bg-ui-6 animate-pulse"
+            style={{ animationDuration: "1s", animationDelay: "400ms" }}
           />
         </div>
         <p className="text-2xs text-ui-6 mt-1">{t("typing")}</p>

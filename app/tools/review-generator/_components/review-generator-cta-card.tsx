@@ -31,7 +31,7 @@ export function ReviewGeneratorCtaCard({
         <Link href="/signup">
           <Button size="lg" className="h-12 px-8">
             {copy.ctaPrimary}
-            <ArrowRight className="w-4 h-4 ml-2" />
+            <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
           </Button>
         </Link>
         <Link href="/features">

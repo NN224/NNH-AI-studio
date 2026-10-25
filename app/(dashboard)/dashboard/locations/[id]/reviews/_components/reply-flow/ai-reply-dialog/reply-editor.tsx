@@ -35,6 +35,7 @@ export function ReplyEditor({
 
       <Textarea
         id="reply"
+        dir="auto"
         value={replyText}
         onChange={(event) => onReplyTextChange(event.target.value)}
         placeholder={t("reply_editor_placeholder")}
@@ -45,9 +46,7 @@ export function ReplyEditor({
       />
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          {t("reply_character_count", { count: replyText.length })}
-        </span>
+        <span>{t("reply_character_count", { count: replyText.length })}</span>
         {hasGenerated && (
           <span className="flex items-center gap-1">
             <PenLine className="h-3 w-3" />

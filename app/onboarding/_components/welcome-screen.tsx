@@ -140,7 +140,7 @@ export function WelcomeScreen({
             className="px-10 h-14 text-lg"
           >
             {t("welcome_get_started") || "Get Started"}
-            <ArrowRight className="w-5 h-5 ml-2" />
+            <ArrowRight className="w-5 h-5 ms-2 rtl:rotate-180" />
           </Button>
         </motion.div>
 

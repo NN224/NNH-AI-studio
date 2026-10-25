@@ -108,16 +108,13 @@ export default async function LocationDetailLayout({
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                   <Button
-                    className="w-full sm:w-auto bg-warning-bg hover:bg-warning-bg/90 text-black font-semibold"
+                    variant="default"
+                    className="w-full sm:w-auto"
                     asChild
                   >
                     <Link href="/pricing">{tPaused("resume_cta")}</Link>
                   </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full sm:w-auto text-ui-7 hover:text-ui-12"
-                    asChild
-                  >
+                  <Button variant="ghost" className="w-full sm:w-auto" asChild>
                     <Link href="/dashboard/locations">{tPaused("back")}</Link>
                   </Button>
                 </div>

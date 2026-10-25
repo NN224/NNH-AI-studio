@@ -71,8 +71,8 @@ export function BrandDNAEditor({
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-pink-500 text-ui-12 shadow-sm">
-            <Sparkles className="size-6" />
+          <div className="flex size-12 items-center justify-center rounded-xl bg-muted border border-border text-foreground shadow-xs">
+            <Sparkles className="size-6 text-brand" />
           </div>
           <div>
             <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
@@ -102,15 +102,24 @@ export function BrandDNAEditor({
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto gap-1 p-1">
-          <TabsTrigger value="voice" className="flex items-center justify-center gap-2 py-2">
+          <TabsTrigger
+            value="voice"
+            className="flex items-center justify-center gap-2 py-2"
+          >
             <Mic className="size-4 me-1.5" />
             <span>{t("tab_voice")}</span>
           </TabsTrigger>
-          <TabsTrigger value="business" className="flex items-center justify-center gap-2 py-2">
+          <TabsTrigger
+            value="business"
+            className="flex items-center justify-center gap-2 py-2"
+          >
             <BookOpen className="size-4 me-1.5" />
             <span>{t("tab_knowledge")}</span>
           </TabsTrigger>
-          <TabsTrigger value="faq" className="flex items-center justify-center gap-2 py-2">
+          <TabsTrigger
+            value="faq"
+            className="flex items-center justify-center gap-2 py-2"
+          >
             <MessageCircle className="size-4 me-1.5" />
             <span>{t("tab_faq")}</span>
             {faqCount > 0 && (
@@ -119,7 +128,10 @@ export function BrandDNAEditor({
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="guardrails" className="flex items-center justify-center gap-2 py-2">
+          <TabsTrigger
+            value="guardrails"
+            className="flex items-center justify-center gap-2 py-2"
+          >
             <Shield className="size-4 me-1.5" />
             <span>{t("tab_rules")}</span>
           </TabsTrigger>

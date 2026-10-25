@@ -23,11 +23,16 @@ export function LocationsFooter({
   itemsPerPage,
   onPageChange,
   onItemsPerPageChange,
-}: LocationsFooterProps): React.JSX.Element {
+}: LocationsFooterProps): React.JSX.Element | null {
   const t = useTranslations("locations");
 
+  // Hide the count/rating legend when there is only 1 or 0 locations
+  if (filteredLocations.length <= 1) {
+    return null;
+  }
+
   return (
-    <div className="mt-6 pt-4 border-t border-ui-12/10">
+    <div className="mt-auto pt-6 border-t border-border/40">
       {/* Pagination - only show if more than 10 items */}
       {filteredLocations.length > 10 && (
         <Card size="compact" className="p-0 mb-3">

@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -26,6 +27,7 @@ export function CommandCenterCard({
   location,
   performance: cachedPerformance,
 }: CommandCenterCardProps): React.JSX.Element {
+  const router = useRouter();
   const t = useTranslations("commandCenter");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -98,23 +100,36 @@ export function CommandCenterCard({
   );
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-      <Card size="compact" className="p-0 overflow-hidden">
-        <CommandCenterCardHeader
-          location={location}
-          isPaused={isPaused}
-          isSyncing={isSyncing}
-          statusBadge={statusBadge}
-          openStatus={openStatus}
-          onSync={() => void handleSync()}
-        />
-        <CommandCenterCardStats
-          location={location}
-          rating={rating}
-          pendingReviews={pendingReviews}
-          performance={performance}
-          profileScore={profileScore}
-        />
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="h-full"
+    >
+      <Card
+        size="compact"
+        onClick={() =>
+          router.push(`/dashboard/locations/${location.id}/overview`)
+        }
+        className="group h-full p-0 flex flex-col justify-between overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary/40"
+      >
+        <div>
+          <CommandCenterCardHeader
+            location={location}
+            isPaused={isPaused}
+            isSyncing={isSyncing}
+            statusBadge={statusBadge}
+            openStatus={openStatus}
+            onSync={() => void handleSync()}
+          />
+          <CommandCenterCardStats
+            location={location}
+            rating={rating}
+            pendingReviews={pendingReviews}
+            performance={performance}
+            profileScore={profileScore}
+          />
+        </div>
         <CommandCenterCardFooter location={location} isPaused={isPaused} />
       </Card>
     </motion.div>

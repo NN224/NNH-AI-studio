@@ -161,7 +161,7 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
                   </div>
                 </div>
                 {tool.available && (
-                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 mt-1 rtl:rotate-180" />
                 )}
               </div>
             );

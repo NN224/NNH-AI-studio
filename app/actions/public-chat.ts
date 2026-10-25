@@ -103,7 +103,7 @@ export const submitHandoffRequestAction = createPublicAction(
       to: "support@nnh.ae",
       subject: `🎫 New Support Request from ${(name ?? "").trim() !== "" ? name : email}`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #F97316;">New Support Request</h2>
 
           <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">

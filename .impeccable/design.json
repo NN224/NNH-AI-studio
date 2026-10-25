@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-25T09:38:00Z",
+  "title": "Design System: NNH AI Studio",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Electric Amber-Orange",
+        "canonical": "rgb(245 100 0)",
+        "tonalRamp": [
+          "oklch(25% 0.12 40)",
+          "oklch(35% 0.15 42)",
+          "oklch(45% 0.18 45)",
+          "oklch(58% 0.20 46)",
+          "oklch(68% 0.21 48)",
+          "oklch(78% 0.16 52)",
+          "oklch(88% 0.10 58)",
+          "oklch(96% 0.03 68)"
+        ]
+      },
+      "neutral-surface": {
+        "role": "neutral",
+        "displayName": "Canvas White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0d1119",
+          "#1e2430",
+          "#364152",
+          "#646c7a",
+          "#9aa4b2",
+          "#c8d0db",
+          "#eff2f6",
+          "#ffffff"
+        ]
+      },
+      "neutral-border": {
+        "role": "neutral",
+        "displayName": "Hairline Border",
+        "canonical": "rgb(15 23 42 / 0.12)",
+        "tonalRamp": [
+          "#0d1119",
+          "#222834",
+          "#4b5565",
+          "#828d9e",
+          "#b4bcc8",
+          "#e2e6ec",
+          "#f4f6f9",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Public hero banners and statement displays."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Major dashboard and onboarding section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, modal headings, and panel dividers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary content, descriptions, and data tables."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, tabs, badges, and metadata labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 1px 2px rgb(15 23 42 / 0.05)",
+        "purpose": "Subtle boundary grounding for opaque white cards."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 3px 8px -4px rgb(15 23 42 / 0.15)",
+        "purpose": "Gentle elevation cue when hovering interactive elements."
+      },
+      {
+        "name": "floating-glass",
+        "value": "0 12px 32px -12px rgb(15 23 42 / 0.2)",
+        "purpose": "Ambient diffusion under dropdowns, dialogs, and popovers."
+      },
+      {
+        "name": "liquid-lens",
+        "value": "inset 3px 3px 0.5px -3px rgb(90 25 0 / 0.6), inset -3px -3px 0.5px -3px rgb(90 25 0 / 0.55), inset 0 0 6px 6px rgb(255 210 170 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 10px -6px rgb(240 98 0 / 0.3)",
+        "purpose": "Multi-layered physical light refraction inside the primary button."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover-lift",
+        "value": "transform 150ms ease, box-shadow 150ms ease",
+        "purpose": "Standard 1px vertical lift on interactive controls."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Liquid Glass Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single primary focal action per viewport with convex lens refraction and high-contrast dark text.",
+      "html": "<button class=\"ds-btn-primary\">Publish Updates</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #140e08; border: none; cursor: pointer; background: linear-gradient(180deg, rgb(255, 132, 40), rgb(240, 98, 0)); box-shadow: inset 3px 3px 0.5px -3px rgba(90, 25, 0, 0.6), inset -3px -3px 0.5px -3px rgba(90, 25, 0, 0.55), inset 0 0 6px 6px rgba(255, 210, 170, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 10px -6px rgba(240, 98, 0, 0.3); transition: transform 150ms ease, box-shadow 150ms ease; } .ds-btn-primary:hover { transform: translateY(-1px); box-shadow: inset 3px 3px 0.5px -3px rgba(90, 25, 0, 0.6), inset -3px -3px 0.5px -3px rgba(90, 25, 0, 0.55), inset 0 0 6px 6px rgba(255, 210, 170, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 16px -8px rgba(240, 98, 0, 0.35); } .ds-btn-primary:active { transform: translateY(0); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Standard workhorse button for secondary actions, data tables, and filters.",
+      "html": "<button class=\"ds-btn-outline\">Export CSV</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; font-weight: 500; color: #0d1119; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.12); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); cursor: pointer; transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease; } .ds-btn-outline:hover { transform: translateY(-1px); border-color: rgba(15, 23, 42, 0.22); box-shadow: 0 3px 8px -4px rgba(15, 23, 42, 0.15); } .ds-btn-outline:active { transform: translateY(0); }"
+    },
+    {
+      "name": "Selected Toggle Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Outline button with aria-pressed active status and a 2px electric orange underline.",
+      "html": "<button class=\"ds-btn-toggle-active\" aria-pressed=\"true\">Active Filter</button>",
+      "css": ".ds-btn-toggle-active { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #0d1119; border: 1px solid rgba(15, 23, 42, 0.22); background: linear-gradient(#f56400, #f56400) bottom center / calc(100% - 1.25rem) 2px no-repeat, #ffffff; cursor: pointer; }"
+    },
+    {
+      "name": "Content Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Opaque white surface with hairline border and resting anchor shadow.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Venue Profile</h3><p class=\"ds-card-body\">Downtown Dubai Lounge & Cafe</p></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); font-family: 'Inter', system-ui, sans-serif; } .ds-card-title { margin: 0 0 6px 0; font-size: 16px; font-weight: 600; color: #0d1119; } .ds-card-body { margin: 0; font-size: 14px; color: #646c7a; }"
+    },
+    {
+      "name": "Form Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Crisp white input field matching control radius and hairline border.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Enter venue name...\" />",
+      "css": ".ds-input { display: flex; width: 100%; height: 36px; padding: 0 12px; border-radius: 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; color: #0d1119; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.12); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); outline: none; box-sizing: border-box; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input:focus { border-color: #f56400; box-shadow: 0 0 0 3px rgba(245, 100, 0, 0.2); }"
+    },
+    {
+      "name": "Floating Glass Modal Panel",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Frosted glass overlay for dialogs, popovers, and slide-over sheets.",
+      "html": "<div class=\"ds-glass-modal\"><div class=\"ds-modal-header\">Confirm Changes</div><div class=\"ds-modal-text\">Are you sure you want to approve this review response?</div></div>",
+      "css": ".ds-glass-modal { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 12px; padding: 24px; box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.2); font-family: 'Inter', system-ui, sans-serif; max-width: 400px; } .ds-modal-header { font-size: 18px; font-weight: 600; color: #0d1119; margin-bottom: 8px; } .ds-modal-text { font-size: 14px; color: #646c7a; line-height: 1.5; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Liquid Lens",
+    "overview": "NNH AI Studio embodies crisp, disciplined utility tailored for high-standard hospitality and retail venues across the UAE (restaurants, lounges, cafes, boutiques, salons). The visual world couples the precision and restraint of Stripe and Linear with a distinctive liquid-glass physical accent. Surfaces are airy, crisp white paper, bound by hairline neutral borders that let dense business metrics and operational queues breathe with effortless clarity.\n\nVisual authority stems from absolute restraint. Every route across public marketing, authentication, onboarding, and the management dashboard renders under a unified light glass aesthetic (data-theme=\"glass\" data-mode=\"light\"). Color is strictly rationed: the entire interface is tranquil charcoal and crisp white, punctuated by exactly one primary amber-orange focal action per viewport. There are no ornamental orange outlines, no competing callouts, and no decorative gradients on content cards.\n\nDepth is functional rather than theatrical. Content cards are opaque, solid surfaces resting on subtle hairline frames; glassmorphism and backdrop blurs are reserved exclusively for floating interactive layers (command palettes, dropdown menus, sheets, and dialogs) that physically occlude background context. When a primary action calls for attention, it takes the form of a convex liquid-glass lens over radiant orange—commanding, accessible, and tactile.",
+    "keyCharacteristics": [
+      "Unified Light Glass World: Every surface shares crisp paper backgrounds, ink typography, and 12px unified radii.",
+      "Single Orange Discipline: Exactly one primary action per view claims the liquid amber-orange treatment.",
+      "Disciplined Elevation: Flat, solid content containers; translucent blur strictly limited to floating overlays.",
+      "Dual-Language Polish: Flawless typographic harmony between English (Inter) and Arabic (Tajawal).",
+      "High-Contrast Accessibility: WCAG AAA compliance on critical actions using dark ink text over radiant orange."
+    ],
+    "rules": [
+      {
+        "name": "The One Orange Rule",
+        "body": "Exactly one element per view wears the electric amber-orange primary treatment—the definitive next action the user must take. If a view has no pending primary decision, no orange is rendered.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Neutral Rule",
+        "body": "All structural borders, dividers, and card outlines must use neutral tints; borders never carry brand color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Inter and Tajawal are constrained to 400 (body/reading) and 600 (structural emphasis/headers). Never use 500 or 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Clean Headings Rule",
+        "body": "Headings never use brand orange; they are rendered strictly in deep ink charcoal (#0d1119).",
+        "section": "typography"
+      },
+      {
+        "name": "The Solid Surface Rule",
+        "body": "Content cards never use backdrop blur. Blur is reserved strictly for floating overlays that physically occlude content.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Gentle Lift Rule",
+        "body": "Interactive cards and buttons lift by exactly 1px on hover (translateY(-1px)); aggressive zoom or 3D tilt is prohibited.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Single Radius Rule",
+        "body": "Buttons, cards, form inputs, and badges share the exact same 12px radius for visual harmony.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do restrict electric amber-orange to exactly one primary action per view.",
+      "Do use dark ink text (--primary-foreground, #140e08) on primary buttons for WCAG AAA contrast.",
+      "Do preserve 12px (0.75rem) radius across all cards, buttons, fields, and badges.",
+      "Do keep content cards opaque and flat; reserve frosted glass blur strictly for floating menus and modals.",
+      "Do apply a subtle 1px hover lift (translateY(-1px)) with 150ms transition on interactive controls."
+    ],
+    "donts": [
+      "Don't use orange borders on cards, table headers, or structural dividers.",
+      "Don't use white text on the orange primary button (contrast is inadequate at 2.4:1).",
+      "Don't introduce filled green 'Approve' buttons; actions maintain outline weight with descriptive labels.",
+      "Don't add backdrop blur or frosted glass effects to resting content cards.",
+      "Don't use arbitrary font weights (500, 700); strictly adhere to 400 (regular) and 600 (semibold)."
+    ]
+  }
+}

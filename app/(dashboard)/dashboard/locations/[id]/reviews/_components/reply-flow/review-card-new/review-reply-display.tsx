@@ -19,7 +19,9 @@ export function ReviewReplyDisplay({
       <p className="text-xs font-medium text-info dark:text-info mb-1">
         {isDraft ? t("draft_reply") : t("your_reply")}
       </p>
-      <p className="text-sm text-foreground">{reply}</p>
+      <p dir="auto" className="text-sm text-foreground">
+        {reply}
+      </p>
     </div>
   );
 }

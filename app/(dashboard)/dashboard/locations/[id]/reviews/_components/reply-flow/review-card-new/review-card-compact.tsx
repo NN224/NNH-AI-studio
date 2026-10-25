@@ -168,7 +168,9 @@ export function ReviewCardCompact({
 
         {showReply && hasReplyText && (
           <div className="bg-info-bg/10 border border-info-border/20 rounded-lg p-2 mb-2">
-            <p className="text-ui-8 text-xs">{review.reply}</p>
+            <p dir="auto" className="text-ui-8 text-xs">
+              {review.reply}
+            </p>
           </div>
         )}
 

@@ -116,7 +116,7 @@ export const mdxComponents: MDXComponents = {
     ...props
   }: React.HTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
-      className="my-6 border-l-4 border-brand-500/50 bg-ui-2/50 py-3 pl-6 pr-4 italic text-ui-8"
+      className="my-6 rounded-lg border border-border bg-muted/30 py-3 px-4 italic text-foreground"
       {...props}
     >
       {children}
@@ -176,11 +176,17 @@ export const mdxComponents: MDXComponents = {
     </Card>
   ),
 
-  thead: ({ children, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
+  thead: ({
+    children,
+    ...props
+  }: React.HTMLAttributes<HTMLTableSectionElement>) => (
     <TableHeader {...props}>{children}</TableHeader>
   ),
 
-  tbody: ({ children, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
+  tbody: ({
+    children,
+    ...props
+  }: React.HTMLAttributes<HTMLTableSectionElement>) => (
     <TableBody {...props}>{children}</TableBody>
   ),
 
@@ -189,7 +195,10 @@ export const mdxComponents: MDXComponents = {
   ),
 
   th: ({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
-    <TableHead className="bg-ui-2 px-4 py-3 text-sm font-semibold text-foreground" {...props}>
+    <TableHead
+      className="bg-ui-2 px-4 py-3 text-sm font-semibold text-foreground"
+      {...props}
+    >
       {children}
     </TableHead>
   ),

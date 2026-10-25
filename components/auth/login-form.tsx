@@ -36,7 +36,7 @@ export function LoginForm({
   return (
     <>
       {/* Header */}
-      <div className="mb-10 text-center lg:text-left">
+      <div className="mb-10 text-center lg:text-start">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
           <Image
             src="/nnh-logo.png"

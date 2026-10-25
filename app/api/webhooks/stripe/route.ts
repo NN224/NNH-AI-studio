@@ -516,7 +516,7 @@ async function handleInvoicePaymentFailed(event: Stripe.Event): Promise<void> {
   const billingUrl = `${getAppUrl()}/dashboard/settings?tab=billing`;
   const subject = "Payment failed for your NNH AI Studio subscription";
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111827;">
+    <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111827;">
       <h2 style="color: #111827; margin-bottom: 16px;">Payment Failed</h2>
       <p style="font-size: 16px; line-height: 24px; color: #374151;">
         We were unable to process your card payment for your NNH AI Studio subscription.

@@ -67,8 +67,10 @@ export function DashboardLayoutClient({
           // Location detail & Settings pages: Full width, no container
           children
         ) : (
-          // Other pages: Use container with padding
-          <div className="container mx-auto p-6 flex-1">{children}</div>
+          // Other pages: Use container with padding, flex-col so footer pins to bottom
+          <div className="container mx-auto p-6 flex-1 flex flex-col">
+            {children}
+          </div>
         )}
       </main>
     </div>

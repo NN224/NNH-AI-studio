@@ -1,12 +1,12 @@
 /* Changelog: terminal-style structure on the shared light tokens. */
 
 .changelog-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
 }
 
 .info-block {
   margin-bottom: 40px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 0.9rem;
   line-height: 1.8;
 }
@@ -55,14 +55,14 @@
 }
 
 .version-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 1.4rem;
   font-weight: 700;
   color: rgb(var(--foreground));
 }
 
 .version-codename {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 0.85rem;
   color: rgb(var(--foreground));
   background: rgb(var(--muted));
@@ -73,7 +73,7 @@
 
 .version-date {
   margin-inline-start: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 0.8rem;
   color: rgb(var(--muted-foreground));
 }
@@ -82,7 +82,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 0.7rem;
   color: rgb(var(--success));
   text-transform: uppercase;
@@ -95,7 +95,7 @@
 
 .changes-table {
   width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono, monospace);
   font-size: 0.85rem;
 }
 

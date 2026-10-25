@@ -131,7 +131,7 @@ export function SiteHeader(): React.ReactElement {
               <Button asChild variant="outline" size="xs">
                 <Link href="/dashboard" className="group relative rounded-full">
                   <span>{t("nav_dashboard")}</span>
-                  <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-muted-foreground" />
+                  <ArrowRight className="size-3 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform text-muted-foreground" />
                 </Link>
               </Button>
             ) : (
@@ -145,7 +145,7 @@ export function SiteHeader(): React.ReactElement {
                 <Button asChild variant="outline" size="xs">
                   <Link href="/signup" className="group relative rounded-full">
                     <span>{t("nav_start_free")}</span>
-                    <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform text-muted-foreground" />
+                    <ArrowRight className="size-3 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform text-muted-foreground" />
                   </Link>
                 </Button>
               </>
@@ -157,7 +157,7 @@ export function SiteHeader(): React.ReactElement {
             variant="ghost"
             size="icon"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden z-10 -mr-2"
+            className="md:hidden z-10 -me-2"
             aria-label={isMobileMenuOpen ? t("close_menu") : t("open_menu")}
           >
             {isMobileMenuOpen ? (

@@ -164,14 +164,14 @@ export function BusinessTypeStep({
         >
           {isSaving ? (
             <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              <Loader2 className="w-5 h-5 me-2 animate-spin" />
               {t("saving") || "Saving..."}
             </>
           ) : (
             <>
-              {selectedType !== null && <Sparkles className="w-5 h-5 mr-2" />}
+              {selectedType !== null && <Sparkles className="w-5 h-5 me-2" />}
               {t("continue") || "Continue"}
-              <ArrowRight className="w-5 h-5 ml-2" />
+              <ArrowRight className="w-5 h-5 ms-2 rtl:rotate-180" />
             </>
           )}
         </Button>

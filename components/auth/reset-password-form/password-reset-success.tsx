@@ -27,9 +27,9 @@ export function PasswordResetSuccess({
       </h2>
       <p className="mb-6 text-sm text-ui-7">{t("password_reset_success")}</p>
       <Button asChild variant="ghost" size="auto">
-        <Link href="/login">
+        <Link href="/login" className="inline-flex items-center gap-1.5">
           {t("sign_in_now")}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 rtl:rotate-180" />
         </Link>
       </Button>
     </motion.div>

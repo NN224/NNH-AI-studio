@@ -142,7 +142,7 @@ export function ConnectGoogleStep({
           >
             <GoogleIcon />
             <span className="mx-2">{t("connect_with_google")}</span>
-            <ArrowRight className="w-5 h-5" />
+            <ArrowRight className="w-5 h-5 rtl:rotate-180" />
           </Button>
         </motion.div>
 

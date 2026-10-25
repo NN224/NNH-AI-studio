@@ -27,7 +27,7 @@ import { MobileSidebarContent } from "./mobile-sidebar-content";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { BetaBadge } from "./beta-banner";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
 import { SearchCommand } from "./search-command";
 import { NotificationsDropdown } from "./notifications-dropdown";
@@ -43,6 +43,8 @@ interface HeaderProps {
 export function Header({ user }: HeaderProps): React.JSX.Element {
   const t = useTranslations("header");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const isRtl = locale === "ar";
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -85,7 +87,6 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
         className={cn(
           "fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between",
           "border-b border-border bg-ui-1/80 backdrop-blur-xl",
-          "shadow-[inset_0_1px_0_0_rgba(255,107,0,0.1)]",
           "px-4 md:px-6",
         )}
       >
@@ -116,7 +117,7 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
                 <span className="sr-only">{t("toggle_menu")}</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-4">
+            <SheetContent side={isRtl ? "right" : "left"} className="w-72 p-4">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-start">
                   <Image

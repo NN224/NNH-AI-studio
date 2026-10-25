@@ -27,9 +27,12 @@ export function VerificationErrorState({
       <h2 className="mb-2 text-xl font-bold text-ui-12">{t("reset_failed")}</h2>
       <p className="mb-6 text-sm text-ui-7">{error}</p>
       <Button asChild variant="ghost" size="auto">
-        <Link href="/forgot-password">
+        <Link
+          href="/forgot-password"
+          className="inline-flex items-center gap-1.5"
+        >
           {t("request_new_link")}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 rtl:rotate-180" />
         </Link>
       </Button>
     </motion.div>

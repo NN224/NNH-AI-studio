@@ -153,7 +153,7 @@ export function PricingContent({
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="border-b">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
@@ -341,7 +341,7 @@ export function PricingContent({
       </section>
 
       {/* Footer */}
-      <footer className="border-t py-8">
+      <footer className="border-t py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <span>
             &copy; {new Date().getFullYear()} {t("nnh_ai_studio")}.{" "}

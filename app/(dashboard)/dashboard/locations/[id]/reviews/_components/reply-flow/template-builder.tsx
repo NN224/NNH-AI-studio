@@ -273,7 +273,7 @@ export function TemplateBuilder({
             variant="ghost"
             aria-label={t("cancel")}
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
           </Button>
           <div>
             <h2 className="text-lg font-semibold">

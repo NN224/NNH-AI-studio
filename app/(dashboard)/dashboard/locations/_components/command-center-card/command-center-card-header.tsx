@@ -31,117 +31,141 @@ export function CommandCenterCardHeader({
   const tCommon = useTranslations("common");
   const tPaused = useTranslations("location_paused");
   const coverUrl = location.coverUrl ?? location.metadata?.coverUrl ?? "";
-  const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? "";
+  const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? coverUrl;
 
   return (
-    <div className="flex items-start gap-3 p-4 border-b border-ui-12/5">
-      {/* Logo & Image Stack */}
-      <div className="relative shrink-0">
-        <div className="w-16 h-16 rounded-xl overflow-hidden bg-ui-3">
-          {coverUrl !== "" ? (
+    <div className="relative">
+      {/* Mini Cover Banner */}
+      <div className="relative h-28 w-full overflow-hidden bg-muted">
+        {coverUrl !== "" ? (
+          <>
             <Image
               src={coverUrl}
               alt={location.locationName}
-              width={64}
-              height={64}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 768px) 100vw, 400px"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-2xl font-bold text-ui-9">
-                {location.locationName.charAt(0)}
-              </span>
-            </div>
-          )}
-        </div>
-        {logoUrl !== "" && (
-          <div className="absolute -bottom-1 -end-1 w-7 h-7 rounded-lg bg-ui-2 border-2 border-ui-3 overflow-hidden">
-            <Image
-              src={logoUrl}
-              alt={tCommon("logo_alt")}
-              width={28}
-              height={28}
-              className="w-full h-full object-cover"
-            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-black/30" />
+          </>
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-muted via-muted/80 to-muted/40 flex items-center justify-center">
+            <span className="text-4xl font-bold text-muted-foreground/20 select-none">
+              {location.locationName.charAt(0)}
+            </span>
           </div>
         )}
-      </div>
 
-      {/* Info: shrinks and wraps, so the card fits 375px */}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2 mb-1">
-          <h3 className="text-ui-12 font-semibold line-clamp-1">
-            {location.locationName}
-          </h3>
-          {isPaused ? (
-            <span className="px-2 py-0.5 text-2xs font-semibold rounded-full bg-warning-bg/10 text-warning border border-warning-border/20">
-              {tPaused("badge")}
-            </span>
-          ) : (
-            <span
-              className={cn(
-                "px-2 py-0.5 text-2xs font-semibold rounded-full",
-                statusBadge.color,
-              )}
-            >
-              {statusBadge.label}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          {location.primaryCategory !== null &&
-            location.primaryCategory !== undefined &&
-            location.primaryCategory !== "" && (
-              <span className="text-ui-6">{location.primaryCategory}</span>
-            )}
-          <span className="text-ui-7 flex items-center gap-1 min-w-0 max-w-full">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate" dir="auto">
-              {formatAddress(location.address, t)}
-            </span>
-          </span>
-          {openStatus && (
-            <span
-              className={cn(
-                "flex items-center gap-1",
-                openStatus.isOpen ? "text-success" : "text-ui-6",
-              )}
-            >
+        {/* Top Badges & Actions over banner */}
+        <div className="absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 z-10">
+          {/* Status & Open/Close */}
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            {isPaused ? (
+              <span className="px-2.5 py-0.5 text-2xs font-semibold rounded-full bg-warning-bg text-primary-foreground border border-warning/40 shadow-xs">
+                {tPaused("badge")}
+              </span>
+            ) : (
               <span
                 className={cn(
-                  "w-1.5 h-1.5 rounded-full",
-                  openStatus.isOpen ? "bg-success-bg" : "bg-ui-6",
+                  "px-2.5 py-0.5 text-2xs font-semibold rounded-full shadow-xs backdrop-blur-md bg-background/90 text-foreground border border-border/40",
                 )}
+              >
+                {statusBadge.label}
+              </span>
+            )}
+
+            {openStatus && (
+              <span className="px-2 py-0.5 text-2xs font-medium rounded-full bg-black/50 text-background backdrop-blur-md flex items-center gap-1.5 shadow-xs">
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    openStatus.isOpen ? "bg-success-bg" : "bg-ui-5",
+                  )}
+                />
+                {openStatus.text}
+              </span>
+            )}
+          </div>
+
+          {/* Quick Actions (Sync & Settings) */}
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onSync();
+              }}
+              disabled={isSyncing || isPaused}
+              title={t("sync_this_location")}
+              aria-label={t("sync_this_location")}
+              className="size-7 rounded-full bg-black/40 hover:bg-black/60 text-background backdrop-blur-md border border-background/20 transition-colors"
+            >
+              <RefreshCw
+                className={cn("size-3.5", isSyncing && "animate-spin")}
               />
-              {openStatus.text}
-            </span>
-          )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              title={t("settings")}
+              aria-label={t("settings")}
+              asChild
+              className="size-7 rounded-full bg-black/40 hover:bg-black/60 text-background backdrop-blur-md border border-background/20 transition-colors"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Link href={`/dashboard/locations/${location.id}/settings`}>
+                <Settings className="size-3.5" />
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex items-center gap-1 shrink-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onSync}
-          disabled={isSyncing || isPaused}
-          title={t("sync_this_location")}
-          aria-label={t("sync_this_location")}
-        >
-          <RefreshCw className={cn("size-5", isSyncing && "animate-spin")} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t("settings")}
-          aria-label={t("settings")}
-          asChild
-        >
-          <Link href={`/dashboard/locations/${location.id}/settings`}>
-            <Settings className="size-5" />
-          </Link>
-        </Button>
+      {/* Floating Logo + Info Header */}
+      <div className="px-4 pt-0 pb-3">
+        <div className="flex items-end justify-between -mt-7 mb-2.5 relative z-10">
+          <div className="size-14 rounded-xl bg-card border-2 border-background shadow-md overflow-hidden shrink-0">
+            {logoUrl !== "" ? (
+              <Image
+                src={logoUrl}
+                alt={tCommon("logo_alt")}
+                width={56}
+                height={56}
+                className="size-full object-cover"
+              />
+            ) : (
+              <div className="size-full flex items-center justify-center font-bold text-lg bg-muted text-foreground">
+                {location.locationName.charAt(0)}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Name & Address */}
+        <div>
+          <h3 className="text-base font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+            {location.locationName}
+          </h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-1">
+            {location.primaryCategory && (
+              <span className="font-medium text-foreground/80">
+                {location.primaryCategory}
+              </span>
+            )}
+            {location.primaryCategory && location.address && <span>•</span>}
+            <span
+              className="flex items-center gap-1 truncate max-w-full"
+              dir="auto"
+            >
+              <MapPin className="size-3 shrink-0 text-muted-foreground" />
+              <span className="truncate">
+                {formatAddress(location.address, t)}
+              </span>
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -96,7 +96,7 @@ export default function FeaturesContent(): React.ReactElement {
   ];
 
   return (
-    <div className="min-h-screen bg-ui-0 text-ui-8">
+    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
       {/* Header */}
       <header className="border-b border-ui-2">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
@@ -118,7 +118,7 @@ export default function FeaturesContent(): React.ReactElement {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <Link href="/">
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
               {t("back")}
             </Link>
           </Button>
@@ -133,22 +133,16 @@ export default function FeaturesContent(): React.ReactElement {
         <h1 className="text-4xl md:text-5xl font-semibold text-ui-12 mb-6 tracking-tight">
           {t("hero_title_line1")}
           <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-brand-300">
-            {t("hero_title_line2")}
-          </span>
+          <span className="text-primary">{t("hero_title_line2")}</span>
         </h1>
         <p className="text-lg text-ui-7 max-w-2xl mx-auto mb-10">
           {t("hero_description")}
         </p>
         <div className="flex justify-center gap-4">
-          <Button
-            asChild
-            size="lg"
-            className="gap-2 shadow-[0_0_20px_rgba(255,107,0,0.3)]"
-          >
+          <Button asChild size="lg" className="gap-2">
             <Link href="/signup">
               {t("cta_trial")}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
@@ -228,14 +222,14 @@ export default function FeaturesContent(): React.ReactElement {
           <Button asChild variant="outline" size="lg" className="gap-2">
             <Link href="/signup">
               {t("cta_trial")}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </Link>
           </Button>
         </Card>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-ui-2 py-8">
+      <footer className="border-t border-ui-2 py-8 mt-auto">
         <div className="max-w-6xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">

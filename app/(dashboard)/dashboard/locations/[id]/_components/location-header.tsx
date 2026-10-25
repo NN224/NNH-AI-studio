@@ -43,7 +43,7 @@ export function LocationHeader({
         onClick={() => router.push("/dashboard/locations")}
         className="group"
       >
-        <ArrowLeft className="size-5 group-hover:-translate-x-1 transition-transform" />
+        <ArrowLeft className="size-5 group-hover:-translate-x-1 rtl:rotate-180 rtl:group-hover:translate-x-1 transition-transform" />
         <span className="text-sm font-semibold hidden sm:inline">
           {t("back_to_locations")}
         </span>
@@ -52,7 +52,7 @@ export function LocationHeader({
       <div className="h-6 w-px bg-border hidden sm:block" />
 
       {/* Location Info */}
-      <div className="flex items-center gap-3 bg-muted/50 px-3 py-1.5 rounded-2xl border border-border backdrop-blur-sm">
+      <div className="flex items-center gap-3 bg-muted/40 px-3 py-1.5 rounded-xl border border-border">
         {/* Logo */}
         <div className="w-9 h-9 rounded-lg overflow-hidden bg-muted flex items-center justify-center border border-border">
           {hasLogoUrl ? (
@@ -117,7 +117,7 @@ export function LocationHeaderSkeleton(): React.JSX.Element {
         onClick={() => router.push("/dashboard/locations")}
         className="text-muted-foreground hover:text-foreground group"
       >
-        <ArrowLeft className="size-4 group-hover:text-foreground transition-colors" />
+        <ArrowLeft className="size-4 group-hover:text-foreground transition-colors rtl:rotate-180" />
         <span className="text-sm font-medium">{t("locations")}</span>
       </Button>
       <div className="h-6 w-px bg-border" />

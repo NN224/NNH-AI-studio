@@ -54,7 +54,7 @@ export default function LocationOverviewError({
             </Button>
             <Button variant="outline" className="gap-2" asChild>
               <Link href="/dashboard/locations">
-                <ArrowLeft className="size-4" />
+                <ArrowLeft className="size-4 rtl:rotate-180" />
                 {t("back")}
               </Link>
             </Button>

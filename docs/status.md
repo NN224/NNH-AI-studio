@@ -1,6 +1,6 @@
 # Status: where we are
 
-Last updated: 2026-10-24. Keep this file current and under 150 lines.
+Last updated: 2026-10-25. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Working setup
@@ -44,10 +44,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   `lib/reviews/`. tsc + eslint clean. Remaining: split the other 5 oversized moved files
   (template-selector, auto-reply-settings, get-review-link-dialog, review-card-new,
   ai-reply-dialog, template-manager-dialog); verify the builder UI in the browser.
-- Design system: `.scratch/design-system/plan.md`. Done 2026-10-23: every colour and small
-  text size in the UI comes from `styles/tokens/`; verified identical to the live site;
-  `scripts/check-design-tokens.sh` blocks new hardcoded colours. Buttons unified on
-  `components/ui/button.tsx` (2026-10-23). Next: the owner picks the new look.
+- Design system & craft: Impeccable audit completed (document, polish, layout, colorize);
+  `DESIGN.md` documented, browser surfaces themed, directional RTL flow mirrored,
+  gradient text/side-tabs purged; `impeccable detect` clean with 0 non-advisory warnings.
 
 - Component cleanup: `.scratch/component-cleanup/plan.md` (stages 1-3 done; 21 large files
   split; every UI file under 400 lines; 45 server files still over).
@@ -99,8 +98,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 3. Language leftovers: customer emails in the recipient's language; actions that return
    `{error}` without throwing; owner admin pages (about 119 strings); unused message keys of
    the deleted homepage sections.
-4. Dashboard design pass, one tab at a time: two Offer buttons in Posts; `dir="auto"` for
-   English reviews in RTL; auth pages; `text-white` on orange.
+4. Dashboard design pass: `dir="auto"` for reviews in RTL and auth pages logical alignment done 2026-10-25; remaining: verification of merged tabs.
 5. Backlog: Google services and menus (`.scratch/google-services/spec.md`); reviews widget
    (`.scratch/reviews-widget/spec.md`); WhatsApp "send report" from the venue check; real
    dashboard screenshots on the homepage.

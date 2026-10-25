@@ -157,7 +157,7 @@ export function PasswordStrength({
       {password && (
         <p
           className={cn(
-            "text-2xs text-right transition-colors",
+            "text-2xs text-end transition-colors",
             strength === 4
               ? "text-success"
               : strength === 3

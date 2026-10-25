@@ -15,7 +15,7 @@ export function AuthLayout({ children }: AuthLayoutProps): React.JSX.Element {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
       {/* Left Side: Forms */}
-      <div className="relative z-10 flex flex-col justify-center items-center w-full h-full border-r border-ui-3">
+      <div className="relative z-10 flex flex-col justify-center items-center w-full h-full border-e border-ui-3">
         <div className="w-full max-w-md px-8 py-10 relative z-20">
           {children}
         </div>

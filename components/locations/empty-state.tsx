@@ -128,7 +128,7 @@ export function EmptyLocationsState({
                 ) : (
                   <>
                     {t("empty_continue_dashboard")}
-                    <ArrowRight className="ms-2 h-4 w-4" />
+                    <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                   </>
                 )}
               </Button>

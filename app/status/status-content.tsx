@@ -134,7 +134,7 @@ export default function StatusContent(): React.JSX.Element {
           <div className="flex items-center gap-4">
             <Button asChild variant="ghost" size="icon-xs">
               <Link href="/">
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
               </Link>
             </Button>
             <div className="flex items-center gap-2">

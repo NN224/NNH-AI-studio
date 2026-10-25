@@ -66,14 +66,6 @@ export function getOpenStatus(
 }
 
 // Helper to calculate trend direction
-export function getTrendDirection(
-  trendValue: number | null | undefined,
-): "up" | "down" | "neutral" {
-  if (trendValue === undefined || trendValue === null) return "neutral";
-  if (trendValue > 0) return "up";
-  if (trendValue < 0) return "down";
-  return "neutral";
-}
 
 // Helper to format trend value string
 export function formatTrendValue(

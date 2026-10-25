@@ -2,13 +2,17 @@
 
 import type React from "react";
 import type { ReactElement } from "react";
-import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { Star, Eye, MousePointerClick } from "lucide-react";
+import {
+  Star,
+  Eye,
+  MousePointerClick,
+  MessageSquare,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getScoreColors } from "../profile-score";
-import { StatCard } from "./stat-card";
-import { getTrendDirection, formatTrendValue } from "./helpers";
+import { formatTrendValue } from "./helpers";
 import type { LocationData } from "../location-card";
 import type { LocationPerformanceSummary } from "@/app/data/locations";
 import type { ProfileScoreResult } from "@/lib/profile/score-calculator";
@@ -20,10 +24,10 @@ function renderStars(rating: number): ReactElement[] {
     <Star
       key={`star-${i}`}
       className={cn(
-        "w-4 h-4",
+        "size-3.5",
         i < fullStars
           ? "text-warning fill-warning-bg"
-          : "text-muted-foreground fill-muted-foreground",
+          : "text-muted-foreground/30 fill-muted-foreground/10",
       )}
     />
   ));
@@ -48,87 +52,116 @@ export function CommandCenterCardStats({
   const scoreColors = getScoreColors(profileScore.percentage);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-x divide-ui-12/5">
-      {/* Rating */}
-      <StatCard
-        label={t("rating")}
-        value={rating > 0 ? rating.toFixed(1) : "—"}
-      >
-        <div className="flex gap-0.5">{renderStars(rating)}</div>
-      </StatCard>
-
-      {/* Reviews */}
-      <StatCard
-        label={t("reviews")}
-        value={location.totalReviewCount ?? 0}
-        suffix={t("total")}
-      >
-        {pendingReviews > 0 && (
-          <span className="px-2 py-0.5 bg-warning-bg/20 text-warning text-xs font-medium rounded">
-            {pendingReviews} {t("pending")}
+    <div className="px-4 pb-3 space-y-3">
+      {/* Row 1: Rating & Pending Reviews alert */}
+      <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 border border-border/50">
+        <div className="flex items-center gap-2">
+          <span className="text-base font-bold tabular-nums text-foreground">
+            {rating > 0 ? rating.toFixed(1) : "—"}
           </span>
-        )}
-      </StatCard>
-
-      {/* Views */}
-      <StatCard
-        label={t("views")}
-        value={
-          performance !== null && performance !== undefined
-            ? performance.totalViews.toLocaleString()
-            : "—"
-        }
-        suffix="7d"
-        trend={getTrendDirection(performance?.viewsTrend)}
-        trendValue={formatTrendValue(performance?.viewsTrend)}
-      >
-        <div className="flex items-center gap-1 text-ui-6">
-          <Eye className="w-3 h-3" />
-          <span className="text-xs">{t("maps_and_search")}</span>
-        </div>
-      </StatCard>
-
-      {/* Actions */}
-      <StatCard
-        label={t("actions")}
-        value={
-          performance !== null && performance !== undefined
-            ? performance.totalActions.toLocaleString()
-            : "—"
-        }
-        suffix="7d"
-        trend={getTrendDirection(performance?.actionsTrend)}
-        trendValue={formatTrendValue(performance?.actionsTrend)}
-      >
-        <div className="flex items-center gap-1 text-ui-6">
-          <MousePointerClick className="w-3 h-3" />
-          <span className="text-xs">{t("calls_clicks_dir")}</span>
-        </div>
-      </StatCard>
-
-      {/* Profile Score */}
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-ui-6 text-xs font-medium uppercase tracking-wider">
-            {t("profile")}
-          </span>
-          <span className={cn("text-xs", scoreColors.text)}>
-            {profileScore.percentage >= 85 ? t("complete") : t("incomplete")}
+          <div className="flex gap-0.5">{renderStars(rating)}</div>
+          <span className="text-2xs text-muted-foreground">
+            ({location.totalReviewCount ?? 0} {t("reviews")})
           </span>
         </div>
-        <div className="flex items-baseline gap-2 mb-2">
+
+        <div>
+          {pendingReviews > 0 ? (
+            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-warning-bg/15 text-warning border border-warning-border/30 flex items-center gap-1">
+              <MessageSquare className="size-3" />
+              <span>
+                {pendingReviews} {t("pending")}
+              </span>
+            </span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full text-2xs font-medium text-success bg-success-bg/10 flex items-center gap-1">
+              <Check className="size-3" />
+              <span>{t("status_all_good")}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Row 2: 7-day Performance Tiles */}
+      <div className="grid grid-cols-2 gap-2">
+        {/* Views */}
+        <div className="p-2.5 rounded-lg bg-muted/30 border border-border/50">
+          <div className="flex items-center justify-between text-2xs text-muted-foreground mb-1">
+            <span className="flex items-center gap-1">
+              <Eye className="size-3 shrink-0" />
+              <span>{t("views")} (7d)</span>
+            </span>
+            {performance?.viewsTrend !== undefined &&
+              performance?.viewsTrend !== null && (
+                <span
+                  className={cn(
+                    "font-medium text-2xs tabular-nums",
+                    performance.viewsTrend >= 0
+                      ? "text-success"
+                      : "text-danger",
+                  )}
+                >
+                  {formatTrendValue(performance.viewsTrend)}
+                </span>
+              )}
+          </div>
+          <div className="text-lg font-bold text-foreground tabular-nums">
+            {performance ? performance.totalViews.toLocaleString() : "—"}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="p-2.5 rounded-lg bg-muted/30 border border-border/50">
+          <div className="flex items-center justify-between text-2xs text-muted-foreground mb-1">
+            <span className="flex items-center gap-1">
+              <MousePointerClick className="size-3 shrink-0" />
+              <span>{t("actions")} (7d)</span>
+            </span>
+            {performance?.actionsTrend !== undefined &&
+              performance?.actionsTrend !== null && (
+                <span
+                  className={cn(
+                    "font-medium text-2xs tabular-nums",
+                    performance.actionsTrend >= 0
+                      ? "text-success"
+                      : "text-danger",
+                  )}
+                >
+                  {formatTrendValue(performance.actionsTrend)}
+                </span>
+              )}
+          </div>
+          <div className="text-lg font-bold text-foreground tabular-nums">
+            {performance ? performance.totalActions.toLocaleString() : "—"}
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3: Profile Score Bar */}
+      <div className="pt-1">
+        <div className="flex items-center justify-between text-xs mb-1">
+          <span className="text-muted-foreground text-2xs">{t("profile")}</span>
           <span
-            className={cn("text-3xl font-bold tabular-nums", scoreColors.text)}
+            className={cn(
+              "text-2xs font-semibold tabular-nums",
+              scoreColors.text,
+            )}
           >
-            {profileScore.percentage}%
+            {profileScore.percentage}%{" "}
+            <span className="text-muted-foreground font-normal">
+              {profileScore.percentage >= 85
+                ? `(${t("complete")})`
+                : `(${t("incomplete")})`}
+            </span>
           </span>
         </div>
-        <div className="h-2 bg-ui-3 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${profileScore.percentage}%` }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className={cn("h-full rounded-full", scoreColors.bg)}
+        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-500",
+              scoreColors.bg,
+            )}
+            style={{ width: `${profileScore.percentage}%` }}
           />
         </div>
       </div>

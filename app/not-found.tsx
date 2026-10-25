@@ -33,7 +33,7 @@ export default function RootNotFound(): React.ReactElement {
 
         {/* 404 Content */}
         <div className="space-y-4">
-          <h1 className="text-9xl font-bold gradient-text-orange">404</h1>
+          <h1 className="text-9xl font-bold text-primary">404</h1>
           <h2 className="text-3xl font-bold text-foreground">
             {t("page_not_found")}
           </h2>
@@ -56,7 +56,7 @@ export default function RootNotFound(): React.ReactElement {
             className="gap-2"
             onClick={() => window.history.back()}
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
             {t("go_back")}
           </Button>
         </div>
@@ -64,12 +64,8 @@ export default function RootNotFound(): React.ReactElement {
         {/* Quick Links */}
         <Card className="border border-primary/20 glass mt-8">
           <CardHeader>
-            <CardTitle className="text-lg">
-              {t("quick_links")}
-            </CardTitle>
-            <CardDescription>
-              {t("navigate_to_common_pages")}
-            </CardDescription>
+            <CardTitle className="text-lg">{t("quick_links")}</CardTitle>
+            <CardDescription>{t("navigate_to_common_pages")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

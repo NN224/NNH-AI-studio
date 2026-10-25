@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import { getCachedAuth } from "@/lib/auth";
 import { getLocation } from "@/app/data/locations";
-import { logger } from "@/lib/logger";
 import { isValidUUID } from "@/lib/utils/validation";
 
 interface PageProps {
@@ -50,25 +49,12 @@ export async function generateMetadata({
 export default async function LocationRootPage({
   params,
 }: PageProps): Promise<React.JSX.Element> {
-  try {
-    const { id } = await params;
+  const { id } = await params;
 
-    // Validate UUID before redirect
-    if (!id || !isValidUUID(id)) {
-      redirect("/dashboard/locations");
-    }
-
-    redirect(`/dashboard/locations/${id}/overview`);
-  } catch (error) {
-    logger.error({
-      action: "locationRootPageRedirect",
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to process location redirect",
-      stack: error instanceof Error ? error.stack : undefined,
-      locationId: "unknown",
-    });
+  // Validate UUID before redirect
+  if (!id || !isValidUUID(id)) {
     redirect("/dashboard/locations");
   }
+
+  redirect(`/dashboard/locations/${id}/overview`);
 }

@@ -3,12 +3,10 @@
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { useLocale, useTranslations } from "next-intl";
-import { MessageSquare, Edit } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { MessageSquare, ArrowRight, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LocationData } from "../location-card";
 
-// Helper function to format time ago
 function formatTimeAgo(
   date: Date,
   locale: string,
@@ -41,28 +39,43 @@ export function CommandCenterCardFooter({
   const locale = useLocale();
 
   return (
-    <div className="p-3 bg-ui-3/30 border-t border-ui-12/5 flex flex-wrap items-center justify-between gap-2">
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-2",
-          isPaused && "invisible",
-        )}
-      >
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/dashboard/locations/${location.id}/reviews`}>
-            <MessageSquare className="size-3.5" />
-            {t("reply_to_reviews")}
+    <div className="p-3 bg-muted/20 border-t border-border/50 flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        {/* Main Action: Go to Dashboard */}
+        <Button
+          size="sm"
+          className="flex-1 justify-between gap-1.5"
+          disabled={isPaused}
+          asChild
+        >
+          <Link
+            href={`/dashboard/locations/${location.id}/overview`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="flex items-center gap-1.5">
+              <LayoutDashboard className="size-3.5" />
+              <span>{t("view_dashboard")}</span>
+            </span>
+            <ArrowRight className="size-3.5 rtl:rotate-180" />
           </Link>
         </Button>
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/dashboard/locations/${location.id}/profile`}>
-            <Edit className="size-3.5" />
-            {t("edit_profile")}
+
+        {/* Secondary: Reply to Reviews */}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isPaused}
+          asChild
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Link href={`/dashboard/locations/${location.id}/reviews`}>
+            <MessageSquare className="size-3.5" />
+            <span className="hidden sm:inline">{t("reply_to_reviews")}</span>
           </Link>
         </Button>
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-ui-6">
+      <div className="flex items-center justify-between text-2xs text-muted-foreground px-0.5">
         <span>
           {location.lastSyncAt !== null && location.lastSyncAt !== undefined
             ? t("last_synced", {

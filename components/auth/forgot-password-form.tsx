@@ -64,7 +64,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
   return (
     <>
       {/* Header */}
-      <div className="mb-10 text-center lg:text-left">
+      <div className="mb-10 text-center lg:text-start">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
           <Image
             src="/nnh-logo.png"
@@ -131,7 +131,7 @@ function ForgotPasswordFormContent({
       transition={{ duration: 0.2 }}
       className="space-y-5"
     >
-      <div className="space-y-1 text-center lg:text-left">
+      <div className="space-y-1 text-center lg:text-start">
         <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("reset_password_title")}
         </h1>
@@ -164,13 +164,13 @@ function ForgotPasswordFormContent({
             {t("email")}
           </Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
+            <Mail className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="email"
               type="email"
               placeholder={t("placeholder_email")}
               {...register("email")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 ps-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email && (
@@ -191,7 +191,7 @@ function ForgotPasswordFormContent({
         className="text-muted-foreground hover:text-foreground"
       >
         <Link href="/login" className="flex items-center justify-center gap-2">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
           {t("back_to_sign_in")}
         </Link>
       </Button>
@@ -225,7 +225,7 @@ function EmailSentSuccess({
       <p className="mb-6 text-xs text-ui-6">{t("check_spam")}</p>
       <Button asChild variant="ghost" size="auto">
         <Link href="/login">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
           {t("back_to_sign_in")}
         </Link>
       </Button>

@@ -2,7 +2,9 @@
 
 import type React from "react";
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { AIInsightsBanner } from "../ai-insights-banner";
 import { SyncProgressBar } from "../sync-progress-bar";
 import { LocationsMap } from "../locations-map/locations-map";
@@ -40,6 +42,7 @@ export function LocationsContainer({
   locationLimit,
   performanceMap,
 }: LocationsContainerProps): React.JSX.Element {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [currentPage, setCurrentPage] = useState(1);
@@ -101,7 +104,12 @@ export function LocationsContainer({
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        "flex-1 flex flex-col space-y-6 w-full",
+        initialLocations.length === 1 && "max-w-5xl mx-auto",
+      )}
+    >
       {/* Header with Quick Actions */}
       <LocationsHeader
         initialLocations={initialLocations}
@@ -135,7 +143,7 @@ export function LocationsContainer({
               />
             )}
 
-          {/* Search & Filter */}
+          {/* Search & Filter Toolbar (List / Map view switcher) */}
           <LocationsToolbar
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
@@ -158,7 +166,11 @@ export function LocationsContainer({
               <LocationsMap
                 locations={filteredLocations}
                 selectedLocationId={null}
-                onLocationSelect={() => {}}
+                onLocationSelect={(id) => {
+                  if (id) {
+                    router.push(`/dashboard/locations/${id}/overview`);
+                  }
+                }}
                 onLocationHover={() => {}}
               />
             </div>

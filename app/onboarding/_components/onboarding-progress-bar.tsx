@@ -72,9 +72,9 @@ export function OnboardingProgressBar({
                 onClick={onBack}
                 variant="ghost"
                 size="sm"
-                className="text-ui-6 hover:text-ui-12 gap-1.5 -ml-2"
+                className="text-ui-6 hover:text-ui-12 gap-1.5 -ms-2"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
                 {t("back") || "Back"}
               </Button>
             ) : (

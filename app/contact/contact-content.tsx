@@ -58,7 +58,7 @@ export default function ContactContent(): ReactElement {
   };
 
   return (
-    <div className="min-h-screen bg-ui-0 text-ui-8">
+    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
       {/* Header */}
       <header className="border-b border-ui-2">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
@@ -77,7 +77,7 @@ export default function ContactContent(): ReactElement {
             href="/"
             className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
             {t("back")}
           </Link>
         </div>
@@ -265,7 +265,7 @@ export default function ContactContent(): ReactElement {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-ui-2 py-8 mt-12">
+      <footer className="border-t border-ui-2 py-8 mt-auto">
         <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">

@@ -5,11 +5,15 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CommandCenterCard } from "../command-center-card/command-center-card";
+import { SingleLocationShowcase } from "../command-center-card/single-location-showcase";
 import { LocationLimitNotice } from "../location-limit-notice";
 import { RemovedLocationsNotice } from "../removed-locations-notice";
 import { LocationClaimConflictsNotice } from "../location-claim-conflicts-notice";
 import type { LocationData } from "../location-card";
-import type { LocationLimit, LocationPerformanceSummary } from "@/app/data/locations";
+import type {
+  LocationLimit,
+  LocationPerformanceSummary,
+} from "@/app/data/locations";
 
 interface LocationsListProps {
   locationLimit?: LocationLimit | null;
@@ -47,14 +51,21 @@ export function LocationsList({
             </Button>
           }
         />
+      ) : filteredLocations.length === 1 && !searchQuery.trim() ? (
+        <SingleLocationShowcase
+          location={filteredLocations[0]}
+          performance={performanceMap?.[filteredLocations[0].id] ?? null}
+        />
       ) : (
-        paginatedLocations.map((location) => (
-          <CommandCenterCard
-            key={location.id}
-            location={location}
-            performance={performanceMap?.[location.id] ?? null}
-          />
-        ))
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {paginatedLocations.map((location) => (
+            <CommandCenterCard
+              key={location.id}
+              location={location}
+              performance={performanceMap?.[location.id] ?? null}
+            />
+          ))}
+        </div>
       )}
 
       <RemovedLocationsNotice />

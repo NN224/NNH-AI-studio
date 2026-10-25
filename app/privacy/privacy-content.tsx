@@ -11,7 +11,7 @@ export default function PrivacyContent(): ReactElement {
   const t = useTranslations("legal");
 
   return (
-    <div className="min-h-screen bg-ui-0 text-ui-8">
+    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
       {/* Header */}
       <header className="border-b border-ui-2">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
@@ -26,9 +26,14 @@ export default function PrivacyContent(): ReactElement {
               NNH AI Studio
             </span>
           </Link>
-          <Button asChild variant="ghost" size="auto" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <Button
+            asChild
+            variant="ghost"
+            size="auto"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
             <Link href="/">
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
               {t("back_to_home")}
             </Link>
           </Button>
@@ -144,7 +149,7 @@ export default function PrivacyContent(): ReactElement {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-ui-2 py-8">
+      <footer className="border-t border-ui-2 py-8 mt-auto">
         <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">

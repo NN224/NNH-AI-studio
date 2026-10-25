@@ -104,7 +104,7 @@ export function SignInForm({
       transition={{ duration: 0.2 }}
       className="space-y-5"
     >
-      <div className="space-y-1 text-center lg:text-left">
+      <div className="space-y-1 text-center lg:text-start">
         <h1 className="text-2xl tracking-tight text-ui-12 font-semibold">
           {t("welcome_back_title")}
         </h1>
@@ -165,13 +165,13 @@ export function SignInForm({
             {t("email")}
           </Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
+            <Mail className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="email"
               type="email"
               placeholder={t("placeholder_email")}
               {...register("email")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 ps-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
           </div>
           {errors.email && (
@@ -189,20 +189,20 @@ export function SignInForm({
             </Button>
           </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
+            <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ui-6" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               {...register("password")}
-              className="h-10 bg-ui-2/50 border-ui-3 pl-10 pr-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 bg-ui-2/50 border-ui-3 ps-10 pe-10 text-ui-12 placeholder:text-ui-6 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
             <Button
               type="button"
               variant="ghost"
               size="auto"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
+              className="absolute end-3 top-1/2 -translate-y-1/2"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -235,7 +235,7 @@ export function SignInForm({
         <LoadingButton isLoading={isPending} loadingText={t("signing_in")}>
           <>
             {t("sign_in")}
-            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
           </>
         </LoadingButton>
       </form>

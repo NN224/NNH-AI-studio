@@ -97,7 +97,7 @@ export default function OverviewLoading(): React.JSX.Element {
         </Card>
 
         {/* AI Learning Skeleton */}
-        <Card className="border-violet-500/20 bg-gradient-to-br from-violet-950/20 to-purple-950/20 p-4">
+        <Card className="p-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Skeleton className="size-8 rounded-lg" />
