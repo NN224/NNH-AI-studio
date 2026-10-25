@@ -267,7 +267,7 @@ export function ReviewsClient({
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
-    <div className="p-4 space-y-3">
+    <div className="space-y-3">
       {/* Expired Google banner */}
       <ExpiredGoogleBanner isGoogleExpired={isGoogleExpired} />
 

@@ -1,20 +1,27 @@
-import { Metadata } from "next";
+import type React from "react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getEntitlements } from "@/app/data/subscription";
-import { getLocation } from "@/app/data/locations";
+import { getLocation, type LocationDetail } from "@/app/data/locations";
 import {
   getLocationReviews,
+  type LocationReviewsResult,
   type ReviewsFilter,
   type ReviewsSortBy,
 } from "@/app/data/reviews";
+import {
+  getLocationReviewStats,
+  type LocationReviewStats,
+} from "@/app/data/review-stats";
 import {
   normalizeAutoReplyFlags,
   type AutoReplyFlags,
 } from "@/lib/reviews/auto-reply-settings";
 import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
+import { ReviewsSideColumn } from "./_components/reviews-side-column";
 import ReviewsLoading from "./reviews-loading";
 
 export const metadata: Metadata = {
@@ -31,24 +38,20 @@ interface ReviewsPageProps {
   }>;
 }
 
-/**
- * Server Component that pre-fetches critical data in parallel,
- * then streams the client component with initial props.
- */
-async function ReviewsDataFetcher({
-  locationId,
-  initialFilter,
-  initialSortBy,
-}: {
-  locationId: string;
-  initialFilter: ReviewsFilter;
-  initialSortBy: ReviewsSortBy;
-}): Promise<React.JSX.Element> {
-  // Dynamically import client component (keeps bundle clean)
-  const { ReviewsClient } = await import("./reviews-client");
+interface LoadedReviewsTabData {
+  location: LocationDetail | null;
+  initialReviewsData: LocationReviewsResult | null;
+  reviewStats: LocationReviewStats | null;
+  entitlements: Awaited<ReturnType<typeof getEntitlements>>;
+  isGoogleExpired: boolean;
+}
 
-  // Fetch location + subscription + reviews + Google account connection status IN PARALLEL on server
-  const [location, initialReviewsData, entitlements, accountRows] =
+async function loadReviewsTabData(
+  locationId: string,
+  initialFilter: ReviewsFilter,
+  initialSortBy: ReviewsSortBy,
+): Promise<LoadedReviewsTabData> {
+  const [location, initialReviewsData, reviewStats, entitlements, accountRows] =
     await Promise.all([
       getLocation(locationId),
       getLocationReviews({
@@ -58,6 +61,7 @@ async function ReviewsDataFetcher({
         filter: initialFilter,
         sortBy: initialSortBy,
       }),
+      getLocationReviewStats(locationId),
       getEntitlements(),
       db
         .select({ status: googleAccounts.status })
@@ -67,49 +71,111 @@ async function ReviewsDataFetcher({
         .limit(1),
     ]);
 
-  if (!location) {
-    notFound();
-  }
+  return {
+    location,
+    initialReviewsData,
+    reviewStats,
+    entitlements,
+    isGoogleExpired: (accountRows[0]?.status ?? "disconnected") !== "connected",
+  };
+}
 
-  const googleStatus = accountRows[0]?.status ?? "disconnected";
-  const isGoogleExpired = googleStatus !== "connected";
-
-  const metadata = location.metadata as {
+function buildLocationProps(location: LocationDetail): {
+  initialLocationData: {
+    name: string;
+    placeId: string | null;
+    mapsUri: string | null;
+    logoUrl: string | null;
+    googleReviewCount: number | null;
+  };
+  initialAutoReplyPreferences: {
+    autonomousEnabled: boolean;
+    autoReplyPositive: boolean;
+    autoReplyNegative: boolean;
+  };
+} {
+  const locationMeta = location.metadata as {
     placeId?: string | null;
     mapsUri?: string | null;
     logoUrl?: string | null;
   } | null;
-
   const normalizedAutoReply = normalizeAutoReplyFlags({
     enabled: location.autonomousEnabled ?? false,
     settings:
       (location.autonomousSettings as Partial<AutoReplyFlags> | null) ?? null,
   });
 
+  return {
+    initialLocationData: {
+      name: location.locationName,
+      placeId: locationMeta?.placeId ?? null,
+      mapsUri: locationMeta?.mapsUri ?? null,
+      logoUrl: locationMeta?.logoUrl ?? null,
+      googleReviewCount: location.totalReviewCount ?? null,
+    },
+    initialAutoReplyPreferences: {
+      autonomousEnabled: location.autonomousEnabled ?? false,
+      autoReplyPositive: normalizedAutoReply.autoReplyPositive,
+      autoReplyNegative: normalizedAutoReply.autoReplyNegative,
+    },
+  };
+}
+
+interface ReviewsDataFetcherProps {
+  locationId: string;
+  initialFilter: ReviewsFilter;
+  initialSortBy: ReviewsSortBy;
+}
+
+/**
+ * Server Component that pre-fetches critical data in parallel,
+ * then streams the client inbox alongside the sticky review insights column.
+ */
+async function ReviewsDataFetcher({
+  locationId,
+  initialFilter,
+  initialSortBy,
+}: ReviewsDataFetcherProps): Promise<React.JSX.Element> {
+  const [{ ReviewsClient }, data] = await Promise.all([
+    import("./reviews-client"),
+    loadReviewsTabData(locationId, initialFilter, initialSortBy),
+  ]);
+
+  if (data.location === null || data.reviewStats === null) {
+    notFound();
+  }
+
+  const { initialLocationData, initialAutoReplyPreferences } =
+    buildLocationProps(data.location);
+  const { initialReviewsData, reviewStats, entitlements } = data;
+
   return (
-    <ReviewsClient
-      locationId={locationId}
-      initialLocationData={{
-        name: location.locationName,
-        placeId: metadata?.placeId ?? null,
-        mapsUri: metadata?.mapsUri ?? null,
-        logoUrl: metadata?.logoUrl ?? null,
-        googleReviewCount: location.totalReviewCount ?? null,
-      }}
-      initialAutoReplyPreferences={{
-        autonomousEnabled: location.autonomousEnabled ?? false,
-        autoReplyPositive: normalizedAutoReply.autoReplyPositive,
-        autoReplyNegative: normalizedAutoReply.autoReplyNegative,
-      }}
-      canDraftReplies={entitlements.features.ai}
-      repliesUsed={entitlements.usage.aiRepliesPerMonth}
-      repliesLimit={entitlements.quotas.aiRepliesPerMonth}
-      repliesRemaining={entitlements.remaining.aiRepliesPerMonth}
-      initialReviewsData={initialReviewsData}
-      initialFilter={initialFilter}
-      initialSortBy={initialSortBy}
-      isGoogleExpired={isGoogleExpired}
-    />
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
+          <ReviewsClient
+            locationId={locationId}
+            initialLocationData={initialLocationData}
+            initialAutoReplyPreferences={initialAutoReplyPreferences}
+            canDraftReplies={entitlements.features.ai}
+            repliesUsed={entitlements.usage.aiRepliesPerMonth}
+            repliesLimit={entitlements.quotas.aiRepliesPerMonth}
+            repliesRemaining={entitlements.remaining.aiRepliesPerMonth}
+            initialReviewsData={initialReviewsData}
+            initialFilter={initialFilter}
+            initialSortBy={initialSortBy}
+            isGoogleExpired={data.isGoogleExpired}
+          />
+        </div>
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+          <ReviewsSideColumn
+            stats={reviewStats}
+            totalCount={initialReviewsData?.totalCount ?? 0}
+            repliedCount={initialReviewsData?.repliedCount ?? 0}
+          />
+        </aside>
+      </div>
+    </div>
   );
 }
 
