@@ -28,3 +28,10 @@ that does the work. This also fills the page with useful content instead of empt
   post, review drafts, search keywords) and what is new.
 - Data rules stay: real data only; nothing that needs a paid rank or competitor API.
 - Notes and the Localo comparison: `.scratch/dashboard-fill/localo-ideas.md`.
+
+## Update 2026-10-26: phase 2 dropped
+
+Owner's call: the content calendar (idea 3) and a one-tap "approve and publish" on the Overview are
+not needed on this page. Publishing stays in the Posts tab ("Open in Posts" from the suggested post
+card). Phase 1 (ideas 1, 2, 4, 5) is the finished Overview. The calendar in the static prototype
+(`app/preview/design/overview/`) is not to be built.

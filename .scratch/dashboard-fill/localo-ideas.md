@@ -80,5 +80,5 @@ Layout comes after we agree on the content, and it is designed for these blocks,
 
 Phase 1 (data exists, mostly UI): reviews block, tasks with AI where a generator exists,
 numbers with code-computed reasons, search terms with match.
-Phase 2 (new logic): content calendar (month view of real posts + the pending suggestion,
+Phase 2 (DROPPED by the owner 2026-10-26, not needed on this page): content calendar (month view of real posts + the pending suggestion,
 approve = publish), then multi-day drafts and a scheduled-publish job (AI quota cost; owner decides).
