@@ -2676,51 +2676,6 @@
     "next_page": "Next page",
     "last_page": "Last page"
   },
-  "narrative": {
-    "live_data": "Live data",
-    "status_excellent": "Excellent",
-    "status_good": "Good",
-    "status_needs_attention": "Needs Attention",
-    "views_intro": "This week,",
-    "people_found_you": "people found your business",
-    "vs_last_week_of": "from {previous} last week",
-    "context_strong_growth": "Strong growth — keep it up!",
-    "context_stable": "Holding steady.",
-    "context_slight_dip": "A slight dip — typical for weekly fluctuations.",
-    "context_moderate_dip": "A moderate dip — consider boosting activity.",
-    "context_significant_drop": "A significant drop — worth investigating.",
-    "rating_holds_at": "Your rating holds at",
-    "no_pending_reviews": "— no pending reviews ✓",
-    "customers_took": "Customers took",
-    "actions_this_week": "actions this week.",
-    "action_directions": "directions",
-    "action_calls": "calls",
-    "action_website": "website clicks",
-    "compared_to_last_week": "Compared to last week",
-    "last_week_short": "prev",
-    "metric_views": "Profile Views",
-    "metric_searches": "Search Appearances",
-    "metric_actions": "Total Actions",
-    "suggested_next": "Suggested Next Steps",
-    "all_looking_good": "Everything looks good — no urgent actions needed.",
-    "suggest_reply_reviews": "Reply to reviews",
-    "suggest_reply_reviews_detail": "{count} reviews are waiting for your response",
-    "suggest_create_post": "Create a new post",
-    "suggest_create_post_detail_days": "No posts in {days} days — regular posts boost engagement",
-    "suggest_create_post_detail_never": "You haven't posted yet — start engaging your audience",
-    "suggest_views_dropped": "Views dropped {percent}%",
-    "suggest_views_dropped_detail": "This is often normal weekly variation — consider a promotional post",
-    "suggest_ask_reviews": "Ask visitors for reviews",
-    "suggest_ask_reviews_detail": "{visitors} people got directions this week — great time to collect reviews",
-    "no_data_first_sync_notice": "Google performance data will appear here after your first sync.",
-    "view_on_maps": "View on Google Maps",
-    "metric_directions": "Direction requests",
-    "metric_calls": "Calls",
-    "metrics_sync_note": "Performance metrics will appear after your first sync.",
-    "suggest_complete_profile": "Complete your profile",
-    "suggest_complete_profile_detail": "Your profile score is {score}%. Complete missing details to boost ranking.",
-    "pending_reviews_need_reply": "{count, plural, one {# review needs a reply} other {# reviews need a reply}}"
-  },
   "review_templates": {
     "manage_templates": "Manage Templates",
     "manage_templates_desc": "Create and manage reply templates for faster responses",
@@ -3125,6 +3080,14 @@
     "show_qr": "Show QR",
     "hide_qr": "Hide QR"
   },
+  "overview_search_terms": {
+    "title": "What people search",
+    "per_month": "{count} a month",
+    "in_profile": "In your profile",
+    "missing": "Missing",
+    "add": "Add",
+    "add_aria": "Add {term} to your profile description"
+  },
   "overview_priority": {
     "card_label": "Top priority this week",
     "all_good_banner": "Nothing urgent this week, your profile is in good shape",
@@ -3170,6 +3133,24 @@
     "action_view_solution": "Take action",
     "more_priorities_title": "Other priorities",
     "see_all_checks": "{count, plural, =1 {See 1 check on Profile} other {See all # checks on Profile}}"
+  },
+  "overview_reasons": {
+    "title": "How you're doing · last 7 days",
+    "metric_views": "Profile views",
+    "metric_searches": "Searches",
+    "metric_calls": "Calls",
+    "metric_directions": "Directions",
+    "reason_no_post_days": "No post in {days, plural, one {# day} other {# days}}.",
+    "reason_no_posts_yet": "No posts published yet.",
+    "reason_posting_slowed": "{current, plural, one {# post} other {# posts}} this week, down from {previous}.",
+    "reason_new_low_star": "{count, plural, one {# new low-star review} other {# new low-star reviews}} this week.",
+    "reason_unreplied_low_star": "{count, plural, one {# low-star review without a reply} other {# low-star reviews without a reply}}.",
+    "reason_hours_missing": "Opening hours are not set.",
+    "reason_phone_missing": "Phone number is missing on your profile.",
+    "action_post": "Draft a post",
+    "action_reply_reviews": "Reply to reviews",
+    "action_fix_hours": "Fix hours",
+    "action_add_phone": "Add phone number"
   },
   "removedLocations": {
     "notice": "{count, plural, one {# removed location} other {# removed locations}}",
@@ -3534,6 +3515,17 @@
         }
       }
     }
+  },
+  "overview_layout": {
+    "needs_title": "Needs you today",
+    "needs_intro": "Ready for your yes or no. Nothing goes to Google until you approve it.",
+    "needs_count": "{count, plural, one {# thing needs you today} other {# things need you today}}",
+    "nothing_needs": "Nothing needs you today",
+    "profile_complete": "Profile complete",
+    "score_aria": "Profile {value}% complete",
+    "rating_aria": "Rated {rating} out of 5",
+    "reviews_count": "{count, plural, one {# review} other {# reviews}}",
+    "view_on_maps": "View on Google Maps"
   },
   "profile_hub": {
     "on_this_page": "On this page",

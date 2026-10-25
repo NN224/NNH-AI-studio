@@ -117,7 +117,7 @@ export interface DailyBriefData {
  * Performance data for overview dashboard
  * Compares this week vs last week using Google Business Profile API
  */
-export type OverviewPerformanceData = {
+type OverviewPerformanceData = {
   comparison: PeriodComparison;
 } | null;
 

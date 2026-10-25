@@ -57,3 +57,28 @@ with its reason and an action the AI can do.
   posts mention it, with a fix when they do not.
 
 Layout comes after we agree on the content, and it is designed for these blocks, not borrowed.
+
+## Code map per idea (2026-10-25, Explore agent, read-only)
+
+1. Numbers: weekly comparison exists (`getPerformanceComparison`, `app/data/overview.ts`), shown by
+   MetricsStrip + NarrativeHero. No reason logic anywhere, no per-metric action.
+   Plan: reasons computed in code (no AI cost): posts this week vs last, new 1-2 star reviews,
+   open profile gaps, from tables we already have.
+2. Tasks: score + ranked gaps exist (`getLocationAudit`, `lib/audit/priorities.ts`); every action is a
+   link. Approve-then-execute exists only in chat (`executeApprovedAgentToolAction`). AI fixes that
+   exist: description (`generateDescription`, paid), post draft, profile fields, attributes.
+   Plan: "Let the AI do it" only where a generator exists; the rest keep their link.
+3. Calendar: `posts.publishedAt/scheduledAt`, `suggested_posts` (one pending at a time,
+   `scheduledFor` never filled). No calendar view, no scheduled-publish job.
+   Checked: the overview button is "Mark as posted" (copy text, post by hand); it never publishes.
+   Not a bug, by design; idea 3 replaces it with approve = publish via `publishLocalPost`.
+4. Reviews: complete flow exists (drafts, edit, approve, batch, send to Google, quota).
+5. Search terms: live monthly fetch (`getSearchKeywords`), not stored; no matching against
+   description/categories/posts. Plan: plain text match in code, fix links.
+
+## Proposed order
+
+Phase 1 (data exists, mostly UI): reviews block, tasks with AI where a generator exists,
+numbers with code-computed reasons, search terms with match.
+Phase 2 (new logic): content calendar (month view of real posts + the pending suggestion,
+approve = publish), then multi-day drafts and a scheduled-publish job (AI quota cost; owner decides).

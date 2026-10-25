@@ -99,7 +99,7 @@ function SideColumnSkeleton(): React.JSX.Element {
 export default function ReviewsLoading(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-3">
           <SummaryBarSkeleton />
           <InboxListSkeleton />

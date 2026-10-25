@@ -1,21 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
-import { PriorityCard } from "./PriorityCard";
-import { NarrativeHero } from "./NarrativeHero";
-import { MetricsStrip } from "./MetricsStrip";
 import { DailyBriefCard } from "./DailyBriefCard";
-import { MorePriorities } from "./MorePriorities";
+import { NeedsYouQueue } from "./needs-you-queue";
+import { OverviewHeader } from "./overview-header";
 import type { LocationDetail } from "@/app/data/locations";
-import type {
-  DailyBriefData,
-  OverviewPerformanceData,
-} from "@/app/data/overview";
+import type { DailyBriefData } from "@/app/data/overview";
+import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
 import type { Priority } from "@/lib/audit/priorities";
 import { sanitizeUrl } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import type { DraftActionHandler, DraftEditHandler } from "./ReviewDraftCard";
 import type {
   PostActionHandler,
@@ -27,7 +20,8 @@ type BriefMode = "daily" | "weekly" | "none";
 interface OverviewContentProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
-  performanceData: OverviewPerformanceData;
+  profileScore: number | null;
+  aside: React.ReactNode;
   canUseDailyBrief: boolean;
   briefMode?: BriefMode;
   remainingReplies?: number;
@@ -49,7 +43,8 @@ interface OverviewContentProps {
 export function OverviewContent({
   location,
   briefData,
-  performanceData,
+  profileScore,
+  aside,
   canUseDailyBrief,
   briefMode,
   remainingReplies,
@@ -68,75 +63,64 @@ export function OverviewContent({
   handleRegeneratePost,
 }: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
-  const tPriority = useTranslations("overview_priority");
   const locationId = location.id;
   const locationName = location.locationName ?? "";
   const primaryName = locationName.trim().split(" ")[0] ?? "";
   const displayName =
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
-  const comparison = performanceData?.comparison ?? null;
   const sanitizedMapsUri = sanitizeUrl(location.metadata?.mapsUri ?? null);
 
-  return (
-    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto scrollbar-thin max-w-7xl mx-auto w-full [&>*]:shrink-0">
-      {/* 1. PriorityCard (or all-good green banner) */}
-      {priorities.length > 0 && priorities[0] ? (
-        <PriorityCard
-          priority={priorities[0]}
-          locationId={locationId}
-          locationName={locationName}
-          reviewUrl={reviewUrl}
-        />
-      ) : (
-        <Button asChild variant="outline" size="lg" className="group gap-2.5">
-          <Link href={`/dashboard/locations/${locationId}/profile`}>
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
-            <span className="flex-1">{tPriority("all_good_banner")}</span>
-            <ArrowRight className="w-4 h-4 text-success/70 group-hover:translate-x-0.5 transition-transform rtl:rotate-180 shrink-0" />
-          </Link>
-        </Button>
-      )}
+  const drafts = briefData?.reviewDrafts ?? [];
+  const posts = briefData?.suggestedPosts ?? [];
+  const needsCount =
+    priorities.length +
+    drafts.filter((d) => isDraftAwaitingApproval(d.status)).length +
+    posts.filter((p) => p.status === "pending").length;
 
-      {/* 2. NarrativeHero */}
-      <NarrativeHero
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-10">
+      <OverviewHeader
         location={location}
-        comparison={comparison}
-        pendingReviews={location.pendingReviewsCount ?? 0}
+        needsCount={needsCount}
+        profileScore={profileScore}
         mapsUri={sanitizedMapsUri}
       />
-
-      {/* 3. MetricsStrip */}
-      <MetricsStrip comparison={comparison} />
-
-      {/* 4. ONE 'Today' action section */}
-      <DailyBriefCard
-        userName={displayName}
-        locationId={locationId}
-        canUseDailyBrief={canUseDailyBrief}
-        briefMode={briefMode}
-        pendingReviewsCount={location.pendingReviewsCount ?? 0}
-        remainingReplies={remainingReplies}
-        replyQuota={replyQuota}
-        nextBriefAt={nextBriefAt}
-        drafts={briefData?.reviewDrafts ?? []}
-        posts={briefData?.suggestedPosts ?? []}
-        onRefresh={handleRefresh}
-        onBatchApprove={handleBatchApproveDrafts}
-        onApproveDraft={handleApproveDraft}
-        onRejectDraft={handleRejectDraft}
-        onEditDraft={handleEditDraft}
-        onApprovePost={handleApprovePost}
-        onRejectPost={handleRejectPost}
-        onRegeneratePost={handleRegeneratePost}
-      />
-
-      {/* 5. MorePriorities */}
-      <MorePriorities
-        priorities={priorities}
-        locationId={locationId}
-        auditIssueCount={auditIssueCount}
-      />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
+          <NeedsYouQueue
+            priorities={priorities}
+            locationId={locationId}
+            locationName={locationName}
+            reviewUrl={reviewUrl}
+            auditIssueCount={auditIssueCount}
+          >
+            <DailyBriefCard
+              userName={displayName}
+              locationId={locationId}
+              canUseDailyBrief={canUseDailyBrief}
+              briefMode={briefMode}
+              pendingReviewsCount={location.pendingReviewsCount ?? 0}
+              remainingReplies={remainingReplies}
+              replyQuota={replyQuota}
+              nextBriefAt={nextBriefAt}
+              drafts={drafts}
+              posts={posts}
+              onRefresh={handleRefresh}
+              onBatchApprove={handleBatchApproveDrafts}
+              onApproveDraft={handleApproveDraft}
+              onRejectDraft={handleRejectDraft}
+              onEditDraft={handleEditDraft}
+              onApprovePost={handleApprovePost}
+              onRejectPost={handleRejectPost}
+              onRegeneratePost={handleRegeneratePost}
+            />
+          </NeedsYouQueue>
+        </div>
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+          {aside}
+        </aside>
+      </div>
     </div>
   );
 }

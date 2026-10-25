@@ -2676,51 +2676,6 @@
     "next_page": "الصفحة التالية",
     "last_page": "الصفحة الأخيرة"
   },
-  "narrative": {
-    "live_data": "بيانات مباشرة",
-    "status_excellent": "ممتاز",
-    "status_good": "جيد",
-    "status_needs_attention": "يتطلب اتخاذ إجراء",
-    "views_intro": "خلال هذا الأسبوع،",
-    "people_found_you": "شخص عثروا على مؤسستك",
-    "vs_last_week_of": "مقارنةً بـ {previous} في الأسبوع الماضي",
-    "context_strong_growth": "نموّ قوي — استمرّ في هذا الأداء.",
-    "context_stable": "الأداء مستقرّ.",
-    "context_slight_dip": "انخفاض طفيف — وهو أمر معتاد في التذبذبات الأسبوعية.",
-    "context_moderate_dip": "انخفاض متوسط — نقترح تعزيز نشاطك.",
-    "context_significant_drop": "انخفاض ملحوظ — يُستحسن التحقّق من السبب.",
-    "rating_holds_at": "استقرّ تقييمك عند",
-    "no_pending_reviews": "— لا توجد مراجعات معلّقة ✓",
-    "customers_took": "اتخذ العملاء",
-    "actions_this_week": "إجراءات هذا الأسبوع.",
-    "action_directions": "طلب اتجاهات",
-    "action_calls": "مكالمة هاتفية",
-    "action_website": "نقرة على الموقع الإلكتروني",
-    "compared_to_last_week": "مقارنةً بالأسبوع الماضي",
-    "last_week_short": "السابق",
-    "metric_views": "مرات مشاهدة الملف التجاري",
-    "metric_searches": "مرات الظهور في البحث",
-    "metric_actions": "إجمالي الإجراءات",
-    "suggested_next": "الخطوات التالية المقترحة",
-    "all_looking_good": "كل شيء على ما يرام — لا توجد إجراءات عاجلة مطلوبة.",
-    "suggest_reply_reviews": "الردّ على المراجعات",
-    "suggest_reply_reviews_detail": "{count} من المراجعات بانتظار ردّك",
-    "suggest_create_post": "إنشاء مشاركة جديدة",
-    "suggest_create_post_detail_days": "لم تنشر أي مشاركة منذ {days, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}} — المشاركات المنتظمة تعزز التفاعل",
-    "suggest_create_post_detail_never": "لم تنشر أي مشاركة بعد — ابدأ بالتواصل مع جمهورك",
-    "suggest_views_dropped": "انخفضت مرات المشاهدة بنسبة {percent}%",
-    "suggest_views_dropped_detail": "هذا تذبذب أسبوعي طبيعي غالبًا — ننصح بنشر مشاركة ترويجية",
-    "suggest_ask_reviews": "اطلب مراجعات من الزوار",
-    "suggest_ask_reviews_detail": "{visitors, plural, one {طلب شخص واحد الاتجاهات} two {طلب شخصان الاتجاهات} few {طلب # أشخاص الاتجاهات} many {طلب # شخصًا الاتجاهات} other {طلب # شخص الاتجاهات}} هذا الأسبوع — هذا وقت مناسب لطلب المراجعات",
-    "no_data_first_sync_notice": "ستظهر بيانات الأداء من Google هنا بعد إتمام المزامنة الأولى.",
-    "view_on_maps": "عرض على \"خرائط Google\"",
-    "metric_directions": "طلبات الاتجاهات",
-    "metric_calls": "المكالمات الهاتفية",
-    "metrics_sync_note": "ستظهر مقاييس الأداء بعد إتمام المزامنة الأولى.",
-    "suggest_complete_profile": "إكمال بيانات ملفك التجاري",
-    "suggest_complete_profile_detail": "نسبة اكتمال ملفك التجاري {score}%. أكمل البيانات الناقصة لتحسين ترتيب ظهورك.",
-    "pending_reviews_need_reply": "{count, plural, one {مراجعة واحدة} two {مراجعتان} few {# مراجعات} other {# مراجعة}} تتطلب الردّ"
-  },
   "review_templates": {
     "manage_templates": "إدارة النماذج",
     "manage_templates_desc": "إنشاء نماذج الردود وإدارتها للردّ على المراجعات بسرعة",
@@ -3125,6 +3080,14 @@
     "show_qr": "عرض رمز الاستجابة السريعة",
     "hide_qr": "إخفاء رمز الاستجابة السريعة"
   },
+  "overview_search_terms": {
+    "title": "ما يبحث عنه الناس",
+    "per_month": "{count} في الشهر",
+    "in_profile": "موجود في ملفك",
+    "missing": "غير موجود",
+    "add": "إضافة",
+    "add_aria": "إضافة «{term}» إلى وصف ملفك"
+  },
   "overview_priority": {
     "card_label": "الأولوية القصوى هذا الأسبوع",
     "all_good_banner": "لا توجد أمور عاجلة هذا الأسبوع، ملفك التجاري في حالة جيدة",
@@ -3170,6 +3133,24 @@
     "action_view_solution": "اتخاذ إجراء",
     "more_priorities_title": "أولويات أخرى",
     "see_all_checks": "{count, plural, =1 {عرض فحص واحد في الملف التجاري} other {عرض جميع عمليات الفحص (#) في الملف التجاري}}"
+  },
+  "overview_reasons": {
+    "title": "أداؤك · آخر 7 أيام",
+    "metric_views": "مشاهدات الملف التجاري",
+    "metric_searches": "عمليات البحث",
+    "metric_calls": "المكالمات",
+    "metric_directions": "طلبات الاتجاهات",
+    "reason_no_post_days": "لم تُنشَر أي مشاركة منذ {days, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}.",
+    "reason_no_posts_yet": "لم تُنشَر أي مشاركة بعد.",
+    "reason_posting_slowed": "{current, plural, zero {لا مشاركات} one {مشاركة واحدة} two {مشاركتان} few {# مشاركات} many {# مشاركة} other {# مشاركة}} هذا الأسبوع بدلًا من {previous}.",
+    "reason_new_low_star": "{count, plural, one {مراجعة جديدة واحدة بتقييم منخفض} two {مراجعتان جديدتان بتقييم منخفض} few {# مراجعات جديدة بتقييم منخفض} many {# مراجعة جديدة بتقييم منخفض} other {# مراجعة جديدة بتقييم منخفض}} هذا الأسبوع.",
+    "reason_unreplied_low_star": "{count, plural, one {مراجعة واحدة بتقييم منخفض دون ردّ} two {مراجعتان بتقييم منخفض دون ردّ} few {# مراجعات بتقييم منخفض دون ردّ} many {# مراجعة بتقييم منخفض دون ردّ} other {# مراجعة بتقييم منخفض دون ردّ}}.",
+    "reason_hours_missing": "لم يتمّ تحديد ساعات العمل.",
+    "reason_phone_missing": "رقم الهاتف غير مضاف في ملفك التجاري.",
+    "action_post": "كتابة مشاركة",
+    "action_reply_reviews": "الردّ على المراجعات",
+    "action_fix_hours": "تعديل ساعات العمل",
+    "action_add_phone": "إضافة رقم الهاتف"
   },
   "removedLocations": {
     "notice": "{count, plural, one {مؤسسة واحدة محذوفة} two {مؤسستان محذوفتان} few {# مؤسسات محذوفة} other {# مؤسسة محذوفة}}",
@@ -3534,6 +3515,17 @@
         }
       }
     }
+  },
+  "overview_layout": {
+    "needs_title": "ما يحتاج إلى انتباهك اليوم",
+    "needs_intro": "جاهز لموافقتك أو رفضك. لا يُرسَل أي شيء إلى Google قبل أن توافق عليه.",
+    "needs_count": "{count, plural, zero {لا شيء يحتاج إلى انتباهك اليوم} one {شيء واحد يحتاج إلى انتباهك اليوم} two {شيئان يحتاجان إلى انتباهك اليوم} few {# أشياء تحتاج إلى انتباهك اليوم} many {# شيئًا يحتاج إلى انتباهك اليوم} other {# شيء يحتاج إلى انتباهك اليوم}}",
+    "nothing_needs": "لا شيء يحتاج إلى انتباهك اليوم",
+    "profile_complete": "اكتمال الملف",
+    "score_aria": "اكتمال الملف {value}%",
+    "rating_aria": "التقييم {rating} من 5",
+    "reviews_count": "{count, plural, zero {لا مراجعات} one {مراجعة واحدة} two {مراجعتان} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
+    "view_on_maps": "عرض على خرائط Google"
   },
   "profile_hub": {
     "on_this_page": "في هذه الصفحة",

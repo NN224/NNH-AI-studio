@@ -8,7 +8,12 @@ import { LocationOverviewClient } from "./overview-client";
 import { getCachedAuth } from "@/lib/auth";
 import { getEntitlements } from "@/app/data/subscription";
 import { Suspense } from "react";
-import { OverviewLoading } from "./_components/skeletons";
+import { OverviewLoading, SearchTermsSkeleton } from "./_components/skeletons";
+import { HowYoureDoing } from "./_components/how-youre-doing";
+import { SearchTermsCard } from "./_components/search-terms-card";
+import { getOverviewFacts } from "@/app/data/overview-reasons";
+import { getSearchTermsMatch } from "@/app/data/search-terms-match";
+import { explainMetrics } from "@/lib/overview/explain-metrics";
 import { nextWeeklyBriefDate } from "@/lib/services/brief-schedule";
 
 interface PageProps {
@@ -45,19 +50,30 @@ export async function generateMetadata({
   };
 }
 
+// Own Suspense boundary: the terms come from Google and must not hold up the page.
+async function SearchTermsSlot({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<React.JSX.Element> {
+  const terms = await getSearchTermsMatch(locationId);
+  return <SearchTermsCard locationId={locationId} terms={terms} />;
+}
+
 async function OverviewDataFetcher({
   locationId,
 }: {
   locationId: string;
 }): Promise<React.JSX.Element> {
   // Fetch all data in parallel to eliminate waterfall
-  const [location, briefData, performanceData, entitlements, audit] =
+  const [location, briefData, performanceData, entitlements, audit, facts] =
     await Promise.all([
       getLocation(locationId),
       getDailyBriefData(locationId),
       getOverviewPerformance(locationId),
       getEntitlements(),
       getLocationAudit(locationId),
+      getOverviewFacts(locationId),
     ]);
 
   if (!location) {
@@ -93,11 +109,27 @@ async function OverviewDataFetcher({
       ? nextWeeklyBriefDate(new Date()).toISOString()
       : undefined;
 
+  const metrics = explainMetrics(
+    performanceData?.comparison ?? null,
+    facts,
+    auditSignals,
+    locationId,
+  );
+  const aside = (
+    <>
+      <HowYoureDoing metrics={metrics} locationId={locationId} />
+      <Suspense fallback={<SearchTermsSkeleton />}>
+        <SearchTermsSlot locationId={locationId} />
+      </Suspense>
+    </>
+  );
+
   return (
     <LocationOverviewClient
       location={location}
       briefData={briefData}
-      performanceData={performanceData}
+      profileScore={audit?.profileScore.percentage ?? null}
+      aside={aside}
       canUseDailyBrief={canUseDailyBrief}
       briefMode={briefMode}
       remainingReplies={remainingReplies}
