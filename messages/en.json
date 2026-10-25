@@ -3088,6 +3088,19 @@
     "add": "Add",
     "add_aria": "Add {term} to your profile description"
   },
+  "overview_ai_fix": {
+    "title_missing": "Your profile has no description",
+    "title_short": "Your description is only {length} characters",
+    "why": "A full description helps customers choose you and helps Google match you to searches. Nothing is published until you save.",
+    "generate": "Let the AI write it",
+    "generating": "Writing your draft...",
+    "draft_label": "Draft description",
+    "characters": "{current} / {max} characters",
+    "save": "Save to Google",
+    "discard": "Discard",
+    "generate_failed": "Could not write a draft. Try again in a moment.",
+    "open_profile": "Write it in your profile"
+  },
   "overview_priority": {
     "card_label": "Top priority this week",
     "all_good_banner": "Nothing urgent this week, your profile is in good shape",

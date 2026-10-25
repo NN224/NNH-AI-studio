@@ -15,6 +15,7 @@ interface NeedsYouQueueProps {
   locationName: string;
   reviewUrl: string | null;
   auditIssueCount: number;
+  descriptionFix: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export function NeedsYouQueue({
   locationName,
   reviewUrl,
   auditIssueCount,
+  descriptionFix,
   children,
 }: NeedsYouQueueProps): React.JSX.Element {
   const t = useTranslations("overview_layout");
@@ -56,6 +58,7 @@ export function NeedsYouQueue({
           </Link>
         </Button>
       )}
+      {descriptionFix}
       {children}
       <MorePriorities
         priorities={priorities}

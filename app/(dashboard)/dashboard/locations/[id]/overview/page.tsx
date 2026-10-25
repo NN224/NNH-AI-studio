@@ -14,6 +14,8 @@ import { SearchTermsCard } from "./_components/search-terms-card";
 import { getOverviewFacts } from "@/app/data/overview-reasons";
 import { getSearchTermsMatch } from "@/app/data/search-terms-match";
 import { explainMetrics } from "@/lib/overview/explain-metrics";
+import { getDescriptionGap } from "@/lib/overview/description-gap";
+import { AiDescriptionFix } from "./_components/ai-description-fix";
 import { nextWeeklyBriefDate } from "@/lib/services/brief-schedule";
 
 interface PageProps {
@@ -115,6 +117,16 @@ async function OverviewDataFetcher({
     auditSignals,
     locationId,
   );
+  const descriptionGap = audit
+    ? getDescriptionGap(audit.profileScore.improvements)
+    : null;
+  const descriptionFix = descriptionGap ? (
+    <AiDescriptionFix
+      locationId={locationId}
+      length={descriptionGap.length}
+      canUseAi={entitlements.features.descriptionOptimizer}
+    />
+  ) : null;
   const aside = (
     <>
       <HowYoureDoing metrics={metrics} locationId={locationId} />
@@ -130,6 +142,7 @@ async function OverviewDataFetcher({
       briefData={briefData}
       profileScore={audit?.profileScore.percentage ?? null}
       aside={aside}
+      descriptionFix={descriptionFix}
       canUseDailyBrief={canUseDailyBrief}
       briefMode={briefMode}
       remainingReplies={remainingReplies}

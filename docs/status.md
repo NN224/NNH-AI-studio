@@ -91,7 +91,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    glass is now set statically on `<html>` for every route. Homepage done 2026-10-24: new hero
    (realistic light Google phone, venue result takes the whole hero), one 1280px frame for every
    section, ranking section moved up, orange glows removed. Public pages, auth and onboarding done 2026-10-24
-   (Brief E). `/status` random uptime bars and generated incidents: owner said leave as is for now, discuss later. Dashboard tab merge done 2026-10-25 (7 tabs, side columns for Reviews and Posts, one 1280px frame). Next: Overview content direction agreed 2026-10-25 (`docs/decisions/2026-10-25-overview-explains-and-acts.md`): map existing code per idea, then design the layout; more competitor screenshots coming from the owner.
+   (Brief E). `/status` random uptime bars and generated incidents: owner said leave as is for now, discuss later. Dashboard tab merge done 2026-10-25 (7 tabs, side columns for Reviews and Posts, one 1280px frame). Overview phase 1 done 2026-10-26 (`docs/decisions/2026-10-25-overview-explains-and-acts.md`, briefs in `.scratch/dashboard-fill/phase-1-briefs.md`): explained numbers, search terms matched to the profile, new layout, AI description fix. Next: phase 2 (content calendar, approve = publish; multi-day drafts need the owner's call on AI quota); more competitor screenshots coming from the owner.
    `main` merges only on the owner's word.
 2. 2026-10-26 (Monday): check the first free weekly brief (07:00 Dubai) and the first
    weekly performance email.

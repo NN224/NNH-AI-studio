@@ -22,6 +22,7 @@ interface OverviewContentProps {
   briefData: DailyBriefData | null;
   profileScore: number | null;
   aside: React.ReactNode;
+  descriptionFix: React.ReactNode;
   canUseDailyBrief: boolean;
   briefMode?: BriefMode;
   remainingReplies?: number;
@@ -45,6 +46,7 @@ export function OverviewContent({
   briefData,
   profileScore,
   aside,
+  descriptionFix,
   canUseDailyBrief,
   briefMode,
   remainingReplies,
@@ -76,7 +78,8 @@ export function OverviewContent({
   const needsCount =
     priorities.length +
     drafts.filter((d) => isDraftAwaitingApproval(d.status)).length +
-    posts.filter((p) => p.status === "pending").length;
+    posts.filter((p) => p.status === "pending").length +
+    (descriptionFix !== null && descriptionFix !== undefined ? 1 : 0);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-10">
@@ -94,6 +97,7 @@ export function OverviewContent({
             locationName={locationName}
             reviewUrl={reviewUrl}
             auditIssueCount={auditIssueCount}
+            descriptionFix={descriptionFix}
           >
             <DailyBriefCard
               userName={displayName}

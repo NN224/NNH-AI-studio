@@ -19,6 +19,7 @@ interface LocationOverviewClientProps {
   briefData: DailyBriefData | null;
   profileScore: number | null;
   aside: React.ReactNode;
+  descriptionFix: React.ReactNode;
   canUseDailyBrief: boolean;
   briefMode?: BriefMode;
   remainingReplies?: number;
@@ -38,6 +39,7 @@ export function LocationOverviewClient({
   briefData,
   profileScore,
   aside,
+  descriptionFix,
   canUseDailyBrief,
   briefMode,
   remainingReplies,
@@ -70,6 +72,7 @@ export function LocationOverviewClient({
       briefData={optimisticBriefData}
       profileScore={profileScore}
       aside={aside}
+      descriptionFix={descriptionFix}
       canUseDailyBrief={canUseDailyBrief}
       briefMode={briefMode}
       remainingReplies={remainingReplies}
