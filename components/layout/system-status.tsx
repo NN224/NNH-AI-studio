@@ -89,7 +89,8 @@ export function SystemStatus(): React.JSX.Element {
   return (
     <Link
       href="/status"
-      className="flex items-center gap-1.5 hover:text-ui-8 transition-colors"
+      aria-label={t(config.labelKey)}
+      className="flex items-center gap-1.5 hover:text-foreground transition-colors"
     >
       <span className="relative flex h-1.5 w-1.5">
         {status.level === "operational" && (
@@ -107,7 +108,7 @@ export function SystemStatus(): React.JSX.Element {
           )}
         />
       </span>
-      {t(config.labelKey)}
+      <span className="hidden sm:inline">{t(config.labelKey)}</span>
     </Link>
   );
 }

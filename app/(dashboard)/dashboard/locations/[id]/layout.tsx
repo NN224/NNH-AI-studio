@@ -9,7 +9,6 @@ import {
   TabsNavigation,
   LocationHeader,
   LocationHeaderSkeleton,
-  CompactFooter,
   type LocationBasicInfo,
 } from "./_components";
 import { Suspense } from "react";
@@ -124,8 +123,6 @@ export default async function LocationDetailLayout({
             children
           )}
         </div>
-        {/* Compact Footer */}
-        <CompactFooter />
       </div>
     </div>
   );

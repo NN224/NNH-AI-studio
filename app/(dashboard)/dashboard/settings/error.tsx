@@ -20,7 +20,7 @@ export default function SettingsError({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-ui-1">
+    <div className="min-h-full flex flex-col bg-ui-1">
       <header className="h-14 border-b border-ui-12/5 flex items-center px-6 bg-ui-1/50 shrink-0 sticky top-0 z-10">
         <span className="text-ui-12 font-semibold">{t("settings_title")}</span>
       </header>

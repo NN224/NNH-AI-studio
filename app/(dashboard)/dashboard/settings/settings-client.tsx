@@ -284,7 +284,7 @@ export function SettingsClient(): React.JSX.Element {
   if (isLoading) return <SettingsSkeleton />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-ui-1">
+    <div className="min-h-full flex flex-col bg-ui-1">
       <header className="h-14 border-b border-border flex items-center px-6 bg-ui-1 shrink-0 sticky top-0 z-10">
         <h1 className="text-lg font-medium text-ui-12 tracking-tight">
           {t("settings_title")}

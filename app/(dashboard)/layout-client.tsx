@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Header } from "@/components/layout/header";
 import { BetaBanner } from "@/components/layout/beta-banner";
+import { DashboardFooter } from "@/components/layout/dashboard-footer";
 
 interface DashboardLayoutClientProps {
   children: React.ReactNode;
@@ -34,44 +35,41 @@ export function DashboardLayoutClient({
     /^\/dashboard\/locations\/[^/]+/.test(pathname) &&
     pathname !== "/dashboard/locations";
 
-  // Check if we're on settings page (needs full width layout)
-  const isSettingsPage = pathname === "/dashboard/settings";
+  // Settings and the owner console lay out their own columns (no container).
+  const isFullWidthPage =
+    pathname === "/dashboard/settings" ||
+    pathname.startsWith("/dashboard/owner");
 
-  // Full-width pages don't need container wrapper
-  const isFullWidthPage = isLocationDetailPage || isSettingsPage;
-
+  // One shell for every page: header, a scrolling content area, and the footer
+  // pinned under it, so the footer never moves or disappears between pages.
   return (
-    <div
-      className={cn(
-        "dashboard-theme bg-ui-1 flex flex-col",
-        // Location pages keep their header and tabs fixed and scroll inside
-        // (the assistant needs a definite height to pin its composer).
-        isLocationDetailPage ? "h-dvh overflow-hidden" : "min-h-screen",
-      )}
-    >
-      {/* Beta Banner */}
+    <div className="dashboard-theme bg-ui-1 flex h-dvh flex-col overflow-hidden">
       <BetaBanner />
 
-      {/* Header - HIDDEN on location detail pages */}
+      {/* Location pages bring their own header and tabs */}
       {!isLocationDetailPage && <Header user={user} />}
 
-      {/* Main Content */}
       <main
         className={cn(
-          "flex-1 flex flex-col transition-all duration-300",
-          // Adjust padding based on whether header is shown
-          isLocationDetailPage ? "min-h-0" : "pt-16",
+          "flex min-h-0 flex-1 flex-col",
+          !isLocationDetailPage && "pt-16",
         )}
       >
-        {isFullWidthPage ? (
-          // Location detail & Settings pages: Full width, no container
-          children
+        {isLocationDetailPage ? (
+          // Location pages scroll inside (tabs stay fixed, the assistant pins its composer).
+          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         ) : (
-          // Other pages: Use container with padding, flex-col so footer pins to bottom
-          <div className="container mx-auto p-6 flex-1 flex flex-col">
-            {children}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {isFullWidthPage ? (
+              children
+            ) : (
+              <div className="container mx-auto flex flex-1 flex-col p-6">
+                {children}
+              </div>
+            )}
           </div>
         )}
+        <DashboardFooter />
       </main>
     </div>
   );

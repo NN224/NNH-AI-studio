@@ -119,7 +119,7 @@ export default function OwnerLayout({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="flex h-full min-h-0 overflow-hidden">
       {/* Sidebar: a content column, solid. Below md it is always the icon rail. */}
       <aside
         className={cn(

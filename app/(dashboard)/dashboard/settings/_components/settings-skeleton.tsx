@@ -9,7 +9,7 @@ export const SETTINGS_ASIDE_CLASS =
 
 export function SettingsSkeleton(): React.ReactElement {
   return (
-    <div className="min-h-screen flex flex-col bg-ui-1">
+    <div className="min-h-full flex flex-col bg-ui-1">
       <header className="h-14 border-b border-border flex items-center px-6 bg-ui-1 shrink-0 sticky top-0 z-10">
         <Skeleton className="h-6 w-32" />
       </header>
