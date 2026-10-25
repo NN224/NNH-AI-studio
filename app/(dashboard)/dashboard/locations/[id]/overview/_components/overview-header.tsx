@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { ExternalLink, Star } from "lucide-react";
+import { ArrowDown, ExternalLink, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -103,18 +103,28 @@ export function OverviewHeader({
           ) : null}
         </div>
       </div>
-      <div className="flex items-center gap-4">
-        <div className="sm:text-end">
-          <p className="text-sm font-medium">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {needsCount > 0 ? (
+          <a
+            href="#needs-you"
+            className="flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {t("needs_count", { count: needsCount })}
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        ) : (
+          <p className="text-sm text-muted-foreground">
             {t("needs_count", { count: needsCount })}
           </p>
-          {profileScore !== null ? (
-            <p className="text-xs text-muted-foreground">
+        )}
+        {profileScore !== null ? (
+          <div className="flex items-center gap-3">
+            <ScoreRing value={profileScore} />
+            <span className="text-xs text-muted-foreground">
               {t("profile_complete")}
-            </p>
-          ) : null}
-        </div>
-        {profileScore !== null ? <ScoreRing value={profileScore} /> : null}
+            </span>
+          </div>
+        ) : null}
       </div>
     </Card>
   );

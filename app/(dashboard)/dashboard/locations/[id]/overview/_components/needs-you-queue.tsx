@@ -15,6 +15,7 @@ interface NeedsYouQueueProps {
   locationName: string;
   reviewUrl: string | null;
   auditIssueCount: number;
+  needsCount: number;
   descriptionFix: React.ReactNode;
   children: React.ReactNode;
 }
@@ -27,6 +28,7 @@ export function NeedsYouQueue({
   locationName,
   reviewUrl,
   auditIssueCount,
+  needsCount,
   descriptionFix,
   children,
 }: NeedsYouQueueProps): React.JSX.Element {
@@ -37,8 +39,16 @@ export function NeedsYouQueue({
   return (
     <section aria-labelledby="needs-you" className="space-y-4">
       <div className="space-y-1">
-        <h2 id="needs-you" className="text-lg font-semibold">
+        <h2
+          id="needs-you"
+          className="flex scroll-mt-6 items-center gap-2 text-lg font-semibold"
+        >
           {t("needs_title")}
+          {needsCount > 0 ? (
+            <span className="rounded-full bg-ui-3 px-2 py-0.5 text-xs font-medium tabular-nums">
+              {needsCount}
+            </span>
+          ) : null}
         </h2>
         <p className="text-sm text-muted-foreground">{t("needs_intro")}</p>
       </div>
@@ -58,13 +68,14 @@ export function NeedsYouQueue({
           </Link>
         </Button>
       )}
-      {descriptionFix}
-      {children}
+      {/* The counted items sit together; the weekly brief follows them. */}
       <MorePriorities
         priorities={priorities}
         locationId={locationId}
         auditIssueCount={auditIssueCount}
       />
+      {descriptionFix}
+      {children}
     </section>
   );
 }

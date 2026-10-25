@@ -75,11 +75,22 @@ describe("rankPriorities", () => {
       "last-sync",
       "views-trend",
       "unreplied-reviews",
-      "average-rating",
+      // average-rating leads to the same fix as unreplied-reviews, so it is folded in
       "last-post",
       "photo-count",
       "hours-set",
     ]);
+  });
+
+  test("keeps one item per fix, the most urgent one", () => {
+    const result = rankPriorities(
+      [
+        makeSignal("review-count", "warning"),
+        makeSignal("new-reviews-30d", "critical"),
+      ],
+      locationId,
+    );
+    expect(result.map((r) => r.signalId)).toEqual(["new-reviews-30d"]);
   });
 
   test("places unlisted signals ('everything else') after hours-set", () => {

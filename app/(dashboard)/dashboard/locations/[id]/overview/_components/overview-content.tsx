@@ -7,7 +7,7 @@ import { OverviewHeader } from "./overview-header";
 import type { LocationDetail } from "@/app/data/locations";
 import type { DailyBriefData } from "@/app/data/overview";
 import { isDraftAwaitingApproval } from "@/lib/reviews/overview-review-drafts";
-import type { Priority } from "@/lib/audit/priorities";
+import { VISIBLE_PRIORITIES, type Priority } from "@/lib/audit/priorities";
 import { sanitizeUrl } from "@/lib/utils";
 import type { DraftActionHandler, DraftEditHandler } from "./ReviewDraftCard";
 import type {
@@ -75,8 +75,9 @@ export function OverviewContent({
 
   const drafts = briefData?.reviewDrafts ?? [];
   const posts = briefData?.suggestedPosts ?? [];
+  // Count only what the queue shows.
   const needsCount =
-    priorities.length +
+    Math.min(priorities.length, VISIBLE_PRIORITIES) +
     drafts.filter((d) => isDraftAwaitingApproval(d.status)).length +
     posts.filter((p) => p.status === "pending").length +
     (descriptionFix !== null && descriptionFix !== undefined ? 1 : 0);
@@ -92,6 +93,7 @@ export function OverviewContent({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <NeedsYouQueue
+            needsCount={needsCount}
             priorities={priorities}
             locationId={locationId}
             locationName={locationName}

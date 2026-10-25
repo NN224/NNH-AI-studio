@@ -13,6 +13,9 @@ export type PriorityAction =
   | "reviews"
   | "reconnect";
 
+/** The Overview queue shows the top priority plus two more; the rest sit behind "see all checks". */
+export const VISIBLE_PRIORITIES = 3;
+
 export interface Priority {
   signalId: string;
   severity: "critical" | "warning";
@@ -103,14 +106,21 @@ export function rankPriorities(
     return rankA - rankB;
   });
 
-  return sorted.map((signal) => {
+  // Two checks that lead to the same fix (e.g. few reviews lately and few reviews overall)
+  // are one thing to do: keep the most urgent.
+  const seen = new Set<PriorityAction>();
+  return sorted.flatMap((signal) => {
     const { action, href } = getActionAndHref(signal.id, locationId);
-    return {
-      signalId: signal.id,
-      severity: signal.severity,
-      action,
-      href,
-      signal,
-    };
+    if (seen.has(action)) return [];
+    seen.add(action);
+    return [
+      {
+        signalId: signal.id,
+        severity: signal.severity,
+        action,
+        href,
+        signal,
+      },
+    ];
   });
 }

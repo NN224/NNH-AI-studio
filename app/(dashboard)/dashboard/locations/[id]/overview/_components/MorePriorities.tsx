@@ -14,7 +14,7 @@ import {
   TrendingDown,
   UserCheck,
 } from "lucide-react";
-import type { Priority } from "@/lib/audit/priorities";
+import { VISIBLE_PRIORITIES, type Priority } from "@/lib/audit/priorities";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -80,7 +80,7 @@ export function MorePriorities({
   auditIssueCount,
 }: MorePrioritiesProps): React.JSX.Element {
   const t = useTranslations("overview_priority");
-  const moreItems = priorities.slice(1, 3);
+  const moreItems = priorities.slice(1, VISIBLE_PRIORITIES);
   const auditHref = `/dashboard/locations/${locationId}/profile`;
 
   return (
