@@ -12,13 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ReviewsFilter } from "@/app/data/reviews";
 import type { SortBy } from "../_types";
 
-type ReviewFilter = "all" | "pending" | "replied" | "negative";
-
 interface ReviewsToolbarProps {
-  filter: ReviewFilter;
-  onFilterChange: (f: ReviewFilter) => void;
+  filter: ReviewsFilter;
+  onFilterChange: (f: ReviewsFilter) => void;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
   sortBy: SortBy;
@@ -39,7 +38,7 @@ export function ReviewsToolbar({
 }: ReviewsToolbarProps): React.JSX.Element {
   const t = useTranslations("reviews_page");
 
-  const filters: Array<{ id: ReviewFilter; label: string; text: string }> = [
+  const filters: Array<{ id: ReviewsFilter; label: string; text: string }> = [
     { id: "all", label: t("filter_all_label"), text: t("all") },
     { id: "pending", label: t("filter_pending_label"), text: t("pending") },
     { id: "replied", label: t("filter_replied_label"), text: t("replied") },
@@ -68,7 +67,11 @@ export function ReviewsToolbar({
               variant="outline"
               size="xs"
               onClick={() => onFilterChange(f.id)}
-              aria-pressed={filter === f.id}
+              aria-pressed={
+                filter === f.id ||
+                (filter === "negative_pending" &&
+                  (f.id === "negative" || f.id === "pending"))
+              }
               aria-label={f.label}
             >
               {f.id === "negative" && (
@@ -122,6 +125,9 @@ export function ReviewsToolbar({
             <SelectValue placeholder={t("sort_by")} />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="priority" className="text-xs">
+              {t("sort_priority")}
+            </SelectItem>
             <SelectItem value="date_desc" className="text-xs">
               {t("sort_date_newest")}
             </SelectItem>

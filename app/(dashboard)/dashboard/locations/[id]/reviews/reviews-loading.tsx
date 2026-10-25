@@ -2,27 +2,21 @@ import type React from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-function SummaryBarSkeleton(): React.JSX.Element {
+function VerdictCardSkeleton(): React.JSX.Element {
   return (
-    <Card
-      size="compact"
-      className="gap-3 lg:flex-row lg:items-center lg:justify-between"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 border-e border-border pe-3">
-          <Skeleton className="h-4 w-4 rounded-full" />
-          <Skeleton className="h-5 w-8" />
-          <Skeleton className="h-4 w-20" />
-        </div>
+    <Card size="compact" className="gap-4">
+      <div className="space-y-2">
         <Skeleton className="h-6 w-24 rounded-full" />
-        <Skeleton className="h-6 w-28 rounded-full" />
-        <Skeleton className="h-4 w-32" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-4 w-full max-w-xl sm:w-96" />
+          <Skeleton className="h-8 w-40 rounded-md" />
+        </div>
+        <Skeleton className="h-3.5 w-64" />
       </div>
-
       <div className="flex flex-wrap items-center gap-2">
         <Skeleton className="h-8 w-24 rounded-md" />
         <Skeleton className="h-8 w-28 rounded-md" />
-        <Skeleton className="h-8 w-24 rounded-md" />
+        <Skeleton className="h-8 w-32 rounded-md" />
       </div>
     </Card>
   );
@@ -71,6 +65,10 @@ function InboxListSkeleton(): React.JSX.Element {
 function SideColumnSkeleton(): React.JSX.Element {
   return (
     <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+      <Card size="compact" className="gap-2 p-5">
+        <Skeleton className="h-3.5 w-16" />
+        <Skeleton className="h-8 w-28" />
+      </Card>
       <Card size="compact" className="gap-3 p-5">
         <Skeleton className="h-3.5 w-28" />
         <div className="space-y-2.5">
@@ -101,7 +99,7 @@ export default function ReviewsLoading(): React.JSX.Element {
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-3">
-          <SummaryBarSkeleton />
+          <VerdictCardSkeleton />
           <InboxListSkeleton />
         </div>
         <SideColumnSkeleton />

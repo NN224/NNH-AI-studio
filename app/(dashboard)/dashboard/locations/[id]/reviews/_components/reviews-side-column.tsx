@@ -16,6 +16,7 @@ type ReviewsTranslator = Awaited<ReturnType<typeof getReviewsTranslator>>;
 
 interface ReviewsSideColumnProps {
   stats: LocationReviewStats | null;
+  averageRating: number;
   totalCount: number;
   repliedCount: number;
 }
@@ -25,6 +26,33 @@ function barPercentage(count: number, total: number): number {
     return 0;
   }
   return Math.max(3, Math.round((count / total) * 100));
+}
+
+function RatingCard({
+  averageRating,
+  totalCount,
+  t,
+}: {
+  averageRating: number;
+  totalCount: number;
+  t: ReviewsTranslator;
+}): React.JSX.Element {
+  return (
+    <Card size="compact" className="gap-2 p-5">
+      <p className="text-xs font-semibold text-muted-foreground">
+        {t("sidebar_rating")}
+      </p>
+      <div className="flex items-baseline gap-2">
+        <Star className="size-5 self-center fill-warning-bg text-warning" />
+        <span className="text-3xl font-semibold tabular-nums text-foreground">
+          {averageRating.toFixed(1)}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {t("total_reviews_count", { count: totalCount })}
+        </span>
+      </div>
+    </Card>
+  );
 }
 
 function StarDistributionCard({
@@ -150,6 +178,7 @@ function TopTemplatesCard({
 
 /**
  * Sticky side column for the Reviews tab:
+ * (0) Rating with review count
  * (1) Star distribution 5 to 1 with counts and ink bars
  * (2) Reply rate percentage (when stored reviews exist)
  * (3) Average reply time is omitted because reply timestamps are not stored on reviews
@@ -157,6 +186,7 @@ function TopTemplatesCard({
  */
 export async function ReviewsSideColumn({
   stats,
+  averageRating,
   totalCount,
   repliedCount,
 }: ReviewsSideColumnProps): Promise<React.JSX.Element | null> {
@@ -174,6 +204,7 @@ export async function ReviewsSideColumn({
 
   return (
     <div className="space-y-4">
+      <RatingCard averageRating={averageRating} totalCount={totalCount} t={t} />
       <StarDistributionCard
         starCounts={stats.starCounts}
         starTotal={starTotal}

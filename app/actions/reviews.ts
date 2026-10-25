@@ -4,13 +4,8 @@
 import { revalidatePath } from "next/cache";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
-import {
-  agentActions,
-  googleAccounts,
-  locations,
-  reviews,
-} from "@/lib/db/schema";
-import { createSafeAction, type ActionContext } from "@/lib/safe-action";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import { createSafeAction } from "@/lib/safe-action";
 import {
   createMyBusinessClient,
   isRateLimitError,
@@ -21,7 +16,10 @@ import {
 import { getLocationReviews } from "@/app/data/reviews";
 import { ERROR_CODES, UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-import { getPendingReplyActionIdsForReview } from "@/lib/reviews/review-agent-actions";
+import {
+  executePostReply,
+  isAuthFailure,
+} from "@/lib/reviews/execute-post-reply";
 import { validateReviewBatchSelection } from "@/lib/reviews/review-batch-validation";
 import { assertFeature } from "@/lib/billing-gate";
 import { checkSyncCooldown, formatCooldownWait } from "@/lib/sync/cooldown";
@@ -51,130 +49,6 @@ const syncReviewsSchema = z.object({
 // ==================== SAFE ACTIONS (MUTATIONS ONLY) ====================
 // Note: All read operations moved to DAL (app/data/reviews.ts)
 // Only mutation actions (create, update, delete) remain in this file.
-
-/**
- * Reply to a review (alias: replyToReviewAction)
- * Post a reply to a Google Business Profile review
- * Includes full ownership verification chain: User → GoogleAccount → Location → Review
- */
-interface ExecutePostReplyParams {
-  db: ActionContext["db"];
-  review: {
-    id: string;
-    googleReviewId: string | null;
-    googleReviewName: string | null;
-    locationId: string;
-  };
-  replyText: string;
-  googleAccountId: string | null;
-  googleLocationId: string | null;
-  accessToken: string;
-  userId: string;
-}
-
-function isAuthFailure(error: unknown): boolean {
-  if (isGoogleApiError(error)) {
-    return (
-      error.code === "UNAUTHORIZED" ||
-      error.code === "FORBIDDEN" ||
-      error.status === 401 ||
-      error.status === 403
-    );
-  }
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes("reconnect") ||
-      msg.includes("unauthorized") ||
-      msg.includes("permission denied") ||
-      msg.includes("token refresh failed") ||
-      msg.includes("authorization has expired")
-    );
-  }
-  return false;
-}
-
-/**
- * Shared internal helper for posting reply to Google API and updating DB
- */
-async function executePostReply({
-  db,
-  review,
-  replyText,
-  googleAccountId,
-  googleLocationId,
-  accessToken,
-  userId,
-}: ExecutePostReplyParams): Promise<void> {
-  // Use the full review name from Google if available, otherwise build it
-  let reviewName: string = review.googleReviewName ?? "";
-
-  if (reviewName.trim() === "") {
-    const accountId = (googleAccountId ?? "").trim();
-    const locId = (googleLocationId ?? "").trim();
-    if (accountId === "" || locId === "") {
-      throw new Error("Location has no Google account or location ID");
-    }
-    const parentName = buildResourceName(accountId, locId);
-    reviewName = `${parentName}/reviews/${review.googleReviewId}`;
-  }
-
-  const mybusiness = createMyBusinessClient(accessToken);
-  await mybusiness.accounts.locations.reviews.updateReply({
-    name: reviewName,
-    requestBody: {
-      comment: replyText,
-    },
-  });
-
-  // Update database
-  await db
-    .update(reviews)
-    .set({
-      reply: replyText,
-      isReplied: true,
-    })
-    .where(eq(reviews.id, review.id));
-
-  // Update any pending agent approval actions
-  const pendingReplyActions = await db
-    .select({
-      id: agentActions.id,
-      actionData: agentActions.actionData,
-    })
-    .from(agentActions)
-    .where(
-      and(
-        eq(agentActions.locationId, review.locationId),
-        eq(agentActions.actionType, "reply_to_review"),
-        eq(agentActions.status, "pending_approval"),
-      ),
-    );
-
-  const pendingActionIds = getPendingReplyActionIdsForReview(
-    pendingReplyActions,
-    review.id,
-  );
-
-  if (pendingActionIds.length > 0) {
-    await db
-      .update(agentActions)
-      .set({
-        status: "executed",
-        userDecision: "approve",
-        decidedAt: new Date(),
-        decidedBy: userId,
-        executedAt: new Date(),
-        executionResult: {
-          source: "manual_post_reply",
-          replyText,
-        },
-        outcomeSuccess: true,
-        updatedAt: new Date(),
-      })
-      .where(inArray(agentActions.id, pendingActionIds));
-  }
-}
 
 /**
  * Reply to a review (alias: replyToReviewAction)
@@ -941,7 +815,9 @@ const getReviewsPageSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   page: z.number().int().positive().default(1),
   pageSize: z.number().int().positive().max(100).default(20),
-  filter: z.enum(["all", "pending", "replied", "negative"]).optional(),
+  filter: z
+    .enum(["all", "pending", "replied", "negative", "negative_pending"])
+    .optional(),
   search: z.string().optional(),
   sortBy: z
     .enum([
@@ -950,6 +826,7 @@ const getReviewsPageSchema = z.object({
       "rating_desc",
       "rating_asc",
       "pending_first",
+      "priority",
     ])
     .optional()
     .default("date_desc"),

@@ -3,14 +3,21 @@ import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { and, asc, count, desc, eq, ilike, lte, or, sql } from "drizzle-orm";
 import { getCachedAuth } from "@/lib/auth";
 import { isValidUUID } from "@/lib/utils/validation";
+import { starOnlyUnreplied } from "@/lib/reviews/star-only-sql";
 
-export type ReviewsFilter = "all" | "pending" | "replied" | "negative";
+export type ReviewsFilter =
+  | "all"
+  | "pending"
+  | "replied"
+  | "negative"
+  | "negative_pending";
 export type ReviewsSortBy =
   | "date_desc"
   | "date_asc"
   | "rating_desc"
   | "rating_asc"
-  | "pending_first";
+  | "pending_first"
+  | "priority";
 
 interface ReviewListItem {
   id: string;
@@ -47,6 +54,14 @@ interface GetLocationReviewsParams {
 
 function getReviewSortOrder(sortBy: ReviewsSortBy): ReturnType<typeof desc>[] {
   switch (sortBy) {
+    case "priority":
+      // Unreplied first, then low-star, then written reviews, then newest.
+      return [
+        asc(sql`coalesce(${reviews.isReplied}, false)`),
+        desc(sql`(${reviews.starRating} <= 3)`),
+        desc(sql`(coalesce(btrim(${reviews.comment}), '') <> '')`),
+        desc(reviews.reviewDate),
+      ];
     case "date_asc":
       return [asc(reviews.reviewDate)];
     case "rating_desc":
@@ -106,9 +121,16 @@ export async function getLocationReviews({
     conditions.push(eq(reviews.isReplied, true));
   } else if (filter === "negative") {
     conditions.push(lte(reviews.starRating, 3));
+  } else if (filter === "negative_pending") {
+    conditions.push(eq(reviews.isReplied, false), lte(reviews.starRating, 3));
   }
 
   const searchTrimmed = (search ?? "").trim();
+  // Star-only reviews waiting for a reply live in the group block, not in the list.
+  if ((filter === "all" || filter === "pending") && searchTrimmed === "") {
+    conditions.push(sql`not ${starOnlyUnreplied}`);
+  }
+
   if (searchTrimmed !== "") {
     const searchPattern = `%${searchTrimmed}%`;
     conditions.push(

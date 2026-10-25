@@ -8,7 +8,8 @@ export type SortBy =
   | "date_asc"
   | "rating_desc"
   | "rating_asc"
-  | "pending_first";
+  | "pending_first"
+  | "priority";
 
 export type ReplyDialogMode = "template" | "ai" | "manual";
 

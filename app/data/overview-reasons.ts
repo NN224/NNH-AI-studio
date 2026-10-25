@@ -65,10 +65,11 @@ async function queryReviewFacts(locationId: string): Promise<{
   const row = await db
     .select({
       newLowStarReviews7: sql<number>`count(*) filter (where ${reviews.reviewDate} >= now() - interval '7 days')`,
-      unrepliedLowStar: sql<number>`count(*) filter (where ${reviews.isReplied} = false)`,
+      unrepliedLowStar: sql<number>`count(*) filter (where ${reviews.isReplied} is not true)`,
     })
     .from(reviews)
-    .where(and(eq(reviews.locationId, locationId), lte(reviews.starRating, 2)))
+    // Same "low-star" as the Reviews tab filter (1-3 stars), so both pages show one number.
+    .where(and(eq(reviews.locationId, locationId), lte(reviews.starRating, 3)))
     .then((rows) => rows[0] ?? null);
 
   return {

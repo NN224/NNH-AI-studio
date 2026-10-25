@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { getReviewsPageAction } from "@/app/actions/reviews";
-import type { LocationReviewsResult } from "@/app/data/reviews";
+import type { LocationReviewsResult, ReviewsFilter } from "@/app/data/reviews";
 import { logWarn } from "@/lib/logger";
 import {
   type Review,
@@ -30,7 +30,7 @@ interface UseInfiniteReviewsResult {
 
 export function useInfiniteReviews(
   locationId: string,
-  filter: "all" | "pending" | "replied" | "negative",
+  filter: ReviewsFilter,
   searchQuery: string,
   sortBy: SortBy,
   initialData?: LocationReviewsResult | null,

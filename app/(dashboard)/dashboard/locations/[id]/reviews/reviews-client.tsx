@@ -2,12 +2,15 @@
 
 import type React from "react";
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { triggerBatchReplyAction } from "@/app/actions/reviews";
-import type { LocationReviewsResult } from "@/app/data/reviews";
+import type { LocationReviewsResult, ReviewsFilter } from "@/app/data/reviews";
+import type { ReviewTriage } from "@/app/data/review-triage";
+import { getReviewsVerdict } from "@/lib/reviews/review-verdict";
 import { logError } from "@/lib/logger";
 
 import {
@@ -20,7 +23,8 @@ import {
 import { useInfiniteReviews } from "./_hooks/use-infinite-reviews";
 import { useReviewSelection } from "./_hooks/use-review-selection";
 import { ExpiredGoogleBanner } from "./_components/expired-google-banner";
-import { ReviewsSummaryBar } from "./_components/reviews-summary-bar";
+import { ReviewsVerdictCard } from "./_components/reviews-verdict-card";
+import { StarOnlyGroup } from "./_components/star-only-group";
 import { ReviewsToolbar } from "./_components/reviews-toolbar";
 import { ReviewsSelectionBar } from "./_components/reviews-selection-bar";
 import { ReviewsList } from "./_components/reviews-list";
@@ -41,7 +45,8 @@ interface ReviewsClientProps {
   repliesLimit: number;
   repliesRemaining: number;
   initialReviewsData?: LocationReviewsResult | null;
-  initialFilter?: "all" | "pending" | "replied" | "negative";
+  triage: ReviewTriage;
+  initialFilter?: ReviewsFilter;
   initialSortBy?: SortBy;
   initialAutoReplyPreferences?: {
     autonomousEnabled: boolean;
@@ -58,6 +63,7 @@ export function ReviewsClient({
   repliesLimit,
   repliesRemaining,
   initialReviewsData = null,
+  triage,
   initialFilter = "all",
   initialSortBy = "date_desc",
   initialAutoReplyPreferences = null,
@@ -65,12 +71,11 @@ export function ReviewsClient({
 }: ReviewsClientProps): React.JSX.Element {
   const t = useTranslations("reviews_page");
   const showPlanErrorToast = usePlanErrorToast();
+  const router = useRouter();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [filter, setFilter] = useState<
-    "all" | "pending" | "replied" | "negative"
-  >(initialFilter);
+  const [filter, setFilter] = useState<ReviewsFilter>(initialFilter);
   const [sortBy, setSortBy] = useState<SortBy>(initialSortBy);
 
   // Dialog states
@@ -182,6 +187,7 @@ export function ReviewsClient({
     if (selectedReview) {
       updateReviewLocal(selectedReview.id, existingReply ?? "replied");
     }
+    router.refresh();
   };
 
   const handleReplyDeleted = useCallback(
@@ -258,6 +264,11 @@ export function ReviewsClient({
     }
   };
 
+  const showStarOnlyGroup =
+    triage.starOnly.count > 0 &&
+    (filter === "all" || filter === "pending") &&
+    debouncedSearch.trim() === "";
+
   const handleClearFilters = (): void => {
     setSearchQuery("");
     setDebouncedSearch("");
@@ -271,9 +282,11 @@ export function ReviewsClient({
       {/* Expired Google banner */}
       <ExpiredGoogleBanner isGoogleExpired={isGoogleExpired} />
 
-      {/* Summary Bar */}
-      <ReviewsSummaryBar
-        stats={stats}
+      <ReviewsVerdictCard
+        verdict={getReviewsVerdict(triage)}
+        waitingCount={stats?.pendingCount ?? 0}
+        onShowLowStar={() => setFilter("negative_pending")}
+        onShowPending={() => setFilter("pending")}
         repliesRemaining={repliesRemaining}
         repliesLimit={repliesLimit}
         autoReplyEnabled={
@@ -316,6 +329,33 @@ export function ReviewsClient({
             onOpenPublishConfirm={() => setPublishConfirmOpen(true)}
             isBatchPublishing={isBatchPublishing}
           />
+        )}
+
+        {sortBy === "priority" && (
+          <p className="px-4 pt-3 text-xs text-muted-foreground">
+            {t("sorted_by_priority_hint")}
+          </p>
+        )}
+
+        {showStarOnlyGroup && (
+          <div className="border-b border-border p-4">
+            <StarOnlyGroup
+              locationId={locationId}
+              starOnly={triage.starOnly}
+              onReply={(row) =>
+                handleWriteReply({
+                  ...row,
+                  comment: null,
+                  updateTime: row.createTime,
+                  isReplied: false,
+                })
+              }
+              onSent={() => {
+                router.refresh();
+                refresh();
+              }}
+            />
+          </div>
         )}
 
         {/* Reviews List */}

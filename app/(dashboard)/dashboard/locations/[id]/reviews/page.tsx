@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
+import { getLocale } from "next-intl/server";
+import { getReviewTriage, type ReviewTriage } from "@/app/data/review-triage";
 import { getEntitlements } from "@/app/data/subscription";
 import { getLocation, type LocationDetail } from "@/app/data/locations";
 import {
@@ -42,6 +44,8 @@ interface LoadedReviewsTabData {
   location: LocationDetail | null;
   initialReviewsData: LocationReviewsResult | null;
   reviewStats: LocationReviewStats | null;
+  triage: ReviewTriage | null;
+  initialSortBy: ReviewsSortBy;
   entitlements: Awaited<ReturnType<typeof getEntitlements>>;
   isGoogleExpired: boolean;
 }
@@ -49,8 +53,11 @@ interface LoadedReviewsTabData {
 async function loadReviewsTabData(
   locationId: string,
   initialFilter: ReviewsFilter,
-  initialSortBy: ReviewsSortBy,
 ): Promise<LoadedReviewsTabData> {
+  // Priority is the default only while something is unreplied.
+  const triage = await getReviewTriage(locationId, await getLocale());
+  const initialSortBy: ReviewsSortBy =
+    (triage?.unreplied ?? 0) > 0 ? "priority" : "date_desc";
   const [location, initialReviewsData, reviewStats, entitlements, accountRows] =
     await Promise.all([
       getLocation(locationId),
@@ -75,6 +82,8 @@ async function loadReviewsTabData(
     location,
     initialReviewsData,
     reviewStats,
+    triage,
+    initialSortBy,
     entitlements,
     isGoogleExpired: (accountRows[0]?.status ?? "disconnected") !== "connected",
   };
@@ -124,7 +133,6 @@ function buildLocationProps(location: LocationDetail): {
 interface ReviewsDataFetcherProps {
   locationId: string;
   initialFilter: ReviewsFilter;
-  initialSortBy: ReviewsSortBy;
 }
 
 /**
@@ -134,20 +142,23 @@ interface ReviewsDataFetcherProps {
 async function ReviewsDataFetcher({
   locationId,
   initialFilter,
-  initialSortBy,
 }: ReviewsDataFetcherProps): Promise<React.JSX.Element> {
   const [{ ReviewsClient }, data] = await Promise.all([
     import("./reviews-client"),
-    loadReviewsTabData(locationId, initialFilter, initialSortBy),
+    loadReviewsTabData(locationId, initialFilter),
   ]);
 
-  if (data.location === null || data.reviewStats === null) {
+  if (
+    data.location === null ||
+    data.reviewStats === null ||
+    data.triage === null
+  ) {
     notFound();
   }
 
   const { initialLocationData, initialAutoReplyPreferences } =
     buildLocationProps(data.location);
-  const { initialReviewsData, reviewStats, entitlements } = data;
+  const { initialReviewsData, reviewStats, entitlements, triage } = data;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
@@ -162,14 +173,16 @@ async function ReviewsDataFetcher({
             repliesLimit={entitlements.quotas.aiRepliesPerMonth}
             repliesRemaining={entitlements.remaining.aiRepliesPerMonth}
             initialReviewsData={initialReviewsData}
+            triage={triage}
             initialFilter={initialFilter}
-            initialSortBy={initialSortBy}
+            initialSortBy={data.initialSortBy}
             isGoogleExpired={data.isGoogleExpired}
           />
         </div>
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <ReviewsSideColumn
             stats={reviewStats}
+            averageRating={initialReviewsData?.averageRating ?? 0}
             totalCount={initialReviewsData?.totalCount ?? 0}
             repliedCount={initialReviewsData?.repliedCount ?? 0}
           />
@@ -188,16 +201,12 @@ export default async function ReviewsPage({
 
   const showPending = resolvedSearchParams.showPending === "true";
   const initialFilter: ReviewsFilter = showPending ? "pending" : "all";
-  const initialSortBy: ReviewsSortBy = showPending
-    ? "pending_first"
-    : "date_desc";
 
   return (
     <Suspense fallback={<ReviewsLoading />}>
       <ReviewsDataFetcher
         locationId={locationId}
         initialFilter={initialFilter}
-        initialSortBy={initialSortBy}
       />
     </Suspense>
   );

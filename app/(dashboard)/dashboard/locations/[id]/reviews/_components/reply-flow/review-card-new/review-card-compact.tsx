@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { ReviewCardComment } from "./review-card-comment";
 import {
   formatRelativeTime,
   type ReviewCardReview,
@@ -142,9 +143,7 @@ export function ReviewCardCompact({
         </div>
 
         {/* Comment (truncated) */}
-        <p dir="auto" className="text-ui-8 text-xs line-clamp-2 mb-2">
-          {review.comment ?? t("no_comment")}
-        </p>
+        <ReviewCardComment comment={review.comment} compact />
 
         {/* Collapsible Reply */}
         {hasReplyText && (
