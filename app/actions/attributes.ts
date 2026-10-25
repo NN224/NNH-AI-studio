@@ -12,7 +12,10 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type * as schema from "@/lib/db/schema";
 import { logError, logWarn } from "@/lib/logger";
 import { SOCIAL_ATTRIBUTE_IDS } from "@/lib/google/social-attributes";
-import { diffAttributes, isGoogleSuggestion } from "@/lib/google/attribute-diff";
+import {
+  diffAttributes,
+  isGoogleSuggestion,
+} from "@/lib/google/attribute-diff";
 
 // ============================================
 // TYPES
@@ -557,7 +560,9 @@ export const getGroupedAttributes = createSafeAction(
           })
           .where(eq(locations.id, input.locationId));
       } catch (dbError) {
-        logWarn(`Failed to cache attributes for location ${input.locationId}`, { error: String(dbError) });
+        logWarn(`Failed to cache attributes for location ${input.locationId}`, {
+          error: String(dbError),
+        });
       }
     } else {
       if (
@@ -855,9 +860,7 @@ export const updateLocationAttributes = createSafeAction(
       // Ignore refresh failure per contract
     }
 
-    revalidatePath(`/dashboard/locations/${input.locationId}/attributes`);
     revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${input.locationId}/audit`);
     revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
 
     return {
@@ -1027,7 +1030,9 @@ export const getGoogleSuggestedAttributes = createSafeAction(
           metadataMap.set(meta.attributeId, meta);
         }
       } catch (metaErr) {
-        logWarn(`Failed to fetch cached category attributes for suggestions`, { error: String(metaErr) });
+        logWarn(`Failed to fetch cached category attributes for suggestions`, {
+          error: String(metaErr),
+        });
       }
     }
 

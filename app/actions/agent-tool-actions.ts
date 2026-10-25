@@ -189,7 +189,7 @@ export const executeApprovedAgentToolAction = createSafeAction(
           tokensInput: 0,
           tokensOutput: 0,
         });
-        for (const tab of ["posts", "overview", "audit"]) {
+        for (const tab of ["posts", "overview", "profile"]) {
           revalidatePath(`/dashboard/locations/${locationId}/${tab}`);
         }
 
@@ -214,8 +214,7 @@ export const executeApprovedAgentToolAction = createSafeAction(
         if (!parsedChanges.success) {
           return {
             success: false,
-            message:
-              parsedChanges.error.issues[0]?.message ?? "Invalid value",
+            message: parsedChanges.error.issues[0]?.message ?? "Invalid value",
           };
         }
         const changes: ProfileChanges = parsedChanges.data;

@@ -85,7 +85,7 @@ export function PhotoPickerDialog({
           <div className="text-center py-8 space-y-3">
             <p className="text-sm text-ui-6">{t("no_photos_available")}</p>
             <Button asChild size="sm" variant="outline" className="text-xs">
-              <Link href={`/dashboard/locations/${locationId}/media`}>
+              <Link href={`/dashboard/locations/${locationId}/profile#photos`}>
                 {t("upload_photos")}
               </Link>
             </Button>

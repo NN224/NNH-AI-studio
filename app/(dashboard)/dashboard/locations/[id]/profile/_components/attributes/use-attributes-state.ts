@@ -223,12 +223,7 @@ export function useAttributesState({
   // Filter groups by query and active tab
   const filteredGroups = useMemo(
     () =>
-      filterGroups(
-        sortedGroups,
-        searchQuery,
-        activeFilter,
-        getCurrentValue,
-      ),
+      filterGroups(sortedGroups, searchQuery, activeFilter, getCurrentValue),
     [sortedGroups, searchQuery, activeFilter, getCurrentValue],
   );
 

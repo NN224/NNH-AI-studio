@@ -4,18 +4,17 @@ import { Tags, Search, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { isAttributeConfigured } from "./_components/utils";
-import { useAttrTranslations } from "./_components/use-attr-translations";
-import { useAttributesState } from "./_components/use-attributes-state";
-import { AttributesExpiredBanner } from "./_components/attributes-banner";
-import { AttributesHeaderStats } from "./_components/attributes-header-stats";
-import { AttributeGroupCard } from "./_components/attribute-group-card";
-import { GoogleSuggestionsCard } from "./_components/google-suggestions-card";
-import { AttributesStickySaveBar } from "./_components/attributes-sticky-save-bar";
+import { SectionHeader } from "@/components/ui/section-header";
+import { isAttributeConfigured } from "./utils";
+import { useAttrTranslations } from "./use-attr-translations";
+import { useAttributesState } from "./use-attributes-state";
+import { AttributesHeaderStats } from "./attributes-header-stats";
+import { AttributeGroupCard } from "./attribute-group-card";
+import { GoogleSuggestionsCard } from "./google-suggestions-card";
+import { AttributesStickySaveBar } from "./attributes-sticky-save-bar";
 
 interface AttributesClientProps {
   locationId: string;
-  locationName: string;
   primaryCategoryId: string | null;
   regionCode: string;
   isGoogleExpired: boolean;
@@ -58,11 +57,15 @@ export function AttributesClient({
 
   return (
     <>
-      <div className="mx-auto max-w-5xl space-y-6 p-6">
-        {/* Expired Google Account Warning Banner */}
-        {isGoogleExpired && <AttributesExpiredBanner />}
+      <div className="space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <SectionHeader
+            title={t("business_attributes")}
+            description={t("business_attributes_desc")}
+          />
+        </div>
 
-        {/* Header and Stats */}
+        {/* Stats, search and filters */}
         <AttributesHeaderStats
           stats={stats}
           searchQuery={searchQuery}

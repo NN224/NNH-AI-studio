@@ -56,7 +56,7 @@ function getActionAndHref(
       return { action: "reply_negative", href: `${base}/reviews` };
     case "new-reviews-30d":
     case "review-count":
-      return { action: "review_link", href: `${base}/audit` };
+      return { action: "review_link", href: `${base}/reviews` };
     case "last-sync":
       return { action: "reconnect", href: "/dashboard/settings?tab=connected" };
     case "views-trend":
@@ -72,9 +72,9 @@ function getActionAndHref(
       return { action: "post", href: `${base}/posts` };
     case "photo-count":
     case "last-photo":
-      return { action: "photos", href: `${base}/media` };
+      return { action: "photos", href: `${base}/profile#photos` };
     case "hours-set":
-      return { action: "profile", href: `${base}/profile` };
+      return { action: "profile", href: `${base}/profile#hours` };
     default:
       return { action: "profile", href: `${base}/profile` };
   }

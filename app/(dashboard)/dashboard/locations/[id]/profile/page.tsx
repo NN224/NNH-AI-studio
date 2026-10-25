@@ -1,78 +1,35 @@
+import type React from "react";
 import { notFound } from "next/navigation";
-import { Metadata } from "next";
-import { Suspense } from "react";
-import { getLocation } from "@/app/data/locations";
-import { normalizeServiceArea } from "@/lib/profile/service-area";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { eq } from "drizzle-orm";
+import { getLocation, type LocationDetail } from "@/app/data/locations";
 import { getEntitlements } from "@/app/data/subscription";
 import { getLocationAudit } from "@/app/data/audit";
-import { rankPriorities } from "@/lib/audit/priorities";
+import { getLocationMedia } from "@/app/data/media";
+import { normalizeServiceArea } from "@/lib/profile/service-area";
 import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { Card } from "@/components/ui/card";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
-import ProfileLoading from "./loading";
-
-// ============================================================================
-// Types
-// ============================================================================
+import { AttributesClient } from "./_components/attributes/attributes-client";
+import { MediaClient } from "./_components/media/media-client";
+import { AuditSideColumn } from "./_components/audit-side-column";
+import { CollapsibleSection } from "./_components/collapsible-section";
+import { SectionNav } from "./_components/section-nav";
 
 interface ProfilePageProps {
-  params: Promise<{
-    id: string;
-  }>;
+  params: Promise<{ id: string }>;
 }
-
-// ============================================================================
-// Metadata
-// ============================================================================
 
 export const metadata: Metadata = {
   title: "Profile | NNH AI Studio",
   description: "Manage your Google Business Profile",
 };
 
-// ============================================================================
-// Server Data Fetcher (wrapped in Suspense for streaming)
-// ============================================================================
-
-async function ProfileDataFetcher({
-  locationId,
-}: {
-  locationId: string;
-}): Promise<React.JSX.Element> {
-  // Fetch location, subscription status, audit data, and Google account connection status concurrently
-  const [location, entitlements, audit, accountRows] = await Promise.all([
-    getLocation(locationId),
-    getEntitlements(),
-    getLocationAudit(locationId),
-    db
-      .select({ status: googleAccounts.status })
-      .from(googleAccounts)
-      .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
-      .where(eq(locations.id, locationId))
-      .limit(1),
-  ]);
-
-  if (!location) {
-    notFound();
-  }
-
-  const googleStatus = accountRows[0]?.status ?? "disconnected";
-  const isGoogleExpired = googleStatus !== "connected";
-
-  const auditSignals = audit
-    ? [
-        ...audit.activitySignals,
-        ...audit.reviewSignals,
-        ...audit.visibilitySignals,
-      ]
-    : [];
-  const priorities = rankPriorities(auditSignals, locationId);
-  const auditIssueCount = priorities.length;
-
-  // Map LocationDetail → ProfileData
-  const profileData: ProfileData = {
+function toProfileData(location: LocationDetail): ProfileData {
+  return {
     id: location.id,
     locationName: location.locationName,
     primaryCategory: location.primaryCategory,
@@ -91,30 +48,86 @@ async function ProfileDataFetcher({
     specialHours: location.specialHours as ProfileData["specialHours"],
     metadata: location.metadata as ProfileData["metadata"],
   };
-
-  return (
-    <ProfileClient
-      locationId={locationId}
-      initialData={profileData}
-      canOptimizeDescription={entitlements.features.descriptionOptimizer}
-      isGoogleExpired={isGoogleExpired}
-      auditIssueCount={auditIssueCount}
-    />
-  );
 }
 
-// ============================================================================
-// Page Component
-// ============================================================================
+/** Google's attribute catalogue is per country; the UAE is the fallback market. */
+function regionCodeOf(location: LocationDetail): string {
+  const address = location.address as { regionCode?: string | null } | null;
+  const code = address?.regionCode?.trim() ?? "";
+  return code !== "" ? code : "AE";
+}
 
+/** The Profile tab: profile fields, attributes and photos, beside the audit as a sticky compass. */
 export default async function ProfilePage({
   params,
 }: ProfilePageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
+  const [location, entitlements, audit, accountRows, mediaRows, t] =
+    await Promise.all([
+      getLocation(locationId),
+      getEntitlements(),
+      getLocationAudit(locationId),
+      db
+        .select({ status: googleAccounts.status })
+        .from(googleAccounts)
+        .innerJoin(locations, eq(locations.accountId, googleAccounts.id))
+        .where(eq(locations.id, locationId))
+        .limit(1),
+      getLocationMedia(locationId),
+      getTranslations("location_layout"),
+    ]);
+
+  if (!location || mediaRows === null) {
+    notFound();
+  }
+
+  const isGoogleExpired =
+    (accountRows[0]?.status ?? "disconnected") !== "connected";
+  const sections = [
+    { id: "info", label: t("tab_profile") },
+    { id: "attributes", label: t("tab_attributes") },
+    { id: "photos", label: t("tab_media") },
+  ];
 
   return (
-    <Suspense fallback={<ProfileLoading />}>
-      <ProfileDataFetcher locationId={locationId} />
-    </Suspense>
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          <CollapsibleSection id="info">
+            <ProfileClient
+              locationId={locationId}
+              initialData={toProfileData(location)}
+              canOptimizeDescription={
+                entitlements.features.descriptionOptimizer
+              }
+              isGoogleExpired={isGoogleExpired}
+            />
+          </CollapsibleSection>
+          <CollapsibleSection id="attributes" previewHeight={520}>
+            <AttributesClient
+              locationId={location.id}
+              primaryCategoryId={location.primaryCategoryId}
+              regionCode={regionCodeOf(location)}
+              isGoogleExpired={isGoogleExpired}
+            />
+          </CollapsibleSection>
+          <CollapsibleSection id="photos" previewHeight={460}>
+            <MediaClient
+              locationId={location.id}
+              locationName={location.locationName}
+              initialMedia={mediaRows}
+              isGoogleExpired={isGoogleExpired}
+            />
+          </CollapsibleSection>
+        </div>
+        {/* Sticky for the whole page: where you are, how complete the profile is, what to fix */}
+        <aside className="order-first space-y-4 lg:order-none lg:sticky lg:top-6 lg:self-start">
+          <Card size="compact" className="hidden p-2 lg:flex">
+            <SectionNav sections={sections} />
+          </Card>
+          <AuditSideColumn audit={audit} />
+        </aside>
+      </div>
+    </div>
   );
 }

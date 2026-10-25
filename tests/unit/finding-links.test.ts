@@ -1,57 +1,54 @@
 import { describe, expect, test } from "@jest/globals";
-import {
-  getFindingActionHref,
-  resolveFindingActionHref,
-} from "@/app/(dashboard)/dashboard/locations/[id]/audit/_lib/finding-links";
+import { getFindingActionHref } from "@/lib/audit/finding-links";
 
 describe("finding-links mapping", () => {
   const locationId = "loc-123";
 
-  test("maps profile fields to /dashboard/locations/{id}/profile", () => {
-    const profileKeys = [
-      "description",
-      "expand-description",
-      "add-description",
-      "hours",
-      "add-hours",
-      "hours-set",
-      "hours_set",
-      "phone",
-      "add-phone",
-      "website",
-      "websiteUrl",
-      "add-website",
-      "category",
-      "categories",
-      "primaryCategory",
-      "additionalCategories",
-      "add-category",
-      "add-additional-categories",
-      "social",
-      "social-links",
-      "social_links",
-      "socialProfiles",
-      "connect-socials",
-      "address",
-      "add-address",
-      "service-area",
-      "add-service-area",
-      "basic-info",
-    ];
+  test("maps profile fields to their section on /dashboard/locations/{id}/profile", () => {
+    const sectionByKey: Record<string, string> = {
+      description: "description",
+      "expand-description": "description",
+      "add-description": "description",
+      hours: "hours",
+      "add-hours": "hours",
+      "hours-set": "hours",
+      hours_set: "hours",
+      phone: "basic-info",
+      "add-phone": "basic-info",
+      website: "basic-info",
+      websiteUrl: "basic-info",
+      "add-website": "basic-info",
+      category: "basic-info",
+      categories: "basic-info",
+      primaryCategory: "basic-info",
+      additionalCategories: "basic-info",
+      "add-category": "basic-info",
+      "add-additional-categories": "basic-info",
+      "basic-info": "basic-info",
+      social: "social",
+      "social-links": "social",
+      social_links: "social",
+      socialProfiles: "social",
+      "connect-socials": "social",
+      address: "location",
+      "add-address": "location",
+      "service-area": "location",
+      "add-service-area": "location",
+    };
 
-    for (const key of profileKeys) {
+    for (const [key, section] of Object.entries(sectionByKey)) {
       expect(getFindingActionHref(key, locationId)).toBe(
-        `/dashboard/locations/${locationId}/profile`,
+        `/dashboard/locations/${locationId}/profile#${section}`,
       );
     }
   });
 
-  test("maps attributes to /dashboard/locations/{id}/attributes", () => {
+  test("maps attributes to the attributes section of the profile tab", () => {
     expect(getFindingActionHref("attributes", locationId)).toBe(
-      `/dashboard/locations/${locationId}/attributes`,
+      `/dashboard/locations/${locationId}/profile#attributes`,
     );
     expect(getFindingActionHref("attribute", locationId)).toBe(
-      `/dashboard/locations/${locationId}/attributes`,
+      `/dashboard/locations/${locationId}/profile#attributes`,
     );
   });
 
@@ -78,7 +75,7 @@ describe("finding-links mapping", () => {
     }
   });
 
-  test("maps new-reviews-30d and review-count to #get-reviews on audit page", () => {
+  test("maps new-reviews-30d and review-count to the reviews tab", () => {
     const getReviewsKeys = [
       "review-count",
       "review_count",
@@ -88,12 +85,12 @@ describe("finding-links mapping", () => {
 
     for (const key of getReviewsKeys) {
       expect(getFindingActionHref(key, locationId)).toBe(
-        `/dashboard/locations/${locationId}/audit#get-reviews`,
+        `/dashboard/locations/${locationId}/reviews`,
       );
     }
   });
 
-  test("maps photos to /dashboard/locations/{id}/media", () => {
+  test("maps photos to the photos section of the profile tab", () => {
     const photoKeys = [
       "photos",
       "photo",
@@ -102,14 +99,19 @@ describe("finding-links mapping", () => {
       "last-photo",
       "last_photo",
       "media",
-      "add-logo",
-      "add-cover",
-      "branding",
     ];
 
     for (const key of photoKeys) {
       expect(getFindingActionHref(key, locationId)).toBe(
-        `/dashboard/locations/${locationId}/media`,
+        `/dashboard/locations/${locationId}/profile#photos`,
+      );
+    }
+  });
+
+  test("maps logo and cover findings to the branding block of the profile tab", () => {
+    for (const key of ["add-logo", "add-cover", "branding"]) {
+      expect(getFindingActionHref(key, locationId)).toBe(
+        `/dashboard/locations/${locationId}/profile#branding`,
       );
     }
   });
@@ -146,44 +148,6 @@ describe("finding-links mapping", () => {
     expect(getFindingActionHref("", locationId)).toBeNull();
     expect(getFindingActionHref(null, locationId)).toBeNull();
     expect(getFindingActionHref(undefined, locationId)).toBeNull();
-  });
-
-  test("resolves action href with fallback precedence: id -> field -> category", () => {
-    // ID match wins
-    expect(
-      resolveFindingActionHref({
-        id: "last-post",
-        category: "reviews",
-        locationId,
-      }),
-    ).toBe(`/dashboard/locations/${locationId}/posts`);
-
-    // Field match when ID has no mapping
-    expect(
-      resolveFindingActionHref({
-        id: "some-custom-check",
-        field: "phone",
-        locationId,
-      }),
-    ).toBe(`/dashboard/locations/${locationId}/profile`);
-
-    // Category match when ID and field have no mapping
-    expect(
-      resolveFindingActionHref({
-        id: "custom-check-2",
-        category: "attributes",
-        locationId,
-      }),
-    ).toBe(`/dashboard/locations/${locationId}/attributes`);
-
-    // Null when nothing matches
-    expect(
-      resolveFindingActionHref({
-        id: "last-sync",
-        category: "sync",
-        locationId,
-      }),
-    ).toBeNull();
   });
 
   test("encodes locationId properly in resulting URL", () => {

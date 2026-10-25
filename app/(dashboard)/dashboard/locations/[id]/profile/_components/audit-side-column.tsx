@@ -1,31 +1,11 @@
 import type React from "react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { getLocationAudit } from "@/app/data/audit";
-import type { AuditSignal } from "@/lib/audit/signals";
-// shortcut: prototype reads the audit tab's helpers directly; when the merge lands they move to
-// lib/audit/ (a page must not import another page's folders).
-import { getFindingActionHref } from "../../audit/_lib/finding-links";
-import {
-  SEVERITY_ORDER,
-  SEVERITY_STYLES,
-} from "../../audit/_components/signal-row";
-
-// Findings whose fix lives on this merged page jump to its section instead of another tab.
-const IN_PAGE: Record<string, string> = {
-  "/attributes": "#attributes",
-  "/media": "#photos",
-  "/profile": "#info",
-};
-
-function fixHref(signal: AuditSignal, locationId: string): string | null {
-  const href = getFindingActionHref(signal.id, locationId);
-  if (href === null) return null;
-  const suffix =
-    href.split(`/locations/${encodeURIComponent(locationId)}`)[1] ?? "";
-  return IN_PAGE[suffix] ?? href;
-}
+import type { LocationAudit } from "@/app/data/audit";
+import { getFindingActionHref } from "@/lib/audit/finding-links";
+import { SEVERITY_ORDER, SEVERITY_STYLES } from "@/lib/audit/severity";
 
 function key(id: string): string {
   return `signal_${id.replace(/-/g, "_")}`;
@@ -33,15 +13,12 @@ function key(id: string): string {
 
 /** The audit as the Profile tab's compass: score, verdict and a "fix now" list. */
 export async function AuditSideColumn({
-  locationId,
+  audit,
 }: {
-  locationId: string;
+  audit: LocationAudit | null;
 }): Promise<React.JSX.Element | null> {
-  const [audit, t] = await Promise.all([
-    getLocationAudit(locationId),
-    getTranslations("audit"),
-  ]);
   if (audit === null) return null;
+  const t = await getTranslations("audit");
 
   const { summary, profileScore } = audit;
   const open = [
@@ -86,7 +63,7 @@ export async function AuditSideColumn({
             {open.map((signal) => {
               const style = SEVERITY_STYLES[signal.severity];
               const Icon = style.icon;
-              const href = fixHref(signal, locationId);
+              const href = getFindingActionHref(signal.id, audit.locationId);
               return (
                 <li key={signal.id} className="flex items-start gap-3 p-4">
                   <Icon
@@ -98,12 +75,12 @@ export async function AuditSideColumn({
                       {t(key(signal.id))}
                     </p>
                     {href !== null ? (
-                      <a
+                      <Link
                         href={href}
                         className="mt-1 inline-block text-xs font-medium text-brand hover:underline"
                       >
                         {t("action_fix")}
-                      </a>
+                      </Link>
                     ) : null}
                   </div>
                 </li>

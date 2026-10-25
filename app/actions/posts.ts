@@ -41,7 +41,7 @@ import { publishLocalPost } from "@/lib/posts/publish-post";
 // ============================================================================
 
 function revalidatePostPaths(locationId: string): void {
-  for (const tab of ["posts", "overview", "audit"]) {
+  for (const tab of ["posts", "overview", "profile"]) {
     revalidatePath(`/dashboard/locations/${locationId}/${tab}`);
   }
 }
@@ -106,9 +106,15 @@ const publishPostSchema = z.object({
     .object({
       title: z.string().trim().min(1).max(58),
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      startTime: z
+        .string()
+        .regex(/^\d{2}:\d{2}$/)
+        .optional(),
       endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      endTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      endTime: z
+        .string()
+        .regex(/^\d{2}:\d{2}$/)
+        .optional(),
     })
     .optional()
     .nullable(),

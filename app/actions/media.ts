@@ -104,12 +104,7 @@ async function uploadDirectToGoogle({
   );
 
   // Step (b): Upload image bytes
-  await uploadGoogleMediaBytes(
-    resourceName,
-    buffer,
-    mimeType,
-    accessToken,
-  );
+  await uploadGoogleMediaBytes(resourceName, buffer, mimeType, accessToken);
 
   // Step (c): Register media item
   const createdItem = await createGoogleMediaItem(
@@ -171,7 +166,9 @@ export const uploadBrandingPhotoAction = createSafeAction(
       await db
         .update(locations)
         .set({
-          ...(kind === "LOGO" ? { logoUrl: googleUrl } : { coverUrl: googleUrl }),
+          ...(kind === "LOGO"
+            ? { logoUrl: googleUrl }
+            : { coverUrl: googleUrl }),
           updatedAt: new Date(),
         })
         .where(eq(locations.id, locationId));
@@ -211,8 +208,6 @@ export const uploadBrandingPhotoAction = createSafeAction(
     revalidatePath(`/dashboard/locations/${locationId}`);
     revalidatePath(`/dashboard/locations/${locationId}/profile`);
     revalidatePath(`/dashboard/locations/${locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${locationId}/audit`);
-    revalidatePath(`/dashboard/locations/${locationId}/media`);
 
     return { url: googleUrl };
   },
@@ -245,8 +240,7 @@ export const uploadPhotoToGoogle = createSafeAction(
   uploadPhotoToGoogleSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, category, base64Data, mimeType, description } =
-      input;
+    const { locationId, category, base64Data, mimeType, description } = input;
 
     // 1. Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -270,10 +264,8 @@ export const uploadPhotoToGoogle = createSafeAction(
         locationId,
         accountId,
       });
-      revalidatePath(`/dashboard/locations/${locationId}/media`);
-      revalidatePath(`/dashboard/locations/${locationId}/overview`);
-      revalidatePath(`/dashboard/locations/${locationId}/audit`);
       revalidatePath(`/dashboard/locations/${locationId}/profile`);
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
       return { success: true, media: null };
     }
 
@@ -303,10 +295,8 @@ export const uploadPhotoToGoogle = createSafeAction(
       })
       .returning();
 
-    revalidatePath(`/dashboard/locations/${locationId}/media`);
-    revalidatePath(`/dashboard/locations/${locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${locationId}/audit`);
     revalidatePath(`/dashboard/locations/${locationId}/profile`);
+    revalidatePath(`/dashboard/locations/${locationId}/overview`);
 
     return {
       success: true,
@@ -400,10 +390,8 @@ export const deletePhoto = createSafeAction(
         .where(eq(locations.id, locationId));
     }
 
-    revalidatePath(`/dashboard/locations/${locationId}/media`);
-    revalidatePath(`/dashboard/locations/${locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${locationId}/audit`);
     revalidatePath(`/dashboard/locations/${locationId}/profile`);
+    revalidatePath(`/dashboard/locations/${locationId}/overview`);
 
     return {
       success: true,

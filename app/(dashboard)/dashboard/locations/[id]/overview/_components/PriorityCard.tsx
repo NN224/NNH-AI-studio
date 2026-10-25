@@ -186,8 +186,8 @@ export function PriorityCard({
             />
           ) : (
             <Button asChild>
-              <Link href={`/dashboard/locations/${locationId}/audit`}>
-                {t("action_open_audit")}
+              <Link href={priority.href}>
+                {t("action_open_reviews")}
                 <ArrowRight className="w-4 h-4 rtl:rotate-180" />
               </Link>
             </Button>

@@ -31,4 +31,3 @@ export interface AttributePayloadItem {
   uriValues?: Array<{ uri: string }>;
   unset?: boolean;
 }
-

@@ -2,9 +2,10 @@
 
 import { goToPublicPage } from "@/lib/i18n/navigate";
 import Link from "next/link";
-import { Loader2, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
+import { Loader2, AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { SectionHeader } from "@/components/ui/section-header";
 import { useProfileData, type ProfileData } from "./hooks/use-profile-data";
 import {
   BasicInfoSection,
@@ -24,7 +25,6 @@ interface ProfileClientProps {
   initialData: ProfileData | null;
   canOptimizeDescription: boolean;
   isGoogleExpired: boolean;
-  auditIssueCount: number;
 }
 
 // ============================================================================
@@ -36,9 +36,10 @@ export function ProfileClient({
   initialData,
   canOptimizeDescription,
   isGoogleExpired,
-  auditIssueCount,
 }: ProfileClientProps): React.JSX.Element {
   const t = useTranslations("profile");
+  const tLayout = useTranslations("location_layout");
+  const tHub = useTranslations("profile_hub");
 
   const { data, updateSection, isUpdating } = useProfileData(
     locationId,
@@ -59,9 +60,16 @@ export function ProfileClient({
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      {/* Expired Google banner or Slim audit line */}
-      {isGoogleExpired ? (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <SectionHeader
+          title={tLayout("tab_profile")}
+          description={tHub("profile_desc")}
+        />
+      </div>
+
+      {/* Shown once for the whole tab: attributes and photos are disabled by the same cause */}
+      {isGoogleExpired && (
         <div
           role="alert"
           className="flex items-center justify-between gap-3 p-4 rounded-xl bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
@@ -82,30 +90,6 @@ export function ProfileClient({
               {t("expired_banner.reconnect")}
             </Link>
           </Button>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm py-1 px-1">
-          <div className="flex items-center gap-2">
-            {auditIssueCount > 0 ? (
-              <Link
-                href={`/dashboard/locations/${locationId}/audit`}
-                className="font-medium text-brand hover:underline flex items-center gap-1.5"
-              >
-                <span>
-                  {t("audit_line.issues", { count: auditIssueCount })}
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-              </Link>
-            ) : (
-              <span className="flex items-center gap-1.5 text-success font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {t("audit_line.all_set")}
-              </span>
-            )}
-          </div>
-          <p className="text-muted-foreground text-xs">
-            {t("audit_line.live_note")}
-          </p>
         </div>
       )}
 

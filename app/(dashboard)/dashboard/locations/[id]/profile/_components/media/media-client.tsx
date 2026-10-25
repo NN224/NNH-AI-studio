@@ -1,25 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  UploadCloud,
-  ImageIcon,
-  AlertCircle,
-  AlertTriangle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { UploadCloud, ImageIcon, AlertCircle } from "lucide-react";
+import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { CategoryFilter } from "./_components/category-filter";
-import { MediaGrid } from "./_components/media-grid";
-import { Lightbox } from "./_components/lightbox";
-import { DeleteDialog } from "./_components/delete-dialog";
-import { UploadDialog } from "./_components/upload-dialog/upload-dialog";
+import { CategoryFilter } from "./category-filter";
+import { MediaGrid } from "./media-grid";
+import { Lightbox } from "./lightbox";
+import { DeleteDialog } from "./delete-dialog";
+import { UploadDialog } from "./upload-dialog/upload-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deletePhoto } from "@/app/actions/media";
-import type { MediaRow, MediaCategoryKey } from "./_components/types";
+import type { MediaRow, MediaCategoryKey } from "./types";
 
 interface MediaClientProps {
   locationId: string;
@@ -95,70 +89,26 @@ export function MediaClient({
   };
 
   return (
-    <div className="w-full p-6 pb-24 space-y-6 max-w-7xl mx-auto">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-muted text-muted-foreground shrink-0">
-            <ImageIcon className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-foreground tracking-tight">
-                {t("photo_gallery")}
-              </h2>
-              <Badge variant="outline" className="tabular-nums">
-                {t("photos_count", { count: mediaList.length })}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("manage_photos_for", { name: locationName })}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-          {/* Header link to Edit logo & cover */}
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/dashboard/locations/${locationId}/profile#branding`}>
-              {t("edit_logo_cover")}
-            </Link>
-          </Button>
-
-          {/* The page's one main action. */}
-          <Button
-            type="button"
-            size="sm"
-            disabled={isGoogleExpired}
-            onClick={() => {
-              if (!isGoogleExpired) setIsUploadOpen(true);
-            }}
-          >
-            <UploadCloud className="h-4 w-4" />
-            <span>{t("upload_photos")}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Expired Google Connection Banner */}
-      {isGoogleExpired && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-warning-bg/10 border border-warning-border/20 text-warning text-sm"
+    <div className="w-full space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <SectionHeader
+          title={t("photo_gallery")}
+          description={t("manage_photos_for", { name: locationName })}
+        />
+        {/* The section's one main action. */}
+        <Button
+          type="button"
+          size="sm"
+          className="shrink-0"
+          disabled={isGoogleExpired}
+          onClick={() => {
+            if (!isGoogleExpired) setIsUploadOpen(true);
+          }}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="size-4 text-warning shrink-0" />
-            <span dir="auto" className="truncate text-xs sm:text-sm">
-              {t("expired_banner_text")}
-            </span>
-          </div>
-          <Button variant="outline" size="sm" asChild className="shrink-0">
-            <Link href="/dashboard/settings?tab=connected">
-              {t("expired_banner_reconnect")}
-            </Link>
-          </Button>
-        </div>
-      )}
+          <UploadCloud className="h-4 w-4" />
+          <span>{t("upload_photos")}</span>
+        </Button>
+      </div>
 
       {/* Global Error Banner */}
       {actionError && (

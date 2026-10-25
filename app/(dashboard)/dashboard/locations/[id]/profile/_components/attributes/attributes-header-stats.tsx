@@ -1,7 +1,6 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -48,11 +47,6 @@ export function AttributesHeaderStats({
 
   return (
     <div className="space-y-6">
-      <SectionHeader
-        title={t("business_attributes")}
-        description={t("business_attributes_desc")}
-      />
-
       {stats.total > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {statCards.map((stat) => (

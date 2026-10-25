@@ -35,7 +35,9 @@ export function useGoogleSuggestions({
 }: UseGoogleSuggestionsOptions) {
   const t = useTranslations("attributes");
   const languageCode = useLocale().startsWith("ar") ? "ar" : "en";
-  const [suggestions, setSuggestions] = useState<GoogleAttributeSuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<GoogleAttributeSuggestion[]>(
+    [],
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +55,10 @@ export function useGoogleSuggestions({
     setError(null);
 
     try {
-      const res = await getGoogleSuggestedAttributes({ locationId, languageCode });
+      const res = await getGoogleSuggestedAttributes({
+        locationId,
+        languageCode,
+      });
       if (res?.success && res.data?.suggestions) {
         setSuggestions(res.data.suggestions);
       } else if (res?.error) {
@@ -203,8 +208,7 @@ export function useGoogleSuggestions({
           return false;
         }
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : t("save_failed");
+        const msg = err instanceof Error ? err.message : t("save_failed");
         toast.error(msg);
         return false;
       }

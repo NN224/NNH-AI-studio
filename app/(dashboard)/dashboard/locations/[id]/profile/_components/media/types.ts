@@ -1,12 +1,4 @@
-export interface MediaRow {
-  id: string;
-  googleMediaId: string;
-  googleUrl: string;
-  category: string | null;
-  mediaFormat: string | null;
-  description: string | null;
-  createdAt: string;
-}
+export type { MediaRow } from "@/app/data/media";
 
 export type MediaCategoryKey =
   | "ALL"

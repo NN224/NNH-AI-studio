@@ -186,3 +186,31 @@ Measured live at 1280px (dark blocks = surfaces darker than L 0.05, glows = blur
   `max-w-7xl px-6 lg:px-10` like the homepage, readable columns may stay narrower inside it.
   Done means the shared check reports `lowContrast` empty, 0 dark blocks, 0 glows on each page
   in Arabic at desktop and 375px, and the four gates pass.
+
+## Brief F: dashboard tab merge (owner approved the profile-v2 prototype, 2026-10-24)
+
+Decision: `docs/decisions/2026-10-24-dashboard-tabs-merge.md`. Prototype to make real:
+`app/(dashboard)/dashboard/locations/[id]/profile-v2/` (page + `_components/`: audit side column,
+section nav, collapsible section). Implemented by one `feature-implementer` agent; the reviewer
+verifies live and commits.
+
+1. `/profile` becomes the merged page: one server page loading profile, attributes and media data
+   in parallel (`Promise.all`), the audit side column, the section nav, the collapsible previews
+   (attributes 520px, photos 460px). Delete the `profile-v2` route.
+2. Move the attributes and media UI into `profile/_components/attributes/` and
+   `profile/_components/media/` (they now serve one page only); move the media loader in
+   `media/page.tsx` into `app/data/` (AGENTS.md: loaders live in `app/data/`). Move
+   `audit/_lib/finding-links.ts` and the severity pieces of `audit/_components/signal-row.tsx`
+   that the side column uses into `lib/audit/` (`tests/unit/finding-links.test.ts` follows).
+   Delete the audit report and every file the move leaves unused (search imports first).
+   `lib/google/*` imports types from the attributes route folder: point them at the new place.
+3. Old routes redirect: `/attributes` to `/profile#attributes`, `/media` to `/profile#photos`,
+   `/audit` to `/profile`. Update every in-app link and `revalidatePath` that names the old
+   routes (`getFindingActionHref` map, overview priorities and photo picker, `app/actions/*`,
+   chat tool links, `app/data/audit.ts`, `lib/audit/*`) so nothing relies on the redirect.
+4. Tab bar (`[id]/_components/tabs-navigation.tsx`): Overview, Reviews, Posts, Profile,
+   Performance, AI assistant, then Settings as an icon-only gear at the end (with
+   `aria-label`). Remove the Audit, Photos and Attributes tabs. Delete message keys left unused.
+5. One header style for the three sections: `components/ui/section-header.tsx` (title,
+   description, action on the side); remove the pages' own top headers from the moved
+   attributes and media clients; keep the upload button as the photos section action.

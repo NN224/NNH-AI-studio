@@ -115,12 +115,12 @@ describe("rankPriorities", () => {
       {
         id: "new-reviews-30d",
         expectedAction: "review_link",
-        expectedHref: `${base}/audit`,
+        expectedHref: `${base}/reviews`,
       },
       {
         id: "review-count",
         expectedAction: "review_link",
-        expectedHref: `${base}/audit`,
+        expectedHref: `${base}/reviews`,
       },
       {
         id: "last-sync",
@@ -155,17 +155,17 @@ describe("rankPriorities", () => {
       {
         id: "photo-count",
         expectedAction: "photos",
-        expectedHref: `${base}/media`,
+        expectedHref: `${base}/profile#photos`,
       },
       {
         id: "last-photo",
         expectedAction: "photos",
-        expectedHref: `${base}/media`,
+        expectedHref: `${base}/profile#photos`,
       },
       {
         id: "hours-set",
         expectedAction: "profile",
-        expectedHref: `${base}/profile`,
+        expectedHref: `${base}/profile#hours`,
       },
       {
         id: "unknown-custom-signal",

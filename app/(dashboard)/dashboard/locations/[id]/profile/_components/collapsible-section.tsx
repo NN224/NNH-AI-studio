@@ -27,6 +27,10 @@ export function CollapsibleSection({
   return (
     <section
       id={id}
+      // Editing inside a clipped preview opens it, so a sticky save bar inside is never hidden.
+      onFocusCapture={() => {
+        if (previewHeight !== undefined) setOpen(true);
+      }}
       className="scroll-mt-6 border-t border-border pt-6 first:border-t-0 first:pt-0"
     >
       <div

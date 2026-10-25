@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { resizeImageForGoogle, ResizeImageError } from "../../_lib/resize-image";
+import { resizeImageForGoogle, ResizeImageError } from "./resize-image";
 import { uploadPhotoToGoogle } from "@/app/actions/media";
 import type { MediaRow } from "../types";
 import type { QueueItem, UploadCategory } from "./upload-types";

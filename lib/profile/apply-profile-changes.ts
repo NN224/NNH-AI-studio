@@ -223,7 +223,6 @@ export async function applyProfileChanges(params: {
   revalidatePath(`/dashboard/locations/${locationId}`);
   revalidatePath(`/dashboard/locations/${locationId}/profile`);
   revalidatePath(`/dashboard/locations/${locationId}/overview`);
-  revalidatePath(`/dashboard/locations/${locationId}/audit`);
 
   const savedFields = [...patch.updateMask];
   if (hasAttributeChanges) {

@@ -90,7 +90,7 @@ export function OverviewContent({
         />
       ) : (
         <Button asChild variant="outline" size="lg" className="group gap-2.5">
-          <Link href={`/dashboard/locations/${locationId}/audit`}>
+          <Link href={`/dashboard/locations/${locationId}/profile`}>
             <CheckCircle2 className="w-4 h-4 shrink-0 text-success" />
             <span className="flex-1">{tPriority("all_good_banner")}</span>
             <ArrowRight className="w-4 h-4 text-success/70 group-hover:translate-x-0.5 transition-transform rtl:rotate-180 shrink-0" />

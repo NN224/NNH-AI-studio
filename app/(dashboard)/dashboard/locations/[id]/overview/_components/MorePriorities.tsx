@@ -81,7 +81,7 @@ export function MorePriorities({
 }: MorePrioritiesProps): React.JSX.Element {
   const t = useTranslations("overview_priority");
   const moreItems = priorities.slice(1, 3);
-  const auditHref = `/dashboard/locations/${locationId}/audit`;
+  const auditHref = `/dashboard/locations/${locationId}/profile`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -126,7 +126,7 @@ export function MorePriorities({
         </div>
       )}
 
-      {/* Footer link to Audit */}
+      {/* Footer link to the audit beside the Profile tab */}
       <div className="pt-1">
         <Button
           asChild

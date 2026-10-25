@@ -284,7 +284,11 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 6: Get valid access token (refresh if needed)
     const accessToken = await getValidAccessToken(account);
 
-    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
+    if (
+      accessToken === null ||
+      accessToken === undefined ||
+      accessToken.trim() === ""
+    ) {
       logError("❌ [Post Reply] Token refresh failed", {
         accountId: account.id,
       });
@@ -330,7 +334,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 8: Revalidate paths
     revalidatePath(`/dashboard/locations/${currentReview.locationId}/reviews`);
     revalidatePath(`/dashboard/locations/${currentReview.locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${currentReview.locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${currentReview.locationId}/profile`);
 
     logInfo("✅ [Post Reply] Success", {
       userId: user.id,
@@ -476,7 +480,11 @@ export const publishReplyDraftsAction = createSafeAction(
 
     // Step 5: Get valid access token (fetch once)
     const accessToken = await getValidAccessToken(account);
-    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
+    if (
+      accessToken === null ||
+      accessToken === undefined ||
+      accessToken.trim() === ""
+    ) {
       logError("❌ [Publish Reply Drafts] Token refresh failed", {
         accountId: account.id,
       });
@@ -537,7 +545,7 @@ export const publishReplyDraftsAction = createSafeAction(
     revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
     if (published > 0) {
       revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
-      revalidatePath(`/dashboard/locations/${input.locationId}/audit`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
     }
 
     logInfo("✅ [Publish Reply Drafts] Complete", {
@@ -602,7 +610,9 @@ export const deleteReviewReplyAction = createSafeAction(
     const review = reviewRows[0];
 
     // Step 2: Verify ownership of its location
-    const isOwner = await ctx.helpers.verifyLocationOwnership(review.locationId);
+    const isOwner = await ctx.helpers.verifyLocationOwnership(
+      review.locationId,
+    );
     if ((isOwner ?? false) !== true) {
       logError("❌ [Delete Review Reply] Unauthorized", {
         userId: user.id,
@@ -663,7 +673,11 @@ export const deleteReviewReplyAction = createSafeAction(
 
     // Step 5: Get valid access token
     const accessToken = await getValidAccessToken(account);
-    if (accessToken === null || accessToken === undefined || accessToken.trim() === "") {
+    if (
+      accessToken === null ||
+      accessToken === undefined ||
+      accessToken.trim() === ""
+    ) {
       logError("❌ [Delete Review Reply] Token refresh failed", {
         accountId: account.id,
       });
@@ -732,7 +746,7 @@ export const deleteReviewReplyAction = createSafeAction(
     // Step 9: Revalidate paths
     revalidatePath(`/dashboard/locations/${review.locationId}/reviews`);
     revalidatePath(`/dashboard/locations/${review.locationId}/overview`);
-    revalidatePath(`/dashboard/locations/${review.locationId}/audit`);
+    revalidatePath(`/dashboard/locations/${review.locationId}/profile`);
 
     logInfo("✅ [Delete Review Reply] Success", {
       userId: user.id,
@@ -794,10 +808,15 @@ export const fetchAndSyncReviews = createSafeAction(
 
       // Apply cooldown based on plan
       const entitlements = await getEntitlementsForProfile(user.id);
-      const cooldown = checkSyncCooldown(location.lastSyncAt, entitlements.plan);
+      const cooldown = checkSyncCooldown(
+        location.lastSyncAt,
+        entitlements.plan,
+      );
 
       if (!cooldown.allowed) {
-        throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
+        throw new UserFacingError(
+          formatCooldownWait(cooldown.remainingMinutes),
+        );
       }
 
       // Step 3: Trigger background sync

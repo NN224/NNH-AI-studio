@@ -9,12 +9,9 @@ import {
   MessageSquare,
   User,
   Settings,
-  Tags,
   BarChart3,
   Bot,
-  ClipboardCheck,
   Megaphone,
-  Images,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -27,78 +24,52 @@ interface TabItem {
 }
 
 function getTabsForLocation(locationId: string): TabItem[] {
+  const base = `/dashboard/locations/${locationId}`;
   return [
     {
       id: "overview",
       labelKey: "tab_overview",
-      href: `/dashboard/locations/${locationId}/overview`,
+      href: `${base}/overview`,
       icon: Building2,
-    },
-    {
-      id: "audit",
-      labelKey: "tab_audit",
-      href: `/dashboard/locations/${locationId}/audit`,
-      icon: ClipboardCheck,
-    },
-    {
-      id: "assistant",
-      labelKey: "tab_assistant",
-      href: `/dashboard/locations/${locationId}/assistant`,
-      icon: Bot,
-    },
-    {
-      id: "profile",
-      labelKey: "tab_profile",
-      href: `/dashboard/locations/${locationId}/profile`,
-      icon: User,
     },
     {
       id: "reviews",
       labelKey: "tab_reviews",
-      href: `/dashboard/locations/${locationId}/reviews`,
+      href: `${base}/reviews`,
       icon: MessageSquare,
     },
     {
       id: "posts",
       labelKey: "tab_posts",
-      href: `/dashboard/locations/${locationId}/posts`,
+      href: `${base}/posts`,
       icon: Megaphone,
     },
     {
-      id: "media",
-      labelKey: "tab_media",
-      href: `/dashboard/locations/${locationId}/media`,
-      icon: Images,
-    },
-    {
-      id: "attributes",
-      labelKey: "tab_attributes",
-      href: `/dashboard/locations/${locationId}/attributes`,
-      icon: Tags,
+      id: "profile",
+      labelKey: "tab_profile",
+      href: `${base}/profile`,
+      icon: User,
     },
     {
       id: "performance",
       labelKey: "tab_performance",
-      href: `/dashboard/locations/${locationId}/insights?tab=performance`,
+      href: `${base}/insights?tab=performance`,
       icon: BarChart3,
     },
     {
-      id: "settings",
-      labelKey: "tab_settings",
-      href: `/dashboard/locations/${locationId}/settings`,
-      icon: Settings,
+      id: "assistant",
+      labelKey: "tab_assistant",
+      href: `${base}/assistant`,
+      icon: Bot,
     },
   ];
 }
 
 const VALID_TABS = [
-  "audit",
   "assistant",
   "profile",
   "reviews",
   "posts",
-  "media",
-  "attributes",
   "performance",
   "settings",
 ] as const;
@@ -206,6 +177,23 @@ export function TabsNavigation({
             </Link>
           );
         })}
+
+        {/* Settings is a gear at the end of the bar, not a full tab */}
+        <Link
+          href={`/dashboard/locations/${locationId}/settings`}
+          prefetch={true}
+          aria-label={t("tab_settings")}
+          title={t("tab_settings")}
+          aria-current={activeTab === "settings" ? "page" : undefined}
+          className={cn(
+            "relative z-10 ms-auto flex shrink-0 snap-start items-center rounded-md p-2 transition-colors duration-150",
+            activeTab === "settings"
+              ? "text-brand"
+              : "text-ui-6 hover:text-ui-8 hover:bg-ui-12/5",
+          )}
+        >
+          <Settings className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </nav>
     </div>
   );
