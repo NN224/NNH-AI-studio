@@ -123,39 +123,44 @@ export async function getLocationReviews({
     conditions.length === 1 ? conditions[0] : and(...conditions);
   const offset = (page - 1) * pageSize;
 
-  const [countsResult, { filteredCount }, reviewsRows] =
-    await Promise.all([
-      db
-        .select({
-          totalCount: count(),
-          repliedCount: sql<number>`count(*) filter (where is_replied)`,
-        })
-        .from(reviews)
-        .where(eq(reviews.locationId, locationId))
-        .then((rows) => rows[0] ?? { totalCount: 0, repliedCount: 0 }),
-      db
-        .select({ filteredCount: count() })
-        .from(reviews)
-        .where(whereClause)
-        .then((rows) => rows[0] ?? { filteredCount: 0 }),
-      db
-        .select({
-          id: reviews.id,
-          reviewerName: reviews.reviewerName,
-          reviewerPhotoUrl: reviews.reviewerPhotoUrl,
-          starRating: reviews.starRating,
-          comment: reviews.comment,
-          reviewDate: reviews.reviewDate,
-          createdAt: reviews.createdAt,
-          reply: reviews.reply,
-          isReplied: reviews.isReplied,
-        })
-        .from(reviews)
-        .where(whereClause)
-        .orderBy(...getReviewSortOrder(sortBy))
-        .limit(pageSize)
-        .offset(offset),
-    ]);
+  const [countsResult, { filteredCount }, reviewsRows] = await Promise.all([
+    db
+      .select({
+        totalCount: count(),
+        repliedCount: sql<number>`count(*) filter (where is_replied)`,
+      })
+      .from(reviews)
+      .where(eq(reviews.locationId, locationId))
+      .then((rows) => rows[0] ?? { totalCount: 0, repliedCount: 0 }),
+    db
+      .select({ filteredCount: count() })
+      .from(reviews)
+      .where(whereClause)
+      .then((rows) => rows[0] ?? { filteredCount: 0 }),
+    db
+      .select({
+        id: reviews.id,
+        reviewerName: reviews.reviewerName,
+        reviewerPhotoUrl: reviews.reviewerPhotoUrl,
+        starRating: reviews.starRating,
+        comment: reviews.comment,
+        reviewDate: reviews.reviewDate,
+        createdAt: reviews.createdAt,
+        reply: reviews.reply,
+        isReplied: reviews.isReplied,
+        // Drafts written by the weekly/daily brief show as the pending reply.
+        briefDraft: sql<string | null>`(
+            select d.draft_reply from review_drafts d
+            where d.review_id = ${reviews.id} and d.status = 'pending'
+            order by d.created_at desc limit 1
+          )`,
+      })
+      .from(reviews)
+      .where(whereClause)
+      .orderBy(...getReviewSortOrder(sortBy))
+      .limit(pageSize)
+      .offset(offset),
+  ]);
 
   const totalCount = Number(countsResult.totalCount);
   const repliedCount = Number(countsResult.repliedCount);
@@ -173,7 +178,12 @@ export async function getLocationReviews({
     comment: review.comment ?? null,
     createTime: review.reviewDate?.toISOString() ?? "",
     updateTime: review.createdAt?.toISOString() ?? "",
-    reply: (review.reply ?? "").trim() !== "" ? review.reply : null,
+    reply:
+      (review.reply ?? "").trim() !== ""
+        ? review.reply
+        : review.isReplied !== true && (review.briefDraft ?? "").trim() !== ""
+          ? review.briefDraft
+          : null,
     isReplied: review.isReplied === true,
   }));
 

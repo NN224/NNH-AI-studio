@@ -3,7 +3,7 @@
 
 import type { AuditSignal } from "@/lib/audit/signals";
 
-export type PriorityAction =
+type PriorityAction =
   | "reply_negative"
   | "review_link"
   | "post"
@@ -13,10 +13,7 @@ export type PriorityAction =
   | "reviews"
   | "reconnect";
 
-/** The Overview queue shows the top priority plus two more; the rest sit behind "see all checks". */
-export const VISIBLE_PRIORITIES = 3;
-
-export interface Priority {
+interface Priority {
   signalId: string;
   severity: "critical" | "warning";
   action: PriorityAction;

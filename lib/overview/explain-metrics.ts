@@ -38,7 +38,7 @@ export interface MetricReason {
   values?: Record<string, number>;
 }
 
-export interface MetricAction {
+interface MetricAction {
   labelKey: MetricActionLabelKey;
   href: string;
 }

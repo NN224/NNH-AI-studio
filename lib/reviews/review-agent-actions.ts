@@ -12,9 +12,7 @@ interface ReplyReviewActionData {
   postedReply: string | null;
 }
 
-export function extractReviewIdFromActionData(
-  actionData: unknown,
-): string | null {
+function extractReviewIdFromActionData(actionData: unknown): string | null {
   if (actionData === null || typeof actionData !== "object") {
     return null;
   }

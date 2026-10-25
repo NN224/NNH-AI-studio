@@ -1,6 +1,6 @@
 # Overview: every block explains itself and offers an action the AI can do
 
-Date: 2026-10-25. Decided by: the owner. Status: decided (content direction); layout not designed yet.
+Date: 2026-10-25. Decided by: the owner. Status: superseded on 2026-10-26 by `2026-10-26-overview-is-a-summary-hub.md` (layout); its data pieces are reused.
 
 ## Decision
 

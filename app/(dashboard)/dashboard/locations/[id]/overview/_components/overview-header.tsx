@@ -1,18 +1,20 @@
-"use client";
-
 import type React from "react";
-import { ArrowDown, ExternalLink, Star } from "lucide-react";
+import { ExternalLink, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { LocationDetail } from "@/app/data/locations";
 import { getOpenStatus } from "../../../_components/command-center-card/helpers";
+import { CoverBanner } from "./cover-banner";
 
 interface OverviewHeaderProps {
   location: LocationDetail;
-  needsCount: number;
+  coverUrl: string | null;
+  logoUrl: string | null;
   profileScore: number | null;
   mapsUri: string | null;
+  /** "N areas need you · M are fine"; streamed in because it waits on Google data. */
+  summary: React.ReactNode;
 }
 
 function ScoreRing({ value }: { value: number }): React.JSX.Element {
@@ -35,9 +37,11 @@ function ScoreRing({ value }: { value: number }): React.JSX.Element {
 
 export function OverviewHeader({
   location,
-  needsCount,
+  coverUrl,
+  logoUrl,
   profileScore,
   mapsUri,
+  summary,
 }: OverviewHeaderProps): React.JSX.Element {
   const t = useTranslations("overview_layout");
   const tHours = useTranslations("commandCenter");
@@ -53,78 +57,61 @@ export function OverviewHeader({
     location.address?.addressLines?.[0] ?? location.address?.locality ?? null;
 
   return (
-    <Card
-      size="compact"
-      className="gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="min-w-0 space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {location.locationName}
-        </h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          {rating > 0 ? (
-            <span
-              className="flex items-center gap-1 font-medium"
-              aria-label={t("rating_aria", { rating: rating.toFixed(1) })}
-            >
-              <Star
-                className="size-4 fill-current text-brand"
-                aria-hidden="true"
-              />
-              <span className="tabular-nums">{rating.toFixed(1)}</span>
+    <Card size="compact" className="gap-0 overflow-hidden p-0">
+      <CoverBanner
+        name={location.locationName}
+        coverUrl={coverUrl ?? location.coverUrl}
+        logoUrl={logoUrl ?? location.logoUrl}
+      />
+      <div className="flex flex-col gap-4 p-6 pt-12 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {location.locationName}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            {rating > 0 ? (
+              <span
+                className="flex items-center gap-1 font-medium"
+                aria-label={t("rating_aria", { rating: rating.toFixed(1) })}
+              >
+                <Star
+                  className="size-4 fill-current text-brand"
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums">{rating.toFixed(1)}</span>
+              </span>
+            ) : null}
+            <span className="text-muted-foreground tabular-nums">
+              {t("reviews_count", { count: location.totalReviewCount ?? 0 })}
             </span>
-          ) : null}
-          <span className="text-muted-foreground tabular-nums">
-            {t("reviews_count", { count: location.totalReviewCount ?? 0 })}
-          </span>
-          {openStatus !== null ? (
-            <span
-              className={
-                openStatus.isOpen
-                  ? "font-medium text-success"
-                  : "font-medium text-muted-foreground"
-              }
-            >
-              {openStatus.text}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {openStatus !== null ? (
+              <span
+                className={
+                  openStatus.isOpen
+                    ? "font-medium text-success"
+                    : "font-medium text-muted-foreground"
+                }
+              >
+                {openStatus.text}
+              </span>
+            ) : null}
+          </div>
           {address !== null ? (
             <p className="text-sm text-muted-foreground">{address}</p>
           ) : null}
           {mapsUri !== null ? (
-            <Button asChild variant="outline" size="xs" className="gap-1.5">
+            <Button asChild variant="outline" size="sm" className="mt-1">
               <a href={mapsUri} target="_blank" rel="noopener noreferrer">
                 {t("view_on_maps")}
-                <ExternalLink className="size-3" aria-hidden="true" />
+                <ExternalLink aria-hidden="true" />
               </a>
             </Button>
           ) : null}
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {needsCount > 0 ? (
-          <a
-            href="#needs-you"
-            className="flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
-          >
-            {t("needs_count", { count: needsCount })}
-            <ArrowDown className="size-4" aria-hidden="true" />
-          </a>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("needs_count", { count: needsCount })}
-          </p>
-        )}
-        {profileScore !== null ? (
-          <div className="flex items-center gap-3">
-            <ScoreRing value={profileScore} />
-            <span className="text-xs text-muted-foreground">
-              {t("profile_complete")}
-            </span>
-          </div>
-        ) : null}
+        <div className="flex items-center gap-4">
+          {summary}
+          {profileScore !== null ? <ScoreRing value={profileScore} /> : null}
+        </div>
       </div>
     </Card>
   );
