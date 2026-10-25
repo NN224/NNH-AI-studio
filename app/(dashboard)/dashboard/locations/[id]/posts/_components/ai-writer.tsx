@@ -31,6 +31,8 @@ interface AiWriterProps {
   aiWritesRemaining: number;
   aiWritesLimit: number;
   onTopicApplied?: (topic: PostAiTopic) => void;
+  onLanguageChange?: (language: "en" | "ar") => void;
+  onRemainingChange?: (remaining: number) => void;
 }
 
 // "offer" is not a chip: the post type selector already owns it.
@@ -48,6 +50,8 @@ export function AiWriter({
   aiWritesRemaining,
   aiWritesLimit,
   onTopicApplied,
+  onLanguageChange,
+  onRemainingChange,
 }: AiWriterProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const locale = useLocale();
@@ -58,6 +62,14 @@ export function AiWriter({
     locale === "ar" ? "ar" : "en",
   );
   const [remainingWrites, setRemainingWrites] = useState(aiWritesRemaining);
+  const updateRemaining = (value: number): void => {
+    setRemainingWrites(value);
+    onRemainingChange?.(value);
+  };
+  const updateLanguage = (value: "en" | "ar"): void => {
+    setLanguage(value);
+    onLanguageChange?.(value);
+  };
   const [isWriting, setIsWriting] = useState(false);
   const [isImproving, setIsImproving] = useState(false);
   const [showReplaceDialog, setShowReplaceDialog] = useState(false);
@@ -83,7 +95,7 @@ export function AiWriter({
       if (!result.success || !result.data) {
         if (result.code === "QUOTA_EXCEEDED") {
           toast.error(t("toast_quota_exceeded"));
-          setRemainingWrites(0);
+          updateRemaining(0);
         } else {
           toast.error(result.error || t("toast_generic_error"));
         }
@@ -91,7 +103,7 @@ export function AiWriter({
       }
 
       onApplyText(result.data.text);
-      setRemainingWrites(result.data.remaining);
+      updateRemaining(result.data.remaining);
       toast.success(t("toast_generated_success"));
     } catch (err) {
       const message =
@@ -125,7 +137,7 @@ export function AiWriter({
       if (!result.success || !result.data) {
         if (result.code === "QUOTA_EXCEEDED") {
           toast.error(t("toast_quota_exceeded"));
-          setRemainingWrites(0);
+          updateRemaining(0);
         } else {
           toast.error(result.error || t("toast_generic_error"));
         }
@@ -133,7 +145,7 @@ export function AiWriter({
       }
 
       onApplyText(result.data.text);
-      setRemainingWrites(result.data.remaining);
+      updateRemaining(result.data.remaining);
       toast.success(t("toast_improved_success"));
     } catch (err) {
       const message =
@@ -154,19 +166,13 @@ export function AiWriter({
         </div>
 
         <div className="flex items-center gap-3">
-          {isFiniteLimit && !isDepleted && (
-            <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {t("ai_writes_left", { remaining: remainingWrites })}
-            </span>
-          )}
-
           {/* Language Toggle */}
           <div className="flex gap-1">
             <Button
               type="button"
               variant="outline"
               size="xs"
-              onClick={() => setLanguage("en")}
+              onClick={() => updateLanguage("en")}
               disabled={isBusy}
               aria-pressed={language === "en"}
             >
@@ -176,7 +182,7 @@ export function AiWriter({
               type="button"
               variant="outline"
               size="xs"
-              onClick={() => setLanguage("ar")}
+              onClick={() => updateLanguage("ar")}
               disabled={isBusy}
               aria-pressed={language === "ar"}
             >

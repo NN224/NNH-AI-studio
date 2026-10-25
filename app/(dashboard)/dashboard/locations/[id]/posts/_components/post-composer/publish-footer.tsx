@@ -24,6 +24,8 @@ interface PublishFooterProps {
   postsLimitReached: boolean;
   postsRemaining: number;
   postsLimit: number;
+  aiWritesRemaining: number;
+  aiWritesLimit: number;
   onPublish: () => Promise<void>;
 }
 
@@ -34,23 +36,39 @@ export function PublishFooter({
   postsLimitReached,
   postsRemaining,
   postsLimit,
+  aiWritesRemaining,
+  aiWritesLimit,
   onPublish,
 }: PublishFooterProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
+  // One muted line; a part the plan does not limit is left out.
+  const parts: string[] = [];
+  if (hasPostLimit) {
+    parts.push(
+      t("quota_posts_left", { remaining: postsRemaining, limit: postsLimit }),
+    );
+  }
+  if (Number.isFinite(aiWritesLimit)) {
+    parts.push(t("quota_ai_left", { remaining: aiWritesRemaining }));
+  }
+  const quotaLine = postsLimitReached
+    ? t("posts_limit_reached", { limit: postsLimit })
+    : parts.length > 0
+      ? t("quota_line", { parts: parts.join(" · ") })
+      : null;
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-      {hasPostLimit ? (
+      {quotaLine !== null ? (
         <p
           className={cn(
-            "me-auto text-xs",
+            "me-auto text-xs tabular-nums",
             postsLimitReached ? "text-destructive" : "text-muted-foreground",
           )}
         >
-          {postsLimitReached
-            ? t("posts_limit_reached", { limit: postsLimit })
-            : t("posts_left", { remaining: postsRemaining, limit: postsLimit })}
+          {quotaLine}
         </p>
       ) : null}
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>

@@ -26,11 +26,17 @@ export function ImagePicker({
   const t = useTranslations("posts_tab");
   const [imageTab, setImageTab] = useState<"library" | "url">("library");
   const [customImageUrl, setCustomImageUrl] = useState("");
+  const [isChanging, setIsChanging] = useState(false);
+
+  const handleSelect = (url: string | null): void => {
+    onSelectImage(url);
+    setIsChanging(false);
+  };
 
   const handleCustomUrlApply = (): void => {
     const trimmed = customImageUrl.trim();
     if (trimmed.length > 0) {
-      onSelectImage(trimmed);
+      handleSelect(trimmed);
       setCustomImageUrl("");
     }
   };
@@ -43,20 +49,32 @@ export function ImagePicker({
           {t("image_section_title")}
         </Label>
         {selectedImageUrl && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onSelectImage(null)}
-            className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10"
-          >
-            <X className="me-1 h-3.5 w-3.5" />
-            {t("remove_image")}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={isChanging}
+              onClick={() => setIsChanging((v) => !v)}
+              className="h-7 px-2 text-xs"
+            >
+              {t("change_image")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleSelect(null)}
+              className="h-7 px-2 text-xs"
+            >
+              <X className="me-1 h-3.5 w-3.5" />
+              {t("remove_image")}
+            </Button>
+          </div>
         )}
       </div>
 
-      {selectedImageUrl ? (
+      {selectedImageUrl && (
         <div className="relative aspect-video max-w-xs overflow-hidden rounded-lg border border-border/60 bg-background/50">
           <Image
             unoptimized={!isProxiedImageHost(selectedImageUrl)}
@@ -67,7 +85,9 @@ export function ImagePicker({
             className="object-cover"
           />
         </div>
-      ) : (
+      )}
+
+      {(!selectedImageUrl || isChanging) && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap gap-2">
             <Button
@@ -103,7 +123,7 @@ export function ImagePicker({
                     type="button"
                     variant="ghost"
                     size="auto"
-                    onClick={() => onSelectImage(choice.googleUrl)}
+                    onClick={() => handleSelect(choice.googleUrl)}
                     className="group relative aspect-square overflow-hidden hover:opacity-90"
                   >
                     <Image

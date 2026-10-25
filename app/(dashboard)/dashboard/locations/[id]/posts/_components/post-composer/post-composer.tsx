@@ -1,7 +1,8 @@
 "use client";
 
 import type React from "react";
-import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Card,
   CardContent,
@@ -12,6 +13,8 @@ import {
 import type { PostImageChoice, PendingSuggestionItem } from "@/app/data/posts";
 import type { PostAiTopic } from "@/lib/posts/post-ai-helpers";
 import { AiWriter } from "../ai-writer";
+import { focusPostText } from "../focus-post-text";
+import type { IdeaLanguage, ReadyPostIdea } from "@/lib/posts/ready-post-ideas";
 import {
   PostTypeFields,
   type TopicType,
@@ -23,10 +26,12 @@ import { SuggestionChips } from "./suggestion-chips";
 import { PostSummaryField } from "./post-summary-field";
 import { CtaFields } from "./cta-fields";
 import { ImagePicker } from "./image-picker";
+import { ReadyIdeas } from "./ready-ideas";
 import { PublishFooter } from "./publish-footer";
 
 interface PostComposerProps {
   locationId: string;
+  businessName: string;
   aiWritesRemaining: number;
   aiWritesLimit: number;
   /** Infinity when the plan has no monthly post limit */
@@ -42,8 +47,7 @@ interface PostComposerProps {
   setCtaType: (val: string) => void;
   ctaUrl: string;
   setCtaUrl: (val: string) => void;
-  suggestionId: string | null;
-  setSuggestionId: (val: string | null) => void;
+  onApplySuggestion: (suggestion: PendingSuggestionItem) => void;
   topicType: TopicType;
   setTopicType: (val: TopicType) => void;
   eventData: PostEventState;
@@ -56,6 +60,7 @@ interface PostComposerProps {
 
 export function PostComposer({
   locationId,
+  businessName,
   aiWritesRemaining,
   aiWritesLimit,
   postsRemaining,
@@ -70,7 +75,7 @@ export function PostComposer({
   setCtaType,
   ctaUrl,
   setCtaUrl,
-  setSuggestionId,
+  onApplySuggestion,
   topicType,
   setTopicType,
   eventData,
@@ -81,6 +86,19 @@ export function PostComposer({
   onPublish,
 }: PostComposerProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
+  const locale = useLocale();
+  const [ideaLanguage, setIdeaLanguage] = useState<IdeaLanguage>(
+    locale === "ar" ? "ar" : "en",
+  );
+  const [aiLeft, setAiLeft] = useState(aiWritesRemaining);
+
+  // The URL for a button that needs one stays with the owner (the form validates it).
+  const handleUseIdea = (idea: ReadyPostIdea, text: string): void => {
+    setSummary(text);
+    setTopicType(idea.topicType);
+    setCtaType(idea.cta);
+    focusPostText();
+  };
 
   const handleAiTopicApplied = (appliedTopic: PostAiTopic): void => {
     if (appliedTopic === "event") {
@@ -125,11 +143,6 @@ export function PostComposer({
     !postsLimitReached &&
     !validationError;
 
-  const handleApplySuggestion = (suggestion: PendingSuggestionItem): void => {
-    setSummary(suggestion.content);
-    setSuggestionId(suggestion.id);
-  };
-
   return (
     <Card>
       <CardHeader className="pb-4">
@@ -144,7 +157,13 @@ export function PostComposer({
         {/* AI Suggestions Chips */}
         <SuggestionChips
           suggestions={pendingSuggestions}
-          onApply={handleApplySuggestion}
+          onApply={onApplySuggestion}
+        />
+
+        <ReadyIdeas
+          language={ideaLanguage}
+          businessName={businessName}
+          onUse={handleUseIdea}
         />
 
         {/* Write with AI Control */}
@@ -156,6 +175,8 @@ export function PostComposer({
           aiWritesRemaining={aiWritesRemaining}
           aiWritesLimit={aiWritesLimit}
           onTopicApplied={handleAiTopicApplied}
+          onLanguageChange={setIdeaLanguage}
+          onRemainingChange={setAiLeft}
         />
 
         {/* Post Type Selector & Event / Offer Fields */}
@@ -172,6 +193,13 @@ export function PostComposer({
         {/* Post Textarea */}
         <PostSummaryField summary={summary} onSummaryChange={setSummary} />
 
+        {/* Image Selection Section */}
+        <ImagePicker
+          imageChoices={imageChoices}
+          selectedImageUrl={selectedImageUrl}
+          onSelectImage={setSelectedImageUrl}
+        />
+
         {/* Call To Action Settings - Hidden for OFFER posts */}
         {topicType !== "OFFER" && (
           <CtaFields
@@ -183,13 +211,6 @@ export function PostComposer({
           />
         )}
 
-        {/* Image Selection Section */}
-        <ImagePicker
-          imageChoices={imageChoices}
-          selectedImageUrl={selectedImageUrl}
-          onSelectImage={setSelectedImageUrl}
-        />
-
         {/* Publish Action with Confirm Dialog */}
         <PublishFooter
           canPublish={canPublish}
@@ -198,6 +219,8 @@ export function PostComposer({
           postsLimitReached={postsLimitReached}
           postsRemaining={postsRemaining}
           postsLimit={postsLimit}
+          aiWritesRemaining={aiLeft}
+          aiWritesLimit={aiWritesLimit}
           onPublish={onPublish}
         />
       </CardContent>

@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/schema";
 import { getCachedAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { pickPostPhoto } from "@/lib/posts/pick-post-photo";
 import { isValidUUID } from "@/lib/utils/validation";
 
 export interface OverviewHubData {
@@ -35,18 +36,8 @@ interface MediaRow {
   url: string;
 }
 
-const POST_PHOTO_CATEGORIES = ["INTERIOR", "EXTERIOR", "ADDITIONAL", "COVER"];
-
 function pickByCategory(rows: MediaRow[], category: string): string | null {
   return rows.find((r) => r.category === category)?.url ?? null;
-}
-
-function pickPostPhoto(rows: MediaRow[]): string | null {
-  for (const category of POST_PHOTO_CATEGORIES) {
-    const url = pickByCategory(rows, category);
-    if (url !== null) return url;
-  }
-  return null;
 }
 
 /**

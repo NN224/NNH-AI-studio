@@ -10,6 +10,12 @@ export default function PostsLoading(): React.JSX.Element {
         <Skeleton className="h-4 w-72" />
       </div>
 
+      {/* Verdict Skeleton */}
+      <Card size="compact" className="gap-2">
+        <Skeleton className="h-5 w-24 rounded-full" />
+        <Skeleton className="h-4 w-80" />
+      </Card>
+
       {/* Composer Skeleton */}
       <Card className="border-border/60">
         <CardHeader className="space-y-2 pb-4">
@@ -27,6 +33,7 @@ export default function PostsLoading(): React.JSX.Element {
             <Skeleton className="h-10 w-full rounded-md" />
           </div>
 
+          <Skeleton className="h-24 w-full rounded-md" />
           <Skeleton className="h-24 w-full rounded-md" />
 
           <div className="flex justify-end pt-2">

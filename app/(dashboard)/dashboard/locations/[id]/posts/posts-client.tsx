@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { PostComposer } from "./_components/post-composer/post-composer";
 import { PostList } from "./_components/post-list";
+import { PostsVerdictCard } from "./_components/posts-verdict-card";
+import { ReadyToPublishCard } from "./_components/ready-to-publish-card";
+import { focusPostText } from "./_components/focus-post-text";
 import { PostsSideColumn } from "./_components/posts-side-column";
 import {
   type TopicType,
@@ -13,6 +16,8 @@ import {
   type PostOfferState,
   getTodayDateString,
 } from "./_components/post-type-fields";
+import { getPostsVerdict } from "@/lib/posts/posts-verdict";
+import { pickPostPhoto } from "@/lib/posts/pick-post-photo";
 import { publishPost, deletePost } from "@/app/actions/posts";
 import type {
   LocationPostDisplayItem,
@@ -22,6 +27,7 @@ import type {
 
 interface PostsClientProps {
   locationId: string;
+  businessName: string;
   initialPosts: LocationPostDisplayItem[];
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
@@ -34,6 +40,7 @@ interface PostsClientProps {
 
 export function PostsClient({
   locationId,
+  businessName,
   initialPosts,
   imageChoices,
   pendingSuggestions,
@@ -50,7 +57,18 @@ export function PostsClient({
   const [postsList, setPostsList] =
     useState<LocationPostDisplayItem[]>(initialPosts);
   const [summary, setSummary] = useState("");
-  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
+  // Photo first: start with one of the location's own photos (never uploads anything).
+  const defaultPhoto = useMemo(
+    () =>
+      pickPostPhoto(
+        imageChoices.map((c) => ({ category: c.category, url: c.googleUrl })),
+      ),
+    [imageChoices],
+  );
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(
+    defaultPhoto,
+  );
+  const [usedSuggestionIds, setUsedSuggestionIds] = useState<string[]>([]);
   const [ctaType, setCtaType] = useState("NONE");
   const [ctaUrl, setCtaUrl] = useState("");
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
@@ -80,6 +98,20 @@ export function PostsClient({
       }
     }
   }, [urlSuggestionId, pendingSuggestions]);
+
+  const openSuggestions = pendingSuggestions.filter(
+    (s) => !usedSuggestionIds.includes(s.id),
+  );
+  const verdict = getPostsVerdict(
+    postsList.flatMap((p) => (p.publishedAt ? [p.publishedAt] : [])),
+  );
+
+  const handleApplySuggestion = (match: PendingSuggestionItem): void => {
+    setSummary(match.content);
+    setSuggestionId(match.id);
+    setSelectedImageUrl((prev) => prev ?? defaultPhoto);
+    focusPostText();
+  };
 
   const handlePublish = async (): Promise<void> => {
     if (summary.trim().length === 0 || isPublishing) {
@@ -153,8 +185,11 @@ export function PostsClient({
       };
 
       setPostsList((prev) => [newPostItem, ...prev]);
+      if (suggestionId) {
+        setUsedSuggestionIds((prev) => [...prev, suggestionId]);
+      }
       setSummary("");
-      setSelectedImageUrl(null);
+      setSelectedImageUrl(defaultPhoto);
       setCtaType("NONE");
       setCtaUrl("");
       setSuggestionId(null);
@@ -212,15 +247,25 @@ export function PostsClient({
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-8">
+        <PostsVerdictCard verdict={verdict} />
+        {openSuggestions[0] && (
+          <ReadyToPublishCard
+            suggestion={openSuggestions[0]}
+            imageUrl={selectedImageUrl ?? defaultPhoto}
+            onUse={handleApplySuggestion}
+          />
+        )}
+
         {/* Composer Card */}
         <PostComposer
           locationId={locationId}
+          businessName={businessName}
           aiWritesRemaining={aiWritesRemaining}
           aiWritesLimit={aiWritesLimit}
           postsRemaining={postsRemaining}
           postsLimit={postsLimit}
           imageChoices={imageChoices}
-          pendingSuggestions={pendingSuggestions}
+          pendingSuggestions={openSuggestions}
           summary={summary}
           setSummary={setSummary}
           selectedImageUrl={selectedImageUrl}
@@ -229,8 +274,7 @@ export function PostsClient({
           setCtaType={setCtaType}
           ctaUrl={ctaUrl}
           setCtaUrl={setCtaUrl}
-          suggestionId={suggestionId}
-          setSuggestionId={setSuggestionId}
+          onApplySuggestion={handleApplySuggestion}
           topicType={topicType}
           setTopicType={setTopicType}
           eventData={eventData}

@@ -55,6 +55,7 @@ async function PostsDataFetcher({
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
       <PostsClient
         locationId={locationId}
+        businessName={location.locationName ?? ""}
         initialPosts={initialPosts}
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}
