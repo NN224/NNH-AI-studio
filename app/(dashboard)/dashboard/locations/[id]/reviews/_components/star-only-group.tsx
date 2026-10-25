@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { postBulkThanksAction } from "@/app/actions/review-bulk-thanks";
 import type { ReviewTriage, StarOnlyReview } from "@/app/data/review-triage";
@@ -12,11 +12,16 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { StarRating } from "@/components/ui/star-rating";
 import { logError } from "@/lib/logger";
+import {
+  STARTER_TEMPLATES,
+  fillStarterTemplate,
+} from "@/lib/reviews/starter-templates";
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "./reply-flow/review-card-new/review-card-helpers";
 
 interface StarOnlyGroupProps {
   locationId: string;
+  businessName: string;
   starOnly: ReviewTriage["starOnly"];
   onReply: (review: StarOnlyReview) => void;
   /** Called after replies were posted so the list and counts reload. */
@@ -25,6 +30,7 @@ interface StarOnlyGroupProps {
 
 export function StarOnlyGroup({
   locationId,
+  businessName,
   starOnly,
   onReply,
   onSent,
@@ -34,8 +40,15 @@ export function StarOnlyGroup({
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [sending, setSending] = useState(false);
+  const language = useLocale() === "ar" ? "ar" : "en";
+  const starterTexts = STARTER_TEMPLATES.filter(
+    (s) => s.starOnly && s.minRating === 4,
+  ).map((s) => ({
+    id: s.id,
+    text: fillStarterTemplate(s.content[language], { businessName }),
+  }));
   const [text, setText] = useState(
-    starOnly.defaultThanks ?? t("star_only_default_thanks"),
+    starOnly.defaultThanks ?? starterTexts[0].text,
   );
 
   const summary = ([5, 4, 3] as const)
@@ -113,6 +126,25 @@ export function StarOnlyGroup({
       )}
       {preview && (
         <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3">
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">
+              {t("star_only_starters_label")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {starterTexts.map((s) => (
+                <Button
+                  key={s.id}
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={text === s.text}
+                  className="h-auto max-w-full whitespace-normal text-start"
+                  onClick={() => setText(s.text)}
+                >
+                  {s.text}
+                </Button>
+              ))}
+            </div>
+          </div>
           <Textarea
             dir="auto"
             value={text}

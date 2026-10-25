@@ -341,6 +341,7 @@ export function ReviewsClient({
           <div className="border-b border-border p-4">
             <StarOnlyGroup
               locationId={locationId}
+              businessName={initialLocationData?.name ?? ""}
               starOnly={triage.starOnly}
               onReply={(row) =>
                 handleWriteReply({

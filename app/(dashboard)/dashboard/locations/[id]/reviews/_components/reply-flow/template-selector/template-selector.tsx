@@ -2,25 +2,21 @@
 
 import type React from "react";
 import { useCallback, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useReviewTemplateAction } from "@/app/actions/review-templates";
 import { getSentimentFromRating } from "@/lib/validations/review-templates";
 import { useServerAction } from "@/hooks/use-server-action";
 import { Card } from "@/components/ui/card";
 import type { ReviewTemplate } from "@/lib/db/schema";
-import type { SupportedLanguage } from "@/lib/validations/review-templates";
 import { useTemplateRecommendations } from "./use-template-recommendations";
 import { TemplateSelectorHeader } from "./template-selector-header";
-import {
-  SelectorLoadingNotice,
-  SelectorErrorNotice,
-  SelectorEmptyNotice,
-} from "./selector-notices";
+import { SelectorLoadingNotice, SelectorErrorNotice } from "./selector-notices";
 import { RecommendedTemplateBanner } from "./recommended-template-banner";
 import { SuggestedTemplateCard } from "./suggested-template-card";
+import { StarterTemplatesSection } from "./starter-templates-section";
 
 export interface TemplateSelectionResult {
-  template: ReviewTemplate;
+  template: Pick<ReviewTemplate, "id" | "name">;
   content: string;
 }
 
@@ -52,7 +48,8 @@ export function TemplateSelector({
   className,
 }: TemplateSelectorProps): React.JSX.Element {
   const locale = useLocale();
-  const language: SupportedLanguage = locale === "ar" ? "ar" : "en";
+  const t = useTranslations("review_templates");
+  const language: "ar" | "en" = locale === "ar" ? "ar" : "en";
   const sentiment =
     typeof rating === "number" ? getSentimentFromRating(rating) : undefined;
 
@@ -60,7 +57,6 @@ export function TemplateSelector({
 
   const {
     isLoading,
-    hasLoaded,
     loadError,
     loadTemplates,
     recommendations,
@@ -133,13 +129,7 @@ export function TemplateSelector({
             onRetry={() => void loadTemplates()}
             disabled={disabled}
           />
-        ) : suggestedTemplates.length === 0 ? (
-          <SelectorEmptyNotice
-            hasLoaded={hasLoaded}
-            onCreate={onManageTemplates}
-            disabled={disabled}
-          />
-        ) : (
+        ) : suggestedTemplates.length === 0 ? null : (
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             {recommendedTemplate !== undefined && (
               <RecommendedTemplateBanner
@@ -173,6 +163,29 @@ export function TemplateSelector({
               ))}
             </div>
           </div>
+        )}
+
+        {!isLoading && (
+          <StarterTemplatesSection
+            locationId={locationId}
+            rating={rating}
+            reviewerName={reviewerName}
+            businessName={businessName}
+            hasComment={(reviewSnippet ?? "").trim() !== ""}
+            language={language}
+            selectedTemplateId={selectedTemplateId}
+            disabled={disabled}
+            showCreateLink={suggestedTemplates.length === 0}
+            onApply={(starter, content) => {
+              onSelectTemplate({
+                template: { id: starter.id, name: t("starter_title") },
+                content,
+              });
+              setIsLibraryOpen(false);
+            }}
+            onCreate={onManageTemplates}
+            onSaved={() => void loadTemplates()}
+          />
         )}
       </div>
     </Card>

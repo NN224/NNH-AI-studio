@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { AlertCircle, FileText } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
@@ -45,44 +45,6 @@ export function SelectorErrorNotice({
           className="gap-2 self-start"
         >
           {t("retry")}
-        </Button>
-      </div>
-    </Card>
-  );
-}
-
-interface SelectorEmptyNoticeProps {
-  hasLoaded: boolean;
-  onCreate: () => void;
-  disabled: boolean;
-}
-
-export function SelectorEmptyNotice({
-  hasLoaded,
-  onCreate,
-  disabled,
-}: SelectorEmptyNoticeProps): React.JSX.Element {
-  const t = useTranslations("review_templates");
-
-  return (
-    <Card size="compact" className="border-dashed p-5 text-sm">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <p className="font-medium">{t("no_templates")}</p>
-          <p className="text-xs text-muted-foreground">
-            {hasLoaded === true
-              ? t("no_matching_templates")
-              : t("no_templates_hint")}
-          </p>
-        </div>
-        <Button
-          type="button"
-          onClick={onCreate}
-          disabled={disabled}
-          className="gap-2 self-start"
-        >
-          <FileText className="h-4 w-4" />
-          {t("create_template")}
         </Button>
       </div>
     </Card>
