@@ -1908,6 +1908,10 @@
     "checkout_success": "تمّ استلام الدفعة. باقتك مفعّلة الآن ويجري استيراد بيانات مؤسساتك."
   },
   "review_card": {
+    "ready_reply": "رد جاهز",
+    "built_in": "مدمج",
+    "use": "استخدام",
+    "another": "رد آخر",
     "needs_reply": "بحاجة إلى ردّ",
     "pending_approval": "بانتظار الاعتماد",
     "replied": "تمّ الردّ",
@@ -2691,6 +2695,8 @@
     "apply_template": "تطبيق النموذج",
     "apply": "تطبيق",
     "starter_title": "ردود جاهزة",
+    "starter_more": "عرض المزيد",
+    "starter_less": "عرض أقل",
     "starter_built_in": "مدمجة",
     "starter_use": "استخدام وتعديل",
     "starter_save": "حفظ كنموذج خاص بي",

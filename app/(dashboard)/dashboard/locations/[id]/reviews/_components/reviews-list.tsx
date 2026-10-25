@@ -12,6 +12,7 @@ import { type Review, type Stats, hasDraftReply } from "../_types";
 
 interface ReviewsListProps {
   locationId: string;
+  locationName: string;
   reviews: Review[];
   stats: Stats | null;
   isLoading: boolean;
@@ -25,7 +26,7 @@ interface ReviewsListProps {
   selectedReviewIds: Set<string>;
   getReviewSelectionHandler: (review: Review) => (selected: boolean) => void;
   onGenerateAI: (review: Review) => void;
-  onWriteReply: (review: Review) => void;
+  onWriteReply: (review: Review, initialText?: string) => void;
   onEditReply: (review: Review) => void;
   aiRepliesRemaining: number;
   canDraftReplies: boolean;
@@ -38,6 +39,7 @@ interface ReviewsListProps {
 
 export function ReviewsList({
   locationId,
+  locationName,
   reviews,
   stats,
   isLoading,
@@ -126,7 +128,8 @@ export function ReviewsList({
                   isSelected={selectedReviewIds.has(review.id)}
                   onSelectionChange={getReviewSelectionHandler(review)}
                   onGenerateAIReply={() => onGenerateAI(review)}
-                  onWriteReply={() => onWriteReply(review)}
+                  onWriteReply={(_r, text) => onWriteReply(review, text)}
+                  locationName={locationName}
                   onEditReply={() => onEditReply(review)}
                   repliesRemaining={aiRepliesRemaining}
                   canDraftReplies={canDraftReplies && !isGoogleExpired}

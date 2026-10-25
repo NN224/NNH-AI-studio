@@ -2,7 +2,9 @@
 
 import type React from "react";
 import { Sparkles } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { replyLanguageFor } from "@/lib/reviews/starter-templates";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { StarterTemplatesSection } from "../template-selector/starter-templates-section";
 import { TemplateSelector } from "../template-selector/template-selector";
 import { useReplyComposer, type ComposerMode } from "./use-reply-composer";
 import { ReviewContextCard } from "./review-context-card";
@@ -34,6 +37,8 @@ interface AIReplyDialogProps {
   locationId: string;
   existingReply?: string | null;
   initialComposerMode?: ComposerMode;
+  /** Text to start the editor with when there is no existing reply. */
+  initialReplyText?: string | null;
   onSuccess?: () => void;
   onManageTemplates: () => void;
 }
@@ -46,10 +51,13 @@ export function AIReplyDialog({
   locationId,
   existingReply,
   initialComposerMode,
+  initialReplyText,
   onSuccess,
   onManageTemplates,
 }: AIReplyDialogProps): React.JSX.Element {
   const t = useTranslations("review_templates");
+  const locale = useLocale();
+  const [templatesVersion, setTemplatesVersion] = useState(0);
 
   const {
     replyText,
@@ -80,6 +88,7 @@ export function AIReplyDialog({
     locationId,
     existingReply,
     initialComposerMode,
+    initialReplyText,
     onSuccess,
   });
 
@@ -98,6 +107,26 @@ export function AIReplyDialog({
 
         <div className="space-y-5 py-4">
           <ReviewContextCard review={review} locationName={locationName} />
+
+          <StarterTemplatesSection
+            locationId={locationId}
+            rating={review.starRating}
+            reviewerName={review.reviewerName}
+            businessName={locationName}
+            hasComment={(review.comment ?? "").trim() !== ""}
+            language={replyLanguageFor(review.comment, locale)}
+            selectedTemplateId={appliedTemplateId}
+            disabled={isGenerating || isSubmitting}
+            showCreateLink={false}
+            onApply={(starter, content) =>
+              handleTemplateSelect({
+                template: { id: starter.id, name: t("starter_title") },
+                content,
+              })
+            }
+            onCreate={onManageTemplates}
+            onSaved={() => setTemplatesVersion((v) => v + 1)}
+          />
 
           <ReplyPathCards
             composerMode={composerMode}
@@ -129,6 +158,7 @@ export function AIReplyDialog({
               disabled={isGenerating || isSubmitting}
               enabled={open}
               selectedTemplateId={appliedTemplateId}
+              reloadKey={templatesVersion}
             />
           </div>
 

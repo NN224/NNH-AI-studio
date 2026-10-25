@@ -17,7 +17,7 @@ interface ReviewCardNewProps {
   canDraftReplies?: boolean;
   onSelectionChange?: (selected: boolean) => void;
   onGenerateAIReply?: (review: ReviewCardReview) => void;
-  onWriteReply?: (review: ReviewCardReview) => void;
+  onWriteReply?: (review: ReviewCardReview, initialText?: string) => void;
   onEditReply?: (review: ReviewCardReview) => void;
   onReplyDeleted?: (reviewId: string) => void;
 }
@@ -36,8 +36,12 @@ export function ReviewCardNew({
   onEditReply,
   onReplyDeleted,
 }: ReviewCardNewProps): JSX.Element {
-  const { isDeletingReply, showDeleteConfirm, setShowDeleteConfirm, handleDeleteReply } =
-    useReviewReplyDelete({ reviewId: review.id, onReplyDeleted });
+  const {
+    isDeletingReply,
+    showDeleteConfirm,
+    setShowDeleteConfirm,
+    handleDeleteReply,
+  } = useReviewReplyDelete({ reviewId: review.id, onReplyDeleted });
 
   const canDraft = canDraftReplies !== false;
   const canDraftAIReply = canDraft && repliesRemaining > 0;
@@ -79,6 +83,7 @@ export function ReviewCardNew({
           review={review}
           selectable={selectable}
           isSelected={isSelected}
+          businessName={locationName}
           canDraftReplies={canDraftReplies}
           canDraftAIReply={canDraftAIReply}
           initials={initials}

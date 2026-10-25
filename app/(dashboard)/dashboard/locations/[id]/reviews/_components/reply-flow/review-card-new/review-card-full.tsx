@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { ReviewCardHeader } from "./review-card-header";
 import { ReviewCardComment } from "./review-card-comment";
 import { ReviewReplyDisplay } from "./review-reply-display";
+import { ReadyReplyBlock } from "./ready-reply-block";
 import { ReviewCardActions } from "./review-card-actions";
 import type { ReviewCardReview } from "./review-card-helpers";
 
@@ -25,7 +26,7 @@ interface ReviewCardFullProps {
   canDraftAIReply: boolean;
   onSelectionChange?: (selected: boolean) => void;
   onGenerateAIReply?: (review: ReviewCardReview) => void;
-  onWriteReply?: (review: ReviewCardReview) => void;
+  onWriteReply?: (review: ReviewCardReview, initialText?: string) => void;
   onEditReply?: (review: ReviewCardReview) => void;
   onCardClick: () => void;
   onShowDeleteConfirm: () => void;
@@ -117,6 +118,14 @@ export function ReviewCardFull({
           <div className="text-xs text-muted-foreground mb-3">
             📍 {locationName}
           </div>
+        )}
+
+        {!review.isReplied && !hasReplyText && (
+          <ReadyReplyBlock
+            review={review}
+            businessName={locationName}
+            onUse={(r, text) => onWriteReply?.(r, text)}
+          />
         )}
 
         {/* Action Buttons */}

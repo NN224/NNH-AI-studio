@@ -1908,6 +1908,10 @@
     "checkout_success": "Payment received. Your plan is active and your locations are importing now."
   },
   "review_card": {
+    "ready_reply": "Ready reply",
+    "built_in": "Built-in",
+    "use": "Use",
+    "another": "Another",
     "needs_reply": "Needs Reply",
     "pending_approval": "Pending Approval",
     "replied": "Replied",
@@ -2691,6 +2695,8 @@
     "apply_template": "Apply Template",
     "apply": "Apply",
     "starter_title": "Ready replies",
+    "starter_more": "Show more",
+    "starter_less": "Show fewer",
     "starter_built_in": "Built-in",
     "starter_use": "Use & edit",
     "starter_save": "Save as my template",

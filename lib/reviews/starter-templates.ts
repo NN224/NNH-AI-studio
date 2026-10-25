@@ -178,3 +178,13 @@ export function fillStarterTemplate(
     .trim();
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
+
+/** Starter language: Arabic when the comment has Arabic letters, English for other text, else the UI locale. */
+export function replyLanguageFor(
+  comment: string | null | undefined,
+  uiLocale: string,
+): "ar" | "en" {
+  const text = (comment ?? "").trim();
+  if (text === "") return uiLocale === "ar" ? "ar" : "en";
+  return /[؀-ۿ]/.test(text) ? "ar" : "en";
+}

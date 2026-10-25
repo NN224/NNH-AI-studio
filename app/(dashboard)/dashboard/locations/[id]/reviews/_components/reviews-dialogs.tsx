@@ -37,9 +37,9 @@ const DynamicGetReviewLinkDialog = dynamic(
 
 const DynamicAutoReplySettingsPanel = dynamic(
   () =>
-    import(
-      "./reply-flow/auto-reply-settings/auto-reply-settings"
-    ).then((mod) => mod.AutoReplySettingsPanel),
+    import("./reply-flow/auto-reply-settings/auto-reply-settings").then(
+      (mod) => mod.AutoReplySettingsPanel,
+    ),
   { ssr: false },
 );
 
@@ -58,6 +58,7 @@ interface ReviewsDialogsProps {
   } | null;
   existingReply: string | null;
   replyDialogInitialMode: ReplyDialogMode;
+  replyDialogInitialText: string | null;
   aiReplyDialogOpen: boolean;
   onAiReplyDialogOpenChange: (open: boolean) => void;
   onReplySuccess: () => void;
@@ -83,6 +84,7 @@ export function ReviewsDialogs({
   selectedReview,
   existingReply,
   replyDialogInitialMode,
+  replyDialogInitialText,
   aiReplyDialogOpen,
   onAiReplyDialogOpenChange,
   onReplySuccess,
@@ -108,6 +110,7 @@ export function ReviewsDialogs({
           locationId={locationId}
           existingReply={existingReply}
           initialComposerMode={replyDialogInitialMode}
+          initialReplyText={replyDialogInitialText}
           onSuccess={onReplySuccess}
           onManageTemplates={() => onTemplateManagerOpenChange(true)}
         />

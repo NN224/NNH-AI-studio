@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FileText } from "lucide-react";
@@ -63,6 +63,8 @@ export function StarterTemplatesSection({
         : [...STARTER_TEMPLATES],
     [rating, hasComment],
   );
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? starters : starters.slice(0, 2);
   const firstName = reviewerFirstName(reviewerName);
 
   const saveAsMine = async (starter: StarterTemplate): Promise<void> => {
@@ -106,7 +108,7 @@ export function StarterTemplatesSection({
         )}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
-        {starters.map((starter) => (
+        {visible.map((starter) => (
           <Card
             key={starter.id}
             size="compact"
@@ -155,6 +157,16 @@ export function StarterTemplatesSection({
           </Card>
         ))}
       </div>
+      {starters.length > 2 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? t("starter_less") : t("starter_more")}
+        </Button>
+      )}
     </div>
   );
 }

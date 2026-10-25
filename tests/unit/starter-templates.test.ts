@@ -2,6 +2,7 @@ import {
   STARTER_TEMPLATES,
   fillStarterTemplate,
   pickStarterTemplates,
+  replyLanguageFor,
   reviewerFirstName,
 } from "@/lib/reviews/starter-templates";
 
@@ -86,5 +87,23 @@ describe("reviewerFirstName", () => {
     expect(reviewerFirstName("A Google user")).toBeUndefined();
     expect(reviewerFirstName("Anonymous")).toBeUndefined();
     expect(reviewerFirstName("  ")).toBeUndefined();
+  });
+});
+
+describe("replyLanguageFor", () => {
+  it("picks Arabic when the comment has Arabic letters", () => {
+    expect(replyLanguageFor("مكان رائع", "en")).toBe("ar");
+    expect(replyLanguageFor("Great مكان", "en")).toBe("ar");
+  });
+
+  it("picks English for text without Arabic letters", () => {
+    expect(replyLanguageFor("Lovely place", "ar")).toBe("en");
+    expect(replyLanguageFor("123 !!!", "ar")).toBe("en");
+  });
+
+  it("falls back to the UI locale without a comment", () => {
+    expect(replyLanguageFor(null, "ar")).toBe("ar");
+    expect(replyLanguageFor("   ", "en")).toBe("en");
+    expect(replyLanguageFor(undefined, "fr")).toBe("en");
   });
 });

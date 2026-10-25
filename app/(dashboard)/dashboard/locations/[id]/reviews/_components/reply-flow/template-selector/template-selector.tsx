@@ -1,8 +1,8 @@
 "use client";
 
 import type React from "react";
-import { useCallback, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { useReviewTemplateAction } from "@/app/actions/review-templates";
 import { getSentimentFromRating } from "@/lib/validations/review-templates";
 import { useServerAction } from "@/hooks/use-server-action";
@@ -13,7 +13,6 @@ import { TemplateSelectorHeader } from "./template-selector-header";
 import { SelectorLoadingNotice, SelectorErrorNotice } from "./selector-notices";
 import { RecommendedTemplateBanner } from "./recommended-template-banner";
 import { SuggestedTemplateCard } from "./suggested-template-card";
-import { StarterTemplatesSection } from "./starter-templates-section";
 
 export interface TemplateSelectionResult {
   template: Pick<ReviewTemplate, "id" | "name">;
@@ -31,6 +30,8 @@ interface TemplateSelectorProps {
   disabled?: boolean;
   enabled?: boolean;
   selectedTemplateId?: string | null;
+  /** Bump to reload the user's templates (e.g. after saving a starter as theirs). */
+  reloadKey?: number;
   className?: string;
 }
 
@@ -45,10 +46,10 @@ export function TemplateSelector({
   disabled = false,
   enabled = true,
   selectedTemplateId,
+  reloadKey = 0,
   className,
 }: TemplateSelectorProps): React.JSX.Element {
   const locale = useLocale();
-  const t = useTranslations("review_templates");
   const language: "ar" | "en" = locale === "ar" ? "ar" : "en";
   const sentiment =
     typeof rating === "number" ? getSentimentFromRating(rating) : undefined;
@@ -63,6 +64,11 @@ export function TemplateSelector({
     suggestedTemplates,
     recommendedTemplate,
   } = useTemplateRecommendations({ enabled, locationId, rating, sentiment });
+
+  useEffect(() => {
+    if (reloadKey > 0) void loadTemplates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadKey]);
 
   const { execute: executeUseTemplate, isPending: isApplying } =
     useServerAction(useReviewTemplateAction, {
@@ -163,29 +169,6 @@ export function TemplateSelector({
               ))}
             </div>
           </div>
-        )}
-
-        {!isLoading && (
-          <StarterTemplatesSection
-            locationId={locationId}
-            rating={rating}
-            reviewerName={reviewerName}
-            businessName={businessName}
-            hasComment={(reviewSnippet ?? "").trim() !== ""}
-            language={language}
-            selectedTemplateId={selectedTemplateId}
-            disabled={disabled}
-            showCreateLink={suggestedTemplates.length === 0}
-            onApply={(starter, content) => {
-              onSelectTemplate({
-                template: { id: starter.id, name: t("starter_title") },
-                content,
-              });
-              setIsLibraryOpen(false);
-            }}
-            onCreate={onManageTemplates}
-            onSaved={() => void loadTemplates()}
-          />
         )}
       </div>
     </Card>

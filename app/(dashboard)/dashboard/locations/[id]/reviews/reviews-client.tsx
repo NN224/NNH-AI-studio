@@ -93,6 +93,9 @@ export function ReviewsClient({
     comment: string | null;
   } | null>(null);
   const [existingReply, setExistingReply] = useState<string | null>(null);
+  const [replyDialogInitialText, setReplyDialogInitialText] = useState<
+    string | null
+  >(null);
   const [replyDialogInitialMode, setReplyDialogInitialMode] =
     useState<ReplyDialogMode>("template");
 
@@ -157,6 +160,7 @@ export function ReviewsClient({
     review: Review,
     mode: ReplyDialogMode,
     currentReply: string | null,
+    initialText: string | null = null,
   ): void => {
     setSelectedReview({
       id: review.id,
@@ -167,6 +171,7 @@ export function ReviewsClient({
     });
     setReplyDialogInitialMode(mode);
     setExistingReply(currentReply);
+    setReplyDialogInitialText(initialText);
     setAiReplyDialogOpen(true);
   };
 
@@ -174,8 +179,8 @@ export function ReviewsClient({
     openReplyDialog(review, "ai", null);
   };
 
-  const handleWriteReply = (review: Review): void => {
-    openReplyDialog(review, "manual", null);
+  const handleWriteReply = (review: Review, initialText?: string): void => {
+    openReplyDialog(review, "manual", null, initialText ?? null);
   };
 
   const handleEditReply = (review: Review): void => {
@@ -362,6 +367,7 @@ export function ReviewsClient({
         {/* Reviews List */}
         <ReviewsList
           locationId={locationId}
+          locationName={initialLocationData?.name ?? ""}
           reviews={reviews}
           stats={stats}
           isLoading={isLoading}
@@ -396,6 +402,7 @@ export function ReviewsClient({
         selectedReview={selectedReview}
         existingReply={existingReply}
         replyDialogInitialMode={replyDialogInitialMode}
+        replyDialogInitialText={replyDialogInitialText}
         aiReplyDialogOpen={aiReplyDialogOpen}
         onAiReplyDialogOpenChange={(open) => {
           setAiReplyDialogOpen(open);

@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { ReviewCardComment } from "./review-card-comment";
+import { ReadyReplyBlock } from "./ready-reply-block";
 import {
   formatRelativeTime,
   type ReviewCardReview,
@@ -28,6 +29,7 @@ interface ReviewCardCompactProps {
   review: ReviewCardReview;
   selectable: boolean;
   isSelected: boolean;
+  businessName?: string;
   canDraftReplies?: boolean;
   canDraftAIReply: boolean;
   initials: string;
@@ -35,7 +37,7 @@ interface ReviewCardCompactProps {
   hasDraftReply: boolean;
   onSelectionChange?: (selected: boolean) => void;
   onGenerateAIReply?: (review: ReviewCardReview) => void;
-  onWriteReply?: (review: ReviewCardReview) => void;
+  onWriteReply?: (review: ReviewCardReview, initialText?: string) => void;
   onEditReply?: (review: ReviewCardReview) => void;
   onCardClick: () => void;
   onShowDeleteConfirm: () => void;
@@ -48,6 +50,7 @@ export function ReviewCardCompact({
   review,
   selectable,
   isSelected,
+  businessName,
   canDraftReplies,
   canDraftAIReply,
   initials,
@@ -171,6 +174,14 @@ export function ReviewCardCompact({
               {review.reply}
             </p>
           </div>
+        )}
+
+        {!review.isReplied && !hasReplyText && (
+          <ReadyReplyBlock
+            review={review}
+            businessName={businessName}
+            onUse={(r, text) => onWriteReply?.(r, text)}
+          />
         )}
 
         {/* Action Buttons (compact) */}
