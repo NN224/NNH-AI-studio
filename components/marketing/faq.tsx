@@ -64,7 +64,7 @@ export function FAQ(): React.ReactElement {
             <p className="text-sm text-ui-7 mb-3">{t("faq_still_questions")}</p>
             <a
               href="mailto:support@nnh.ae"
-              className="text-sm text-primary hover:text-primary/80 transition-colors font-medium inline-flex items-center gap-1.5"
+              className="text-sm text-brand hover:text-brand/80 underline underline-offset-4 transition-colors font-medium inline-flex items-center gap-1.5"
             >
               {t("faq_contact_support")}
             </a>

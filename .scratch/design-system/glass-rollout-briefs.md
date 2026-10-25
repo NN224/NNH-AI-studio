@@ -214,3 +214,29 @@ verifies live and commits.
 5. One header style for the three sections: `components/ui/section-header.tsx` (title,
    description, action on the side); remove the pages' own top headers from the moved
    attributes and media clients; keep the upload button as the photos section action.
+
+## Brief G (2026-10-25): side columns and small fixes, three lanes in parallel
+
+Decision: `docs/decisions/2026-10-24-dashboard-tabs-merge.md` (side columns with real information,
+one content width). Reference pattern: the merged Profile tab
+(`app/(dashboard)/dashboard/locations/[id]/profile/`: `page.tsx` grid
+`lg:grid-cols-[minmax(0,1fr)_320px]`, sticky aside, `_components/audit-side-column.tsx`).
+Implementers never commit; the reviewer verifies live and commits.
+
+- G1 (agy, Gemini): Reviews tab side column. Folder `.../[id]/reviews/**` only. Sticky aside
+  beside the inbox at lg: star distribution (5 to 1, counts and bars), reply rate, average reply
+  time, the three most used reply templates. Computed from data the tab already loads or one
+  read in `app/data/` with the existing ownership checks; no new tables, no new API routes.
+- G2 (Sonnet): Posts tab side column. Folder `.../[id]/posts/**` only. Sticky aside beside the
+  composer: a live preview of the post as Google shows it (updates while typing), the last three
+  published posts with views and clicks if stored (otherwise date and type only, no invented
+  numbers), and a reminder line when the last post is older than 7 days.
+- G3 (Sonnet): small fixes. Homepage FAQ "contact the team" link 3.1:1 and `/about` footer links
+  2.3:1 to 4.5:1; `components/ui/faq-list.tsx` boxes become `Card`; the locations list hides the
+  search box and list/map toggle when there is exactly one location; every location tab's
+  content sits in one `max-w-7xl` frame (check overview, reviews, posts, insights, settings,
+  assistant stays full width).
+  All: tokens only, four Button variants, one orange per view (decision 2026-10-24 one-orange
+  calls), strings in `messages/en.json` and `ar.json`, files under 400 lines; gates `npx tsc
+--noEmit -p .`, `npx eslint . --quiet`, `npx jest`, `bash scripts/check-design-tokens.sh`, and
+  `bash scripts/ultimate-check.sh` (unused code, hygiene). Never edit `scripts/**` or `.husky/**`.

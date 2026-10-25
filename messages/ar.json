@@ -770,7 +770,13 @@
     "publish_summary_failed": "تعذّر نشر {count, plural, one {ردّ واحد} two {ردّين} few {# ردود} many {# ردًّا} other {# ردّ}}",
     "clear_filters": "إعادة ضبط الفلاتر",
     "reviews_hidden_by_google_title": "لا تشارك Google هذه المراجعات حاليًا",
-    "reviews_hidden_by_google_desc": "تُدرج Google {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}} لهذه المؤسسة، ولكنها لا تُتيح أيًا منها للتطبيقات المتصلة في الوقت الحالي. هذا الأمر من جانب Google، وستظهر المراجعات هنا تلقائيًا فور إتاحتها."
+    "reviews_hidden_by_google_desc": "تُدرج Google {count, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} other {# مراجعة}} لهذه المؤسسة، ولكنها لا تُتيح أيًا منها للتطبيقات المتصلة في الوقت الحالي. هذا الأمر من جانب Google، وستظهر المراجعات هنا تلقائيًا فور إتاحتها.",
+    "sidebar_star_distribution": "توزيع التقييمات بالنجوم",
+    "sidebar_star_row_label": "{stars, plural, one {نجمة واحدة} two {نجمتان} few {# نجوم} other {# نجمة}}",
+    "sidebar_reply_rate": "معدل الردّ",
+    "sidebar_replied_of_total": "تمّ الردّ على {replied} من أصل {total, plural, one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
+    "sidebar_top_templates": "نماذج الردود الأكثر استخدامًا",
+    "sidebar_template_uses": "استُخدِم {count, plural, one {مرة واحدة} two {مرتين} few {# مرات} many {# مرة} other {# مرة}}"
   },
   "pricing_page": {
     "nnh_ai_studio": "NNH AI Studio",
@@ -3019,6 +3025,11 @@
     "type_update_hint": "آخر الأخبار: لمشاركة المستجدات أو الإعلانات",
     "type_event_hint": "الحدث: يعرض تاريخ الفعالية وتوقيتها على Google",
     "type_offer_hint": "العرض: يظهر مع شارة عرض ورمز قسيمة اختياري",
+    "side_preview_title": "معاينة على Google",
+    "side_preview_empty": "سيظهر منشورك هنا أثناء الكتابة.",
+    "side_recent_title": "آخر المنشورات المنشورة",
+    "side_recent_empty": "لا توجد منشورات منشورة بعد.",
+    "side_reminder": "مضت {days} يومًا على آخر منشور لك. النشر الأسبوعي يُبقي ملفك نشطًا.",
     "event_title_label": "العنوان",
     "event_title_placeholder": "عنوان الحدث أو العرض",
     "start_date_label": "تاريخ البدء",

@@ -770,7 +770,13 @@
     "publish_summary_failed": "{count, plural, one {# reply} other {# replies}} couldn't be published",
     "clear_filters": "Clear filters",
     "reviews_hidden_by_google_title": "Google is not sharing these reviews yet",
-    "reviews_hidden_by_google_desc": "Google lists {count, plural, one {# review} other {# reviews}} for this place but returns none of them to connected apps right now. This is on Google's side: they appear here automatically once Google releases them."
+    "reviews_hidden_by_google_desc": "Google lists {count, plural, one {# review} other {# reviews}} for this place but returns none of them to connected apps right now. This is on Google's side: they appear here automatically once Google releases them.",
+    "sidebar_star_distribution": "Star distribution",
+    "sidebar_star_row_label": "{stars, plural, one {# star} other {# stars}}",
+    "sidebar_reply_rate": "Reply rate",
+    "sidebar_replied_of_total": "{replied} of {total, plural, one {# review} other {# reviews}} replied",
+    "sidebar_top_templates": "Most used templates",
+    "sidebar_template_uses": "Used {count, plural, one {# time} other {# times}}"
   },
   "pricing_page": {
     "nnh_ai_studio": "NNH AI Studio",
@@ -3019,6 +3025,11 @@
     "type_update_hint": "Update: news or announcement",
     "type_event_hint": "Event: shows the date and time on Google",
     "type_offer_hint": "Offer: shows an Offer badge and optional coupon",
+    "side_preview_title": "Preview on Google",
+    "side_preview_empty": "Your post appears here as you type.",
+    "side_recent_title": "Latest published",
+    "side_recent_empty": "No published posts yet.",
+    "side_reminder": "Your last post was {days} days ago. Posting every week keeps your profile active.",
     "event_title_label": "Title",
     "event_title_placeholder": "Event or offer title",
     "start_date_label": "Start date",

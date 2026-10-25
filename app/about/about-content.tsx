@@ -118,21 +118,24 @@ export default function AboutContent(): React.ReactElement {
 
       {/* Footer */}
       <footer className="border-t border-ui-2 py-8 mt-auto">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
+        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
             <Link
               href="/privacy"
-              className="hover:text-ui-12 transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               {t("footer_privacy")}
             </Link>
-            <Link href="/terms" className="hover:text-ui-12 transition-colors">
+            <Link
+              href="/terms"
+              className="hover:text-foreground transition-colors"
+            >
               {t("footer_terms")}
             </Link>
             <Link
               href="/contact"
-              className="hover:text-ui-12 transition-colors"
+              className="hover:text-foreground transition-colors"
             >
               {t("footer_contact")}
             </Link>

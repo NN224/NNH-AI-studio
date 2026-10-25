@@ -144,12 +144,14 @@ export function LocationsContainer({
             )}
 
           {/* Search & Filter Toolbar (List / Map view switcher) */}
-          <LocationsToolbar
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-          />
+          {(initialLocations.length !== 1 || searchQuery !== "") && (
+            <LocationsToolbar
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+            />
+          )}
 
           {/* Content */}
           {viewMode === "list" ? (

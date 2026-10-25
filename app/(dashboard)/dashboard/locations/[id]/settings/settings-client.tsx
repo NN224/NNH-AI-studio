@@ -191,7 +191,7 @@ export function SettingsClient({
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-3xl mx-auto">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <SectionHeader
         icon={Settings}

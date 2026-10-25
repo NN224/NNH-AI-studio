@@ -5,6 +5,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 interface FaqItem {
@@ -21,20 +22,26 @@ export function FaqList({
   className?: string;
 }): React.ReactElement {
   return (
-    <Accordion type="single" collapsible className={cn("w-full space-y-3", className)}>
+    <Accordion
+      type="single"
+      collapsible
+      className={cn("w-full space-y-3", className)}
+    >
       {items.map((item) => (
-        <AccordionItem
+        <Card
           key={item.question}
-          value={item.question}
-          className="rounded-xl border border-border bg-card px-5 transition-colors data-[state=open]:border-ui-4"
+          size="compact"
+          className="px-5 py-0 transition-colors has-[[data-state=open]]:border-ui-4"
         >
-          <AccordionTrigger className="py-4 text-start text-sm font-medium text-foreground hover:no-underline md:text-base">
-            {item.question}
-          </AccordionTrigger>
-          <AccordionContent className="pb-4 text-start text-sm leading-relaxed text-muted-foreground">
-            {item.answer}
-          </AccordionContent>
-        </AccordionItem>
+          <AccordionItem value={item.question}>
+            <AccordionTrigger className="py-4 text-start text-sm font-medium text-foreground hover:no-underline md:text-base">
+              {item.question}
+            </AccordionTrigger>
+            <AccordionContent className="pb-4 text-start text-sm leading-relaxed text-muted-foreground">
+              {item.answer}
+            </AccordionContent>
+          </AccordionItem>
+        </Card>
       ))}
     </Accordion>
   );
