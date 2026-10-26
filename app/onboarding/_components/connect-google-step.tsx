@@ -58,22 +58,16 @@ export function ConnectGoogleStep({
       icon: Zap,
       titleKey: "feature_sync_title",
       descKey: "feature_sync_desc",
-      color: "text-ui-12",
-      bgColor: "bg-ui-3",
     },
     {
       icon: BarChart3,
       titleKey: "feature_ai_title",
       descKey: "feature_ai_desc",
-      color: "text-ui-12",
-      bgColor: "bg-ui-3",
     },
     {
       icon: Shield,
       titleKey: "feature_security_title",
       descKey: "feature_security_desc",
-      color: "text-ui-12",
-      bgColor: "bg-ui-3",
     },
   ];
 
@@ -95,27 +89,23 @@ export function ConnectGoogleStep({
         {features.map((feature, i) => {
           const Icon = feature.icon;
           return (
-            <motion.div
-              key={i}
-              variants={itemVariants}
-              whileHover={{ x: 4 }}
-              className="group"
-            >
+            <motion.div key={i} variants={itemVariants} className="group">
               <Card
                 size="compact"
-                className="p-4 hover:border-ui-4 transition-all"
+                className="transition-colors hover:border-ui-4"
               >
                 <div className="flex items-start gap-4">
-                  <div
-                    className={`w-10 h-10 rounded-lg ${feature.bgColor} flex items-center justify-center flex-shrink-0`}
-                  >
-                    <Icon className={`w-5 h-5 ${feature.color}`} />
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted">
+                    <Icon
+                      className="size-5 text-foreground"
+                      aria-hidden="true"
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-ui-12 text-sm mb-0.5">
+                    <h4 className="mb-0.5 text-sm font-semibold text-foreground">
                       {t(feature.titleKey) || feature.titleKey}
                     </h4>
-                    <p className="text-xs text-ui-6">
+                    <p className="text-xs text-muted-foreground">
                       {t(feature.descKey) || feature.descKey}
                     </p>
                   </div>
@@ -128,30 +118,26 @@ export function ConnectGoogleStep({
 
       {/* Connect Button */}
       <motion.div variants={itemVariants} className="space-y-4">
-        <motion.div
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="relative"
-        >
+        <div>
           <Button
             onClick={() => void onConnect()}
             isLoading={isConnecting}
             loadingText={t("connecting")}
             size="lg"
-            className="relative w-full h-14 text-base"
+            className="w-full"
           >
             <GoogleIcon />
             <span className="mx-2">{t("connect_with_google")}</span>
-            <ArrowRight className="w-5 h-5 rtl:rotate-180" />
+            <ArrowRight className="size-5 rtl:rotate-180" />
           </Button>
-        </motion.div>
+        </div>
 
         {/* Back button */}
         {onBack !== undefined && (
           <Button
             onClick={onBack}
             variant="ghost"
-            className="w-full text-ui-6 hover:text-ui-12"
+            className="w-full text-muted-foreground hover:text-foreground"
           >
             {t("back") || "Back"}
           </Button>
@@ -167,9 +153,9 @@ export function ConnectGoogleStep({
           const Icon = badge.icon;
           return (
             <React.Fragment key={i}>
-              {i > 0 && <div className="h-3 w-px bg-ui-3" />}
-              <div className="flex items-center gap-1.5 text-xs text-ui-5">
-                <Icon className="w-3.5 h-3.5" />
+              {i > 0 && <div className="h-3 w-px bg-border" />}
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Icon className="size-3.5" aria-hidden="true" />
                 <span>{badge.text}</span>
               </div>
             </React.Fragment>
@@ -192,34 +178,19 @@ export function ConnectGoogleHeading(): React.ReactElement {
       exit={{ opacity: 0, y: 10 }}
       className="mb-6"
     >
-      {/* Step indicator */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-2 border border-ui-3 rounded-full text-xs text-ui-6 mb-4"
-      >
-        <span className="w-5 h-5 rounded-full bg-ui-3 text-ui-12 flex items-center justify-center font-semibold">
-          2
-        </span>
-        <span>{t("step2_indicator") || "Step 2 of 2"}</span>
-      </motion.div>
-
-      <h1 className="text-3xl lg:text-4xl font-bold text-ui-12 tracking-tight mb-3">
+      <h1 className="mb-3 text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
         {t("title")}
       </h1>
-      <p className="text-ui-7 text-lg">{t("subtitle")}</p>
+      <p className="text-lg text-muted-foreground">{t("subtitle")}</p>
     </motion.div>
   );
 }
 
-// Google Icon Component (enhanced)
+// Google Icon Component
 function GoogleIcon(): React.ReactElement {
   return (
-    <motion.div
-      animate={{ rotate: [0, 5, -5, 0] }}
-      transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-    >
-      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none">
+    <span aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-6" fill="none">
         <path
           d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
           fill="#4285F4"
@@ -237,6 +208,6 @@ function GoogleIcon(): React.ReactElement {
           fill="#EA4335"
         />
       </svg>
-    </motion.div>
+    </span>
   );
 }

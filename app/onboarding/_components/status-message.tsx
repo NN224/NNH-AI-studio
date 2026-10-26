@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { SyncProgress } from "../types";
 
-// Enhanced Status Message Component
 interface StatusMessageProps {
   syncProgress: SyncProgress;
 }
@@ -33,10 +32,10 @@ export function StatusMessage({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className={cn(
-        "flex items-center gap-3 px-4 py-3 rounded-xl",
+        "flex items-center gap-3 rounded-xl border px-4 py-3",
         isComplete
-          ? "bg-success-bg/10 border border-success-border/20"
-          : "bg-ui-2/50 border border-ui-3",
+          ? "border-success-border bg-success-bg/10"
+          : "border-border bg-card",
       )}
     >
       <motion.div
@@ -47,29 +46,28 @@ export function StatusMessage({
             : { duration: 2, repeat: Infinity, ease: "linear" }
         }
         className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center",
-          isComplete ? "bg-success-bg/20" : "bg-ui-3",
+          "flex size-10 items-center justify-center rounded-full",
+          isComplete ? "bg-success-bg/20" : "bg-muted",
         )}
       >
         {isComplete ? (
-          <Check className="w-5 h-5 text-success" strokeWidth={3} />
+          <Check className="size-5 text-success" strokeWidth={3} />
         ) : (
-          <Loader2 className="w-5 h-5 text-ui-12" />
+          <Loader2 className="size-5 text-foreground" />
         )}
       </motion.div>
       <div className="flex-1">
         <span
           className={cn(
-            "font-semibold text-sm",
-            isComplete ? "text-success" : "text-ui-12",
+            "text-sm font-semibold",
+            isComplete ? "text-success" : "text-foreground",
           )}
         >
           {getMessage()}
         </span>
         {!isComplete && (
-          <p className="text-xs text-ui-6 mt-0.5">
-            {t("sync_patience_message") ||
-              "This usually takes less than a minute"}
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t("sync_patience_message")}
           </p>
         )}
       </div>

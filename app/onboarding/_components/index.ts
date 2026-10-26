@@ -1,5 +1,4 @@
-
-export { TerminalDisplay, MobileTerminalDisplay } from "./terminal-display";
+export { OnboardingSidePanel } from "./onboarding-side-panel";
 export { WelcomeScreen } from "./welcome-screen";
 export { BusinessTypeStep, BusinessTypeHeading } from "./business-type-step";
 export { ConnectGoogleStep, ConnectGoogleHeading } from "./connect-google-step";

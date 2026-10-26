@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Check, ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { Check, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -29,10 +29,10 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, x: -20 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
-    x: 0,
+    y: 0,
     transition: {
       type: "spring" as const,
       stiffness: 300,
@@ -67,7 +67,7 @@ export function BusinessTypeStep({
         aria-label={t("step1_title") || "Select your business type"}
         className="grid grid-cols-1 gap-3"
       >
-        {BUSINESS_TYPES.map((type, _index) => {
+        {BUSINESS_TYPES.map((type) => {
           const Icon = type.icon;
           const isSelected = selectedType === type.id;
           const label = t(type.labelKey) || type.labelKey;
@@ -76,8 +76,6 @@ export function BusinessTypeStep({
             <motion.div
               key={type.id}
               variants={itemVariants}
-              whileHover={{ scale: 1.02, x: 4 }}
-              whileTap={{ scale: 0.98 }}
               onClick={() => onSelectType(type.id)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -89,60 +87,37 @@ export function BusinessTypeStep({
               aria-checked={isSelected}
               aria-label={label}
               tabIndex={0}
-              className="relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
+              className="rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <div
                 className={cn(
-                  "relative cursor-pointer rounded-xl border p-4 transition-all duration-300 overflow-hidden",
+                  "flex cursor-pointer items-center gap-4 rounded-xl border bg-card p-4 transition-colors",
                   isSelected
-                    ? "border-ui-12 bg-ui-2"
-                    : "border-ui-3 bg-ui-2 hover:border-ui-4",
+                    ? "border-primary ring-1 ring-primary"
+                    : "border-border hover:border-ui-4",
                 )}
               >
-                <div className="relative flex items-center gap-4">
-                  {/* Icon with enhanced styling */}
-                  <motion.div
-                    animate={{
-                      scale: isSelected ? 1.1 : 1,
-                      rotate: isSelected ? [0, -5, 5, 0] : 0,
-                    }}
-                    transition={{
-                      scale: { duration: 0.2 },
-                      rotate: { duration: 0.5 },
-                    }}
-                    className={cn(
-                      "rounded-xl p-3 border-2 transition-all duration-300",
-                      isSelected ? "border-ui-12" : "border-transparent",
-                      type.color,
-                    )}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </motion.div>
+                <div className="rounded-lg border border-border bg-muted p-3 text-foreground">
+                  <Icon className="size-6" aria-hidden="true" />
+                </div>
 
-                  {/* Text content */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-ui-12 text-base truncate">
-                      {t(type.labelKey) || type.labelKey}
-                    </h3>
-                    <p className="text-sm text-ui-6 truncate">
-                      {t(type.descKey) || type.descKey}
-                    </p>
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-semibold text-foreground">
+                    {label}
+                  </h3>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {t(type.descKey)}
+                  </p>
+                </div>
 
-                  {/* Selection indicator */}
-                  <motion.div
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{
-                      scale: isSelected ? 1 : 0,
-                      opacity: isSelected ? 1 : 0,
-                    }}
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                    className="flex-shrink-0"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-ui-12 flex items-center justify-center">
-                      <Check className="h-4 w-4 text-ui-1" strokeWidth={3} />
-                    </div>
-                  </motion.div>
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity",
+                    isSelected ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
                 </div>
               </div>
             </motion.div>
@@ -160,18 +135,17 @@ export function BusinessTypeStep({
           onClick={() => void onContinue()}
           disabled={selectedType === null || isSaving}
           size="lg"
-          className="w-full h-14 text-base mt-2"
+          className="w-full"
         >
           {isSaving ? (
             <>
-              <Loader2 className="w-5 h-5 me-2 animate-spin" />
+              <Loader2 className="me-2 size-5 animate-spin" />
               {t("saving") || "Saving..."}
             </>
           ) : (
             <>
-              {selectedType !== null && <Sparkles className="w-5 h-5 me-2" />}
-              {t("continue") || "Continue"}
-              <ArrowRight className="w-5 h-5 ms-2 rtl:rotate-180" />
+              {t("continue")}
+              <ArrowRight className="ms-2 size-5 rtl:rotate-180" />
             </>
           )}
         </Button>
@@ -182,7 +156,7 @@ export function BusinessTypeStep({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6 }}
-        className="text-center text-xs text-ui-5"
+        className="text-center text-xs text-muted-foreground"
       >
         {t("step1_helper") || "You can change this later in settings"}
       </motion.p>
@@ -202,22 +176,10 @@ export function BusinessTypeHeading(): React.ReactElement {
       exit={{ opacity: 0, y: 10 }}
       className="mb-6"
     >
-      {/* Step indicator */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-2 border border-ui-3 rounded-full text-xs text-ui-6 mb-4"
-      >
-        <span className="w-5 h-5 rounded-full bg-ui-3 text-ui-12 flex items-center justify-center font-semibold">
-          1
-        </span>
-        <span>{t("step_indicator") || "Step 1 of 2"}</span>
-      </motion.div>
-
-      <h1 className="text-3xl lg:text-4xl font-bold text-ui-12 tracking-tight mb-3">
-        {t("step1_title") || "What's your business?"}
+      <h1 className="mb-3 text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
+        {t("step1_title")}
       </h1>
-      <p className="text-ui-7 text-lg">
+      <p className="text-lg text-muted-foreground">
         {t("step1_subtitle") ||
           "We'll customize your AI assistant based on your industry."}
       </p>

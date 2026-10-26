@@ -42,7 +42,6 @@ export interface BusinessTypeConfig {
   icon: React.ComponentType<{ className?: string }>;
   labelKey: string;
   descKey: string;
-  color: string;
 }
 
 export type OnboardingStep = "welcome" | "select-type" | "connect-google";
@@ -55,4 +54,3 @@ export type SyncStepId =
   | "complete";
 
 export type StepStatus = "complete" | "active" | "pending";
-

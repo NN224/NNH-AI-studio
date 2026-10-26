@@ -45,11 +45,11 @@ export function WelcomeScreen({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       aria-labelledby="welcome-title"
-      className="min-h-screen overflow-x-clip bg-background"
+      className="min-h-dvh overflow-x-clip bg-background"
     >
       <SectionFrame
         grid
-        className="flex min-h-screen flex-col items-center justify-center gap-8 py-16 text-center"
+        className="flex min-h-dvh flex-col items-center justify-center gap-8 py-16 text-center"
       >
         <Image
           src="/nnh-logo.png"
@@ -93,7 +93,10 @@ export function WelcomeScreen({
 
         <Button onClick={onGetStarted} size="lg">
           {t("welcome_get_started") || "Get Started"}
-          <ArrowRight className="ms-2 size-5 rtl:rotate-180" />
+          <ArrowRight
+            className="ms-2 size-5 rtl:rotate-180"
+            aria-hidden="true"
+          />
         </Button>
 
         <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">

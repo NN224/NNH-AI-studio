@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { ONBOARDING_STEPS } from "../constants";
 import type { OnboardingStep } from "../types";
 
 interface OnboardingProgressBarProps {
@@ -14,7 +15,10 @@ interface OnboardingProgressBarProps {
   showBackButton?: boolean;
 }
 
-const STEPS: OnboardingStep[] = ["welcome", "select-type", "connect-google"];
+const STEP_LABEL_KEYS: Record<(typeof ONBOARDING_STEPS)[number], string> = {
+  "select-type": "progress_business_type",
+  "connect-google": "progress_connect",
+};
 
 export function OnboardingProgressBar({
   currentStep,
@@ -23,36 +27,29 @@ export function OnboardingProgressBar({
 }: OnboardingProgressBarProps): React.ReactElement {
   const t = useTranslations("onboarding");
 
-  const currentIndex = STEPS.indexOf(currentStep);
-  const progress =
-    currentIndex === 0 ? 0 : (currentIndex / (STEPS.length - 1)) * 100;
-
-  const getStepLabel = (step: OnboardingStep): string => {
-    switch (step) {
-      case "welcome":
-        return t("progress_welcome") || "Welcome";
-      case "select-type":
-        return t("progress_business_type") || "Business Type";
-      case "connect-google":
-        return t("progress_connect") || "Connect";
-      default:
-        return "";
-    }
-  };
+  const total = ONBOARDING_STEPS.length;
+  const currentIndex = Math.max(
+    0,
+    ONBOARDING_STEPS.findIndex((step) => step === currentStep),
+  );
+  const progress = ((currentIndex + 1) / total) * 100;
+  const stepText = t("step_indicator", {
+    current: String(currentIndex + 1),
+    total: String(total),
+  });
 
   return (
     <nav
-      className="fixed top-0 left-0 right-0 z-40"
-      aria-label="Onboarding progress"
+      className="fixed inset-x-0 top-0 z-40"
+      aria-label={t("progress_label")}
     >
-      {/* Progress bar */}
       <div
         className="h-1 bg-muted"
         role="progressbar"
         aria-valuenow={Math.round(progress)}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Step ${currentIndex + 1} of ${STEPS.length}`}
+        aria-label={stepText}
       >
         <motion.div
           initial={{ width: 0 }}
@@ -62,50 +59,44 @@ export function OnboardingProgressBar({
         />
       </div>
 
-      {/* Navigation bar */}
-      <div className="bg-background border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          {/* Back button */}
+      <div className="border-b border-border bg-background">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
           <div className="w-24">
-            {showBackButton && onBack !== undefined ? (
+            {showBackButton && onBack !== undefined && (
               <Button
                 onClick={onBack}
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground hover:text-foreground gap-1.5 -ms-2"
+                className="-ms-2 gap-1.5 text-muted-foreground hover:text-foreground"
               >
-                <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-                {t("back") || "Back"}
+                <ArrowLeft className="size-4 rtl:rotate-180" />
+                {t("back")}
               </Button>
-            ) : (
-              <div />
             )}
           </div>
 
-          {/* Step indicators */}
-          <div className="flex items-center gap-2">
-            {STEPS.map((step, index) => {
+          <ol className="flex items-center gap-2">
+            {ONBOARDING_STEPS.map((step, index) => {
               const isActive = index === currentIndex;
               const isComplete = index < currentIndex;
-
               return (
                 <React.Fragment key={step}>
                   {index > 0 && (
-                    <div
+                    <li
+                      aria-hidden="true"
                       className={cn(
-                        "w-8 h-0.5 transition-colors duration-300",
+                        "h-0.5 w-8 transition-colors duration-300",
                         isComplete ? "bg-primary" : "bg-border",
                       )}
                     />
                   )}
-                  <div className="flex items-center gap-1.5">
-                    <motion.div
-                      animate={{
-                        scale: isActive ? 1 : 0.9,
-                        opacity: isActive || isComplete ? 1 : 0.5,
-                      }}
+                  <li
+                    aria-current={isActive ? "step" : undefined}
+                    className="flex items-center gap-1.5"
+                  >
+                    <span
                       className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300",
+                        "flex size-6 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-300",
                         isComplete && "bg-primary text-primary-foreground",
                         isActive && "border border-primary text-primary",
                         !isComplete &&
@@ -114,25 +105,26 @@ export function OnboardingProgressBar({
                       )}
                     >
                       {isComplete ? "✓" : index + 1}
-                    </motion.div>
+                    </span>
                     <span
                       className={cn(
-                        "text-xs font-medium hidden sm:block transition-colors duration-300",
-                        isActive && "text-foreground",
-                        isComplete && "text-foreground",
-                        !isActive && !isComplete && "text-muted-foreground",
+                        "hidden text-xs font-medium sm:block",
+                        isActive || isComplete
+                          ? "text-foreground"
+                          : "text-muted-foreground",
                       )}
                     >
-                      {getStepLabel(step)}
+                      {t(STEP_LABEL_KEYS[step])}
                     </span>
-                  </div>
+                  </li>
                 </React.Fragment>
               );
             })}
-          </div>
+          </ol>
 
-          {/* Placeholder for alignment */}
-          <div className="w-24" />
+          <p className="w-24 text-end text-xs text-muted-foreground">
+            {stepText}
+          </p>
         </div>
       </div>
     </nav>

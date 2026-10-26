@@ -11,8 +11,7 @@ import { logError } from "@/lib/logger";
 
 import type { BusinessTypeId, OnboardingStep } from "./types";
 import {
-  TerminalDisplay,
-  MobileTerminalDisplay,
+  OnboardingSidePanel,
   WelcomeScreen,
   BusinessTypeStep,
   BusinessTypeHeading,
@@ -127,7 +126,7 @@ export function OnboardingClient(): React.ReactElement {
   }
 
   return (
-    <div className="h-screen max-h-screen flex overflow-hidden">
+    <div className="min-h-dvh bg-background">
       {/* Progress Bar - Fixed at top */}
       <OnboardingProgressBar
         currentStep={onboardingStep}
@@ -135,94 +134,93 @@ export function OnboardingClient(): React.ReactElement {
         showBackButton={showBackButton}
       />
 
-      {/* Left Panel - Instructions */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 pt-24 lg:pt-16 relative overflow-y-auto border-e border-dashed border-border">
-        <div className="relative z-10 max-w-md mx-auto lg:mx-0">
-          {/* Logo */}
-          <div className="flex items-center gap-2.5 mb-12">
-            <Image
-              src="/nnh-logo.png"
-              alt="NNH AI Studio"
-              width={32}
-              height={32}
-              className="w-8 h-8"
-            />
-            <span className="text-ui-12 font-medium text-lg">
-              NNH AI Studio
-            </span>
-          </div>
-
-          {/* Heading - Changes based on step */}
-          <AnimatePresence mode="wait">
-            {onboardingStep === "select-type" && !isConnected ? (
-              <BusinessTypeHeading />
-            ) : (
-              <ConnectGoogleHeading />
-            )}
-          </AnimatePresence>
-
-          {/* Step 1: Business Type Selection */}
-          <AnimatePresence mode="wait">
-            {onboardingStep === "select-type" && !isConnected && (
-              <BusinessTypeStep
-                selectedType={selectedBusinessType}
-                onSelectType={handleBusinessTypeSelect}
-                onContinue={handleContinueToConnect}
-                isSaving={isSavingType}
+      <div className="grid min-h-dvh pt-16 lg:grid-cols-2">
+        {/* Left Panel - Instructions */}
+        <div className="flex flex-col justify-center p-6 py-10 lg:p-16">
+          <div className="mx-auto w-full max-w-md lg:mx-0">
+            {/* Logo */}
+            <div className="mb-10 flex items-center gap-2.5">
+              <Image
+                src="/nnh-logo.png"
+                alt="NNH AI Studio"
+                width={32}
+                height={32}
+                className="size-8"
               />
-            )}
-          </AnimatePresence>
+              <span className="text-lg font-medium text-foreground">
+                NNH AI Studio
+              </span>
+            </div>
 
-          {/* Step 2: Features & Connect Button */}
-          <AnimatePresence mode="wait">
-            {onboardingStep === "connect-google" && !isConnected && (
-              <ConnectGoogleStep
-                onConnect={handleConnectGoogle}
-                isConnecting={isConnecting}
-              />
-            )}
-          </AnimatePresence>
+            {/* Heading - Changes based on step */}
+            <AnimatePresence mode="wait">
+              {onboardingStep === "select-type" && !isConnected ? (
+                <BusinessTypeHeading />
+              ) : (
+                <ConnectGoogleHeading />
+              )}
+            </AnimatePresence>
 
-          {/* Sync Progress (show when connected and not empty) */}
-          <AnimatePresence>
-            {isConnected && !isEmpty && (
-              <SyncProgressDisplay syncProgress={syncProgress} />
-            )}
-
-            {/* Empty State - No Business Profiles Found */}
-            {isEmpty && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-10"
-              >
-                <EmptyLocationsState
-                  hasGoogleAccount={true}
-                  onDisconnect={() => void handleDisconnect()}
-                  onContactSupport={() => void handleContactSupport()}
-                  onContinue={() => void handleContinue()}
-                  showContinueOption={true}
-                  isDisconnecting={isDisconnecting}
-                  isContinuing={isContinuing}
+            {/* Step 1: Business Type Selection */}
+            <AnimatePresence mode="wait">
+              {onboardingStep === "select-type" && !isConnected && (
+                <BusinessTypeStep
+                  selectedType={selectedBusinessType}
+                  onSelectType={handleBusinessTypeSelect}
+                  onContinue={handleContinueToConnect}
+                  isSaving={isSavingType}
                 />
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
+            </AnimatePresence>
 
-          {/* Security note */}
-          <p className="text-xs text-ui-5 mt-6">
-            {t("security_note_line1")}
-            <br />
-            {t("security_note_line2")}
-          </p>
+            {/* Step 2: Features & Connect Button */}
+            <AnimatePresence mode="wait">
+              {onboardingStep === "connect-google" && !isConnected && (
+                <ConnectGoogleStep
+                  onConnect={handleConnectGoogle}
+                  isConnecting={isConnecting}
+                />
+              )}
+            </AnimatePresence>
+
+            {/* Sync Progress (show when connected and not empty) */}
+            <AnimatePresence>
+              {isConnected && !isEmpty && (
+                <SyncProgressDisplay syncProgress={syncProgress} />
+              )}
+
+              {/* Empty State - No Business Profiles Found */}
+              {isEmpty && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-10"
+                >
+                  <EmptyLocationsState
+                    hasGoogleAccount={true}
+                    onDisconnect={() => void handleDisconnect()}
+                    onContactSupport={() => void handleContactSupport()}
+                    onContinue={() => void handleContinue()}
+                    showContinueOption={true}
+                    isDisconnecting={isDisconnecting}
+                    isContinuing={isContinuing}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Security note */}
+            <p className="mt-6 text-xs text-muted-foreground">
+              {t("security_note_line1")}
+              <br />
+              {t("security_note_line2")}
+            </p>
+          </div>
         </div>
+
+        {/* Side panel: what happens next, then sync activity */}
+        <OnboardingSidePanel logs={terminalLogs} isConnected={isConnected} />
       </div>
-
-      {/* Right Panel - Terminal */}
-      <TerminalDisplay logs={terminalLogs} />
-
-      {/* Mobile Terminal */}
-      <MobileTerminalDisplay logs={terminalLogs} />
     </div>
   );
 }

@@ -12,41 +12,39 @@ import type { BusinessTypeConfig } from "./types";
 
 export const BUSINESS_TYPES: readonly BusinessTypeConfig[] = [
   {
-    id: "medical",
-    icon: Stethoscope,
-    labelKey: "business_type_medical",
-    descKey: "business_type_medical_desc",
-    color: "bg-info-bg/10 text-info border-info-border/30",
-  },
-  {
     id: "restaurant",
     icon: UtensilsCrossed,
     labelKey: "business_type_restaurant",
     descKey: "business_type_restaurant_desc",
-    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
   {
     id: "retail",
     icon: ShoppingBag,
     labelKey: "business_type_retail",
     descKey: "business_type_retail_desc",
-    color: "bg-ui-3 text-ui-12 border-ui-4",
+  },
+  {
+    id: "medical",
+    icon: Stethoscope,
+    labelKey: "business_type_medical",
+    descKey: "business_type_medical_desc",
   },
   {
     id: "services",
     icon: Briefcase,
     labelKey: "business_type_services",
     descKey: "business_type_services_desc",
-    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
   {
     id: "other",
     icon: Store,
     labelKey: "business_type_other",
     descKey: "business_type_other_desc",
-    color: "bg-ui-3 text-ui-12 border-ui-4",
   },
 ] as const;
+
+// Onboarding steps shown in the progress bar (the welcome screen has no bar).
+export const ONBOARDING_STEPS = ["select-type", "connect-google"] as const;
 
 // Polling configuration for sync status checks
 export const POLLING_CONFIG = {

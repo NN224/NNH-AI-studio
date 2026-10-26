@@ -62,29 +62,27 @@ export function SyncProgressDisplay({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       role="region"
-      aria-label={t("sync_progress") || "Sync Progress"}
+      aria-label={t("sync_progress")}
       aria-live="polite"
       className="space-y-8"
     >
       {/* Main Progress Card */}
       <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }}>
-        <Card size="compact" className="relative overflow-hidden">
-          <div className="relative z-10">
+        <Card size="compact" className="overflow-hidden">
+          <div>
             {/* Progress Bar with percentage */}
             <div className="mb-6">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-ui-7">
-                  {isComplete
-                    ? t("sync_complete_label") || "Sync Complete"
-                    : t("sync_progress")}
+                <span className="text-sm text-muted-foreground">
+                  {isComplete ? t("sync_complete_label") : t("sync_progress")}
                 </span>
                 <motion.span
                   key={syncProgress.progress}
                   initial={{ scale: 1.2, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   className={cn(
-                    "text-2xl font-bold",
-                    isComplete ? "text-success" : "text-ui-12",
+                    "text-2xl font-semibold",
+                    isComplete ? "text-success" : "text-foreground",
                   )}
                 >
                   {syncProgress.progress}%
@@ -93,7 +91,7 @@ export function SyncProgressDisplay({
 
               {/* Enhanced progress bar */}
               <div
-                className="h-3 bg-ui-3 rounded-full overflow-hidden"
+                className="h-2 overflow-hidden rounded-full bg-muted"
                 role="progressbar"
                 aria-valuenow={syncProgress.progress}
                 aria-valuemin={0}
@@ -105,10 +103,10 @@ export function SyncProgressDisplay({
                   animate={{ width: `${syncProgress.progress}%` }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
                   className={cn(
-                    "h-full rounded-full relative",
-                    isComplete ? "bg-success-bg" : "bg-ui-12",
+                    "h-full rounded-full",
+                    isComplete ? "bg-success" : "bg-primary",
                   )}
-                ></motion.div>
+                />
               </div>
             </div>
 
@@ -122,17 +120,17 @@ export function SyncProgressDisplay({
                   <React.Fragment key={step.id}>
                     {/* Connector line */}
                     {index > 0 && (
-                      <div className="flex-1 h-0.5 mx-1">
+                      <div className="flex-1 h-0.5 mx-1 -mt-5">
                         <motion.div
                           initial={{ scaleX: 0 }}
                           animate={{
                             scaleX: status !== "pending" ? 1 : 0,
                           }}
                           className={cn(
-                            "h-full origin-left",
+                            "h-full ltr:origin-left rtl:origin-right",
                             status === "complete" || status === "active"
-                              ? "bg-success-bg"
-                              : "bg-ui-4",
+                              ? "bg-success"
+                              : "bg-border",
                           )}
                         />
                       </div>
@@ -149,10 +147,10 @@ export function SyncProgressDisplay({
                           repeat: status === "active" ? Infinity : 0,
                         }}
                         className={cn(
-                          "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300",
-                          status === "complete" && "bg-success-bg",
-                          status === "active" && "bg-ui-12",
-                          status === "pending" && "bg-ui-3",
+                          "flex size-9 items-center justify-center rounded-full transition-colors duration-300",
+                          status === "complete" && "bg-success",
+                          status === "active" && "bg-primary",
+                          status === "pending" && "bg-muted",
                         )}
                       >
                         <AnimatePresence mode="wait">
@@ -168,7 +166,7 @@ export function SyncProgressDisplay({
                               }}
                             >
                               <Check
-                                className="w-4 h-4 text-ui-12"
+                                className="size-4 text-primary-foreground"
                                 strokeWidth={3}
                               />
                             </motion.div>
@@ -182,19 +180,19 @@ export function SyncProgressDisplay({
                                 ease: "linear",
                               }}
                             >
-                              <Loader2 className="w-4 h-4 text-ui-1" />
+                              <Loader2 className="size-4 text-primary-foreground" />
                             </motion.div>
                           ) : (
-                            <Icon className="w-4 h-4 text-ui-6" />
+                            <Icon className="size-4 text-muted-foreground" />
                           )}
                         </AnimatePresence>
                       </motion.div>
                       <span
                         className={cn(
-                          "text-2xs mt-1.5 font-medium whitespace-nowrap",
-                          status === "active" && "text-ui-12",
+                          "mt-1.5 whitespace-nowrap text-xs font-medium",
+                          status === "active" && "text-foreground",
                           status === "complete" && "text-success",
-                          status === "pending" && "text-ui-5",
+                          status === "pending" && "text-muted-foreground",
                         )}
                       >
                         {step.label}
@@ -214,21 +212,18 @@ export function SyncProgressDisplay({
           icon={MapPin}
           value={syncProgress.locationsCount}
           label={t("step_locations")}
-          color="primary"
           delay={0.1}
         />
         <StatCard
           icon={Star}
           value={syncProgress.reviewsCount}
           label={t("step_reviews")}
-          color="yellow"
           delay={0.2}
         />
         <StatCard
           icon={ImageIcon}
           value={syncProgress.mediaCount}
           label={t("step_media")}
-          color="blue"
           delay={0.3}
         />
       </div>
