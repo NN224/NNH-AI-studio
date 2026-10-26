@@ -4,6 +4,14 @@
 // Line chart of profile views over time (actions have their own chart below it).
 
 import { useMemo, memo } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslations, useLocale } from "next-intl";
 import {
   LineChart,
@@ -120,24 +128,29 @@ export const PerformanceChart = memo(function PerformanceChart({
         </ResponsiveContainer>
       </div>
 
-      {/* Screen reader only table for accessibility */}
-      <table className="sr-only">
-        <caption>{t("performance_data_table")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("date")}</th>
-            <th scope="col">{t("views")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chartData.map((item) => (
-            <tr key={item.fullDate}>
-              <td>{formatAxisDate(item.fullDate, false, locale)}</td>
-              <td>{formatCount(item.views, locale)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Screen reader only table. sr-only sits on a div: a table ignores the 1px height
+          and stretched the page far past the footer. */}
+      <div className="sr-only">
+        <Table>
+          <caption>{t("performance_data_table")}</caption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t("date")}</TableHead>
+              <TableHead scope="col">{t("views")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {chartData.map((item) => (
+              <TableRow key={item.fullDate}>
+                <TableCell>
+                  {formatAxisDate(item.fullDate, false, locale)}
+                </TableCell>
+                <TableCell>{formatCount(item.views, locale)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 });

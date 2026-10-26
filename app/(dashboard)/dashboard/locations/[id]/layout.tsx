@@ -89,7 +89,7 @@ export default async function LocationDetailLayout({
       {/* Main Content Area */}
       <div className="flex flex-1 min-h-0 overflow-hidden flex-col">
         {/* Page Content */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-auto">
+        <div className="relative flex-1 flex flex-col min-h-0 overflow-auto">
           {isPaused && tPaused ? (
             <div className="flex-1 flex items-center justify-center p-6">
               <Card

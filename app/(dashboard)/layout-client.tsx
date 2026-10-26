@@ -59,7 +59,7 @@ export function DashboardLayoutClient({
           // Location pages scroll inside (tabs stay fixed, the assistant pins its composer).
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
             {isFullWidthPage ? (
               children
             ) : (
