@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isPrivatePath } from "@/lib/supabase/route-access";
 import { NextRequest, NextResponse } from "next/server";
 import {
   stripLocalePrefix,
@@ -144,45 +145,14 @@ export async function updateSession(
   // Check if this is an API route (should return 401, not redirect)
   const isApiRoute = path.startsWith("/api/");
 
-  // Public routes - accessible without authentication.
-  // Everything the marketing site and the free tools serve lives here; the
-  // login wall starts at /dashboard. Prefix matching below also covers the
-  // dynamic children (/blog/[slug], /compare/[slug], /alternatives/[tool]).
-  const publicRoutes = [
-    "/",
-    "/login",
-    "/signup",
-    "/privacy",
-    "/terms",
-    "/about",
-    "/contact",
-    "/pricing",
-    "/status",
-    "/changelog",
-    "/features",
-    "/compare",
-    "/blog",
-    "/tools",
-    "/alternatives",
-    "/auth/callback",
-    "/auth/supabase",
-    "/forgot-password",
-    "/reset-password",
-    // Crawler-facing files — must never redirect to /login
-    "/sitemap.xml",
-    "/robots.txt",
-  ];
-
-  // Check if path matches a public route
-  const isPublicRoute = publicRoutes.some(
-    (route) => path === route || path.startsWith(route + "/"),
-  );
+  // Public unless it sits behind the login wall (lib/supabase/route-access.ts).
+  // An allowlist of public pages used to send every unknown URL to /login
+  // instead of the 404 page.
+  const isPublicRoute = !isApiRoute && !isPrivatePath(path);
 
   // Auth routes (login, signup, etc.)
   const isAuthRoute =
-    path === "/login" ||
-    path === "/signup" ||
-    path.startsWith("/auth");
+    path === "/login" || path === "/signup" || path.startsWith("/auth");
 
   // Get user session
   let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
