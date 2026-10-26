@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { LocationPostDisplayItem } from "@/app/data/posts";
 import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
+import { PostCtaBadge } from "./post-cta-badge";
 
 interface PostItemProps {
   post: LocationPostDisplayItem;
@@ -332,32 +333,15 @@ export function PostItem({
           )}
 
           {/* Post summary body */}
-          <p className="whitespace-pre-wrap text-sm text-foreground/90">
+          <p
+            dir="auto"
+            className="whitespace-pre-wrap text-sm text-foreground/90"
+          >
             {post.summary}
           </p>
         </div>
 
-        {/* CTA Button Badge / Link if present */}
-        {post.callToAction && (
-          <div className="pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
-              <span>{t("button_label_prefix")}</span>
-              <span className="font-medium text-foreground">
-                {post.callToAction.actionType}
-              </span>
-              {post.callToAction.url && (
-                <a
-                  href={post.callToAction.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand hover:underline flex items-center gap-0.5 ms-1"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </span>
-          </div>
-        )}
+        {post.callToAction && <PostCtaBadge cta={post.callToAction} />}
       </div>
     </Card>
   );

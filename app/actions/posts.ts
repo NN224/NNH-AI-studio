@@ -35,6 +35,7 @@ import {
 } from "@/lib/google/api-client";
 import { deletePost as deleteGooglePost } from "@/lib/google/posts";
 import { publishLocalPost } from "@/lib/posts/publish-post";
+import { callToActionSchema } from "@/lib/posts/post-cta";
 
 // ============================================================================
 // PUBLISH POST
@@ -92,13 +93,7 @@ const publishPostSchema = z.object({
     .string()
     .min(1, "Post summary is required")
     .max(1500, "Summary cannot exceed 1500 characters"),
-  callToAction: z
-    .object({
-      actionType: z.string(),
-      url: z.string().optional().nullable(),
-    })
-    .optional()
-    .nullable(),
+  callToAction: callToActionSchema.optional().nullable(),
   imageUrl: z.string().trim().optional().nullable(),
   suggestionId: z.string().uuid("Invalid suggestion ID").optional().nullable(),
   topicType: z.enum(["STANDARD", "EVENT", "OFFER"]).default("STANDARD"),

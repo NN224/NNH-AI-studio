@@ -166,10 +166,7 @@ export const ToolResultRenderer = memo(function ToolResultRenderer({
           reviewId={approvalPayload.reviewId}
           replyText={approvalPayload.reply}
           usedDNA={{
-            tone:
-              ((data.tone as string) ?? "") !== ""
-                ? (data.tone as string)
-                : "friendly",
+            tone: typeof data.tone === "string" ? data.tone : "",
             emojis: (data.usedEmojis as boolean) ?? false,
             discount: (data.offeredDiscount as boolean) ?? false,
           }}

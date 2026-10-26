@@ -6,7 +6,6 @@ import { ArrowLeft, Star, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { LocationSyncButton } from "./location-sync-button";
-import { BetaBadge } from "@/components/layout/beta-banner";
 import type { LocationBasicInfo } from "@/app/data/locations";
 
 interface LocationHeaderProps {
@@ -94,7 +93,6 @@ export function LocationHeader({
 
       {/* Action Buttons */}
       <div className="ms-auto flex items-center gap-2">
-        <BetaBadge className="hidden sm:inline-flex" />
         <LocationSyncButton
           locationId={location.id}
           locationName={location.locationName}

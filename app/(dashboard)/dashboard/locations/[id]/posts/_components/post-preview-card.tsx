@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import type { TopicType } from "./post-type-fields";
+import { CTA_LABEL_KEYS, isPostCtaType } from "@/lib/posts/post-cta";
 
 interface PostPreviewCardProps {
   summary: string;
@@ -9,15 +10,6 @@ interface PostPreviewCardProps {
   eventTitle: string;
   ctaType: string;
 }
-
-const CTA_KEYS: Record<string, string> = {
-  BOOK: "button_type_book",
-  ORDER: "button_type_order",
-  SHOP: "button_type_shop",
-  LEARN_MORE: "button_type_learn_more",
-  SIGN_UP: "button_type_sign_up",
-  CALL: "button_type_call",
-};
 
 /** The post as it would look on Google, driven by the composer's own state. */
 export function PostPreviewCard({
@@ -30,7 +22,10 @@ export function PostPreviewCard({
   const t = useTranslations("posts_tab");
   const text = summary.trim();
   const title = topicType !== "STANDARD" ? eventTitle.trim() : "";
-  const ctaKey = topicType === "OFFER" ? undefined : CTA_KEYS[ctaType];
+  const ctaKey =
+    topicType !== "OFFER" && isPostCtaType(ctaType)
+      ? CTA_LABEL_KEYS[ctaType]
+      : undefined;
 
   return (
     <Card size="compact" className="gap-3">
@@ -54,12 +49,19 @@ export function PostPreviewCard({
                 {topicType === "EVENT" ? t("type_event") : t("type_offer")}
               </span>
             )}
-            {title !== "" && <p className="text-sm font-semibold">{title}</p>}
-            <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm">
+            {title !== "" && (
+              <p dir="auto" className="text-sm font-semibold">
+                {title}
+              </p>
+            )}
+            <p
+              dir="auto"
+              className="line-clamp-6 whitespace-pre-wrap break-words text-sm"
+            >
               {text}
             </p>
             {ctaKey !== undefined && (
-              <span className="inline-block rounded-full border px-3 py-1 text-xs font-medium">
+              <span className="block w-fit rounded-full border px-3 py-1 text-xs font-medium">
                 {t(ctaKey)}
               </span>
             )}

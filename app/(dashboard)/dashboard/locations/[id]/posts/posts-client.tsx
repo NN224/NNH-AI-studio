@@ -18,6 +18,7 @@ import {
 } from "./_components/post-type-fields";
 import { getPostsVerdict } from "@/lib/posts/posts-verdict";
 import { pickPostPhoto } from "@/lib/posts/pick-post-photo";
+import { isPostCtaType } from "@/lib/posts/post-cta";
 import { publishPost, deletePost } from "@/app/actions/posts";
 import type {
   LocationPostDisplayItem,
@@ -28,6 +29,7 @@ import type {
 interface PostsClientProps {
   locationId: string;
   businessName: string;
+  websiteUrl: string | null;
   initialPosts: LocationPostDisplayItem[];
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
@@ -41,6 +43,7 @@ interface PostsClientProps {
 export function PostsClient({
   locationId,
   businessName,
+  websiteUrl,
   initialPosts,
   imageChoices,
   pendingSuggestions,
@@ -141,7 +144,7 @@ export function PostsClient({
           : null;
 
       const callToAction =
-        topicType !== "OFFER" && ctaType !== "NONE"
+        topicType !== "OFFER" && isPostCtaType(ctaType)
           ? {
               actionType: ctaType,
               url: ctaType !== "CALL" ? ctaUrl.trim() : undefined,
@@ -260,6 +263,7 @@ export function PostsClient({
         <PostComposer
           locationId={locationId}
           businessName={businessName}
+          websiteUrl={websiteUrl}
           aiWritesRemaining={aiWritesRemaining}
           aiWritesLimit={aiWritesLimit}
           postsRemaining={postsRemaining}

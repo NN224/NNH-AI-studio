@@ -51,6 +51,11 @@ import {
   buildMemoryContextSection,
   type ProfileScoreContext,
 } from "@/lib/ai/prompts/context-builder";
+import {
+  chooseResponseLanguage,
+  getResponseLanguagePrompt,
+} from "@/lib/ai/prompts/response-language";
+import { getLocale } from "next-intl/server";
 // The one profile completeness model, so the assistant quotes the same number as the Profile tab
 import { completenessOf } from "@/lib/profile/completeness";
 import { shouldCountChatMessage } from "@/lib/ai/chat-usage";
@@ -1229,6 +1234,10 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     // ========================================
     // PARALLEL: Memory Context + Learned Patterns (Performance Optimization)
     // ========================================
+    const responseLanguage = chooseResponseLanguage(
+      lastContentTrimmed,
+      await getLocale().catch(() => "en"),
+    );
     let memoryContext: string | undefined;
     let learnedPatternsContext: string | undefined;
 
@@ -1239,7 +1248,7 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
         buildMemoryContextSection(authorizedLocationId, {
           userMessage: lastMessageContent,
           maxPerSection: 5,
-          language: "en", // TODO: Detect from user preferences or DNA
+          language: responseLanguage,
         }).catch(() => undefined), // Silent fail - not critical
 
         // Learned patterns for self-learning
@@ -1270,34 +1279,19 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
       ? getSpecialistModeFromTab(activeTab)
       : undefined;
 
-    // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
-    let systemPrompt = "";
-    if (hasValue(memoryContext) || hasValue(learnedPatternsContext)) {
-      systemPrompt =
-        buildSystemPrompt({
-          mode: agentMode,
-          specialistMode,
-          locationContext: locationContext ?? undefined,
-          includeToolsGuide: true,
-          learnedPatternsContext,
-          memoryContext,
-        }) +
-        agentContextPrompt +
-        clarificationPrefix +
-        pageContextPrompt;
-    } else {
-      // Rebuild with specialist mode even without memory
-      systemPrompt =
-        buildSystemPrompt({
-          mode: agentMode,
-          specialistMode,
-          locationContext: locationContext ?? undefined,
-          includeToolsGuide: true,
-        }) +
-        agentContextPrompt +
-        clarificationPrefix +
-        pageContextPrompt;
-    }
+    // buildSystemPrompt skips empty memory / learned-pattern sections itself
+    let systemPrompt =
+      buildSystemPrompt({
+        mode: agentMode,
+        specialistMode,
+        locationContext: locationContext ?? undefined,
+        includeToolsGuide: true,
+        learnedPatternsContext,
+        memoryContext,
+      }) +
+      agentContextPrompt +
+      clarificationPrefix +
+      pageContextPrompt;
 
     // Inject tab-specific context if activeTab is provided (legacy support)
     const tabContext = hasValue(activeTab)
@@ -1306,6 +1300,8 @@ ${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedRevi
     if (hasValue(tabContext)) {
       systemPrompt += `\n\nCURRENT CONTEXT: ${tabContext}`;
     }
+    // Last, so the English prompt and tool results above do not pull the answer to English
+    systemPrompt += `\n\n${getResponseLanguagePrompt(responseLanguage)}`;
 
     const allMessages = buildModelMessagesForChatRequest({
       historyMessages,

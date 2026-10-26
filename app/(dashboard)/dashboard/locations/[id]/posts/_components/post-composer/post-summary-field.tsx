@@ -40,6 +40,7 @@ export function PostSummaryField({
         onChange={(e) => onSummaryChange(e.target.value)}
         placeholder={t("summary_placeholder")}
         rows={4}
+        dir="auto"
         maxLength={1500}
         className="resize-none focus-visible:ring-1"
       />

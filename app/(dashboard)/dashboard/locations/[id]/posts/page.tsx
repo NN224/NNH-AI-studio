@@ -56,6 +56,7 @@ async function PostsDataFetcher({
       <PostsClient
         locationId={locationId}
         businessName={location.locationName ?? ""}
+        websiteUrl={location.websiteUrl}
         initialPosts={initialPosts}
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}

@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTranslations } from "next-intl";
+import { CTA_LABEL_KEYS, POST_CTA_TYPES } from "@/lib/posts/post-cta";
 
 interface CtaFieldsProps {
   ctaType: string;
@@ -19,6 +20,7 @@ interface CtaFieldsProps {
   ctaUrl: string;
   onCtaUrlChange: (val: string) => void;
   needsUrl: boolean;
+  showUrlError: boolean;
 }
 
 export function CtaFields({
@@ -27,6 +29,7 @@ export function CtaFields({
   ctaUrl,
   onCtaUrlChange,
   needsUrl,
+  showUrlError,
 }: CtaFieldsProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
 
@@ -42,14 +45,11 @@ export function CtaFields({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="NONE">{t("button_type_none")}</SelectItem>
-            <SelectItem value="BOOK">{t("button_type_book")}</SelectItem>
-            <SelectItem value="ORDER">{t("button_type_order")}</SelectItem>
-            <SelectItem value="SHOP">{t("button_type_shop")}</SelectItem>
-            <SelectItem value="LEARN_MORE">
-              {t("button_type_learn_more")}
-            </SelectItem>
-            <SelectItem value="SIGN_UP">{t("button_type_sign_up")}</SelectItem>
-            <SelectItem value="CALL">{t("button_type_call")}</SelectItem>
+            {POST_CTA_TYPES.map((type) => (
+              <SelectItem key={type} value={type}>
+                {t(CTA_LABEL_KEYS[type])}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -65,8 +65,16 @@ export function CtaFields({
             value={ctaUrl}
             onChange={(e) => onCtaUrlChange(e.target.value)}
             placeholder={t("button_url_placeholder")}
+            aria-invalid={showUrlError}
+            aria-describedby={showUrlError ? "cta-url-error" : undefined}
+            dir="ltr"
             className="w-full"
           />
+          {showUrlError && (
+            <p id="cta-url-error" className="text-xs text-destructive">
+              {t("button_url_invalid")}
+            </p>
+          )}
         </div>
       )}
 

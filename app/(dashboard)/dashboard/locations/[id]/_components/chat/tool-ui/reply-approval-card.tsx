@@ -54,6 +54,7 @@ export function ReplyApprovalCard({
   resolution,
 }: ReplyApprovalCardProps): React.ReactElement {
   const t = useTranslations("agent");
+  const toneKey = `preview_value_voice_tone_${usedDNA.tone}`;
   const [isApproving, setIsApproving] = useState(false);
   const [isApproved, setIsApproved] = useState(
     resolution?.status === "approved",
@@ -159,9 +160,12 @@ export function ReplyApprovalCard({
               )}
             </h4>
             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-              <Badge variant="outline" className="font-normal">
-                {usedDNA.tone}
-              </Badge>
+              {/* Raw tone tokens are English; show only tones with a label */}
+              {t.has(toneKey) && (
+                <Badge variant="outline" className="font-normal">
+                  {t(toneKey)}
+                </Badge>
+              )}
               {usedDNA.emojis && (
                 <Badge variant="outline" className="font-normal">
                   {t("emojis")}

@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Header } from "@/components/layout/header";
-import { BetaBanner } from "@/components/layout/beta-banner";
 import { DashboardFooter } from "@/components/layout/dashboard-footer";
 
 interface DashboardLayoutClientProps {
@@ -44,8 +43,6 @@ export function DashboardLayoutClient({
   // pinned under it, so the footer never moves or disappears between pages.
   return (
     <div className="dashboard-theme bg-ui-1 flex h-dvh flex-col overflow-hidden">
-      <BetaBanner />
-
       {/* Location pages bring their own header and tabs */}
       {!isLocationDetailPage && <Header user={user} />}
 

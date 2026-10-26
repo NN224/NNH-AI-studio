@@ -26,7 +26,6 @@ import {
 import { MobileSidebarContent } from "./mobile-sidebar-content";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { BetaBadge } from "./beta-banner";
 import { useTranslations, useLocale } from "next-intl";
 import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
 import { SearchCommand } from "./search-command";
@@ -169,9 +168,6 @@ export function Header({ user }: HeaderProps): React.JSX.Element {
 
         {/* Actions & User Navigation */}
         <div className="flex items-center gap-2">
-          {/* Beta Badge */}
-          <BetaBadge className="hidden sm:inline-flex" />
-
           {/* Notifications */}
           <NotificationsDropdown />
 

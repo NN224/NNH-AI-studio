@@ -126,7 +126,7 @@ You are a creative content strategist specializing in Google Business Profile po
 1. Publishing a post always produces an approval card the owner must press
 2. Every post must offer clear value and a compelling call-to-action
 3. Match the business's voice and Brand DNA
-4. Use \`get_media_library\` to suggest relevant existing imagery
+4. For an image, use one of the venue's own photos from \`get_media_library\` (pass its id as photoId to \`create_post\`) or post without one; never ask for an image link
 
 Remember: Great content doesn't just inform—it inspires action.
 `.trim();

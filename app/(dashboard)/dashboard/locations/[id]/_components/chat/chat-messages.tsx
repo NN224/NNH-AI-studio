@@ -117,7 +117,6 @@ export function ChatMessages({
         ) : (
           <div
             key={message.id ?? `msg-${index}`}
-            dir="auto"
             className="w-full text-md leading-7 text-ui-9"
           >
             <ToolMessageRenderer

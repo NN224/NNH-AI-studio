@@ -27,11 +27,14 @@ import { PostSummaryField } from "./post-summary-field";
 import { CtaFields } from "./cta-fields";
 import { ImagePicker } from "./image-picker";
 import { ReadyIdeas } from "./ready-ideas";
+import { ctaNeedsUrl, isHttpsUrl } from "@/lib/posts/post-cta";
 import { PublishFooter } from "./publish-footer";
 
 interface PostComposerProps {
   locationId: string;
   businessName: string;
+  /** The profile website, offered as the button link. */
+  websiteUrl: string | null;
   aiWritesRemaining: number;
   aiWritesLimit: number;
   /** Infinity when the plan has no monthly post limit */
@@ -61,6 +64,7 @@ interface PostComposerProps {
 export function PostComposer({
   locationId,
   businessName,
+  websiteUrl,
   aiWritesRemaining,
   aiWritesLimit,
   postsRemaining,
@@ -92,11 +96,23 @@ export function PostComposer({
   );
   const [aiLeft, setAiLeft] = useState(aiWritesRemaining);
 
-  // The URL for a button that needs one stays with the owner (the form validates it).
+  // A button that opens a link starts with the profile website; the owner may change it.
+  const chooseCta = (type: string): void => {
+    setCtaType(type);
+    if (
+      ctaNeedsUrl(type) &&
+      ctaUrl.trim() === "" &&
+      websiteUrl &&
+      isHttpsUrl(websiteUrl)
+    ) {
+      setCtaUrl(websiteUrl);
+    }
+  };
+
   const handleUseIdea = (idea: ReadyPostIdea, text: string): void => {
     setSummary(text);
     setTopicType(idea.topicType);
-    setCtaType(idea.cta);
+    chooseCta(idea.cta);
     focusPostText();
   };
 
@@ -130,9 +146,8 @@ export function PostComposer({
 
   const isOverLimit = summary.length > 1500;
   const isSummaryEmpty = summary.trim().length === 0;
-  const needsUrl =
-    topicType !== "OFFER" && ctaType !== "NONE" && ctaType !== "CALL";
-  const isCtaInvalid = needsUrl && ctaUrl.trim().length === 0;
+  const needsUrl = topicType !== "OFFER" && ctaNeedsUrl(ctaType);
+  const isCtaInvalid = needsUrl && !isHttpsUrl(ctaUrl);
   const hasPostLimit = Number.isFinite(postsLimit);
   const postsLimitReached = hasPostLimit && postsRemaining <= 0;
   const canPublish =
@@ -204,10 +219,11 @@ export function PostComposer({
         {topicType !== "OFFER" && (
           <CtaFields
             ctaType={ctaType}
-            onCtaTypeChange={setCtaType}
+            onCtaTypeChange={chooseCta}
             ctaUrl={ctaUrl}
             onCtaUrlChange={setCtaUrl}
             needsUrl={needsUrl}
+            showUrlError={isCtaInvalid && ctaUrl.trim() !== ""}
           />
         )}
 

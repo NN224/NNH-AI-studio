@@ -468,8 +468,7 @@ export const reviewTools = {
         });
         if (review === null || review === undefined)
           return { success: false, message: "Review not found" };
-        if (review.comment === null || review.comment === "")
-          return { success: false, message: "Review has no comment" };
+        // A rating-only review still gets drafts: generateReviewReply handles an empty comment.
         const dna = review.location?.businessDna;
         if (dna === null || dna === undefined)
           return { success: false, message: "Business DNA not configured" };

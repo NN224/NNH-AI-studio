@@ -171,6 +171,8 @@ export function MarkdownRenderer({
               {children}
             </h3>
           ),
+          th: ({ children }) => <th dir="auto">{children}</th>,
+          td: ({ children }) => <td dir="auto">{children}</td>,
           blockquote: ({ children }) => (
             <blockquote
               dir="auto"
