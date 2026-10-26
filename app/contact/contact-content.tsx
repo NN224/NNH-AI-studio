@@ -252,7 +252,7 @@ export default function ContactContent(): ReactElement {
                 {t("faq_cta_description")}
               </p>
               <Button asChild variant="outline" size="sm">
-                <Link href="/#faq">{t("faq_cta_link")}</Link>
+                <Link href="/faq">{t("faq_cta_link")}</Link>
               </Button>
             </div>
           </div>

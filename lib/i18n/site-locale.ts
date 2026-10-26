@@ -9,6 +9,7 @@ export const LOCALIZED_PUBLIC_PREFIXES: readonly string[] = [
   "/pricing",
   "/about",
   "/contact",
+  "/faq",
   "/changelog",
   "/blog",
   "/compare",

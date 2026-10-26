@@ -21,7 +21,7 @@ export function SiteFooter(): React.ReactElement {
     resources: [
       { label: t("footer_blog"), href: "/blog" },
       { label: t("footer_compare"), href: "/compare" },
-      { label: t("footer_faq"), href: "/#faq" },
+      { label: t("footer_faq"), href: "/faq" },
       { label: t("nav_tools"), href: "/tools" },
       { label: t("footer_changelog"), href: "/changelog" },
       { label: t("footer_status"), href: "/status" },

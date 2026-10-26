@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { SiteFooter, SiteHeader } from "@/components/marketing";
 import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
@@ -10,6 +10,7 @@ import { PageHero } from "@/components/marketing/blueprint/page-hero";
 import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { Button } from "@/components/ui/button";
 import type { ChangelogEntry } from "@/config/changelog";
+import { formatReleaseDate, pickText } from "./localize";
 
 interface ChangelogLayoutProps {
   latestEntry?: ChangelogEntry;
@@ -26,6 +27,7 @@ export function ChangelogLayout({
   const t = useTranslations("changelog");
   const tb = useTranslations("blueprint_info");
   const tl = useTranslations("landing");
+  const locale = useLocale();
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
@@ -52,15 +54,15 @@ export function ChangelogLayout({
                   {t("codename_label")}
                 </span>
                 <span className="text-base font-medium text-foreground">
-                  {latestEntry.codename}
+                  {pickText(latestEntry.title, locale)}
                 </span>
               </div>
               <div className={STAT_CELL}>
                 <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {t("released_label")}
                 </span>
-                <span className="font-mono text-base tabular-nums text-foreground">
-                  {latestEntry.date}
+                <span className="text-base tabular-nums text-foreground">
+                  {formatReleaseDate(latestEntry.date, locale)}
                 </span>
               </div>
               <div className={STAT_CELL}>

@@ -1,9 +1,10 @@
 "use client";
 
 import type React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ChangelogEntry, ChangelogItem } from "@/config/changelog";
 import { cn } from "@/lib/utils";
+import { formatReleaseDate, pickText } from "./localize";
 
 interface TimelineItemProps {
   entry: ChangelogEntry;
@@ -43,6 +44,7 @@ export function TimelineItem({
   isLast,
 }: TimelineItemProps): React.JSX.Element {
   const t = useTranslations("changelog");
+  const locale = useLocale();
   const stats = {
     new: entry.changes.filter((c) => c.type === "new").length,
     improved: entry.changes.filter((c) => c.type === "improved").length,
@@ -73,11 +75,11 @@ export function TimelineItem({
         </div>
 
         <p className="text-base font-medium text-foreground">
-          {entry.codename}
+          {pickText(entry.title, locale)}
         </p>
 
-        <p className="font-mono text-xs tabular-nums text-muted-foreground">
-          {entry.date}
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {formatReleaseDate(entry.date, locale)}
         </p>
 
         <div className="mt-1 flex w-full flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4 text-xs tabular-nums text-muted-foreground">
@@ -118,7 +120,7 @@ export function TimelineItem({
             >
               <span
                 className={cn(
-                  "inline-flex w-fit items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-2xs font-medium uppercase tracking-wider",
+                  "inline-flex w-fit items-center gap-1.5 rounded-sm border px-2 py-0.5 text-2xs font-medium",
                   style.pill,
                 )}
               >
@@ -130,11 +132,12 @@ export function TimelineItem({
               </span>
 
               <div>
-                <h3 className="font-medium text-foreground">{change.title}</h3>
-                {change.description !== undefined &&
-                change.description !== "" ? (
+                <h3 className="font-medium text-foreground">
+                  {pickText(change.title, locale)}
+                </h3>
+                {change.description !== undefined ? (
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {change.description}
+                    {pickText(change.description, locale)}
                   </p>
                 ) : null}
               </div>
