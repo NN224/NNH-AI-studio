@@ -1,4 +1,5 @@
 import "server-only";
+import { logger } from "@/lib/logger";
 
 import { eq, and } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
@@ -198,6 +199,13 @@ export async function publishLocalPost({
       }
 
       if (apiError.code === "BAD_REQUEST") {
+        // Google's field violations say which argument was wrong; the toast keeps the short message.
+        logger.warn({
+          action: "publishPost",
+          error: "Google rejected local post",
+          topicType: postBody.topicType,
+          response: apiError.responseBody?.slice(0, 2000),
+        });
         throw new Error(`Google rejected the post input: ${details}`, {
           cause: error,
         });

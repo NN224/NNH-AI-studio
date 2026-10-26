@@ -70,11 +70,13 @@ export function buildGoogleEvent(event: PostEventInput): GoogleLocalPostEvent {
     title: event.title.trim(),
     schedule: {
       startDate: toGoogleDate(event.startDate),
-      ...(hasText(event.startTime)
-        ? { startTime: toGoogleTime(event.startTime) }
-        : {}),
+      // Without times Google reads both ends as 00:00, so a one-day offer has zero length
+      // and is rejected as INVALID_ARGUMENT; missing times cover the whole day instead.
+      startTime: toGoogleTime(
+        hasText(event.startTime) ? event.startTime : "00:00",
+      ),
       endDate: toGoogleDate(event.endDate),
-      ...(hasText(event.endTime) ? { endTime: toGoogleTime(event.endTime) } : {}),
+      endTime: toGoogleTime(hasText(event.endTime) ? event.endTime : "23:59"),
     },
   };
 }
@@ -91,7 +93,11 @@ export function buildGoogleOffer(
 }
 
 /** `YYYY-MM-DDTHH:MM`; a missing time counts as start/end of day. */
-function toSortableMoment(date: string, time: string | undefined, end: boolean): string {
+function toSortableMoment(
+  date: string,
+  time: string | undefined,
+  end: boolean,
+): string {
   return `${date}T${hasText(time) ? time : end ? "23:59" : "00:00"}`;
 }
 
