@@ -169,11 +169,15 @@ export const getLocationInsights = cache(
           views: cur.views,
           actions: cur.actions,
           dailyBreakdown: cur.dailyBreakdown,
+          previousPeriod: {
+            views: comparisonResult.data.previousPeriod.views,
+            actions: comparisonResult.data.previousPeriod.actions,
+          },
+          changes: comparisonResult.data.changes,
           cached: false,
           lastCompleteDate: comparisonResult.data.lastCompleteDate,
           hasData:
-            cur.hasData ??
-            (cur.views.total > 0 || cur.actions.total > 0),
+            cur.hasData ?? (cur.views.total > 0 || cur.actions.total > 0),
         };
       }
 

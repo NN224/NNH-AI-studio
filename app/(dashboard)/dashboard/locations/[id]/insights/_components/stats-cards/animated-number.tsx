@@ -2,6 +2,7 @@
 
 import { useMemo, useEffect } from "react";
 import { useLocale } from "next-intl";
+import { getBcp47Locale } from "@/lib/i18n/locale";
 import { motion, useSpring, useTransform } from "framer-motion";
 
 // ============================================================================
@@ -20,7 +21,10 @@ export function AnimatedNumber({
     damping: 30,
   });
 
-  const formatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const formatter = useMemo(
+    () => new Intl.NumberFormat(getBcp47Locale(locale)),
+    [locale],
+  );
 
   const display = useTransform(spring, (latest) =>
     formatter.format(Math.floor(latest)),

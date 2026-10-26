@@ -4,7 +4,7 @@
 // Main Performance page client component.
 // Uses URL search params for shareable state (period).
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
@@ -12,7 +12,15 @@ import { Button } from "@/components/ui/button";
 import { InsightsHeader, StatsCards, PerformanceSection } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
 import { useInsightsState } from "./_hooks/use-insights-state";
-import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import type { InsightsPerformanceResult } from "@/app/actions/insights";
+import { toMetricsComparison } from "@/lib/insights/performance-verdict";
+import {
+  explainMetrics,
+  type OverviewFacts,
+} from "@/lib/overview/explain-metrics";
+import type { AuditSignal } from "@/lib/audit/signals";
+import type { KeywordProfileTexts } from "@/app/data/keyword-profile-texts";
+import { PerformanceVerdictCard } from "./_components/performance-verdict-card";
 import type { InsightsPeriod } from "@/lib/types/insights";
 import { InsightsErrorBoundary } from "./_components/insights-error-boundary";
 
@@ -27,7 +35,16 @@ interface InsightsClientProps {
   categories?: string[];
   initialPeriod?: InsightsPeriod;
   isGoogleExpired?: boolean;
+  facts: OverviewFacts | null;
+  signals: AuditSignal[];
+  profileTexts: KeywordProfileTexts;
 }
+
+const PERIOD_DAYS: Partial<Record<InsightsPeriod, number>> = {
+  "7d": 7,
+  "30d": 30,
+  "90d": 90,
+};
 
 // ============================================================================
 // Component
@@ -40,18 +57,13 @@ export function InsightsClient({
   categories,
   initialPeriod,
   isGoogleExpired = false,
+  facts,
+  signals,
+  profileTexts,
 }: InsightsClientProps): React.JSX.Element {
   const { location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
-    useState<CachedPerformanceMetrics | null>(
-      initialData.performance
-        ? {
-            views: initialData.performance.views,
-            actions: initialData.performance.actions,
-            dailyBreakdown: initialData.performance.dailyBreakdown,
-          }
-        : null,
-    );
+    useState<InsightsPerformanceResult | null>(initialData.performance ?? null);
   const tCommon = useTranslations("common");
   const tInsights = useTranslations("insights");
 
@@ -72,6 +84,20 @@ export function InsightsClient({
     initialStats: initialData.quickStats ?? null,
     initialPeriod,
   });
+
+  // Same reason logic as Overview, fed with the comparison of the selected period.
+  const explained = useMemo(
+    () =>
+      explainMetrics(
+        currentPerformanceData === null
+          ? null
+          : toMetricsComparison(currentPerformanceData),
+        facts,
+        signals,
+        locationId,
+      ),
+    [currentPerformanceData, facts, signals, locationId],
+  );
 
   return (
     <div
@@ -115,10 +141,15 @@ export function InsightsClient({
           />
         </div>
 
-        <div className="shrink-0 px-4 sm:px-6 py-4">
+        <div className="shrink-0 space-y-4 px-4 sm:px-6 py-4">
+          <PerformanceVerdictCard
+            views={explained.views}
+            days={PERIOD_DAYS[period] ?? 30}
+          />
           <StatsCards
             stats={quickStats}
             performanceData={currentPerformanceData}
+            explained={explained}
             isLoading={isStatsLoading}
             lastUpdatedAt={lastStatsUpdatedAt}
             isRefreshing={isAnyRefreshing}
@@ -141,6 +172,7 @@ export function InsightsClient({
               period={period}
               locationName={resolvedLocationName}
               categories={categories}
+              profileTexts={profileTexts}
               initialData={initialData.performance ?? null}
               initialPeriod={initialPeriod}
               refreshedData={refreshedPerformanceData}

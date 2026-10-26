@@ -18,6 +18,7 @@ import { getPeriodDays } from "@/lib/google/performance-summary";
 import type {
   ViewMetrics,
   ActionMetrics,
+  PeriodComparison,
   ProcessedSearchKeyword,
 } from "@/lib/google/types/performance";
 
@@ -94,6 +95,9 @@ export interface InsightsPerformanceResult {
     views: ViewMetrics;
     actions: ActionMetrics;
   }>;
+  /** The equally long period before, with the percentage changes against it. */
+  previousPeriod?: { views: ViewMetrics; actions: ActionMetrics };
+  changes?: PeriodComparison["changes"];
   cached: boolean;
   lastCompleteDate?: string | null;
   hasData?: boolean;
@@ -176,7 +180,8 @@ export const getInsightsPerformance = createSafeAction(
       throw new Error(comparison.error ?? "Failed to fetch performance data");
     }
 
-    const { currentPeriod, lastCompleteDate } = comparison.data;
+    const { currentPeriod, previousPeriod, changes, lastCompleteDate } =
+      comparison.data;
     const hasData =
       currentPeriod.hasData ??
       (currentPeriod.views.total > 0 || currentPeriod.actions.total > 0);
@@ -188,6 +193,11 @@ export const getInsightsPerformance = createSafeAction(
       views: currentPeriod.views,
       actions: currentPeriod.actions,
       dailyBreakdown: currentPeriod.dailyBreakdown,
+      previousPeriod: {
+        views: previousPeriod.views,
+        actions: previousPeriod.actions,
+      },
+      changes,
       cached: false,
       lastCompleteDate,
       hasData,
@@ -376,7 +386,9 @@ export const getLocationCardPerformance = createSafeAction(
     viewsTrend: number | null;
     actionsTrend: number | null;
   } | null> => {
-    if ((await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true) {
+    if (
+      (await ctx.helpers.verifyLocationOwnership(input.locationId)) !== true
+    ) {
       throw new Error("Location not found or unauthorized");
     }
     const currentRange = getDateRange("7d");

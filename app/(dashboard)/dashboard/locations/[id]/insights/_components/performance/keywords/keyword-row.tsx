@@ -27,6 +27,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { formatCount } from "@/lib/insights/format";
+import { useLocale } from "next-intl";
+import { KeywordProfileStatus } from "./keyword-profile-status";
 import type { RelevanceTag } from "./types";
 
 // The relevance status colours the icon and the share bar; competitor and untagged rows are neutral.
@@ -73,6 +76,9 @@ interface KeywordRowProps {
   maxImpressions: number;
   relevance?: RelevanceTag;
   isBelowThreshold?: boolean;
+  /** Whether the profile already uses this term, and where to add it (null = no suggestion). */
+  inProfile: boolean;
+  addHref: string | null;
   onHide: (keywordId: string) => void;
   onTagChange: (keywordId: string, tag: RelevanceTag) => void;
   t: (key: string) => string;
@@ -88,10 +94,13 @@ export function KeywordRow({
   maxImpressions,
   relevance,
   isBelowThreshold = false,
+  inProfile,
+  addHref,
   onHide,
   onTagChange,
   t,
 }: KeywordRowProps): React.JSX.Element {
+  const locale = useLocale();
   // Below-threshold searches are excluded from share bars
   const barWidth =
     isBelowThreshold || maxImpressions <= 0
@@ -162,7 +171,7 @@ export function KeywordRow({
           {/* Right side: stats + actions */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-sm font-semibold text-foreground tabular-nums">
-              {isBelowThreshold ? "< 15" : impressions.toLocaleString()}
+              {isBelowThreshold ? "< 15" : formatCount(impressions, locale)}
             </span>
             <span className="text-2xs text-muted-foreground font-medium w-8 text-end tabular-nums">
               {isBelowThreshold ? "—" : `${percentage}%`}
@@ -254,6 +263,8 @@ export function KeywordRow({
             </div>
           </div>
         </div>
+
+        <KeywordProfileStatus found={inProfile} addHref={addHref} />
 
         {/* Progress Bar (0 width for below threshold) */}
         <div className="h-1 bg-muted rounded-full overflow-hidden">

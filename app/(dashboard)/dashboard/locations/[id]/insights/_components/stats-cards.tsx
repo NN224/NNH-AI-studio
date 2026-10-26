@@ -4,8 +4,16 @@ import { useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Eye, Phone, MapPin, Globe, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import type { QuickStats } from "@/app/actions/insights";
-import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import type {
+  QuickStats,
+  InsightsPerformanceResult,
+} from "@/app/actions/insights";
+import type {
+  ExplainedMetrics,
+  MetricKey,
+} from "@/lib/overview/explain-metrics";
+import { getBcp47Locale } from "@/lib/i18n/locale";
+import { DropReason } from "./stats-cards/drop-reason";
 import { AnimatedNumber } from "./stats-cards/animated-number";
 import { TrendBadge } from "./stats-cards/trend-badge";
 import { StatCardSkeleton } from "./stats-cards/stat-card-skeleton";
@@ -28,10 +36,17 @@ type ExtendedQuickStats = QuickStats & {
 
 interface StatsCardsProps {
   stats: ExtendedQuickStats | null;
-  performanceData?: CachedPerformanceMetrics | null;
+  performanceData?: InsightsPerformanceResult | null;
+  explained?: ExplainedMetrics;
   isLoading?: boolean;
   lastUpdatedAt?: Date | null;
   isRefreshing?: boolean;
+}
+
+/** Same thresholds as the quick stats action (+/-5%). */
+function directionOf(trend: number | null): "up" | "down" | "stable" {
+  if (trend === null) return "stable";
+  return trend > 5 ? "up" : trend < -5 ? "down" : "stable";
 }
 
 // ============================================================================
@@ -41,6 +56,7 @@ interface StatsCardsProps {
 export function StatsCards({
   stats,
   performanceData,
+  explained,
   isLoading = false,
   lastUpdatedAt,
   isRefreshing = false,
@@ -48,7 +64,7 @@ export function StatsCards({
   const t = useTranslations("insights");
   const locale = useLocale();
   const formattedUpdatedAt = lastUpdatedAt
-    ? lastUpdatedAt.toLocaleTimeString(locale, {
+    ? lastUpdatedAt.toLocaleTimeString(getBcp47Locale(locale), {
         hour: "2-digit",
         minute: "2-digit",
       })
@@ -74,17 +90,26 @@ export function StatsCards({
     const directionsTrend = stats?.directions.trend ?? null;
     const directionsDirection = stats?.directions.trendDirection ?? "stable";
 
-    // Website Clicks
+    // Website clicks and bookings are not in the quick stats: their change comes from
+    // the period comparison (null only when the previous period had none).
     const websiteTotal =
       stats?.website?.total ?? performanceData?.actions.website ?? 0;
-    const websiteTrend = stats?.website?.trend ?? null;
-    const websiteDirection = stats?.website?.trendDirection ?? "stable";
+    const websiteTrend =
+      stats?.website?.trend ??
+      performanceData?.changes?.actions.website ??
+      null;
+    const websiteDirection =
+      stats?.website?.trendDirection ?? directionOf(websiteTrend);
 
     // Bookings (only when non-zero)
     const bookingsTotal =
       stats?.bookings?.total ?? performanceData?.actions.bookings ?? 0;
-    const bookingsTrend = stats?.bookings?.trend ?? null;
-    const bookingsDirection = stats?.bookings?.trendDirection ?? "stable";
+    const bookingsTrend =
+      stats?.bookings?.trend ??
+      performanceData?.changes?.actions.bookings ??
+      null;
+    const bookingsDirection =
+      stats?.bookings?.trendDirection ?? directionOf(bookingsTrend);
 
     const baseCards = [
       {
@@ -235,6 +260,7 @@ export function StatsCards({
               >
                 {card.explanation}
               </p>
+              <DropReason metric={explained?.[card.id as MetricKey]} />
             </CardContent>
           </Card>
         ))}

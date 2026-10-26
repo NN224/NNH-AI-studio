@@ -7,16 +7,16 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { BarChart3 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getInsightsPerformance } from "@/app/actions/insights";
 import type { InsightsPerformanceResult } from "@/app/actions/insights";
 import type { Period } from "../insights-header";
-import { PerformanceChart } from "./performance-chart";
+import { TrendsCard } from "./trends-card";
+import { WhereFoundCard } from "./where-found-card";
 import { SearchKeywordsCard } from "./search-keywords-card";
-import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import type { KeywordProfileTexts } from "@/app/data/keyword-profile-texts";
 import { logError } from "@/lib/logger";
 
 // ============================================================================
@@ -32,11 +32,12 @@ interface PerformanceSectionProps {
   period: Period;
   locationName?: string;
   categories?: string[];
+  profileTexts: KeywordProfileTexts;
   initialData?: PerformanceResultWithStatus | null;
   initialPeriod?: Period;
   refreshedData?: PerformanceResultWithStatus | null;
   refreshKey?: number;
-  onDataLoaded?: (data: CachedPerformanceMetrics) => void;
+  onDataLoaded?: (data: InsightsPerformanceResult) => void;
 }
 
 // ============================================================================
@@ -76,6 +77,7 @@ export function PerformanceSection({
   period,
   locationName,
   categories,
+  profileTexts,
   initialData,
   initialPeriod,
   refreshedData,
@@ -107,11 +109,7 @@ export function PerformanceSection({
       loadedPeriodRef.current = period;
       setError(null);
       setIsLoading(false);
-      onDataLoadedRef.current?.({
-        views: refreshedData.views,
-        actions: refreshedData.actions,
-        dailyBreakdown: refreshedData.dailyBreakdown,
-      });
+      onDataLoadedRef.current?.(refreshedData);
     }
   }, [refreshedData, refreshKey, period]);
 
@@ -147,11 +145,7 @@ export function PerformanceSection({
         ) {
           setData(result.data as PerformanceResultWithStatus);
           loadedPeriodRef.current = period;
-          onDataLoadedRef.current?.({
-            views: result.data.views,
-            actions: result.data.actions,
-            dailyBreakdown: result.data.dailyBreakdown,
-          });
+          onDataLoadedRef.current?.(result.data);
         } else {
           setError(result.error ?? tCommon("load_failed"));
         }
@@ -210,41 +204,19 @@ export function PerformanceSection({
       transition={{ duration: 0.3 }}
     >
       <div className="space-y-6">
-        {/* Performance Trends */}
-        <Card className="print:break-inside-avoid print:break-after-page">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                  {t("performance_trends")}
-                </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {t("views_and_actions_over_time")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-2">
-                  {t("updated_on", {
-                    date: new Date(data.periodEnd).toLocaleDateString(),
-                  })}
-                </p>
-              </div>
-              {data.cached === true && (
-                <Badge variant="outline" className="text-xs">
-                  {t("cached")}
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="min-w-0">
-            <PerformanceChart data={data.dailyBreakdown} period={period} />
-          </CardContent>
-        </Card>
+        <TrendsCard data={data} period={period} />
+
+        <WhereFoundCard
+          views={data.views}
+          previous={data.previousPeriod?.views ?? null}
+        />
 
         {/* What customers searched to find this business (from Google) */}
         <SearchKeywordsCard
           locationId={locationId}
           locationName={locationName}
           categories={categories}
+          profileTexts={profileTexts}
           className="h-full flex flex-col print:break-inside-avoid"
         />
       </div>

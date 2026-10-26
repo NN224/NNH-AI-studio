@@ -1,4 +1,7 @@
 import { getLocationInsights } from "@/app/data/insights";
+import { getOverviewFacts } from "@/app/data/overview-reasons";
+import { getLocationAudit } from "@/app/data/audit";
+import { getKeywordProfileTexts } from "@/app/data/keyword-profile-texts";
 import { InsightsClient } from "./insights-client";
 import { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
@@ -95,7 +98,14 @@ async function InsightsDataFetcher({
     period === "7d" ? 7 : period === "90d" ? 90 : INSIGHTS_DEFAULT_DAYS;
 
   // Load insights data, Google account connection status, and location details concurrently
-  const [insightsData, accountRows, locationDetails] = await Promise.all([
+  const [
+    insightsData,
+    accountRows,
+    locationDetails,
+    facts,
+    audit,
+    profileTexts,
+  ] = await Promise.all([
     getLocationInsights({
       locationId,
       days,
@@ -116,8 +126,19 @@ async function InsightsDataFetcher({
       .where(eq(locations.id, locationId))
       .limit(1)
       .then((rows) => rows[0] ?? null),
+    // Real facts and audit signals that explain a drop in views (same as Overview).
+    getOverviewFacts(locationId),
+    getLocationAudit(locationId),
+    getKeywordProfileTexts(locationId),
   ]);
 
+  const signals = audit
+    ? [
+        ...audit.activitySignals,
+        ...audit.reviewSignals,
+        ...audit.visibilitySignals,
+      ]
+    : [];
   const googleStatus = accountRows[0]?.status ?? "disconnected";
   const isGoogleExpired = googleStatus !== "connected";
 
@@ -187,6 +208,9 @@ async function InsightsDataFetcher({
       categories={categories}
       initialPeriod={period}
       isGoogleExpired={isGoogleExpired}
+      facts={facts}
+      signals={signals}
+      profileTexts={profileTexts}
     />
   );
 }

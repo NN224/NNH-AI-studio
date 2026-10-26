@@ -3,17 +3,25 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/keywords/keyword-list.tsx
 // Renders the list of keyword rows, empty filter state, below-threshold note, and pagination
 
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  matchSearchTerms,
+  type ProfileTexts,
+} from "@/lib/insights/match-search-terms";
 import { KeywordRow } from "./keyword-row";
 import type { KeywordItem, RelevanceTag } from "./types";
 
 const ITEMS_PER_PAGE = 10;
 
 interface KeywordListProps {
+  /** Profile editor link for adding a missing term, and the texts terms are matched against. */
+  addHref: string;
+  profileTexts: ProfileTexts;
   filteredKeywords: KeywordItem[];
   paginatedKeywords: KeywordItem[];
   currentPage: number;
@@ -33,6 +41,8 @@ interface KeywordListProps {
 }
 
 export function KeywordList({
+  addHref,
+  profileTexts,
   filteredKeywords,
   paginatedKeywords,
   currentPage,
@@ -50,6 +60,10 @@ export function KeywordList({
   onTagChange,
   t,
 }: KeywordListProps): React.JSX.Element {
+  const matches = useMemo(
+    () => matchSearchTerms(paginatedKeywords, profileTexts),
+    [paginatedKeywords, profileTexts],
+  );
   if (filteredKeywords.length === 0) {
     return (
       <EmptyState
@@ -85,23 +99,31 @@ export function KeywordList({
 
       <AnimatePresence mode="popLayout">
         <div className="space-y-1">
-          {paginatedKeywords.map((kw, index) => (
-            <KeywordRow
-              key={kw.id}
-              keyword={kw.keyword}
-              keywordId={kw.id}
-              impressions={kw.impressions}
-              percentage={kw.percentage}
-              rank={kw.rank}
-              index={index}
-              maxImpressions={maxImpressions}
-              relevance={getEffectiveTag(kw)}
-              isBelowThreshold={kw.isBelowThreshold}
-              onHide={showHidden ? onUnhideKeyword : onHideKeyword}
-              onTagChange={onTagChange}
-              t={t}
-            />
-          ))}
+          {paginatedKeywords.map((kw, index) => {
+            const tag = getEffectiveTag(kw);
+            // Competitor and irrelevant terms (and hidden ones) are shown without the "add" suggestion.
+            const suggest =
+              !showHidden && tag !== "competitor" && tag !== "irrelevant";
+            return (
+              <KeywordRow
+                key={kw.id}
+                keyword={kw.keyword}
+                keywordId={kw.id}
+                impressions={kw.impressions}
+                percentage={kw.percentage}
+                rank={kw.rank}
+                index={index}
+                maxImpressions={maxImpressions}
+                relevance={tag}
+                isBelowThreshold={kw.isBelowThreshold}
+                inProfile={matches[index].foundIn.length > 0}
+                addHref={suggest ? addHref : null}
+                onHide={showHidden ? onUnhideKeyword : onHideKeyword}
+                onTagChange={onTagChange}
+                t={t}
+              />
+            );
+          })}
         </div>
       </AnimatePresence>
 

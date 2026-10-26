@@ -8,6 +8,8 @@ import { Search, Eye } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { KeywordProfileTexts } from "@/app/data/keyword-profile-texts";
+import { formatCount } from "@/lib/insights/format";
 
 import { useSearchKeywords } from "./keywords/use-search-keywords";
 import { SearchKeywordsSkeleton } from "./keywords/keyword-skeleton";
@@ -21,6 +23,7 @@ interface SearchKeywordsCardProps {
   locationId: string;
   locationName?: string;
   categories?: string[];
+  profileTexts: KeywordProfileTexts;
   className?: string;
 }
 
@@ -28,6 +31,7 @@ export function SearchKeywordsCard({
   locationId,
   locationName,
   categories,
+  profileTexts,
   className,
 }: SearchKeywordsCardProps): React.JSX.Element {
   const tIntl = useTranslations("insights");
@@ -139,7 +143,7 @@ export function SearchKeywordsCard({
                 </span>
               </div>
               <div className="text-2xl font-bold text-foreground tabular-nums">
-                {data.totalImpressions.toLocaleString()}
+                {formatCount(data.totalImpressions, locale)}
               </div>
             </Card>
             <Card size="compact" className="p-3.5">
@@ -176,6 +180,8 @@ export function SearchKeywordsCard({
           />
         ) : (
           <KeywordList
+            addHref={`/dashboard/locations/${locationId}/profile#description`}
+            profileTexts={{ ...profileTexts, categories: categories ?? [] }}
             filteredKeywords={filteredKeywords}
             paginatedKeywords={paginatedKeywords}
             currentPage={currentPage}

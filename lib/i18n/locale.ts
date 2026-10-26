@@ -6,7 +6,8 @@ export const LOCALE_COOKIE_NAME = "locale";
 
 const LOCALE_MAP: Record<Locale, string> = {
   en: "en-US",
-  ar: "ar-SA",
+  // Gregorian dates and western digits (ar-SA would give Hijri dates and Arabic-Indic digits).
+  ar: "ar-AE-u-nu-latn",
 };
 
 export function getBcp47Locale(locale: string): string {

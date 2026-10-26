@@ -22,7 +22,12 @@ export function TrendBadge({
   // null = no comparable previous period; never show a made-up 0%.
   if (value === null || !Number.isFinite(value)) {
     return (
-      <Badge variant="outline" className="gap-1 text-xs px-1.5 py-0.5">
+      <Badge
+        variant="outline"
+        className="gap-1 text-xs px-1.5 py-0.5"
+        title={t("trend_no_previous")}
+        aria-label={t("trend_no_previous")}
+      >
         <Minus className="h-3 w-3" aria-hidden="true" />
       </Badge>
     );

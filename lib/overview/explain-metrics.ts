@@ -4,7 +4,17 @@
 
 import type { AuditSignal } from "@/lib/audit/signals";
 import { percentChange } from "@/lib/google/performance-window";
-import type { PeriodComparison } from "@/lib/google/types/performance";
+import type {
+  AggregatedMetrics,
+  PeriodComparison,
+} from "@/lib/google/types/performance";
+
+/** What the judgement needs of a period comparison; any selected period (7, 30, 90 days) fits. */
+export interface MetricsComparison {
+  currentPeriod: Pick<AggregatedMetrics, "views" | "actions">;
+  previousPeriod: Pick<AggregatedMetrics, "views" | "actions">;
+  changes: PeriodComparison["changes"];
+}
 
 export type MetricKey = "views" | "searches" | "calls" | "directions";
 
@@ -273,12 +283,12 @@ const EMPTY_EXPLAINED_METRICS: ExplainedMetrics = {
 };
 
 /**
- * Pairs 7-day performance numbers (views, searches, calls, directions) with a
+ * Pairs performance numbers of a period (views, searches, calls, directions) with a
  * concrete explanation and destination link only when a metric dropped and the
  * location's real facts or audit signals explain the drop.
  */
 export function explainMetrics(
-  comparison: PeriodComparison | null,
+  comparison: MetricsComparison | null,
   facts: OverviewFacts | null,
   auditSignals: readonly AuditSignal[],
   locationId?: string,
