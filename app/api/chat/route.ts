@@ -53,6 +53,7 @@ import {
 } from "@/lib/ai/prompts/context-builder";
 // The one profile completeness model, so the assistant quotes the same number as the Profile tab
 import { completenessOf } from "@/lib/profile/completeness";
+import { shouldCountChatMessage } from "@/lib/ai/chat-usage";
 import { loadMediaFacts } from "@/app/data/profile-completeness";
 // NEW: Semantic Router for intent-based agent routing
 import {
@@ -710,9 +711,15 @@ async function generateResponseWithFallback(
               .set({ updatedAt: new Date() })
               .where(eq(chats.id, chatId));
 
-            // Track AI usage
+            // Track AI usage. A failed call (no text, no tool call) must not
+            // cost the user one of their monthly messages.
             const finalUsage = totalUsage ?? usage;
-            if (isDefined(finalUsage) && isDefined(user)) {
+            const producedAnswer = shouldCountChatMessage(
+              finishReason,
+              text,
+              toolCalls.length,
+            );
+            if (producedAnswer && isDefined(finalUsage) && isDefined(user)) {
               const cachedTokens =
                 finalUsage.inputTokenDetails?.cacheReadTokens ??
                 (typeof (finalUsage as { cachedTokens?: number })
