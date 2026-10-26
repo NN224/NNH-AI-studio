@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
@@ -45,20 +44,7 @@ export function CommandCenterCard({
     location.averageRating !== ""
       ? parseFloat(location.averageRating)
       : 0;
-  const profileScore = calculateProfileScore({
-    locationName: location.locationName,
-    primaryCategory: location.primaryCategory ?? null,
-    additionalCategories: location.additionalCategories ?? null,
-    phone: location.phone ?? null,
-    websiteUrl: location.websiteUrl ?? null,
-    description: location.description ?? null,
-    address: location.address ?? null,
-    latitude: location.latitude ?? null,
-    longitude: location.longitude ?? null,
-    serviceArea: location.serviceArea ?? null,
-    socialProfiles: location.socialProfiles ?? null,
-    metadata: location.metadata ?? null,
-  });
+  const profilePercent = location.profilePercent ?? 0;
   const openStatus = getOpenStatus(
     location.regularHours,
     location.specialHours,
@@ -92,12 +78,7 @@ export function CommandCenterCard({
     }
   };
 
-  const statusBadge = getStatusBadge(
-    pendingReviews,
-    rating,
-    profileScore.percentage,
-    t,
-  );
+  const statusBadge = getStatusBadge(pendingReviews, rating, profilePercent, t);
 
   return (
     <motion.div
@@ -127,7 +108,7 @@ export function CommandCenterCard({
             rating={rating}
             pendingReviews={pendingReviews}
             performance={performance}
-            profileScore={profileScore}
+            profilePercent={profilePercent}
           />
         </div>
         <CommandCenterCardFooter location={location} isPaused={isPaused} />

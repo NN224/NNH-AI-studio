@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Building2, Phone, Globe, Tag } from "lucide-react";
+import { Phone, Globe, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,8 @@ interface BasicInfoSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  /** Opens straight in edit mode (used when a place-card part is clicked). */
+  startEditing?: boolean;
   disabled?: boolean;
 }
 
@@ -37,10 +39,11 @@ export function BasicInfoSection({
   onUpdate,
   isUpdating,
   disabled,
+  startEditing = false,
 }: BasicInfoSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const tSettings = useTranslations("settings");
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
 
   const isNonEmptyString = (value: string | null | undefined): boolean =>
     value !== null && value !== undefined && value.trim() !== "";
@@ -78,17 +81,6 @@ export function BasicInfoSection({
     setPrimaryCategory(getPrimaryCategory(data));
     setAdditionalCategories(data.additionalCategories ?? []);
   }, [data]);
-
-  // Calculate completion
-  const fields = [
-    data.locationName,
-    data.primaryCategory,
-    data.phone,
-    data.websiteUrl,
-  ];
-  const completedFields = fields.filter(isNonEmptyString).length;
-  const isComplete = completedFields === fields.length;
-  const percentage = Math.round((completedFields / fields.length) * 100);
 
   // Handle save
   const handleSave = async (): Promise<void> => {
@@ -138,14 +130,6 @@ export function BasicInfoSection({
 
   return (
     <SectionWrapper
-      title={t("basic_information")}
-      subtitle={t("fields_complete", {
-        completed: completedFields,
-        total: fields.length,
-      })}
-      icon={Building2}
-      isComplete={isComplete}
-      percentage={percentage}
       isEditing={isEditing}
       disabled={disabled}
       onEdit={() => setIsEditing(true)}

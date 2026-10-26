@@ -14,11 +14,8 @@ import {
 } from "@/lib/db/schema";
 import { getCachedAuth } from "@/lib/auth/cached-auth";
 import { isValidUUID } from "@/lib/utils/validation";
-import {
-  calculateProfileScore,
-  type LocationData,
-  type ProfileScoreResult,
-} from "@/lib/profile/score-calculator";
+import { getProfileCompleteness } from "@/app/data/profile-completeness";
+import type { ProfileCompleteness } from "@/lib/profile/completeness";
 import {
   buildActivitySignals,
   buildReviewSignals,
@@ -43,11 +40,11 @@ import { buildReviewUrl } from "@/lib/locations/review-link";
  * whole report down with it.
  */
 
-export interface LocationAudit {
+interface LocationAudit {
   locationId: string;
   locationName: string;
-  /** The existing 5-section completeness score, unchanged. */
-  profileScore: ProfileScoreResult;
+  /** The one profile completeness model (lib/profile/completeness.ts). */
+  completeness: ProfileCompleteness;
   activitySignals: AuditSignal[];
   reviewSignals: AuditSignal[];
   visibilitySignals: AuditSignal[];
@@ -73,16 +70,6 @@ export const getLocationAudit = cache(
       .select({
         id: locations.id,
         locationName: locations.locationName,
-        primaryCategory: locations.primaryCategory,
-        additionalCategories: locations.additionalCategories,
-        phone: locations.phone,
-        websiteUrl: locations.websiteUrl,
-        description: locations.description,
-        address: locations.address,
-        latitude: locations.latitude,
-        longitude: locations.longitude,
-        serviceArea: locations.serviceArea,
-        socialProfiles: locations.socialProfiles,
         metadata: locations.metadata,
         regularHours: locations.regularHours,
         lastSyncAt: locations.lastSyncAt,
@@ -99,72 +86,77 @@ export const getLocationAudit = cache(
       return null;
     }
 
-    const [postRows, photoRows, reviewRows, negativeUnrepliedRows, perfRows] =
-      await Promise.all([
-        // publishedAt is null for posts pulled from Google that carry no publish
-        // date, so fall back to when the sync first recorded them.
-        //
-        // mapWith borrows the column's decoder: a bare sql`...` aggregate has no
-        // column type, so the driver returns text and any Date method on it
-        // throws at runtime while the type annotation still claims a Date.
-        db
-          .select({
-            lastAt:
-              sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`.mapWith(
-                posts.createdAt,
-              ),
-          })
-          .from(posts)
-          .where(eq(posts.locationId, locationId)),
-        db
-          .select({
-            lastAt: max(media.createdAt),
-            photoCount: count(
-              sql`CASE WHEN ${media.mediaFormat} = 'PHOTO' OR ${media.mediaFormat} IS NULL THEN 1 END`,
+    const [
+      postRows,
+      photoRows,
+      reviewRows,
+      negativeUnrepliedRows,
+      perfRows,
+      profile,
+    ] = await Promise.all([
+      // publishedAt is null for posts pulled from Google that carry no publish
+      // date, so fall back to when the sync first recorded them.
+      //
+      // mapWith borrows the column's decoder: a bare sql`...` aggregate has no
+      // column type, so the driver returns text and any Date method on it
+      // throws at runtime while the type annotation still claims a Date.
+      db
+        .select({
+          lastAt:
+            sql<Date | null>`MAX(COALESCE(${posts.publishedAt}, ${posts.createdAt}))`.mapWith(
+              posts.createdAt,
             ),
-          })
-          .from(media)
-          .where(eq(media.locationId, locationId)),
-        db
-          .select({
-            total: count(),
-            unreplied: count(
-              sql`CASE WHEN ${reviews.isReplied} = false THEN 1 END`,
-            ),
-            negative: count(
-              sql`CASE WHEN ${reviews.starRating} <= 2 THEN 1 END`,
-            ),
-            averageRating: avg(reviews.starRating),
-            newReviews30d: count(
-              sql`CASE WHEN ${reviews.reviewDate} >= NOW() - INTERVAL '30 days' THEN 1 END`,
-            ),
-            newestAt: max(reviews.reviewDate),
-          })
-          .from(reviews)
-          .where(eq(reviews.locationId, locationId)),
-        db
-          .select({
-            count: count(),
-            oldestAt: min(reviews.reviewDate),
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              lte(reviews.starRating, 2),
-              eq(reviews.isReplied, false),
-              sql`${reviews.reviewDate} >= NOW() - INTERVAL '90 days'`,
-            ),
+        })
+        .from(posts)
+        .where(eq(posts.locationId, locationId)),
+      db
+        .select({
+          lastAt: max(media.createdAt),
+          photoCount: count(
+            sql`CASE WHEN ${media.mediaFormat} = 'PHOTO' OR ${media.mediaFormat} IS NULL THEN 1 END`,
           ),
-        db
-          .select({
-            metrics: locationPerformanceCache.metrics,
-            fetchedAt: locationPerformanceCache.fetchedAt,
-          })
-          .from(locationPerformanceCache)
-          .where(eq(locationPerformanceCache.locationId, locationId))
-          .orderBy(desc(locationPerformanceCache.fetchedAt)),
-      ]);
+        })
+        .from(media)
+        .where(eq(media.locationId, locationId)),
+      db
+        .select({
+          total: count(),
+          unreplied: count(
+            sql`CASE WHEN ${reviews.isReplied} = false THEN 1 END`,
+          ),
+          negative: count(sql`CASE WHEN ${reviews.starRating} <= 2 THEN 1 END`),
+          averageRating: avg(reviews.starRating),
+          newReviews30d: count(
+            sql`CASE WHEN ${reviews.reviewDate} >= NOW() - INTERVAL '30 days' THEN 1 END`,
+          ),
+          newestAt: max(reviews.reviewDate),
+        })
+        .from(reviews)
+        .where(eq(reviews.locationId, locationId)),
+      db
+        .select({
+          count: count(),
+          oldestAt: min(reviews.reviewDate),
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            lte(reviews.starRating, 2),
+            eq(reviews.isReplied, false),
+            sql`${reviews.reviewDate} >= NOW() - INTERVAL '90 days'`,
+          ),
+        ),
+      db
+        .select({
+          metrics: locationPerformanceCache.metrics,
+          fetchedAt: locationPerformanceCache.fetchedAt,
+        })
+        .from(locationPerformanceCache)
+        .where(eq(locationPerformanceCache.locationId, locationId))
+        .orderBy(desc(locationPerformanceCache.fetchedAt)),
+      getProfileCompleteness(locationId),
+    ]);
 
     const reviewStats = reviewRows[0];
     const totalReviews = Number(reviewStats?.total ?? 0);
@@ -241,29 +233,14 @@ export const getLocationAudit = cache(
       },
     );
 
-    // These four are jsonb, which Drizzle surfaces as `unknown`. The score
-    // calculator already treats every field as optional and null-checks it, so
-    // naming the expected shape here is the honest boundary cast.
-    const profileScore = calculateProfileScore({
-      locationName: location.locationName,
-      primaryCategory: location.primaryCategory,
-      additionalCategories:
-        location.additionalCategories as LocationData["additionalCategories"],
-      phone: location.phone,
-      websiteUrl: location.websiteUrl,
-      description: location.description,
-      address: location.address as LocationData["address"],
-      latitude: location.latitude,
-      longitude: location.longitude,
-      serviceArea: location.serviceArea,
-      socialProfiles: location.socialProfiles as LocationData["socialProfiles"],
-      metadata: location.metadata as LocationData["metadata"],
-    });
+    if (profile === null) {
+      return null;
+    }
 
     return {
       locationId: location.id,
       locationName: location.locationName,
-      profileScore,
+      completeness: profile.completeness,
       activitySignals,
       reviewSignals,
       visibilitySignals,

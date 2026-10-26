@@ -35,12 +35,14 @@ interface UseAttributesStateParams {
   locationId: string;
   primaryCategoryId: string | null;
   regionCode: string;
+  initialFilter?: "all" | "missing";
 }
 
 export function useAttributesState({
   locationId,
   primaryCategoryId,
   regionCode,
+  initialFilter = "all",
 }: UseAttributesStateParams) {
   const locale = useLocale();
   const t = useAttrTranslations();
@@ -51,7 +53,7 @@ export function useAttributesState({
   >(new Map());
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "set" | "missing">(
-    "all",
+    initialFilter,
   );
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 

@@ -25,6 +25,7 @@ import {
   type GoogleConnection,
 } from "@/lib/locations/add-location-action";
 import { isValidUUID } from "@/lib/utils/validation";
+import { completenessOf } from "@/lib/profile/completeness";
 import {
   lastCompleteDate,
   comparableWindows,
@@ -79,8 +80,10 @@ type LocationWithStats = {
   pausedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  // Computed field
+  // Computed fields
   pendingReviewsCount: number;
+  /** The one profile completeness number (lib/profile/completeness.ts). */
+  profilePercent: number;
 };
 
 /**
@@ -162,6 +165,11 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
       pausedAt: locations.pausedAt,
       createdAt: locations.createdAt,
       updatedAt: locations.updatedAt,
+      attributes: locations.attributes,
+      // Profile completeness inputs, counted inline like the pending count below
+      logoMediaCount: sql<number>`(SELECT COUNT(*)::int FROM media WHERE media.location_id = ${locations.id} AND media.category = 'LOGO' AND media.google_url <> '')`,
+      coverMediaCount: sql<number>`(SELECT COUNT(*)::int FROM media WHERE media.location_id = ${locations.id} AND media.category = 'COVER' AND media.google_url <> '')`,
+      galleryCount: sql<number>`(SELECT COUNT(*)::int FROM media WHERE media.location_id = ${locations.id} AND (media.category IS NULL OR media.category NOT IN ('LOGO', 'COVER', 'PROFILE')) AND media.google_url <> '')`,
       // Inline subquery for pending count — eliminates a separate round-trip
       pendingReviewsCount: sql<number>`(
         SELECT COUNT(*)::int FROM reviews
@@ -174,20 +182,47 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
     .orderBy(locations.locationName);
 
   // 4. Format data (Data Mapping with type assertions for JSONB fields)
-  const formattedLocations: LocationWithStats[] = userLocations.map((loc) => ({
-    ...loc,
-    // Type assertions for JSONB fields (Drizzle returns unknown)
-    address: loc.address as LocationAddress | null,
-    regularHours: loc.regularHours as RegularHours | null,
-    specialHours: loc.specialHours as SpecialHourPeriod[] | null,
-    metadata: loc.metadata as LocationMetadata | null,
-    additionalCategories: loc.additionalCategories as
-      | AdditionalCategory[]
-      | null,
-    serviceArea: loc.serviceArea as ServiceArea | null,
-    socialProfiles: loc.socialProfiles as SocialProfiles | null,
-    pendingReviewsCount: Number(loc.pendingReviewsCount ?? 0),
-  }));
+  const formattedLocations: LocationWithStats[] = userLocations.map(
+    ({
+      attributes,
+      logoMediaCount,
+      coverMediaCount,
+      galleryCount,
+      ...loc
+    }) => ({
+      ...loc,
+      profilePercent: completenessOf(
+        {
+          ...loc,
+          address: loc.address as LocationAddress | null,
+          regularHours: loc.regularHours as RegularHours | null,
+          metadata: loc.metadata as LocationMetadata | null,
+          additionalCategories: loc.additionalCategories as
+            | AdditionalCategory[]
+            | null,
+          serviceArea: loc.serviceArea as ServiceArea | null,
+          socialProfiles: loc.socialProfiles as SocialProfiles | null,
+          attributes,
+        },
+        {
+          logoUrl: Number(logoMediaCount) > 0 ? "media" : null,
+          coverUrl: Number(coverMediaCount) > 0 ? "media" : null,
+          photoCount: Number(galleryCount),
+        },
+      ).percentage,
+      // Type assertions for JSONB fields (Drizzle returns unknown)
+      address: loc.address as LocationAddress | null,
+      regularHours: loc.regularHours as RegularHours | null,
+      specialHours: loc.specialHours as SpecialHourPeriod[] | null,
+      metadata: loc.metadata as LocationMetadata | null,
+      additionalCategories: loc.additionalCategories as
+        | AdditionalCategory[]
+        | null,
+      serviceArea: loc.serviceArea as ServiceArea | null,
+      socialProfiles: loc.socialProfiles as SocialProfiles | null,
+      pendingReviewsCount: Number(loc.pendingReviewsCount ?? 0),
+    }),
+  );
 
   // 5. Check if user has at least one connected account
   const hasConnected = googleUserAccounts.some((a) => a.status === "connected");

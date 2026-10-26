@@ -72,11 +72,6 @@ export function BrandingSection({
   const hasLogo = logoUrl !== "";
   const hasCover = coverUrl !== "";
 
-  // Calculate completion
-  const completedFields = [hasLogo, hasCover].filter(Boolean).length;
-  const isComplete = hasLogo && hasCover;
-  const percentage = Math.round((completedFields / 2) * 100);
-
   const initials = data.locationName
     .split(" ")
     .map((w) => w[0])
@@ -85,36 +80,7 @@ export function BrandingSection({
     .toUpperCase();
 
   return (
-    <SectionWrapper
-      title={t("branding_photos")}
-      subtitle={t("images_uploaded", { completed: completedFields, total: 2 })}
-      icon={ImageIcon}
-      isComplete={isComplete}
-      percentage={percentage}
-      disabled={disabled}
-      preview={
-        <div className="flex -space-x-2 rtl:space-x-reverse">
-          {hasLogo && (
-            <Image
-              src={logoUrl}
-              alt={t("logo")}
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded border-2 border-card object-cover"
-            />
-          )}
-          {hasCover && (
-            <Image
-              src={coverUrl}
-              alt={t("cover")}
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded border-2 border-card object-cover"
-            />
-          )}
-        </div>
-      }
-    >
+    <SectionWrapper disabled={disabled}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <ImageTile
           hasImage={hasLogo}

@@ -24,7 +24,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
@@ -104,28 +103,10 @@ export function SingleLocationShowcase({
       : 0;
 
   const pendingReviews = location.pendingReviewsCount ?? 0;
-  const profileScore = calculateProfileScore({
-    locationName: location.locationName,
-    primaryCategory: location.primaryCategory ?? null,
-    additionalCategories: location.additionalCategories ?? null,
-    phone: location.phone ?? null,
-    websiteUrl: location.websiteUrl ?? null,
-    description: location.description ?? null,
-    address: location.address ?? null,
-    latitude: location.latitude ?? null,
-    longitude: location.longitude ?? null,
-    serviceArea: location.serviceArea ?? null,
-    socialProfiles: location.socialProfiles ?? null,
-    metadata: location.metadata ?? null,
-  });
-  const scoreColors = getScoreColors(profileScore.percentage);
+  const profilePercent = location.profilePercent ?? 0;
+  const scoreColors = getScoreColors(profilePercent);
 
-  const statusBadge = getStatusBadge(
-    pendingReviews,
-    rating,
-    profileScore.percentage,
-    t,
-  );
+  const statusBadge = getStatusBadge(pendingReviews, rating, profilePercent, t);
 
   const openStatus = getOpenStatus(
     location.regularHours,
@@ -401,13 +382,11 @@ export function SingleLocationShowcase({
                     scoreColors.text,
                   )}
                 >
-                  {profileScore.percentage >= 85
-                    ? t("complete")
-                    : t("incomplete")}
+                  {profilePercent >= 85 ? t("complete") : t("incomplete")}
                 </span>
               </div>
               <div className="text-2xl font-bold text-foreground tabular-nums">
-                {profileScore.percentage}%
+                {profilePercent}%
               </div>
               <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden mt-2">
                 <div
@@ -415,7 +394,7 @@ export function SingleLocationShowcase({
                     "h-full rounded-full transition-all duration-500",
                     scoreColors.bg,
                   )}
-                  style={{ width: `${profileScore.percentage}%` }}
+                  style={{ width: `${profilePercent}%` }}
                 />
               </div>
             </div>

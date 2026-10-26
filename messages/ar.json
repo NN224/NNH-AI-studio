@@ -1508,7 +1508,6 @@
     "category_help_text": "اختَر الفئة الرئيسية الأنسب لنشاط مؤسستك",
     "changes_saved": "تمّ حفظ التغييرات بنجاح",
     "characters": "حرف",
-    "characters_count": "{count, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}",
     "closed": "مُغلق",
     "connected": "تمّ الربط",
     "coordinates": "الإحداثيات الجغرافية",
@@ -1524,13 +1523,11 @@
     "failed_to_generate": "تعذّر إنشاء المحتوى. يُرجى المحاولة مرة أخرى.",
     "failed_to_generate_description": "تعذّر إنشاء الوصف. يُرجى المحاولة مرة أخرى.",
     "failed_to_save": "تعذّر حفظ التغييرات. يُرجى المحاولة مرة أخرى.",
-    "fields_complete": "تمّ إكمال {completed} من أصل {total, plural, one {حقل واحد} two {حقلين} few {# حقول} many {# حقلًا} other {# حقل}}",
     "generate_with_ai": "إنشاء بالذكاء الاصطناعي",
     "upgrade_for_ai": "ترقية الباقة لاستخدام الذكاء الاصطناعي",
     "generating": "جارٍ الإنشاء...",
     "error_occurred": "حدث خطأ. يُرجى المحاولة مرة أخرى.",
     "hours_copied_to_all": "تمّ النسخ إلى جميع الأيام",
-    "images_uploaded": "تمّ تحميل {completed} من أصل {total, plural, one {صورة واحدة} two {صورتين} few {# صور} other {# صورة}}",
     "improve": "تحسين",
     "loading_profile": "جارٍ تحميل الملف التجاري...",
     "location_service_area": "الموقع الجغرافي ومنطقة الخدمة",
@@ -1556,7 +1553,6 @@
     "phone_number": "رقم الهاتف",
     "phone_help_text": "أدخِل رقم الهاتف الرئيسي لمؤسستك",
     "primary_category": "الفئة الرئيسية",
-    "profiles_connected": "تمّ ربط {connected} من أصل {total}",
     "region": "المنطقة",
     "save_changes": "حفظ التغييرات",
     "search_area": "البحث عن منطقة...",
@@ -1609,8 +1605,7 @@
       "title": "انتهت صلاحية الربط بحساب Google. أعِد الربط لتتمكّن من تعديل ملفك التجاري.",
       "reconnect": "إعادة الربط"
     },
-    "edit": "تعديل",
-    "section_details": "تفاصيل {title}"
+    "edit": "تعديل"
   },
   "categories": {
     "select_category": "اختَر فئة...",
@@ -2821,8 +2816,6 @@
   },
   "audit": {
     "title": "فحص الملف التجاري",
-    "findings_count": "{critical} مهم جدًا، {warning} يتطلب التحسين",
-    "all_clear": "لا توجد عناصر تتطلب اتخاذ إجراء حاليًا.",
     "signal_last_post": "آخر مشاركة",
     "signal_last_photo": "آخر صورة",
     "signal_last_sync": "آخر مزامنة",
@@ -2830,7 +2823,6 @@
     "signal_unreplied_reviews": "مراجعات بلا ردّ",
     "signal_average_rating": "متوسط التقييم",
     "signal_negative_reviews": "المراجعات السلبية",
-    "action_fix": "إصلاح",
     "signal_new_reviews_30d": "المراجعات الجديدة (آخر 30 يومًا)",
     "signal_views_trend": "مسار مرات الظهور",
     "signal_photo_count": "إجمالي الصور",
@@ -3465,23 +3457,10 @@
     "profile_button": "فتح الملف التجاري",
     "profile_progress_aria": "اكتمال الملف التجاري",
     "profile_more": "و{count} أخرى",
-    "profile_missing": {
-      "add_category": "الفئة الرئيسية غير مضافة",
-      "add_additional_categories": "الفئات الإضافية غير مضافة",
-      "add_phone": "رقم الهاتف غير مضاف",
-      "add_website": "الموقع الإلكتروني غير مضاف",
-      "add_address": "العنوان غير مضاف",
-      "add_service_area": "منطقة الخدمة غير مضافة",
-      "add_description": "الوصف غير مضاف",
-      "expand_description": "الوصف قصير جدًا",
-      "add_logo": "الشعار غير مضاف",
-      "add_cover": "صورة الغلاف غير مضافة",
-      "connect_socials": "روابط التواصل الاجتماعي غير مضافة"
-    },
     "audit_title": "التدقيق",
     "audit_good": "لم نجد مشكلات عاجلة.",
     "audit_issues": "{count, plural, zero {لا فحوصات تحتاج إلى انتباهك.} one {فحص واحد يحتاج إلى انتباهك.} two {فحصان يحتاجان إلى انتباهك.} few {# فحوصات تحتاج إلى انتباهك.} many {# فحصًا يحتاج إلى انتباهك.} other {# فحص يحتاج إلى انتباهك.}}",
-    "audit_button": "عرض التدقيق الكامل",
+    "audit_button": "عرض التفاصيل",
     "audit_checks_fine": "من أصل {total} فحصًا بحالة جيدة",
     "audit_critical": "عاجل",
     "audit_improve": "للتحسين",
@@ -3515,9 +3494,151 @@
     "view_on_maps": "عرض على خرائط Google"
   },
   "profile_hub": {
-    "on_this_page": "في هذه الصفحة",
-    "show_all": "عرض الكل",
-    "show_less": "عرض أقل",
     "profile_desc": "يتمّ نشر التغييرات التي تحفظها هنا على ملفك التجاري على Google على الفور."
+  },
+  "profile_page": {
+    "pill_attention": "يحتاج إلى انتباهك",
+    "pill_good": "كل شيء على ما يرام",
+    "summary_needs": "اكتمال ملفك {percent}%. {count, plural, one {ينقصه أمر مهم واحد} two {ينقصه أمران مهمان} few {ينقصه # أمور مهمة} many {ينقصه # أمرًا مهمًا} other {ينقصه # أمر مهم}}.",
+    "summary_good": "اكتمال ملفك {percent}%. لا ينقصه شيء مهم.",
+    "progress_aria": "اكتمال الملف التجاري",
+    "preview_title": "هكذا يراك العملاء على Google",
+    "gaps_title": "ما ينقص ملفك",
+    "done_title": "ما اكتمل",
+    "networks_note": "تُحتسب Instagram وFacebook وWhatsApp وTikTok فقط. الشبكات الأخرى اختيارية ولا تؤثر في النسبة.",
+    "edit_part": "تعديل {part}",
+    "close_editor": "إغلاق",
+    "details_title": "جميع التفاصيل",
+    "reviews_count": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+    "no_reviews": "لا توجد تقييمات بعد",
+    "not_added": "غير مضاف",
+    "photo_alt": "الصورة {number}",
+    "status_ok": "مكتمل",
+    "status_gaps": "{count, plural, one {أمر واحد يحتاج إلى انتباهك} two {أمران يحتاجان إلى انتباهك} few {# أمور تحتاج إلى انتباهك} many {# أمرًا يحتاج إلى انتباهك} other {# أمر يحتاج إلى انتباهك}}",
+    "status_attributes": "{count, plural, zero {لا سمات محددة} one {سمة واحدة محددة} two {سمتان محددتان} few {# سمات محددة} many {# سمة محددة} other {# سمة محددة}}",
+    "status_photos": "{count, plural, zero {لا صور} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}",
+    "parts": {
+      "cover": "صورة الغلاف",
+      "logo": "الشعار",
+      "name": "اسم المؤسسة",
+      "category": "الفئة",
+      "hours": "ساعات العمل",
+      "address": "العنوان",
+      "phone": "رقم الهاتف",
+      "website": "الموقع الإلكتروني",
+      "description": "الوصف",
+      "attributes": "السمات",
+      "photos": "الصور",
+      "social": "حسابات التواصل الاجتماعي"
+    },
+    "sections": {
+      "basic-info": "المعلومات الأساسية",
+      "hours": "ساعات العمل",
+      "description": "الوصف",
+      "location": "الموقع ومنطقة الخدمة",
+      "branding": "الشعار وصورة الغلاف",
+      "social": "حسابات التواصل الاجتماعي",
+      "attributes": "سمات المؤسسة",
+      "photos": "الصور"
+    },
+    "done": {
+      "name": "اسم المؤسسة",
+      "primary_category": "الفئة الأساسية",
+      "additional_categories": "الفئات الإضافية",
+      "phone": "الهاتف",
+      "website": "الموقع الإلكتروني",
+      "menu_link": "رابط القائمة",
+      "hours": "ساعات العمل",
+      "description": "الوصف",
+      "address": "العنوان",
+      "service_area": "منطقة الخدمة",
+      "logo": "الشعار",
+      "cover": "صورة الغلاف",
+      "photos": "الصور",
+      "social": "حسابات التواصل الاجتماعي",
+      "attributes": "السمات"
+    },
+    "gaps": {
+      "primary_category": {
+        "title": "اختيار الفئة الأساسية",
+        "why": "تعتمد Google عليها لتحديد عمليات البحث التي تظهر فيها مؤسستك.",
+        "action": "اختيار الفئة"
+      },
+      "additional_categories": {
+        "title": "إضافة فئات أخرى",
+        "why": "تساعد الفئات الإضافية على ظهور مؤسستك في عمليات بحث ذات صلة.",
+        "action": "إضافة فئات"
+      },
+      "phone": {
+        "title": "إضافة رقم هاتف",
+        "why": "يتصل العملاء للحجز أو الاستفسار قبل الزيارة.",
+        "action": "إضافة الهاتف"
+      },
+      "website": {
+        "title": "إضافة الموقع الإلكتروني",
+        "why": "يتيح الرابط للعملاء الاطلاع على مزيد من التفاصيل قبل الزيارة.",
+        "action": "إضافة الموقع"
+      },
+      "menu_link": {
+        "title": "إضافة رابط قائمة الطعام",
+        "why": "يبحث العملاء عن القائمة قبل الزيارة.",
+        "action": "إضافة الرابط"
+      },
+      "hours": {
+        "title": "تحديد ساعات العمل",
+        "why": "يحتاج العملاء إلى معرفة مواعيد فتح مؤسستك.",
+        "action": "تحديد الساعات"
+      },
+      "description": {
+        "title": "إضافة وصف",
+        "why": "عرّف العملاء بما يميّز مؤسستك.",
+        "action": "كتابة الوصف"
+      },
+      "description_short": {
+        "title": "الوصف قصير",
+        "why": "تتيح Google حتى 750 حرفًا. الوصف الأكمل يجيب عن أسئلة أكثر.",
+        "action": "تحسين الوصف"
+      },
+      "address": {
+        "title": "إضافة العنوان",
+        "why": "يحتاج العملاء إليه للعثور عليك على الخريطة.",
+        "action": "إضافة العنوان"
+      },
+      "service_area": {
+        "title": "تحديد المناطق التي تخدمها",
+        "why": "لا يوجد لمؤسستك موقع يزوره العملاء، لذا يجدك العملاء عبر المناطق التي تخدمها.",
+        "action": "إضافة مناطق"
+      },
+      "logo": {
+        "title": "إضافة الشعار",
+        "why": "يساعد الشعار العملاء على التعرّف على مؤسستك.",
+        "action": "إضافة الشعار"
+      },
+      "cover": {
+        "title": "إضافة صورة الغلاف",
+        "why": "هي أول صورة يراها العملاء.",
+        "action": "إضافة الغلاف"
+      },
+      "photos": {
+        "title": "إضافة صور",
+        "why": "يثق العملاء بالملفات التي تعرض صورًا حقيقية.",
+        "action": "إضافة صور"
+      },
+      "photos_few": {
+        "title": "إضافة المزيد من الصور",
+        "why": "تعرض الصور المتعددة للعملاء مزيدًا مما ينتظرهم.",
+        "action": "إضافة صور"
+      },
+      "social": {
+        "title": "إضافة حسابات التواصل الاجتماعي",
+        "why": "تتيح روابط Instagram وFacebook وWhatsApp وTikTok للعملاء التواصل معك حيث يتواجدون.",
+        "action": "إضافة الروابط"
+      },
+      "attributes": {
+        "title": "تحديد سمات المؤسسة",
+        "why": "تجيب السمات، مثل طرق الدفع والمرافق، عن أسئلة شائعة.",
+        "action": "تحديد السمات"
+      }
+    }
   }
 }

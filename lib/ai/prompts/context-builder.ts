@@ -41,20 +41,11 @@ export interface EnhancedBusinessDNA {
  */
 export interface ProfileScoreContext {
   percentage: number;
-  status: "excellent" | "good" | "needs_work" | "poor";
-  improvements: Array<{
-    title: string;
-    description: string;
-    points: number;
-    priority: "high" | "medium" | "low";
+  gaps: Array<{
+    id: string;
+    severity: "important" | "suggested";
     field: string;
   }>;
-  stats: {
-    completedFields: number;
-    totalFields: number;
-    socialConnected: number;
-    socialTotal: number;
-  };
 }
 
 /**
@@ -250,28 +241,18 @@ ${dna.knowledgeBase}
     locationData.profileScore !== undefined
   ) {
     const score = locationData.profileScore;
-    const statusLabels = {
-      excellent: "Excellent ✓",
-      good: "Good",
-      needs_work: "Needs Work ⚠",
-      poor: "Poor ⚠",
-    };
 
     let profileSection = `
 <profile_health>
-Profile Score: ${score.percentage}% (${statusLabels[score.status]})
-Completed Sections: ${score.stats.completedFields}/${score.stats.totalFields}
-Social Profiles Connected: ${score.stats.socialConnected}/${score.stats.socialTotal}`;
+Profile completeness: ${score.percentage}%`;
 
-    if (score.improvements.length > 0) {
+    if (score.gaps.length > 0) {
       profileSection += `
 
-Priority Improvements (proactively suggest these when relevant):`;
-      score.improvements.slice(0, 5).forEach((imp, i) => {
+Open gaps (proactively suggest these when relevant):`;
+      score.gaps.slice(0, 5).forEach((gap, i) => {
         profileSection += `
-${i + 1}. [${imp.priority.toUpperCase()}] ${imp.title} (+${imp.points} points)
-   → ${imp.description}
-   → Field: ${imp.field}`;
+${i + 1}. [${gap.severity.toUpperCase()}] ${gap.id.replace(/_/g, " ")} (field: ${gap.field})`;
       });
     }
 

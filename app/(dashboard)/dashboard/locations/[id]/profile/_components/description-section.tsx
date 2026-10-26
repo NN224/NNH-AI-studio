@@ -1,14 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  FileText,
-  Sparkles,
-  AlertCircle,
-  Loader2,
-  Wand2,
-  Lock,
-} from "lucide-react";
+import { Sparkles, AlertCircle, Loader2, Wand2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,6 +84,8 @@ interface DescriptionSectionProps {
   isUpdating: boolean;
   canOptimizeDescription?: boolean;
   onUpgradeClick?: () => void;
+  /** Opens straight in edit mode (used when a place-card part is clicked). */
+  startEditing?: boolean;
   disabled?: boolean;
 }
 
@@ -102,9 +97,10 @@ export function DescriptionSection({
   canOptimizeDescription = true,
   onUpgradeClick,
   disabled,
+  startEditing = false,
 }: DescriptionSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
   const [description, setDescription] = useState(data.description ?? "");
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -116,11 +112,6 @@ export function DescriptionSection({
   useEffect((): void => {
     setDescription(data.description ?? "");
   }, [data.description]);
-
-  // Calculate completion
-  const isLongEnough = descriptionLength >= RECOMMENDED_MIN_LENGTH;
-  const isComplete = hasDescription && isLongEnough;
-  const percentage = !hasDescription ? 0 : isLongEnough ? 100 : 50;
 
   // Handle AI generation
   const handleGenerate = async (
@@ -168,15 +159,6 @@ export function DescriptionSection({
 
   return (
     <SectionWrapper
-      title={t("business_description")}
-      subtitle={
-        hasDescription
-          ? t("characters_count", { count: descriptionLength })
-          : t("not_set")
-      }
-      icon={FileText}
-      isComplete={isComplete}
-      percentage={percentage}
       isEditing={isEditing}
       disabled={disabled}
       canSave={!isOverLimit}
@@ -290,7 +272,7 @@ export function DescriptionSection({
             <span className="tabular-nums">
               📝 {descriptionLength}/{MAX_DESCRIPTION_LENGTH} {t("characters")}
             </span>
-            {!isLongEnough && (
+            {descriptionLength < RECOMMENDED_MIN_LENGTH && (
               <span className="text-warning flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
                 {t("add_more_details_for_seo")}

@@ -33,4 +33,6 @@ export interface LocationData {
   longitude?: string | null;
   serviceArea?: ServiceArea | null;
   socialProfiles?: SocialProfiles | null;
+  /** The one profile completeness number, computed by getLocations. */
+  profilePercent?: number;
 }

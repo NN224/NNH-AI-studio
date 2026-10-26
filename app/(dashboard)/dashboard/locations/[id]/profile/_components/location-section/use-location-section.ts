@@ -3,10 +3,7 @@
 import { useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { searchPlacesAction } from "@/app/actions/search";
-import {
-  suggestedAreas,
-  type PlaceSuggestion,
-} from "./suggested-areas";
+import { suggestedAreas, type PlaceSuggestion } from "./suggested-areas";
 import type {
   ProfileData,
   ServiceAreaBusiness,
@@ -17,8 +14,9 @@ export function useLocationSection(
   data: ProfileData,
   existingPlaces: ServiceAreaPlace[],
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>,
+  startEditing = false,
 ) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<PlaceSuggestion[]>([]);
@@ -124,7 +122,7 @@ export function useLocationSection(
   const handleSave = async (): Promise<void> => {
     const hasStorefrontAddress = Boolean(
       (data.address?.addressLines && data.address.addressLines.length > 0) ||
-        (data.address?.locality && data.address.locality.trim() !== ""),
+      (data.address?.locality && data.address.locality.trim() !== ""),
     );
     const businessType = hasStorefrontAddress
       ? "CUSTOMER_AND_BUSINESS_LOCATION"

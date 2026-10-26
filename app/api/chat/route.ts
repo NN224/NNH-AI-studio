@@ -51,8 +51,9 @@ import {
   buildMemoryContextSection,
   type ProfileScoreContext,
 } from "@/lib/ai/prompts/context-builder";
-// NEW: Profile score calculator for AI awareness
-import { calculateProfileScore } from "@/lib/profile/score-calculator";
+// The one profile completeness model, so the assistant quotes the same number as the Profile tab
+import { completenessOf } from "@/lib/profile/completeness";
+import { loadMediaFacts } from "@/app/data/profile-completeness";
 // NEW: Semantic Router for intent-based agent routing
 import {
   smartRoute,
@@ -290,6 +291,11 @@ async function loadChatHistory(
 interface LocationWithRelations {
   locationName: string;
   primaryCategory: string | null;
+  primaryCategoryId: string | null;
+  regularHours: { periods?: unknown[] | null } | null;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  attributes: Array<{ name: string }> | null;
   additionalCategories: Array<{
     displayName: string;
     categoryId: string;
@@ -340,6 +346,11 @@ async function queryLocationWithRelations(
     columns: {
       locationName: true,
       primaryCategory: true,
+      primaryCategoryId: true,
+      regularHours: true,
+      logoUrl: true,
+      coverUrl: true,
+      attributes: true,
       additionalCategories: true,
       description: true,
       phone: true,
@@ -381,38 +392,29 @@ async function queryLocationWithRelations(
   })) as LocationWithRelations | undefined;
 }
 
-function buildProfileScore(
+async function buildProfileScore(
+  locationId: string,
   locationData: LocationWithRelations,
-): ProfileScoreContext {
-  const profileScoreResult = calculateProfileScore({
-    locationName: locationData.locationName,
-    primaryCategory: locationData.primaryCategory,
-    additionalCategories: locationData.additionalCategories,
-    phone: locationData.phone,
-    websiteUrl: locationData.websiteUrl,
-    description: locationData.description,
-    address: locationData.address,
-    latitude: locationData.latitude,
-    longitude: locationData.longitude,
-    serviceArea: locationData.serviceArea,
-    socialProfiles: locationData.socialProfiles as Record<
-      string,
-      string | null
-    > | null,
-    metadata: locationData.metadata,
-  });
+): Promise<ProfileScoreContext> {
+  const completeness = completenessOf(
+    {
+      ...locationData,
+      locationName: locationData.locationName,
+      address: locationData.address,
+      serviceArea: locationData.serviceArea as Parameters<
+        typeof completenessOf
+      >[0]["serviceArea"],
+    },
+    await loadMediaFacts(locationId),
+  );
 
   return {
-    percentage: profileScoreResult.percentage,
-    status: profileScoreResult.status,
-    improvements: profileScoreResult.improvements.map((imp) => ({
-      title: imp.title,
-      description: imp.description,
-      points: imp.points,
-      priority: imp.priority,
-      field: imp.field,
+    percentage: completeness.percentage,
+    gaps: completeness.gaps.map((g) => ({
+      id: g.id,
+      severity: g.severity,
+      field: g.field,
     })),
-    stats: profileScoreResult.stats,
   };
 }
 
@@ -471,7 +473,7 @@ async function fetchLocationContext(
     dna: isDefined(locationData.businessDna)
       ? buildDnaContext(locationData.businessDna)
       : null,
-    profileScore: buildProfileScore(locationData),
+    profileScore: await buildProfileScore(locationId, locationData),
   };
 }
 

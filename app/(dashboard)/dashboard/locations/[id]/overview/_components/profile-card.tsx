@@ -1,7 +1,7 @@
 import type React from "react";
 import { Store } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ProfileImprovement } from "@/lib/profile/score-calculator";
+import type { ProfileCompleteness } from "@/lib/profile/completeness";
 import { profileVerdict } from "@/lib/overview/hub-verdicts";
 import { OverviewCard, WarningRow } from "./overview-card";
 
@@ -9,28 +9,23 @@ const MAX_ROWS = 3;
 
 interface ProfileCardProps {
   href: string;
-  percentage: number;
-  improvements: ProfileImprovement[];
+  completeness: ProfileCompleteness;
 }
 
 export function ProfileCard({
   href,
-  percentage,
-  improvements,
+  completeness,
 }: ProfileCardProps): React.JSX.Element {
   const t = useTranslations("overview_hub");
-  const verdict = profileVerdict(percentage);
-  // Two improvements can share an id's wording; show each gap once, biggest first.
-  const unique = [...improvements]
-    .sort((a, b) => b.points - a.points)
-    .filter((item, i, all) => all.findIndex((o) => o.id === item.id) === i);
-  const rows = unique.slice(0, MAX_ROWS);
+  const tGaps = useTranslations("profile_page");
+  const { percentage, gaps } = completeness;
+  const rows = gaps.slice(0, MAX_ROWS);
 
   return (
     <OverviewCard
       icon={Store}
       title={t("profile_title")}
-      verdict={verdict}
+      verdict={profileVerdict(completeness.importantCount)}
       sentence={t("profile_sentence", { percent: percentage })}
       buttonLabel={t("profile_button")}
       href={href}
@@ -50,16 +45,14 @@ export function ProfileCard({
       </div>
       {rows.length > 0 ? (
         <ul className="space-y-1.5">
-          {rows.map((item) => (
-            <WarningRow key={item.id}>
-              {t.has(`profile_missing.${item.id.replace(/-/g, "_")}`)
-                ? t(`profile_missing.${item.id.replace(/-/g, "_")}`)
-                : item.title}
+          {rows.map((gap) => (
+            <WarningRow key={gap.id}>
+              {tGaps(`gaps.${gap.id}.title`)}
             </WarningRow>
           ))}
-          {unique.length > MAX_ROWS ? (
+          {gaps.length > MAX_ROWS ? (
             <li className="text-xs text-muted-foreground">
-              {t("profile_more", { count: unique.length - MAX_ROWS })}
+              {t("profile_more", { count: gaps.length - MAX_ROWS })}
             </li>
           ) : null}
         </ul>

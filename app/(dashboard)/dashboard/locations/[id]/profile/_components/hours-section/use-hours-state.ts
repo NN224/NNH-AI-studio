@@ -17,10 +17,11 @@ import type { ProfileData } from "../../hooks/use-profile-data";
 export function useHoursState(
   data: ProfileData,
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>,
+  startEditing = false,
 ) {
   const t = useTranslations("profile");
   const locale = useLocale();
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
     periodsToSchedule(data.regularHours?.periods),
   );

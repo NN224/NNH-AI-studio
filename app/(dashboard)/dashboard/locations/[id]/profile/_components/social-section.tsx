@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import {
-  Link2,
   Facebook,
   Instagram,
   Linkedin,
@@ -76,6 +75,8 @@ interface SocialSectionProps {
   locationId: string;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  /** Opens straight in edit mode (used when a place-card part is clicked). */
+  startEditing?: boolean;
   disabled?: boolean;
 }
 
@@ -85,9 +86,10 @@ export function SocialSection({
   onUpdate,
   isUpdating,
   disabled,
+  startEditing = false,
 }: SocialSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
   const [localProfiles, setLocalProfiles] = useState<SocialProfiles>(
     data.socialProfiles ?? {},
   );
@@ -98,14 +100,6 @@ export function SocialSection({
   }, [data.socialProfiles]);
 
   const socialProfiles = data.socialProfiles ?? {};
-  const connectedCount = Object.values(socialProfiles).filter(
-    (value) => value !== null && value !== undefined && value !== "",
-  ).length;
-  const totalPlatforms = socialPlatforms.length;
-
-  // Calculate completion
-  const isComplete = connectedCount >= 3; // At least 3 social profiles
-  const percentage = Math.round((connectedCount / totalPlatforms) * 100);
 
   // Handle save
   const handleSave = async (): Promise<void> => {
@@ -123,48 +117,12 @@ export function SocialSection({
 
   return (
     <SectionWrapper
-      title={t("social_profiles")}
-      subtitle={t("profiles_connected", {
-        connected: connectedCount,
-        total: totalPlatforms,
-      })}
-      icon={Link2}
-      isComplete={isComplete}
-      percentage={percentage}
       isEditing={isEditing}
       disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
       isSaving={isUpdating}
-      preview={
-        <div className="flex -space-x-1 rtl:space-x-reverse">
-          {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
-            const profileUrl =
-              (socialProfiles as Record<string, string | null | undefined>)[
-                key
-              ] ?? "";
-            const hasProfile = profileUrl !== "";
-            if (!hasProfile) return null;
-            return (
-              <div
-                key={key}
-                className={cn(
-                  "w-5 h-5 rounded flex items-center justify-center",
-                  color,
-                )}
-              >
-                <Icon className="w-3 h-3 text-ui-1" />
-              </div>
-            );
-          })}
-          {connectedCount > 4 && (
-            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-2xs font-medium tabular-nums">
-              +{connectedCount - 4}
-            </div>
-          )}
-        </div>
-      }
       editContent={
         <div className="space-y-4">
           {/* Social Profiles Editor - Inline */}

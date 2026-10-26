@@ -1,8 +1,7 @@
 "use client";
 
 import type React from "react";
-import { Clock, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertCircle } from "lucide-react";
 import { getCurrentHoursStatus } from "@/lib/profile/opening-hours";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
@@ -21,6 +20,8 @@ interface HoursSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  /** Opens straight in edit mode (used when a place-card part is clicked). */
+  startEditing?: boolean;
   disabled?: boolean;
 }
 
@@ -29,6 +30,7 @@ export function HoursSection({
   onUpdate,
   isUpdating,
   disabled,
+  startEditing = false,
 }: HoursSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const {
@@ -50,7 +52,7 @@ export function HoursSection({
     updateSpecialDay,
     handleSave,
     handleCancel,
-  } = useHoursState(data, onUpdate);
+  } = useHoursState(data, onUpdate, startEditing);
 
   const regularPeriods = data.regularHours?.periods ?? [];
   const specialHours = data.specialHours ?? [];
@@ -60,14 +62,6 @@ export function HoursSection({
     data.regularHours,
     data.specialHours,
   );
-  const statusText =
-    currentStatus !== null
-      ? currentStatus.isOpen
-        ? t("open_now")
-        : currentStatus.statusKey === "closed_today"
-          ? t("closed_today")
-          : t("closed")
-      : t("not_set");
   const currentStatusDetail =
     currentStatus?.statusKey === "closes_at" && currentStatus.closeTime
       ? t("closes_at", { time: formatTime(currentStatus.closeTime) })
@@ -75,44 +69,14 @@ export function HoursSection({
         ? t(currentStatus.statusKey)
         : "";
 
-  const isComplete = hasHours;
-  const percentage = isComplete ? 100 : 0;
-
   return (
     <SectionWrapper
-      title={t("business_hours")}
-      subtitle={statusText}
-      icon={Clock}
-      isComplete={isComplete}
-      percentage={percentage}
       isEditing={isEditing}
       disabled={disabled}
       onEdit={() => setIsEditing(true)}
       onCancel={handleCancel}
       onSave={handleSave}
       isSaving={isUpdating}
-      preview={
-        currentStatus !== null ? (
-          <div className="flex items-center gap-1.5">
-            <span
-              className={cn(
-                "w-2 h-2 rounded-full",
-                currentStatus.isOpen
-                  ? "bg-success-bg animate-pulse"
-                  : "bg-ui-6",
-              )}
-            />
-            <span
-              className={cn(
-                "text-xs",
-                currentStatus.isOpen ? "text-success" : "text-ui-7",
-              )}
-            >
-              {currentStatus.isOpen ? t("open") : t("closed")}
-            </span>
-          </div>
-        ) : null
-      }
       editContent={
         <div className="space-y-4">
           {/* Templates */}

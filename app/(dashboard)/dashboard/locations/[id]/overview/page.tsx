@@ -13,6 +13,7 @@ import {
   reviewsVerdict,
   type HubVerdict,
 } from "@/lib/overview/hub-verdicts";
+import { rankPriorities } from "@/lib/audit/priorities";
 import { getCachedAuth } from "@/lib/auth";
 import { sanitizeUrl } from "@/lib/utils";
 import { notFound } from "next/navigation";
@@ -98,14 +99,22 @@ async function OverviewDataFetcher({
         ...audit.visibilitySignals,
       ]
     : [];
-  const profilePercent = audit?.profileScore.percentage ?? null;
+  const completeness = audit?.completeness ?? null;
   const baseVerdicts: HubVerdict[] = [
     reviewsVerdict(unreplied),
     postsVerdict(daysSinceLastPost),
     ...(audit
-      ? [profileVerdict(audit.profileScore.percentage), auditVerdict(signals)]
+      ? [
+          profileVerdict(audit.completeness.importantCount),
+          auditVerdict(signals),
+        ]
       : []),
   ];
+
+  // The button goes where the top finding is fixed; with none, the performance view.
+  const auditHref =
+    rankPriorities(signals, locationId)[0]?.href ??
+    `${base}/insights?tab=performance`;
 
   const limit = entitlements.quotas.aiRepliesPerMonth;
   const quota = Number.isFinite(limit)
@@ -119,7 +128,7 @@ async function OverviewDataFetcher({
         location={location}
         coverUrl={hub?.coverUrl ?? null}
         logoUrl={hub?.logoUrl ?? null}
-        profileScore={profilePercent}
+        profileScore={completeness?.percentage ?? null}
         mapsUri={sanitizeUrl(location.metadata?.mapsUri ?? null)}
         summary={
           <Suspense fallback={<SummarySkeleton />}>
@@ -147,11 +156,10 @@ async function OverviewDataFetcher({
           <>
             <ProfileCard
               href={`${base}/profile`}
-              percentage={audit.profileScore.percentage}
-              improvements={audit.profileScore.improvements}
+              completeness={audit.completeness}
             />
             <AuditCard
-              href={`${base}/profile`}
+              href={auditHref}
               locationId={locationId}
               signals={signals}
               summary={audit.summary}
@@ -173,7 +181,7 @@ async function OverviewDataFetcher({
             unrepliedLowStar,
             unreplied,
             daysSinceLastPost,
-            profilePercent,
+            profileGaps: completeness?.importantCount ?? null,
           })}
           counts={{ unreplied, unrepliedLowStar }}
           quota={quota}

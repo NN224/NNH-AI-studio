@@ -2,10 +2,13 @@
 
 import type React from "react";
 import { useMemo } from "react";
-import { MapPin, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getServiceAreaPlaces } from "@/lib/profile/service-area";
-import type { ProfileData, ServiceAreaPlace } from "../../hooks/use-profile-data";
+import type {
+  ProfileData,
+  ServiceAreaPlace,
+} from "../../hooks/use-profile-data";
 import { SectionWrapper, InfoRow } from "../section-wrapper";
 import { suggestedAreas } from "./suggested-areas";
 import { formatAddress, getRegionFlag } from "./location-helpers";
@@ -17,6 +20,8 @@ interface LocationSectionProps {
   data: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  /** Opens straight in edit mode (used when a place-card part is clicked). */
+  startEditing?: boolean;
   disabled?: boolean;
 }
 
@@ -25,6 +30,7 @@ export function LocationSection({
   onUpdate,
   isUpdating,
   disabled,
+  startEditing = false,
 }: LocationSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const existingPlaces = useMemo(
@@ -43,7 +49,7 @@ export function LocationSection({
     handleRemovePlace,
     handleSave,
     handleCancel,
-  } = useLocationSection(data, existingPlaces, onUpdate);
+  } = useLocationSection(data, existingPlaces, onUpdate, startEditing);
 
   const formattedAddress = formatAddress(data.address);
   const hasAddress = formattedAddress !== "";
@@ -66,13 +72,6 @@ export function LocationSection({
   const hasSearchQuery = searchQuery.trim() !== "";
   const addressRegionCode = data.address?.regionCode ?? "";
   const hasRegionCode = addressRegionCode !== "";
-  const subtitleText = hasAddress ? formattedAddress : t("not_configured");
-
-  // Calculate completion
-  const completedFields = Number(hasAddress) + Number(hasCoordinates);
-  const totalFields = 2;
-  const isComplete = hasAddress;
-  const percentage = Math.round((completedFields / totalFields) * 100);
 
   // Filter out already selected from suggestions
   const availableSuggestions = suggestedAreas.filter(
@@ -81,11 +80,6 @@ export function LocationSection({
 
   return (
     <SectionWrapper
-      title={t("location_service_area")}
-      subtitle={subtitleText}
-      icon={MapPin}
-      isComplete={isComplete}
-      percentage={percentage}
       isEditing={isEditing}
       disabled={disabled}
       onEdit={() => setIsEditing(true)}
@@ -157,7 +151,7 @@ export function LocationSection({
             value={
               serviceAreaDesc !== "" ? serviceAreaDesc : t("not_configured")
             }
-            isComplete={hasServiceArea}
+            isComplete={hasServiceArea || hasAddress}
           />
         </div>
       ) : (

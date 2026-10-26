@@ -1508,7 +1508,6 @@
     "category_help_text": "Select the primary category that best describes your business",
     "changes_saved": "Changes saved successfully",
     "characters": "characters",
-    "characters_count": "{count} characters",
     "closed": "Closed",
     "connected": "Connected",
     "coordinates": "Coordinates",
@@ -1524,13 +1523,11 @@
     "failed_to_generate": "Failed to generate content",
     "failed_to_generate_description": "Failed to generate description",
     "failed_to_save": "Failed to save changes",
-    "fields_complete": "{completed}/{total} fields complete",
     "generate_with_ai": "Generate with AI",
     "upgrade_for_ai": "Upgrade for AI",
     "generating": "Generating...",
     "error_occurred": "An error occurred. Please try again.",
     "hours_copied_to_all": "Copied to all days",
-    "images_uploaded": "{completed}/{total} images uploaded",
     "improve": "Improve",
     "loading_profile": "Loading profile...",
     "location_service_area": "Location & Service Area",
@@ -1556,7 +1553,6 @@
     "phone_number": "Phone Number",
     "phone_help_text": "Enter your primary business phone number",
     "primary_category": "Primary Category",
-    "profiles_connected": "{connected}/{total} connected",
     "region": "Region",
     "save_changes": "Save Changes",
     "search_area": "Search area...",
@@ -1609,8 +1605,7 @@
       "title": "Your Google connection expired. Reconnect to edit your profile.",
       "reconnect": "Reconnect"
     },
-    "edit": "Edit",
-    "section_details": "{title} details"
+    "edit": "Edit"
   },
   "categories": {
     "select_category": "Select category...",
@@ -2821,8 +2816,6 @@
   },
   "audit": {
     "title": "Audit",
-    "findings_count": "{critical} critical, {warning} to improve",
-    "all_clear": "Nothing needs attention right now.",
     "signal_last_post": "Last post",
     "signal_last_photo": "Last photo",
     "signal_last_sync": "Last sync",
@@ -2830,7 +2823,6 @@
     "signal_unreplied_reviews": "Unanswered reviews",
     "signal_average_rating": "Average rating",
     "signal_negative_reviews": "Negative reviews",
-    "action_fix": "Fix",
     "signal_new_reviews_30d": "New reviews (30 days)",
     "signal_views_trend": "Views trend",
     "signal_photo_count": "Total photos",
@@ -3465,23 +3457,10 @@
     "profile_button": "Open profile",
     "profile_progress_aria": "Profile completeness",
     "profile_more": "+{count} more",
-    "profile_missing": {
-      "add_category": "Main category missing",
-      "add_additional_categories": "Extra categories missing",
-      "add_phone": "Phone number missing",
-      "add_website": "Website missing",
-      "add_address": "Address missing",
-      "add_service_area": "Service area missing",
-      "add_description": "Description missing",
-      "expand_description": "Description is too short",
-      "add_logo": "Logo missing",
-      "add_cover": "Cover photo missing",
-      "connect_socials": "Social links missing"
-    },
     "audit_title": "Audit",
     "audit_good": "No urgent issues found.",
     "audit_issues": "{count, plural, one {# check needs attention.} other {# checks need attention.}}",
-    "audit_button": "See the full audit",
+    "audit_button": "View details",
     "audit_checks_fine": "of {total} checks are fine",
     "audit_critical": "Urgent",
     "audit_improve": "Improve",
@@ -3515,9 +3494,151 @@
     "view_on_maps": "View on Google Maps"
   },
   "profile_hub": {
-    "on_this_page": "On this page",
-    "show_all": "Show all",
-    "show_less": "Show less",
     "profile_desc": "Changes you save here are published to your Google profile right away."
+  },
+  "profile_page": {
+    "pill_attention": "Needs your attention",
+    "pill_good": "All good",
+    "summary_needs": "Your profile is {percent}% complete. {count, plural, one {One important item is missing} other {# important items are missing}}.",
+    "summary_good": "Your profile is {percent}% complete. Nothing important is missing.",
+    "progress_aria": "Profile completeness",
+    "preview_title": "How customers see you on Google",
+    "gaps_title": "What your profile is missing",
+    "done_title": "Completed",
+    "networks_note": "Only Instagram, Facebook, WhatsApp and TikTok count. Other social networks are optional and do not change the percentage.",
+    "edit_part": "Edit {part}",
+    "close_editor": "Close",
+    "details_title": "All details",
+    "reviews_count": "{count, plural, one {# review} other {# reviews}}",
+    "no_reviews": "No reviews yet",
+    "not_added": "Not added",
+    "photo_alt": "Photo {number}",
+    "status_ok": "Complete",
+    "status_gaps": "{count, plural, one {# item needs attention} other {# items need attention}}",
+    "status_attributes": "{count, plural, =0 {None set} other {# set}}",
+    "status_photos": "{count, plural, =0 {No photos} one {# photo} other {# photos}}",
+    "parts": {
+      "cover": "cover photo",
+      "logo": "logo",
+      "name": "business name",
+      "category": "category",
+      "hours": "opening hours",
+      "address": "address",
+      "phone": "phone number",
+      "website": "website",
+      "description": "description",
+      "attributes": "attributes",
+      "photos": "photos",
+      "social": "social networks"
+    },
+    "sections": {
+      "basic-info": "Basic information",
+      "hours": "Opening hours",
+      "description": "Description",
+      "location": "Location and service area",
+      "branding": "Logo and cover",
+      "social": "Social networks",
+      "attributes": "Business attributes",
+      "photos": "Photos"
+    },
+    "done": {
+      "name": "Business name",
+      "primary_category": "Main category",
+      "additional_categories": "Extra categories",
+      "phone": "Phone",
+      "website": "Website",
+      "menu_link": "Menu link",
+      "hours": "Opening hours",
+      "description": "Description",
+      "address": "Address",
+      "service_area": "Service area",
+      "logo": "Logo",
+      "cover": "Cover photo",
+      "photos": "Photos",
+      "social": "Social networks",
+      "attributes": "Attributes"
+    },
+    "gaps": {
+      "primary_category": {
+        "title": "Choose your main category",
+        "why": "Google uses it to decide which searches show your business.",
+        "action": "Choose category"
+      },
+      "additional_categories": {
+        "title": "Add more categories",
+        "why": "Extra categories help your business appear in related searches.",
+        "action": "Add categories"
+      },
+      "phone": {
+        "title": "Add a phone number",
+        "why": "Customers call to book or ask before they visit.",
+        "action": "Add phone"
+      },
+      "website": {
+        "title": "Add your website",
+        "why": "A link lets customers see more before they visit.",
+        "action": "Add website"
+      },
+      "menu_link": {
+        "title": "Add a menu link",
+        "why": "Customers look for the menu before they visit.",
+        "action": "Add link"
+      },
+      "hours": {
+        "title": "Set your opening hours",
+        "why": "Customers need to know when you are open.",
+        "action": "Set hours"
+      },
+      "description": {
+        "title": "Add a description",
+        "why": "Tell customers what makes your business different.",
+        "action": "Write description"
+      },
+      "description_short": {
+        "title": "Your description is short",
+        "why": "Google allows up to 750 characters. A fuller description answers more questions.",
+        "action": "Improve description"
+      },
+      "address": {
+        "title": "Add your address",
+        "why": "Customers need it to find you on the map.",
+        "action": "Add address"
+      },
+      "service_area": {
+        "title": "Choose the areas you serve",
+        "why": "Your business has no storefront, so customers find you by the areas you serve.",
+        "action": "Add areas"
+      },
+      "logo": {
+        "title": "Add your logo",
+        "why": "A logo helps customers recognise your business.",
+        "action": "Add logo"
+      },
+      "cover": {
+        "title": "Add a cover photo",
+        "why": "It is the first picture customers see.",
+        "action": "Add cover"
+      },
+      "photos": {
+        "title": "Add photos",
+        "why": "Customers trust profiles that show real photos.",
+        "action": "Add photos"
+      },
+      "photos_few": {
+        "title": "Add more photos",
+        "why": "Several photos show customers more of what to expect.",
+        "action": "Add photos"
+      },
+      "social": {
+        "title": "Add your social networks",
+        "why": "Links to Instagram, Facebook, WhatsApp and TikTok let customers reach you where they already are.",
+        "action": "Add links"
+      },
+      "attributes": {
+        "title": "Set your business attributes",
+        "why": "Attributes such as payment methods and amenities answer common questions.",
+        "action": "Set attributes"
+      }
+    }
   }
 }

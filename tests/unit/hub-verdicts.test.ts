@@ -32,9 +32,9 @@ describe("hub verdicts", () => {
     expect(postsVerdict(null)).toBe("attention");
   });
 
-  it("profile: good at 90 and above", () => {
-    expect(profileVerdict(90)).toBe("good");
-    expect(profileVerdict(89)).toBe("attention");
+  it("profile: good only with no important gap", () => {
+    expect(profileVerdict(0)).toBe("good");
+    expect(profileVerdict(1)).toBe("attention");
   });
 
   it("audit: attention on any critical or warning", () => {
@@ -62,7 +62,7 @@ describe("hub verdicts", () => {
       unrepliedLowStar: 0,
       unreplied: 0,
       daysSinceLastPost: 1,
-      profilePercent: 95,
+      profileGaps: 0,
     };
     expect(
       pickAssistantTopic({ ...base, unrepliedLowStar: 2, unreplied: 5 }),
@@ -71,7 +71,7 @@ describe("hub verdicts", () => {
     expect(pickAssistantTopic({ ...base, daysSinceLastPost: 9 })).toBe(
       "write_post",
     );
-    expect(pickAssistantTopic({ ...base, profilePercent: 60 })).toBe(
+    expect(pickAssistantTopic({ ...base, profileGaps: 2 })).toBe(
       "fill_profile",
     );
     expect(pickAssistantTopic(base)).toBe("general");

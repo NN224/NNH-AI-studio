@@ -18,6 +18,8 @@ interface AttributesClientProps {
   primaryCategoryId: string | null;
   regionCode: string;
   isGoogleExpired: boolean;
+  /** Which attributes to list first; "missing" shows the unset ones. */
+  initialFilter?: "all" | "missing";
 }
 
 export function AttributesClient({
@@ -25,6 +27,7 @@ export function AttributesClient({
   primaryCategoryId,
   regionCode,
   isGoogleExpired,
+  initialFilter = "all",
 }: AttributesClientProps): React.JSX.Element {
   const t = useAttrTranslations();
 
@@ -53,6 +56,7 @@ export function AttributesClient({
     locationId,
     primaryCategoryId,
     regionCode,
+    initialFilter,
   });
 
   return (

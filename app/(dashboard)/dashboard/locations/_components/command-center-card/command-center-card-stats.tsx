@@ -15,7 +15,6 @@ import { getScoreColors } from "../profile-score";
 import { formatTrendValue } from "./helpers";
 import type { LocationData } from "../location-card";
 import type { LocationPerformanceSummary } from "@/app/data/locations";
-import type { ProfileScoreResult } from "@/lib/profile/score-calculator";
 
 // Helper to render rating stars
 function renderStars(rating: number): ReactElement[] {
@@ -38,7 +37,7 @@ interface CommandCenterCardStatsProps {
   readonly rating: number;
   readonly pendingReviews: number;
   readonly performance: LocationPerformanceSummary | null;
-  readonly profileScore: ProfileScoreResult;
+  readonly profilePercent: number;
 }
 
 export function CommandCenterCardStats({
@@ -46,10 +45,10 @@ export function CommandCenterCardStats({
   rating,
   pendingReviews,
   performance,
-  profileScore,
+  profilePercent,
 }: CommandCenterCardStatsProps): React.JSX.Element {
   const t = useTranslations("commandCenter");
-  const scoreColors = getScoreColors(profileScore.percentage);
+  const scoreColors = getScoreColors(profilePercent);
 
   return (
     <div className="px-4 pb-3 space-y-3">
@@ -147,9 +146,9 @@ export function CommandCenterCardStats({
               scoreColors.text,
             )}
           >
-            {profileScore.percentage}%{" "}
+            {profilePercent}%{" "}
             <span className="text-muted-foreground font-normal">
-              {profileScore.percentage >= 85
+              {profilePercent >= 85
                 ? `(${t("complete")})`
                 : `(${t("incomplete")})`}
             </span>
@@ -161,7 +160,7 @@ export function CommandCenterCardStats({
               "h-full rounded-full transition-all duration-500",
               scoreColors.bg,
             )}
-            style={{ width: `${profileScore.percentage}%` }}
+            style={{ width: `${profilePercent}%` }}
           />
         </div>
       </div>

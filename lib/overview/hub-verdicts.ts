@@ -7,8 +7,6 @@ export type HubVerdict = "good" | "attention";
 
 /** A post this old or newer keeps the Posts card green. */
 const POSTS_GOOD_MAX_DAYS = 7;
-/** Profile completeness at or above this keeps the Profile card green. */
-const PROFILE_GOOD_MIN_PERCENT = 90;
 /** Views falling by more than this many percent make Performance need attention. */
 const VIEWS_DROP_LIMIT_PERCENT = 10;
 
@@ -23,8 +21,9 @@ export function postsVerdict(daysSinceLastPost: number | null): HubVerdict {
     : "attention";
 }
 
-export function profileVerdict(percentage: number): HubVerdict {
-  return percentage >= PROFILE_GOOD_MIN_PERCENT ? "good" : "attention";
+/** Green only when no important gap is open: the same rule as the Profile tab's verdict. */
+export function profileVerdict(importantGaps: number): HubVerdict {
+  return importantGaps === 0 ? "good" : "attention";
 }
 
 export function auditVerdict(signals: readonly AuditSignal[]): HubVerdict {
@@ -73,7 +72,8 @@ interface AssistantFacts {
   unrepliedLowStar: number;
   unreplied: number;
   daysSinceLastPost: number | null;
-  profilePercent: number | null;
+  /** Important profile gaps; null when unknown. */
+  profileGaps: number | null;
 }
 
 /** Picks what the assistant should offer, most urgent first. No AI call. */
@@ -83,8 +83,8 @@ export function pickAssistantTopic(facts: AssistantFacts): AssistantTopic {
   if (postsVerdict(facts.daysSinceLastPost) === "attention")
     return "write_post";
   if (
-    facts.profilePercent !== null &&
-    profileVerdict(facts.profilePercent) === "attention"
+    facts.profileGaps !== null &&
+    profileVerdict(facts.profileGaps) === "attention"
   ) {
     return "fill_profile";
   }

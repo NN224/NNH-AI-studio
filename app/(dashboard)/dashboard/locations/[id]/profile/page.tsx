@@ -1,23 +1,20 @@
 import type React from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 import { eq } from "drizzle-orm";
-import { getLocation, type LocationDetail } from "@/app/data/locations";
 import { getEntitlements } from "@/app/data/subscription";
-import { getLocationAudit } from "@/app/data/audit";
 import { getLocationMedia } from "@/app/data/media";
+import { getProfileCompleteness } from "@/app/data/profile-completeness";
+import { countSetAttributes } from "@/lib/profile/completeness";
 import { normalizeServiceArea } from "@/lib/profile/service-area";
+import { sanitizeUrl } from "@/lib/utils";
+import type { LocationDetail } from "@/app/data/locations";
 import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
-import { Card } from "@/components/ui/card";
 import { ProfileClient } from "./profile-client";
 import type { ProfileData } from "./hooks/use-profile-data";
 import { AttributesClient } from "./_components/attributes/attributes-client";
 import { MediaClient } from "./_components/media/media-client";
-import { AuditSideColumn } from "./_components/audit-side-column";
-import { CollapsibleSection } from "./_components/collapsible-section";
-import { SectionNav } from "./_components/section-nav";
 
 interface ProfilePageProps {
   params: Promise<{ id: string }>;
@@ -57,16 +54,15 @@ function regionCodeOf(location: LocationDetail): string {
   return code !== "" ? code : "AE";
 }
 
-/** The Profile tab: profile fields, attributes and photos, beside the audit as a sticky compass. */
+/** The Profile tab: how customers see the place, what is missing, and every editor. */
 export default async function ProfilePage({
   params,
 }: ProfilePageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
-  const [location, entitlements, audit, accountRows, mediaRows, t] =
+  const [profile, entitlements, accountRows, mediaRows, attrRows] =
     await Promise.all([
-      getLocation(locationId),
+      getProfileCompleteness(locationId),
       getEntitlements(),
-      getLocationAudit(locationId),
       db
         .select({ status: googleAccounts.status })
         .from(googleAccounts)
@@ -74,60 +70,62 @@ export default async function ProfilePage({
         .where(eq(locations.id, locationId))
         .limit(1),
       getLocationMedia(locationId),
-      getTranslations("location_layout"),
+      db
+        .select({ attributes: locations.attributes })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1),
     ]);
 
-  if (!location || mediaRows === null) {
+  if (profile === null || mediaRows === null) {
     notFound();
   }
 
+  const { location, facts, completeness } = profile;
+  const attributes = attrRows[0]?.attributes ?? null;
   const isGoogleExpired =
     (accountRows[0]?.status ?? "disconnected") !== "connected";
-  const sections = [
-    { id: "info", label: t("tab_profile") },
-    { id: "attributes", label: t("tab_attributes") },
-    { id: "photos", label: t("tab_media") },
-  ];
+  const rating = parseFloat(location.averageRating ?? "");
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-6">
-          <CollapsibleSection id="info">
-            <ProfileClient
-              locationId={locationId}
-              initialData={toProfileData(location)}
-              canOptimizeDescription={
-                entitlements.features.descriptionOptimizer
-              }
-              isGoogleExpired={isGoogleExpired}
-            />
-          </CollapsibleSection>
-          <CollapsibleSection id="attributes" previewHeight={520}>
-            <AttributesClient
-              locationId={location.id}
-              primaryCategoryId={location.primaryCategoryId}
-              regionCode={regionCodeOf(location)}
-              isGoogleExpired={isGoogleExpired}
-            />
-          </CollapsibleSection>
-          <CollapsibleSection id="photos" previewHeight={460}>
-            <MediaClient
-              locationId={location.id}
-              locationName={location.locationName}
-              initialMedia={mediaRows}
-              isGoogleExpired={isGoogleExpired}
-            />
-          </CollapsibleSection>
-        </div>
-        {/* Sticky for the whole page: where you are, how complete the profile is, what to fix */}
-        <aside className="order-first space-y-4 lg:order-none lg:sticky lg:top-6 lg:self-start">
-          <Card size="compact" className="hidden p-2 lg:flex">
-            <SectionNav sections={sections} />
-          </Card>
-          <AuditSideColumn audit={audit} />
-        </aside>
-      </div>
+      <ProfileClient
+        locationId={locationId}
+        initialData={toProfileData(location)}
+        canOptimizeDescription={entitlements.features.descriptionOptimizer}
+        isGoogleExpired={isGoogleExpired}
+        completeness={completeness}
+        facts={{
+          rating: rating > 0 ? rating : null,
+          reviewCount: location.totalReviewCount ?? 0,
+          coverUrl: facts.coverUrl ?? location.coverUrl,
+          logoUrl: facts.logoUrl ?? location.logoUrl,
+          photoUrls: mediaRows
+            .map((m) => sanitizeUrl(m.googleUrl))
+            .filter((url): url is string => url !== null)
+            .slice(0, 5),
+          attributeCount: countSetAttributes(attributes),
+        }}
+        attributeCount={countSetAttributes(attributes)}
+        photoCount={facts.photoCount}
+        attributesEditor={
+          <AttributesClient
+            locationId={location.id}
+            primaryCategoryId={location.primaryCategoryId}
+            regionCode={regionCodeOf(location)}
+            isGoogleExpired={isGoogleExpired}
+            initialFilter="missing"
+          />
+        }
+        photosEditor={
+          <MediaClient
+            locationId={location.id}
+            locationName={location.locationName}
+            initialMedia={mediaRows}
+            isGoogleExpired={isGoogleExpired}
+          />
+        }
+      />
     </div>
   );
 }
