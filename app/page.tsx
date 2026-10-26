@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
-import {
-  SiteHeader,
-  Pricing,
-  FAQ,
-  CTASection,
-  SiteFooter,
-} from "@/components/marketing";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { Faq } from "@/components/marketing/home/faq";
+import { Features } from "@/components/marketing/home/features";
+import { Hero } from "@/components/marketing/home/hero";
+import { HowItWorks } from "@/components/marketing/home/how-it-works";
+import { PricingStrip } from "@/components/marketing/home/pricing-strip";
+import { Steps } from "@/components/marketing/home/steps";
 import { JsonLd } from "@/components/seo/json-ld";
-import { HeroV2 } from "@/components/marketing/hero-v2/hero-v2";
-import { FactsStrip } from "@/components/marketing/home/facts-strip";
-import { ReviewsStory } from "@/components/marketing/home/reviews-story";
-import { FeaturePair } from "@/components/marketing/home/feature-pair";
-import { SeasonsSection } from "@/components/marketing/home/seasons-section";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Button } from "@/components/ui/button";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -76,26 +74,33 @@ export default async function HomePage(): Promise<React.ReactElement> {
     description: t("home_description"),
   };
 
+  const th = await getTranslations("home_v3");
+
   return (
-    <main className="min-h-screen bg-background text-ui-8 selection:bg-primary/20 relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={websiteSchema} />
       <JsonLd data={softwareSchema} />
-
-      {/* Navigation */}
       <SiteHeader />
-
-      {/* Main Content */}
-      <HeroV2 />
-      <FactsStrip />
-      {/* Neighbour ranking and posts first: the strongest reason to read on */}
-      <FeaturePair />
-      <ReviewsStory />
-      <SeasonsSection />
-      <Pricing />
-      <FAQ />
-      <CTASection />
-
-      {/* Footer */}
+      <Hero />
+      <Features />
+      <HowItWorks />
+      <Steps />
+      <PricingStrip />
+      <Faq />
+      <CtaCircle
+        index="07"
+        eyebrow={th("cta.eyebrow")}
+        before={th("cta.before")}
+        accent={th("cta.accent")}
+        body={th("cta.body")}
+      >
+        <Button asChild size="lg">
+          <Link href="/signup">{th("start_free")}</Link>
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link href="/pricing">{th("see_pricing")}</Link>
+        </Button>
+      </CtaCircle>
       <SiteFooter />
     </main>
   );

@@ -994,64 +994,13 @@
     "hero_title_line1": "Your Google profile,",
     "hero_title_line2": "handled.",
     "hero_description": "Reply to every review in Arabic and English, post your events and offers, and keep your hours right on Google. Built for restaurants, lounges and salons in the UAE.",
-    "hero_cta_start_free": "Start free",
-    "fact_replies_title": "Arabic + English replies",
-    "fact_replies_desc": "Drafted in your venue's authentic tone",
-    "fact_sync_title": "Saves straight to Google",
-    "fact_sync_desc": "Direct official Google Business Profile API sync",
-    "fact_free_title": "Free plan, no card",
-    "fact_free_desc": "1 location and 15 AI replies every month",
-    "fact_setup_title": "Set up in 2 minutes",
-    "fact_setup_desc": "Connect Google in one click and start immediately",
-    "hiw_badge": "How it works",
-    "hiw_title": "Get started in",
-    "hiw_title_highlight": "3 simple steps",
-    "hiw_description": "Connect your profile and manage reviews, posts, and details from one simple dashboard.",
-    "hiw_step1_title": "Connect Google",
-    "hiw_step1_desc": "Link your Google Business Profile in one click with official Google authorization.",
-    "hiw_step2_title": "We import everything",
-    "hiw_step2_desc": "Your reviews, photos, posts, hours, and profile details sync automatically in seconds.",
-    "hiw_step3_title": "Reply, post and update from one place",
-    "hiw_step3_desc": "Approve AI-drafted replies in Arabic and English, publish Google posts, and keep details accurate.",
-    "hiw_setup_time": "Average setup time:",
-    "hiw_2_minutes": "2 minutes",
-    "features_badge": "Built for UAE Venues",
     "features_title": "Everything you need on Google,",
-    "features_title_highlight": "handled.",
     "features_description": "Real tools built for restaurants, cafes, lounges, and salons in the UAE managing their Google Business Profiles.",
-    "features_view_all": "View all features",
-    "feature_reviews_title": "AI Review Replies",
-    "feature_reviews_desc": "Draft personalized replies in natural Arabic and English matching your venue's tone. Approve each reply before publishing, or enable auto-reply for 4-5 star reviews on Pro.",
-    "feature_reviews_f1": "Bilingual Arabic & English drafts",
-    "feature_reviews_f2": "Owner approval before publishing",
-    "feature_reviews_f3": "Pro auto-reply for 4-5 star reviews",
-    "feature_posts_title": "Google Posts & Offers",
-    "feature_posts_desc": "Publish updates, weekend events, and promotional offers with coupon codes and call-to-action buttons straight to Google Search and Maps.",
-    "feature_posts_f1": "Events and limited-time offers",
-    "feature_posts_f2": "Promo codes and call-to-action buttons",
-    "feature_profile_title": "Profile & Hours Editing",
-    "feature_profile_desc": "Update regular hours, Ramadan and holiday hours, phone numbers, website links, and business attributes with instant save to Google.",
-    "feature_photos_title": "Categorized Photos",
-    "feature_photos_desc": "Upload high-quality venue photos to Google categorized by interior, exterior, food and drink, and menu items.",
-    "feature_insights_title": "Google Performance Insights",
-    "feature_insights_desc": "View verified Google metrics: profile views, calls, website visits, direction requests, and search queries customers use to find your venue.",
-    "feature_audit_title": "Profile Audit & Fixes",
-    "feature_audit_desc": "Instantly check your listing for missing attributes, incomplete hours, and optimization gaps with actionable fixes to strengthen your presence.",
-    "feature_assistant_title": "Venue AI Assistant",
-    "feature_assistant_desc": "An assistant trained on your venue details, menu, and policies to answer questions, draft announcements, and help you respond to feedback.",
-    "pricing_badge": "Pricing",
-    "pricing_title": "Simple, transparent",
-    "pricing_title_highlight": "pricing",
     "pricing_per_month": "/month",
     "pricing_custom": "Custom",
     "pricing_contact_sales": "Contact Sales",
-    "pricing_most_popular": "Most Popular",
     "pricing_note": "All plans include encrypted Google token storage and direct Google Business Profile API sync.",
     "pricing_compare_plans": "Compare all plans & features",
-    "faq_badge": "FAQ",
-    "faq_title": "Frequently asked",
-    "faq_title_highlight": "questions",
-    "faq_description": "Everything you need to know about NNH AI Studio for UAE venues.",
     "faq_q1": "How does connecting Google work and what access do you get?",
     "faq_a1": "You connect with one click using Google's official OAuth flow. We request standard permissions to manage your Google Business Profile (reviews, posts, photos, profile details, and performance insights). We never see or store your Google password, and you can revoke access at any time from your Google account.",
     "faq_q2": "Are review replies published automatically to Google?",
@@ -1068,16 +1017,6 @@
     "faq_a7": "Your data remains safe. If you downgrade to the Free plan, locations beyond your plan allowance are paused, but your past reviews, drafts, and profile history are kept securely so you can resume whenever you are ready.",
     "faq_q8": "Is my Google account safe?",
     "faq_a8": "Yes. We use Google's official Business Profile APIs. All OAuth access tokens are encrypted at rest with AES-256 encryption. We never access your personal emails, passwords, or unrelated services, and you can disconnect your account at any moment.",
-    "faq_still_questions": "Still have questions?",
-    "faq_contact_support": "Contact our team →",
-    "cta_badge": "Google Business Profile Management",
-    "cta_title_line1": "Your Google profile,",
-    "cta_title_line2": "handled in minutes.",
-    "cta_description": "Connect your Google Business Profile in two minutes. Start free with 1 location and 15 AI review replies a month — no credit card required.",
-    "cta_talk_to_sales": "Contact us",
-    "cta_benefit_1": "Setup in 2 minutes",
-    "cta_benefit_2": "Free plan, no card needed",
-    "cta_benefit_3": "Cancel or change anytime",
     "open_menu": "Open menu",
     "close_menu": "Close menu"
   },
@@ -3200,14 +3139,6 @@
       "earlier_post_title": "New photos of the venue",
       "earlier_post_when": "Last week"
     },
-    "hero": {
-      "badge": "Built for UAE venues",
-      "title_line1": "Your Google profile,",
-      "title_line2": "handled.",
-      "description": "Replies in Arabic and English, events and offers, hours that are always right. Built for restaurants, lounges and salons in the UAE.",
-      "start_free": "Start free",
-      "see_pricing": "See pricing"
-    },
     "check": {
       "placeholder": "Search your venue on Google…",
       "subtext": "Free · 10 seconds · no sign-up",
@@ -3391,75 +3322,6 @@
     "p_google_rejected": "Google didn't accept: {detail}",
     "p_avatar_upload_failed": "Failed to upload avatar: {detail}",
     "p_database_error": "Database error: {detail}"
-  },
-  "home_story": {
-    "reviews": {
-      "title": "Every review gets a reply, in the reviewer's language.",
-      "body": "NNH drafts a reply in your venue's tone. You read it, change it if you like, and publish it to Google in one tap.",
-      "point_1": "Replies in Arabic and English",
-      "point_2": "Nothing is published without your approval",
-      "point_3": "On Pro, 4 and 5-star reviews can be answered automatically",
-      "owner_reply": "Reply from the owner",
-      "published": "Published",
-      "draft": "Draft ready",
-      "edit": "Edit",
-      "approve": "Approve",
-      "items": {
-        "a": {
-          "name": "حصة م.",
-          "when": "2 days ago",
-          "text": "الخدمة ممتازة والجلسة الخارجية رائعة في المساء.",
-          "reply": "شكرًا حصة! يسعدنا أنّ الجلسة الخارجية أعجبتك، وننتظرك مجددًا."
-        },
-        "b": {
-          "name": "James R.",
-          "when": "Today",
-          "text": "Good food, but we waited a while for a table on Friday.",
-          "reply": "Thanks James. Fridays get busy, so we've added staff for the evening rush. Hope to see you again soon."
-        }
-      }
-    },
-    "posts": {
-      "title": "Offers and events, right where customers search.",
-      "body": "Post an offer, an event or an update to your Google profile. AI writes the first draft, you add the details, and it shows on Google Search and Maps.",
-      "kind_offer": "Offer",
-      "kind_event": "Event",
-      "kind_update": "Update"
-    },
-    "compare": {
-      "title": "See how you compare with venues near you.",
-      "body": "We compare your reviews, your rating and how recent your reviews are with similar venues within 2 km, using Google's public data.",
-      "cta": "Check your venue",
-      "rank_line": "By reviews, among night clubs within 2 km",
-      "rows": {
-        "first": "1st nearby",
-        "second": "2nd nearby",
-        "third": "3rd nearby",
-        "you": "You"
-      }
-    },
-    "seasons": {
-      "title": "Correct hours in Ramadan, on Eid and on National Day.",
-      "body": "Set special hours for each occasion in a minute. They are saved to Google directly, so customers know when you are open.",
-      "saved": "Saved to Google",
-      "items": {
-        "ramadan": {
-          "name": "Ramadan",
-          "when": "The whole month",
-          "hours": "8 PM – 3 AM"
-        },
-        "eid": {
-          "name": "Eid Al Fitr",
-          "when": "3 days",
-          "hours": "4 PM – 3 AM"
-        },
-        "national_day": {
-          "name": "National Day",
-          "when": "2 December",
-          "hours": "6 PM – 4 AM"
-        }
-      }
-    }
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -3677,6 +3539,81 @@
         "why": "Attributes such as payment methods and amenities answer common questions.",
         "action": "Set attributes"
       }
+    }
+  },
+  "home_v3": {
+    "start_free": "Start free",
+    "see_pricing": "See pricing",
+    "hero": {
+      "eyebrow": "Why NNH",
+      "before": "Replies ready for your customers, and you",
+      "accent": "relaxed.",
+      "muted": "Nothing is posted until you approve.",
+      "description": "NNH AI Studio drafts replies to your Google reviews and posts, keeps an eye on how your profile performs, and you review and approve with one tap. Built for restaurants, cafes and lounges in the UAE."
+    },
+    "flow": {
+      "review_label": "New review",
+      "draft_label": "Reply draft ready",
+      "published_label": "Posted to Google after your approval",
+      "stars_label": "Two stars out of five",
+      "review_text": "Service was slow tonight and we waited a long time for a table.",
+      "draft_text": "Thank you for your feedback, and we are sorry about the wait. We will review how we seat tables, and we would love to welcome you back.",
+      "published_text": "Reply posted"
+    },
+    "features": {
+      "eyebrow": "What it does",
+      "before": "Everything your Google profile needs,",
+      "accent": "in one place.",
+      "reviews_title": "Reviews",
+      "reviews_body": "Every new review arrives with a reply draft in Arabic or English, ready to review and edit.",
+      "posts_title": "Posts",
+      "posts_body": "Posts for offers, events and seasons, written for you and scheduled once you approve.",
+      "profile_title": "Profile and performance",
+      "profile_body": "Alerts for what your profile is missing, and a clear read on searches, calls and direction requests."
+    },
+    "diagram": {
+      "eyebrow": "How it works",
+      "before": "Three simple steps,",
+      "accent": "and you make the call.",
+      "google_title": "Your Google profile",
+      "google_body": "Reviews, questions and searches",
+      "nnh_title": "NNH AI Studio",
+      "nnh_body": "Drafts replies and posts and tracks performance",
+      "you_title": "You",
+      "you_body": "Approve with one tap",
+      "check_1": "Nothing is posted before you approve",
+      "check_2": "Works in Arabic and English",
+      "check_3": "Set up in two minutes"
+    },
+    "steps": {
+      "eyebrow": "Get started",
+      "before": "Ready in two minutes,",
+      "accent": "no fuss.",
+      "s1_title": "Connect",
+      "s1_body": "Connect your business profile through the official Google integration.",
+      "s1_inset": "Google Business Profile ✓ Connected",
+      "s2_title": "Review",
+      "s2_body": "Read the drafts NNH AI Studio prepared for you.",
+      "s2_inset": "3 drafts waiting for review",
+      "s3_title": "Approve",
+      "s3_body": "Approve with one tap, and only then is the reply posted.",
+      "s3_inset": "Approved ✓ Posted to Google"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "before": "Clear pricing,",
+      "accent": "no hidden fees."
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "before": "Questions",
+      "accent": "owners ask."
+    },
+    "cta": {
+      "eyebrow": "Get started",
+      "before": "Your Google profile,",
+      "accent": "ready in two minutes.",
+      "body": "Start free with one business and 15 AI replies a month."
     }
   }
 }
