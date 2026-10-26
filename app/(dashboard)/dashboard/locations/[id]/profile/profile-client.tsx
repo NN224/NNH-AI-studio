@@ -7,24 +7,19 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import { goToPublicPage } from "@/lib/i18n/navigate";
-import type {
-  ProfileCompleteness,
-  ProfileField,
+import type { CategorySuggestion } from "@/lib/profile/category-suggestions";
+import {
+  type ProfileCompleteness,
+  type ProfileField,
+  type ProfileGap,
 } from "@/lib/profile/completeness";
 import { useProfileData, type ProfileData } from "./hooks/use-profile-data";
-import {
-  BasicInfoSection,
-  BrandingSection,
-  DescriptionSection,
-  HoursSection,
-  LocationSection,
-  SocialSection,
-} from "./_components";
 import { DetailsAccordion } from "./_components/hub/details-accordion";
 import { EditorPanel } from "./_components/hub/editor-panel";
 import { GapsColumn } from "./_components/hub/gaps-column";
 import { PlaceCard, type PlaceCardFacts } from "./_components/hub/place-card";
+import { renderProfileSection } from "./_components/hub/render-section";
+import { SectionBody } from "./_components/hub/section-body";
 import {
   FIELD_SECTION,
   gapCounts,
@@ -42,6 +37,7 @@ interface ProfileClientProps {
   facts: PlaceCardFacts;
   attributeCount: number;
   photoCount: number;
+  categorySuggestions: CategorySuggestion[];
   /** Rendered on the server; mounted only while their row or panel is open. */
   attributesEditor: React.ReactNode;
   photosEditor: React.ReactNode;
@@ -53,6 +49,12 @@ interface OpenEditor {
   origin: "card" | "list";
   /** The place-card part that was clicked, when opened from the card or a gap. */
   field: ProfileField | null;
+  /** The gap whose button opened it: that gap's input is focused. */
+  gap: string | null;
+  /** Open in edit mode (any click on the card or a gap button). */
+  edit: boolean;
+  /** Changes on every click, so the editor is rebuilt and focus lands again. */
+  nonce: number;
 }
 
 export function ProfileClient({
@@ -64,6 +66,7 @@ export function ProfileClient({
   facts,
   attributeCount,
   photoCount,
+  categorySuggestions,
   attributesEditor,
   photosEditor,
 }: ProfileClientProps): React.JSX.Element {
@@ -82,7 +85,14 @@ export function ProfileClient({
     const apply = (): void => {
       const key = sectionForHash(window.location.hash);
       if (key === null) return;
-      setOpen({ key, origin: "list", field: null });
+      setOpen({
+        key,
+        origin: "list",
+        field: null,
+        gap: null,
+        edit: false,
+        nonce: 0,
+      });
       window.setTimeout(
         () => document.getElementById(key)?.scrollIntoView({ block: "start" }),
         50,
@@ -109,55 +119,74 @@ export function ProfileClient({
   const renderSection = (
     key: SectionKey,
     startEditing: boolean,
-  ): React.ReactNode => {
-    const common = {
+    gap: string | null,
+  ): React.ReactNode =>
+    renderProfileSection(key, {
       data,
+      locationId,
       onUpdate: updateSection,
       isUpdating,
-      disabled: isGoogleExpired,
+      isGoogleExpired,
       startEditing,
-    };
-    switch (key) {
-      case "basic-info":
-        return <BasicInfoSection {...common} />;
-      case "hours":
-        return <HoursSection {...common} />;
-      case "description":
-        return (
-          <DescriptionSection
-            {...common}
-            locationId={locationId}
-            canOptimizeDescription={canOptimizeDescription}
-            onUpgradeClick={() => goToPublicPage("/pricing")}
-          />
-        );
-      case "location":
-        return <LocationSection {...common} />;
-      case "branding":
-        return (
-          <BrandingSection
-            data={data}
-            locationId={locationId}
-            disabled={isGoogleExpired}
-          />
-        );
-      case "social":
-        return <SocialSection {...common} locationId={locationId} />;
-      case "attributes":
-        return attributesEditor;
-      case "photos":
-        return photosEditor;
-    }
-  };
+      gap,
+      canOptimizeDescription,
+      categorySuggestions,
+      attributesEditor,
+      photosEditor,
+    });
 
-  const selectField = (field: ProfileField): void =>
-    setOpen({ key: FIELD_SECTION[field], origin: "card", field });
+  const selectGap = (gap: ProfileGap): void =>
+    setOpen({
+      key: FIELD_SECTION[gap.field],
+      origin: "card",
+      field: gap.field,
+      gap: gap.id,
+      edit: true,
+      nonce: Date.now(),
+    });
+  const selectField = (field: ProfileField): void => {
+    const gap = completeness.gaps.find((g) => g.field === field);
+    if (gap !== undefined) return selectGap(gap);
+    setOpen({
+      key: FIELD_SECTION[field],
+      origin: "card",
+      field,
+      gap: null,
+      edit: true,
+      nonce: Date.now(),
+    });
+  };
   const toggleRow = (key: SectionKey): void =>
     setOpen((cur) =>
       cur?.key === key && cur.origin === "list"
         ? null
-        : { key, origin: "list", field: null },
+        : {
+            key,
+            origin: "list",
+            field: null,
+            gap: null,
+            edit: false,
+            nonce: 0,
+          },
     );
+  // A warning row inside an opened section: stay where the section is, edit the gap's field.
+  const fixInPlace = (gap: ProfileGap): void =>
+    setOpen((cur) =>
+      cur === null
+        ? cur
+        : { ...cur, gap: gap.id, edit: true, nonce: Date.now() },
+    );
+  const body = (cur: OpenEditor): React.ReactNode => (
+    <SectionBody
+      key={cur.nonce}
+      section={cur.key}
+      gaps={completeness.gaps}
+      focusGap={cur.gap}
+      onFix={fixInPlace}
+    >
+      {renderSection(cur.key, cur.edit, cur.gap)}
+    </SectionBody>
+  );
   const problems = new Set(completeness.gaps.map((g) => g.field));
 
   return (
@@ -212,11 +241,11 @@ export function ProfileClient({
               section={open.key}
               onClose={() => setOpen(null)}
             >
-              {renderSection(open.key, true)}
+              {body(open)}
             </EditorPanel>
           )}
         </section>
-        <GapsColumn completeness={completeness} onSelect={selectField} />
+        <GapsColumn completeness={completeness} onSelect={selectGap} />
       </div>
 
       <DetailsAccordion
@@ -225,7 +254,11 @@ export function ProfileClient({
         gapCounts={gapCounts(completeness.gaps)}
         attributeCount={attributeCount}
         photoCount={photoCount}
-        renderSection={(key) => renderSection(key, false)}
+        renderSection={(key) =>
+          open !== null && open.origin === "list" && open.key === key
+            ? body(open)
+            : null
+        }
       />
     </div>
   );

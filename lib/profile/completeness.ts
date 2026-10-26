@@ -83,7 +83,12 @@ export interface CompletenessInput {
   photoCount: number;
 }
 
-const VENUE_SOCIALS = ["instagram", "facebook", "whatsapp", "tiktok"] as const;
+export const VENUE_SOCIALS = [
+  "instagram",
+  "facebook",
+  "whatsapp",
+  "tiktok",
+] as const;
 const SOCIAL_ATTRIBUTE =
   /url_(facebook|instagram|twitter|youtube|linkedin|tiktok|pinterest|whatsapp)$/;
 const MENU_CATEGORY =

@@ -36,6 +36,8 @@ interface UseAttributesStateParams {
   primaryCategoryId: string | null;
   regionCode: string;
   initialFilter?: "all" | "missing";
+  /** Open the group holding this attribute (the gap the user came from). */
+  focusAttributeId?: string | null;
 }
 
 export function useAttributesState({
@@ -43,6 +45,7 @@ export function useAttributesState({
   primaryCategoryId,
   regionCode,
   initialFilter = "all",
+  focusAttributeId = null,
 }: UseAttributesStateParams) {
   const locale = useLocale();
   const t = useAttrTranslations();
@@ -218,9 +221,12 @@ export function useAttributesState({
   // Expand first group by default
   useEffect(() => {
     if (sortedGroups.length > 0 && expandedGroups.size === 0) {
-      setExpandedGroups(new Set([sortedGroups[0].groupName]));
+      const holder = sortedGroups.find((g) =>
+        g.attributes.some((a) => a.metadata.attributeId === focusAttributeId),
+      );
+      setExpandedGroups(new Set([(holder ?? sortedGroups[0]).groupName]));
     }
-  }, [sortedGroups, expandedGroups.size]);
+  }, [sortedGroups, expandedGroups.size, focusAttributeId]);
 
   // Filter groups by query and active tab
   const filteredGroups = useMemo(

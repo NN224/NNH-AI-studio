@@ -186,6 +186,7 @@ export function AttributeItem({
         {metadata.valueType === "URL" && (
           <Input
             type="url"
+            id={`attribute-${metadata.attributeId}`}
             disabled={disabled}
             aria-label={displayName}
             value={typeof value === "string" ? value : ""}

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { getEntitlements } from "@/app/data/subscription";
 import { getLocationMedia } from "@/app/data/media";
+import { getCategorySuggestions } from "@/app/data/category-suggestions";
 import { getProfileCompleteness } from "@/app/data/profile-completeness";
 import { countSetAttributes } from "@/lib/profile/completeness";
 import { normalizeServiceArea } from "@/lib/profile/service-area";
@@ -59,7 +60,7 @@ export default async function ProfilePage({
   params,
 }: ProfilePageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
-  const [profile, entitlements, accountRows, mediaRows, attrRows] =
+  const [profile, entitlements, accountRows, mediaRows, attrRows, suggestions] =
     await Promise.all([
       getProfileCompleteness(locationId),
       getEntitlements(),
@@ -75,6 +76,7 @@ export default async function ProfilePage({
         .from(locations)
         .where(eq(locations.id, locationId))
         .limit(1),
+      getCategorySuggestions(locationId),
     ]);
 
   if (profile === null || mediaRows === null) {
@@ -108,6 +110,7 @@ export default async function ProfilePage({
         }}
         attributeCount={countSetAttributes(attributes)}
         photoCount={facts.photoCount}
+        categorySuggestions={suggestions}
         attributesEditor={
           <AttributesClient
             locationId={location.id}

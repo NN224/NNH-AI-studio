@@ -1,15 +1,15 @@
 import type React from "react";
-import { AlertTriangle, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import type {
   ProfileCompleteness,
-  ProfileField,
+  ProfileGap,
 } from "@/lib/profile/completeness";
+import { GapCard } from "./gap-card";
 
 interface GapsColumnProps {
   completeness: ProfileCompleteness;
-  onSelect: (field: ProfileField) => void;
+  onSelect: (gap: ProfileGap) => void;
 }
 
 /** Only what is missing, each with the action that opens the matching editor. */
@@ -26,23 +26,7 @@ export function GapsColumn({
             {t("gaps_title")}
           </h2>
           {completeness.gaps.map((gap) => (
-            <div
-              key={gap.id}
-              className="space-y-2 rounded-lg border border-warning-border/40 bg-warning-bg/10 p-3"
-            >
-              <p className="flex items-center gap-2 text-sm font-medium text-warning">
-                <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-                {t(`gaps.${gap.id}.title`)}
-              </p>
-              <p className="text-sm text-muted-foreground">{t(gap.why)}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onSelect(gap.field)}
-              >
-                {t(`gaps.${gap.id}.action`)}
-              </Button>
-            </div>
+            <GapCard key={gap.id} gap={gap} onFix={onSelect} />
           ))}
         </section>
       )}

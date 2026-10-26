@@ -8,8 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
 import { CategorySearch } from "./category-search";
+import { CategorySuggestionChips } from "./category-suggestion-chips";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
+import {
+  MAX_ADDITIONAL_CATEGORIES,
+  type CategorySuggestion,
+} from "@/lib/profile/category-suggestions";
 import { useTranslations } from "next-intl";
 
 // ============================================================================
@@ -23,6 +28,8 @@ interface BasicInfoSectionProps {
   /** Opens straight in edit mode (used when a place-card part is clicked). */
   startEditing?: boolean;
   disabled?: boolean;
+  /** Real-data additional categories worth adding (may be empty). */
+  categorySuggestions?: CategorySuggestion[];
 }
 
 interface CategoryOption {
@@ -40,6 +47,7 @@ export function BasicInfoSection({
   isUpdating,
   disabled,
   startEditing = false,
+  categorySuggestions = [],
 }: BasicInfoSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const tSettings = useTranslations("settings");
@@ -81,6 +89,20 @@ export function BasicInfoSection({
     setPrimaryCategory(getPrimaryCategory(data));
     setAdditionalCategories(data.additionalCategories ?? []);
   }, [data]);
+
+  const addCategory = (cat: CategoryOption): void =>
+    setAdditionalCategories((cur) =>
+      cur.length >= MAX_ADDITIONAL_CATEGORIES ||
+      cur.some((c) => c.categoryId === cat.categoryId)
+        ? cur
+        : [...cur, cat],
+    );
+  const pendingSuggestions =
+    additionalCategories.length >= MAX_ADDITIONAL_CATEGORIES
+      ? []
+      : categorySuggestions.filter(
+          (s) => !additionalCategories.some((c) => c.categoryId === s.name),
+        );
 
   // Handle save
   const handleSave = async (): Promise<void> => {
@@ -177,16 +199,16 @@ export function BasicInfoSection({
               id="profile-additional-category"
               value={null}
               onChange={(cat) => {
-                if (
-                  cat !== null &&
-                  !additionalCategories.find(
-                    (c) => c.categoryId === cat.categoryId,
-                  )
-                ) {
-                  setAdditionalCategories([...additionalCategories, cat]);
-                }
+                if (cat !== null) addCategory(cat);
               }}
+              suggestedCategories={pendingSuggestions}
               regionCode={data.address?.regionCode ?? "AE"}
+            />
+            <CategorySuggestionChips
+              suggestions={pendingSuggestions}
+              onAdd={(s) =>
+                addCategory({ displayName: s.displayName, categoryId: s.name })
+              }
             />
             {additionalCategories.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">

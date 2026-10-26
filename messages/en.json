@@ -3506,6 +3506,15 @@
     "gaps_title": "What your profile is missing",
     "done_title": "Completed",
     "networks_note": "Only Instagram, Facebook, WhatsApp and TikTok count. Other social networks are optional and do not change the percentage.",
+    "suggested_categories_title": "Suggested categories",
+    "suggestion_reason": {
+      "search": "Customers search for “{term}”",
+      "attribute": {
+        "live_music": "Your profile mentions live music",
+        "karaoke": "Your profile mentions karaoke nights"
+      },
+      "related": "A common category for places like yours"
+    },
     "edit_part": "Edit {part}",
     "close_editor": "Close",
     "details_title": "All details",

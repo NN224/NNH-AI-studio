@@ -11,6 +11,7 @@ export function useSocialProfiles(
   value: SocialProfiles | null,
   onChange: (value: SocialProfiles) => void,
   locationId?: string,
+  startPlatform?: string,
 ) {
   const [editingPlatform, setEditingPlatform] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState("");
@@ -20,6 +21,15 @@ export function useSocialProfiles(
     {},
   );
   const hasInitialSynced = useRef(false);
+  const pendingStart = useRef(startPlatform ?? null);
+  // Taken once at mount: the link already saved for the platform to focus, if any.
+  const startHadLink = useRef(
+    Boolean(
+      (value as Record<string, string | null | undefined> | null)?.[
+        startPlatform ?? ""
+      ],
+    ),
+  );
 
   // Stable reference to onChange to avoid re-triggering effects
   const onChangeRef = useRef(onChange);
@@ -59,6 +69,16 @@ export function useSocialProfiles(
           }
 
           setAttributeProfiles(socialUrls);
+          const start = pendingStart.current;
+          pendingStart.current = null;
+          if (
+            start !== null &&
+            !socialUrls[start as keyof SocialProfiles] &&
+            !startHadLink.current
+          ) {
+            setEditingPlatform(start);
+            setInputValue("");
+          }
           hasInitialSynced.current = false; // Allow sync for new data
         }
       } catch (err) {

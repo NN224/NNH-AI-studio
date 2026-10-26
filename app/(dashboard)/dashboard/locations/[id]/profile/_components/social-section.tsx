@@ -77,6 +77,8 @@ interface SocialSectionProps {
   isUpdating: boolean;
   /** Opens straight in edit mode (used when a place-card part is clicked). */
   startEditing?: boolean;
+  /** Network whose URL input opens focused (the first missing one). */
+  startPlatform?: string;
   disabled?: boolean;
 }
 
@@ -87,6 +89,7 @@ export function SocialSection({
   isUpdating,
   disabled,
   startEditing = false,
+  startPlatform,
 }: SocialSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(startEditing);
@@ -130,6 +133,7 @@ export function SocialSection({
             value={localProfiles}
             onChange={setLocalProfiles}
             locationId={locationId}
+            startPlatform={startPlatform}
           />
 
           {/* Tips */}

@@ -15,6 +15,8 @@ interface SocialProfilesEditorProps {
   onChange: (value: SocialProfiles) => void;
   disabled?: boolean;
   locationId?: string; // Optional: if provided, will load from Google attributes
+  /** Open this network's URL input focused once the saved links have loaded. */
+  startPlatform?: string;
 }
 
 export function SocialProfilesEditor({
@@ -22,6 +24,7 @@ export function SocialProfilesEditor({
   onChange,
   disabled,
   locationId,
+  startPlatform,
 }: SocialProfilesEditorProps): React.ReactElement {
   const t = useTranslations("socialProfiles");
   const {
@@ -37,7 +40,7 @@ export function SocialProfilesEditor({
     handleSave,
     handleRemove,
     handleCancel,
-  } = useSocialProfiles(value, onChange, locationId);
+  } = useSocialProfiles(value, onChange, locationId, startPlatform);
 
   if (isLoading === true) {
     return (

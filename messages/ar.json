@@ -3506,6 +3506,15 @@
     "gaps_title": "ما ينقص ملفك",
     "done_title": "ما اكتمل",
     "networks_note": "تُحتسب Instagram وFacebook وWhatsApp وTikTok فقط. الشبكات الأخرى اختيارية ولا تؤثر في النسبة.",
+    "suggested_categories_title": "فئات مقترحة",
+    "suggestion_reason": {
+      "search": "يبحث العملاء عن «{term}»",
+      "attribute": {
+        "live_music": "يذكر ملفك الموسيقى الحية",
+        "karaoke": "يذكر ملفك ليالي الكاريوكي"
+      },
+      "related": "فئة شائعة لمؤسسات مثل مؤسستك"
+    },
     "edit_part": "تعديل {part}",
     "close_editor": "إغلاق",
     "details_title": "جميع التفاصيل",

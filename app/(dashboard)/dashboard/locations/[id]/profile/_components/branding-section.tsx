@@ -114,6 +114,7 @@ export function BrandingSection({
               minHeight={250}
               trigger={
                 <Button
+                  id="profile-upload-logo"
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("upload_logo")}
@@ -155,6 +156,7 @@ export function BrandingSection({
               minHeight={608}
               trigger={
                 <Button
+                  id="profile-upload-cover"
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("upload_cover")}

@@ -97,6 +97,7 @@ export function MediaClient({
         />
         {/* The section's one main action. */}
         <Button
+          id="profile-upload-photo"
           type="button"
           size="sm"
           className="shrink-0"

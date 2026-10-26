@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
+import { useContext } from "react";
+import { AttributeFocusContext } from "../hub/gap-marks";
 import { isAttributeConfigured } from "./utils";
 import { useAttrTranslations } from "./use-attr-translations";
 import { useAttributesState } from "./use-attributes-state";
@@ -30,6 +32,7 @@ export function AttributesClient({
   initialFilter = "all",
 }: AttributesClientProps): React.JSX.Element {
   const t = useAttrTranslations();
+  const focusAttributeId = useContext(AttributeFocusContext);
 
   const {
     filteredGroups,
@@ -57,6 +60,7 @@ export function AttributesClient({
     primaryCategoryId,
     regionCode,
     initialFilter,
+    focusAttributeId,
   });
 
   return (
