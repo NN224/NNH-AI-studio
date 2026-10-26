@@ -13,18 +13,13 @@ export function ChatBubble(): React.JSX.Element {
   return (
     <Button
       onClick={toggle}
-      variant="outline"
+      variant="default"
       size="auto"
-      className="fixed bottom-6 right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full ring-1 ring-ui-12/10 shadow-lg bg-ui-3 text-ui-12 hover:bg-ui-4"
+      className="fixed bottom-6 end-6 z-50 size-12 sm:size-14 rounded-full shadow-md"
       aria-label={isOpen ? t("close") : t("bubble_tooltip")}
       title={isOpen ? t("close") : t("bubble_tooltip")}
     >
-      {isOpen ? (
-        <X className="size-6" />
-      ) : (
-        <MessageCircle className="size-6" />
-      )}
-
+      {isOpen ? <X className="size-6" /> : <MessageCircle className="size-6" />}
     </Button>
   );
 }

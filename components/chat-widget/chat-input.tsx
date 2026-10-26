@@ -20,11 +20,9 @@ export function ChatInput({
   onChange,
   onSend,
   isLoading,
-  locale,
 }: ChatInputProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const isRTL = locale === "ar";
 
   // Auto-resize textarea
   useEffect(() => {
@@ -54,14 +52,14 @@ export function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-3 border-t border-ui-3 bg-ui-2/50"
+      className="border-t border-border bg-ui-1 p-3"
     >
       <div
         className={cn(
           "flex items-end gap-2",
-          "bg-ui-3 rounded-xl px-3 py-2",
+          "rounded-md border border-border bg-ui-1 py-1.5 ps-3 pe-1.5",
+          "focus-within:border-ring",
         )}
-        dir={isRTL ? "rtl" : "ltr"}
       >
         <Textarea
           ref={textareaRef}
@@ -78,7 +76,7 @@ export function ChatInput({
             "text-ui-12",
             "min-h-[24px] max-h-[100px]",
           )}
-          dir={isRTL ? "rtl" : "ltr"}
+          dir="auto"
         />
 
         <Button

@@ -17,12 +17,10 @@ interface HandoffPromptProps {
 }
 
 export function HandoffPrompt({
-  locale,
   onClose,
   onSubmit,
 }: HandoffPromptProps): React.JSX.Element {
   const t = useTranslations("chatWidget");
-  const isRTL = locale === "ar";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -59,9 +57,9 @@ export function HandoffPrompt({
   };
 
   return (
-    <div className="absolute inset-0 bg-ui-1/95 flex flex-col animate-in fade-in-0 duration-200">
+    <div className="absolute inset-0 bg-ui-1 flex flex-col animate-in fade-in-0 duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-ui-3">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <h3 className="text-sm font-medium text-ui-12">{t("handoff_title")}</h3>
         <Button onClick={onClose} variant="ghost" size="icon-xs">
           <X className="w-4 h-4" />
@@ -69,7 +67,7 @@ export function HandoffPrompt({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="flex-1 overflow-y-auto p-4">
         {success ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <CheckCircle className="w-12 h-12 text-success mb-3" />
@@ -104,7 +102,7 @@ export function HandoffPrompt({
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("handoff_form_name")}
                   className="w-full text-ui-12"
-                  dir={isRTL ? "rtl" : "ltr"}
+                  dir="auto"
                 />
               </div>
 
@@ -130,7 +128,7 @@ export function HandoffPrompt({
                   required
                   rows={3}
                   className="w-full resize-none text-ui-12"
-                  dir={isRTL ? "rtl" : "ltr"}
+                  dir="auto"
                 />
               </div>
 

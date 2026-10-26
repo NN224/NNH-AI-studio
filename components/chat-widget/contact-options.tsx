@@ -19,12 +19,12 @@ export function ContactOptions({
   const t = useTranslations("chatWidget");
 
   return (
-    <Card size="compact" className="mx-4 my-2 gap-3 bg-ui-2/50">
-      <p className="text-sm text-ui-8 text-center">
+    <Card size="compact" className="mx-4 my-2 gap-3">
+      <p className="text-sm text-muted-foreground">
         {t("contact_options_title")}
       </p>
 
-      <div className="flex gap-3 justify-center">
+      <div className="flex flex-wrap gap-2">
         {/* WhatsApp Badge */}
         <Button
           onClick={onWhatsAppClick}
@@ -33,7 +33,6 @@ export function ContactOptions({
           className={cn(
             "rounded-full bg-social-whatsapp hover:bg-social-whatsapp-hover",
             "text-ui-12",
-            "shadow-lg shadow-social-whatsapp/20",
           )}
         >
           <svg viewBox="0 0 24 24" className="size-5 fill-current">
@@ -47,10 +46,7 @@ export function ContactOptions({
           onClick={onFormClick}
           variant="default"
           size="lg"
-          className={cn(
-            "rounded-full",
-            "shadow-lg shadow-primary/20",
-          )}
+          className={cn("rounded-full")}
         >
           <FileText className="size-5" />
           {t("contact_form")}
