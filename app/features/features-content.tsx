@@ -3,8 +3,12 @@
 import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import Image from "next/image";
+import { SiteHeader, SiteFooter } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
 import {
   MessageSquare,
   MapPin,
@@ -16,14 +20,14 @@ import {
   Camera,
   Calendar,
   Bell,
-  ArrowRight,
   Check,
-  ArrowLeft,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export default function FeaturesContent(): React.ReactElement {
   const t = useTranslations("features");
+  const tb = useTranslations("blueprint_sales");
+  const th = useTranslations("home_v3");
 
   const mainFeatures = [
     {
@@ -36,7 +40,6 @@ export default function FeaturesContent(): React.ReactElement {
         t("main_ai_b3"),
         t("main_ai_b4"),
       ],
-      color: "bg-info-bg/10 text-info",
     },
     {
       icon: MapPin,
@@ -48,7 +51,6 @@ export default function FeaturesContent(): React.ReactElement {
         t("main_multiloc_b3"),
         t("main_multiloc_b4"),
       ],
-      color: "bg-purple-500/10 text-purple-400",
     },
   ];
 
@@ -95,165 +97,117 @@ export default function FeaturesContent(): React.ReactElement {
     },
   ];
 
-  return (
-    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
-      {/* Header */}
-      <header className="border-b border-ui-2">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/nnh-logo.png"
-              alt="NNH AI Studio"
-              width={24}
-              height={24}
-            />
-            <span className="text-ui-12 font-medium text-sm">
-              NNH AI Studio
-            </span>
-          </Link>
-          <Button
-            asChild
-            variant="ghost"
-            size="auto"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
-          >
-            <Link href="/">
-              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-              {t("back")}
-            </Link>
-          </Button>
-        </div>
-      </header>
+  const rows = [
+    additionalFeatures.slice(0, 3),
+    additionalFeatures.slice(3, 6),
+    additionalFeatures.slice(6),
+  ];
 
-      {/* Hero */}
-      <section className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <span className="inline-block px-3 py-1 rounded-full bg-ui-2 border border-ui-3 text-caption font-medium text-ui-7 uppercase tracking-wider mb-6">
-          {t("badge")}
-        </span>
-        <h1 className="text-4xl md:text-5xl font-semibold text-ui-12 mb-6 tracking-tight">
-          {t("hero_title_line1")}
-          <br />
-          <span className="text-primary">{t("hero_title_line2")}</span>
-        </h1>
-        <p className="text-lg text-ui-7 max-w-2xl mx-auto mb-10">
-          {t("hero_description")}
-        </p>
-        <div className="flex justify-center gap-4">
-          <Button asChild size="lg" className="gap-2">
-            <Link href="/signup">
-              {t("cta_trial")}
-              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-            </Link>
+  return (
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
+      <SiteHeader />
+
+      <PageHero
+        eyebrow={t("badge")}
+        before={t("hero_title_line1")}
+        accent={t("hero_title_line2")}
+        description={t("hero_description")}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild size="lg">
+            <Link href="/signup">{t("cta_trial")}</Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/pricing">{t("cta_pricing")}</Link>
           </Button>
         </div>
-      </section>
+      </PageHero>
 
-      {/* Main Features */}
-      <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="grid md:grid-cols-2 gap-8">
-          {mainFeatures.map((feature) => (
-            <Card
-              key={feature.title}
-              size="compact"
-              className="p-8 hover:border-ui-4 transition-all"
-            >
-              <div
-                className={`w-12 h-12 rounded-xl ${feature.color} flex items-center justify-center mb-6`}
-              >
-                <feature.icon className="w-6 h-6" />
-              </div>
-              <h2 className="text-xl font-semibold text-ui-12 mb-3">
+      <SectionFrame index="02" className="flex flex-col gap-12 py-16 lg:py-24">
+        <SectionHeader
+          eyebrow={tb("features_main_eyebrow")}
+          accent={tb("features_main_accent")}
+        />
+        <HairlineColumns
+          columns={2}
+          framed
+          items={mainFeatures.map((feature) => (
+            <>
+              <feature.icon
+                className="size-6 text-primary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <h3 className="text-2xl font-semibold text-foreground">
                 {feature.title}
-              </h2>
-              <p className="text-ui-7 mb-6 leading-relaxed">
+              </h3>
+              <p className="leading-relaxed text-muted-foreground">
                 {feature.description}
               </p>
-              <ul className="space-y-2">
+              <ul className="mt-2 flex flex-col gap-2">
                 {feature.benefits.map((benefit) => (
                   <li
                     key={benefit}
-                    className="flex items-center gap-3 text-sm text-ui-8"
+                    className="flex items-center gap-2 rounded-sm border border-dashed border-border bg-background px-3 py-2 text-sm text-foreground"
                   >
-                    <Check className="w-4 h-4 text-primary flex-shrink-0" />
-                    {benefit}
+                    <Check
+                      className="size-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                    <span>{benefit}</span>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </>
+          ))}
+        />
+      </SectionFrame>
+
+      <SectionFrame index="03" className="flex flex-col gap-12 py-16 lg:py-24">
+        <SectionHeader
+          eyebrow={tb("features_more_eyebrow")}
+          accent={t("more_title")}
+        />
+        <div className="border-y border-border">
+          {rows.map((row) => (
+            <HairlineColumns
+              key={row[0]?.title}
+              className="[&:not(:first-child)]:border-t [&:not(:first-child)]:border-border md:py-8"
+              items={row.map((feature) => (
+                <>
+                  <feature.icon
+                    className="size-6 text-primary"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-xl font-semibold text-foreground">
+                    {feature.title}
+                  </h3>
+                  <p className="leading-relaxed text-muted-foreground">
+                    {feature.description}
+                  </p>
+                </>
+              ))}
+            />
           ))}
         </div>
-      </section>
+      </SectionFrame>
 
-      {/* Additional Features Grid */}
-      <section className="max-w-6xl mx-auto px-6 pb-20">
-        <h2 className="text-2xl font-semibold text-ui-12 mb-8 text-center">
-          {t("more_title")}
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {additionalFeatures.map((feature) => (
-            <Card
-              key={feature.title}
-              size="compact"
-              className="p-5 hover:border-ui-4 transition-all"
-            >
-              <feature.icon className="w-5 h-5 text-ui-6 mb-3" />
-              <h3 className="text-sm font-medium text-ui-12 mb-1">
-                {feature.title}
-              </h3>
-              <p className="text-xs text-ui-6">{feature.description}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <CtaCircle
+        index="04"
+        eyebrow={th("cta.eyebrow")}
+        accent={t("cta_ready_title")}
+        body={t("cta_ready_desc")}
+      >
+        <Button asChild size="lg">
+          <Link href="/signup">{t("cta_trial")}</Link>
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link href="/pricing">{t("cta_pricing")}</Link>
+        </Button>
+      </CtaCircle>
 
-      {/* CTA */}
-      <section className="max-w-4xl mx-auto px-6 pb-20 text-center">
-        <Card
-          size="compact"
-          className="p-10 bg-gradient-to-b from-primary/10 to-ui-2/50 border-primary/20"
-        >
-          <h2 className="text-2xl font-semibold text-ui-12 mb-4">
-            {t("cta_ready_title")}
-          </h2>
-          <p className="text-ui-7 mb-8">{t("cta_ready_desc")}</p>
-          <Button asChild variant="outline" size="lg" className="gap-2">
-            <Link href="/signup">
-              {t("cta_trial")}
-              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-            </Link>
-          </Button>
-        </Card>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-ui-2 py-8 mt-auto">
-        <div className="max-w-6xl mx-auto px-6 flex justify-between items-center text-xs text-ui-5">
-          <span>© {new Date().getFullYear()} NNH AI Studio</span>
-          <div className="flex gap-6">
-            <Link
-              href="/pricing"
-              className="hover:text-ui-12 transition-colors"
-            >
-              {t("footer_pricing")}
-            </Link>
-            <Link
-              href="/contact"
-              className="hover:text-ui-12 transition-colors"
-            >
-              {t("footer_contact")}
-            </Link>
-            <Link
-              href="/privacy"
-              className="hover:text-ui-12 transition-colors"
-            >
-              {t("footer_privacy")}
-            </Link>
-          </div>
-        </div>
-      </footer>
-    </div>
+      <SiteFooter />
+    </main>
   );
 }

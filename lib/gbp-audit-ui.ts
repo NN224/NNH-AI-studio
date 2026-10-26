@@ -10,6 +10,7 @@ interface GbpAuditUiCopy {
   faqs: GbpAuditFaq[];
   heroBadge: string;
   heroTitle: string;
+  heroAccent: string;
   heroDescription: string;
 }
 
@@ -45,6 +46,7 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
     ],
     heroBadge: "Free check · no sign-up",
     heroTitle: "How does your venue compare with the ones near you?",
+    heroAccent: "the ones near you",
     heroDescription:
       "Search your venue and see where it stands on Google Maps against similar venues within 2 km, plus what is missing from your profile.",
   },
@@ -59,27 +61,30 @@ const GBP_AUDIT_UI_COPY: Record<GbpAuditLocale, GbpAuditUiCopy> = {
       {
         question: "من أين تأتي البيانات؟",
         answer:
-          "من البيانات التي تعرضها Google للعموم على \"خرائط Google\" فقط، دون أي تخمين أو تقدير. وإذا كان عدد المؤسسات المماثلة القريبة منك غير كافٍ، نوضّح ذلك بدلًا من عرض ترتيب.",
+          'من البيانات التي تعرضها Google للعموم على "خرائط Google" فقط، دون أي تخمين أو تقدير. وإذا كان عدد المؤسسات المماثلة القريبة منك غير كافٍ، نوضّح ذلك بدلًا من عرض ترتيب.',
       },
       {
         question: "هل الفحص مجاني؟",
-        answer: "نعم، الفحص مجاني بالكامل ولا يتطلّب التسجيل، ويستغرق نحو 10 ثوانٍ.",
+        answer:
+          "نعم، الفحص مجاني بالكامل ولا يتطلّب التسجيل، ويستغرق نحو 10 ثوانٍ.",
       },
       {
-        question: "لماذا لا يتم التحقّق من بعض البنود إلا بعد ربط ملفي التجاري؟",
+        question:
+          "لماذا لا يتم التحقّق من بعض البنود إلا بعد ربط ملفي التجاري؟",
         answer:
           "لا تعرض Google للعموم الردود على المراجعات، والمشاركات الحديثة، والخدمات، ووصف المؤسسة بطريقة يمكننا قراءتها. وبعد ربط ملفك التجاري، نتحقّق منها خلال دقيقتين تقريبًا.",
       },
       {
-        question: "ما العوامل التي تؤثر في ترتيبي على \"خرائط Google\"؟",
+        question: 'ما العوامل التي تؤثر في ترتيبي على "خرائط Google"؟',
         answer:
           "ترتّب Google النتائج المحلية حسب مدى الصلة، والمسافة، والشهرة. ويسهم في الشهرة عدد المراجعات، والتقييم، وحداثة المراجعات، ودقة الفئات، واكتمال الملف التجاري.",
       },
     ],
     heroBadge: "فحص مجاني · بدون تسجيل",
     heroTitle: "كيف تبدو مؤسستك مقارنةً بالمؤسسات القريبة منها؟",
+    heroAccent: "بالمؤسسات القريبة منها",
     heroDescription:
-      "ابحث عن مؤسستك واعرف موقعها على \"خرائط Google\" مقارنةً بالمؤسسات المماثلة ضمن نطاق 2 كم، وما الذي ينقص ملفك التجاري.",
+      'ابحث عن مؤسستك واعرف موقعها على "خرائط Google" مقارنةً بالمؤسسات المماثلة ضمن نطاق 2 كم، وما الذي ينقص ملفك التجاري.',
   },
 };
 

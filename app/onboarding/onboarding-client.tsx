@@ -136,7 +136,7 @@ export function OnboardingClient(): React.ReactElement {
       />
 
       {/* Left Panel - Instructions */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 pt-24 lg:pt-16 relative overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 pt-24 lg:pt-16 relative overflow-y-auto border-e border-dashed border-border">
         <div className="relative z-10 max-w-md mx-auto lg:mx-0">
           {/* Logo */}
           <div className="flex items-center gap-2.5 mb-12">

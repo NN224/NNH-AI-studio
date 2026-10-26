@@ -22,7 +22,7 @@ export function ToneSelector({
       <label className="block text-sm font-medium text-foreground mb-3">
         {label}
       </label>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {toneOptions.map((t) => (
           <Button
             key={t.value}

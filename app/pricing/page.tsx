@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
 import { PricingContent } from "./pricing-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getEntitlements } from "@/app/data/subscription";
@@ -92,7 +93,8 @@ export default async function PricingPage(): Promise<React.ReactElement> {
             name: "Agency",
             price: "0",
             priceCurrency: "USD",
-            description: "10+ locations, custom pricing with white label and API",
+            description:
+              "10+ locations, custom pricing with white label and API",
           },
         },
       ],
@@ -100,10 +102,12 @@ export default async function PricingPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <>
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={pricingSchema} />
       <JsonLd data={faqSchema} />
+      <SiteHeader />
       <PricingContent hasPaidPlan={hasPaidPlan} />
-    </>
+      <SiteFooter />
+    </main>
   );
 }

@@ -186,11 +186,11 @@ export default async function BlogPostPage({
   };
 
   return (
-    <div className="min-h-screen bg-ui-1">
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <SiteHeader />
       <JsonLd data={articleSchema} />
       <JsonLd data={breadcrumbSchema} />
-      <main className="pb-20 pt-32">
+      <main>
         <BlogPostView post={post} relatedPosts={relatedPosts} />
       </main>
       <SiteFooter />

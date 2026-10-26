@@ -1,12 +1,17 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import { cn } from "@/lib/utils";
-import { logError } from "@/lib/logger";
-import { Activity, ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+
+import React, { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
+import { Button } from "@/components/ui/button";
+import { getBcp47Locale } from "@/lib/i18n/locale";
+import { logError } from "@/lib/logger";
+import { cn } from "@/lib/utils";
 import { ServiceRow } from "./_components/service-row";
 
 interface ServiceHealth {
@@ -22,6 +27,15 @@ interface HealthData {
   avgResponseTime: number;
   services: ServiceHealth[];
 }
+
+const DEFAULT_SERVICE_KEYS = [
+  "service_web_app",
+  "service_api",
+  "service_database",
+  "service_auth",
+  "service_jobs",
+  "service_storage",
+] as const;
 
 function normalizeHealthStatus(
   status: string | null | undefined,
@@ -48,12 +62,14 @@ function getServiceLabel(
   };
 
   const translationKey = serviceKeyMap[serviceName];
-  return translationKey ? t(translationKey) : serviceName;
+  return translationKey !== undefined ? t(translationKey) : serviceName;
 }
 
 export default function StatusContent(): React.JSX.Element {
   const t = useTranslations("status");
+  const tb = useTranslations("blueprint_info");
   const locale = useLocale();
+  const bcp47Locale = getBcp47Locale(locale);
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [fetchError, setFetchError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -62,33 +78,34 @@ export default function StatusContent(): React.JSX.Element {
     operational: {
       label: t("all_systems_operational"),
       color: "text-success",
+      dot: "bg-success-bg",
     },
     degraded: {
       label: t("partial_outage"),
       color: "text-warning",
+      dot: "bg-warning-bg",
     },
     down: {
       label: t("major_outage"),
       color: "text-danger",
+      dot: "bg-danger-bg",
     },
   };
 
   useEffect(() => {
-    const fallbackServices: ServiceHealth[] = [
-      { name: t("service_web_app"), status: "degraded", responseTime: 0 },
-      { name: t("service_api"), status: "degraded", responseTime: 0 },
-      { name: t("service_database"), status: "degraded", responseTime: 0 },
-      { name: t("service_auth"), status: "degraded", responseTime: 0 },
-      { name: t("service_jobs"), status: "degraded", responseTime: 0 },
-      { name: t("service_storage"), status: "degraded", responseTime: 0 },
-    ];
+    const fallbackServices: ServiceHealth[] = DEFAULT_SERVICE_KEYS.map(
+      (key) => ({
+        name: t(key),
+        status: "degraded",
+        responseTime: 0,
+      }),
+    );
 
     async function fetchStatus(): Promise<void> {
       try {
         const { getHealthStatusAction } = await import("@/app/actions/search");
         const result = await getHealthStatusAction({});
         if (result.success && result.data) {
-          // Map action response to HealthData format
           const data = result.data;
           setHealthData({
             status: normalizeHealthStatus(data.status),
@@ -125,84 +142,109 @@ export default function StatusContent(): React.JSX.Element {
 
   const overallStatus = healthData?.status ?? "operational";
   const config = statusConfig[overallStatus];
+  const baseTimestamp = healthData?.lastUpdated
+    ? new Date(healthData.lastUpdated).getTime()
+    : Date.now();
+
+  const incidentDays = [
+    {
+      date: new Date(baseTimestamp),
+      message: t("no_incidents_today"),
+    },
+    {
+      date: new Date(Date.now() - 86400000),
+      message: t("no_incidents"),
+    },
+    {
+      date: new Date(Date.now() - 172800000),
+      message: t("no_incidents"),
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-background text-muted-foreground antialiased flex flex-col">
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b bg-background">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button asChild variant="ghost" size="icon-xs">
-              <Link href="/">
-                <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-              </Link>
-            </Button>
-            <div className="flex items-center gap-2">
-              <div className="w-5 h-5 bg-foreground rounded flex items-center justify-center">
-                <Activity
-                  className="w-3 h-3 text-background"
-                  strokeWidth={2.5}
-                />
-              </div>
-              <span className="text-foreground font-semibold">
-                {t("title")}
-              </span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="flex-grow w-full max-w-7xl mx-auto px-6 lg:px-10 py-16">
-        {loading ? (
-          <div className="flex items-center justify-center py-32">
-            <div className="w-6 h-6 border-2 border-foreground border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : (
-          <>
-            {/* Overall Status */}
-            <div className="mb-16">
-              <div className="flex items-center gap-4 mb-2">
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
+      <SiteHeader />
+      <main>
+        <PageHero
+          eyebrow={tb("status_hero_eyebrow")}
+          before={tb("status_hero_before")}
+          accent={tb("status_hero_accent")}
+        >
+          <div className="flex w-full flex-col gap-4 rounded-md border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+            {loading ? (
+              <div className="flex items-center gap-3">
                 <div
-                  className={cn(
-                    "w-3 h-3 rounded-full",
-                    overallStatus === "operational"
-                      ? "bg-success-bg"
-                      : overallStatus === "degraded"
-                        ? "bg-warning-bg"
-                        : "bg-danger-bg",
-                  )}
+                  aria-hidden="true"
+                  className="size-4 animate-spin rounded-full border-2 border-foreground border-t-transparent"
                 />
-                <h1 className={cn("text-2xl font-medium", config.color)}>
-                  {config.label}
-                </h1>
+                <span className="text-sm font-medium text-muted-foreground">
+                  {t("title")}
+                </span>
               </div>
-              <p className="text-muted-foreground text-sm">
-                {t("as_of")}{" "}
-                {new Date(
-                  healthData?.lastUpdated ?? Date.now(),
-                ).toLocaleDateString(locale === "ar" ? "ar-AE" : "en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
-              {fetchError ? (
-                <p className="mt-2 text-sm text-warning">{t("fetch_failed")}</p>
-              ) : null}
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-3 rounded-full", config.dot)}
+                  />
+                  <p className={cn("text-xl font-semibold", config.color)}>
+                    {config.label}
+                  </p>
+                </div>
+                <p className="text-sm tabular-nums text-muted-foreground">
+                  {t("as_of")}{" "}
+                  {new Date(baseTimestamp).toLocaleDateString(bcp47Locale, {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+                {fetchError ? (
+                  <p className="text-sm text-warning">{t("fetch_failed")}</p>
+                ) : null}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard">{t("dashboard")}</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/changelog">{t("changelog")}</Link>
+              </Button>
             </div>
+          </div>
+        </PageHero>
 
-            {/* Current Status Section */}
-            <div className="mb-16">
-              <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-6">
-                {t("current_status")}
-              </h2>
+        <SectionFrame
+          index="02"
+          className="flex flex-col gap-10 py-16 lg:py-24"
+        >
+          <SectionHeader
+            eyebrow={tb("status_services_eyebrow")}
+            before={tb("status_services_before")}
+            accent={tb("status_services_accent")}
+          />
 
-              <Card size="compact" className="space-y-0 px-6 py-0">
-                {healthData?.services ? (
-                  healthData.services.map((service, index) => (
+          {loading ? (
+            <div className="flex items-center justify-center rounded-md border border-border bg-card py-24">
+              <div
+                aria-hidden="true"
+                className="size-6 animate-spin rounded-full border-2 border-foreground border-t-transparent"
+              />
+            </div>
+          ) : (
+            <div className="rounded-md border border-border bg-card px-6">
+              <div className="border-b border-border py-4">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  {t("current_status")}
+                </h3>
+              </div>
+              {healthData?.services
+                ? healthData.services.map((service, index) => (
                     <ServiceRow
                       key={index}
                       name={service.name}
@@ -210,118 +252,48 @@ export default function StatusContent(): React.JSX.Element {
                       t={t}
                     />
                   ))
-                ) : (
-                  // Default services if no health data
-                  <>
+                : DEFAULT_SERVICE_KEYS.map((key) => (
                     <ServiceRow
-                      name={t("service_web_app")}
+                      key={key}
+                      name={t(key)}
                       status="operational"
                       t={t}
                     />
-                    <ServiceRow
-                      name={t("service_api")}
-                      status="operational"
-                      t={t}
-                    />
-                    <ServiceRow
-                      name={t("service_database")}
-                      status="operational"
-                      t={t}
-                    />
-                    <ServiceRow
-                      name={t("service_auth")}
-                      status="operational"
-                      t={t}
-                    />
-                    <ServiceRow
-                      name={t("service_jobs")}
-                      status="operational"
-                      t={t}
-                    />
-                    <ServiceRow
-                      name={t("service_storage")}
-                      status="operational"
-                      t={t}
-                    />
-                  </>
-                )}
-              </Card>
+                  ))}
             </div>
+          )}
+        </SectionFrame>
 
-            {/* Past Incidents */}
-            <div>
-              <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-6">
-                {t("past_incidents")}
-              </h2>
-
-              <div className="space-y-8">
-                <div>
-                  <h3 className="text-foreground font-medium mb-3">
-                    {new Date(
-                      healthData?.lastUpdated ?? Date.now(),
-                    ).toLocaleDateString(locale === "ar" ? "ar-AE" : "en-US", {
-                      month: "long",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    {t("no_incidents_today")}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-foreground font-medium mb-3">
-                    {new Date(Date.now() - 86400000).toLocaleDateString(
-                      "en-US",
-                      { month: "long", day: "numeric", year: "numeric" },
-                    )}
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    {t("no_incidents")}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-foreground font-medium mb-3">
-                    {new Date(Date.now() - 172800000).toLocaleDateString(
-                      "en-US",
-                      { month: "long", day: "numeric", year: "numeric" },
-                    )}
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    {t("no_incidents")}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
+        <SectionFrame
+          index="03"
+          className="flex flex-col gap-10 py-16 lg:py-24"
+        >
+          <SectionHeader
+            eyebrow={tb("status_incidents_eyebrow")}
+            before={tb("status_incidents_before")}
+            accent={tb("status_incidents_accent")}
+          />
+          <HairlineColumns
+            columns={3}
+            framed
+            items={incidentDays.map((item) => (
+              <>
+                <h3 className="text-lg font-semibold tabular-nums text-foreground">
+                  {item.date.toLocaleDateString(bcp47Locale, {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {item.message}
+                </p>
+              </>
+            ))}
+          />
+        </SectionFrame>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t mt-auto">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-6 flex justify-between items-center">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs">
-            <Activity className="w-3.5 h-3.5" />
-            <span>NNH AI Studio</span>
-          </div>
-          <div className="flex gap-6 text-xs text-muted-foreground">
-            <Link
-              href="/dashboard"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("dashboard")}
-            </Link>
-            <Link
-              href="/changelog"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("changelog")}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -4,8 +4,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
+import { HairlineRows } from "@/components/marketing/blueprint/hairline-rows";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SplitSection } from "@/components/marketing/blueprint/split-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   formatAlternativeLabel,
@@ -66,6 +71,8 @@ export default async function AlternativePage({
   const { tool } = await params;
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("seo");
+  const tb = await getTranslations("blueprint_sales");
+  const th = await getTranslations("home_v3.cta");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getAlternativesUiCopy(contentLocale);
   const data = getAlternativeBySlug(tool, contentLocale);
@@ -106,160 +113,96 @@ export default async function AlternativePage({
     description: `${copy.schemaDescriptionPrefix} ${data.tool} ${copy.schemaDescriptionSuffix}`,
   };
 
+  const toolLabel = formatAlternativeLabel(data.tool, contentLocale);
+  // The tool name is the one orange phrase of the title; when the title does not contain it the whole title is.
+  const at = data.heroTitle.indexOf(data.tool);
+  const titleParts =
+    at >= 0
+      ? {
+          before: data.heroTitle.slice(0, at).trim(),
+          accent: data.tool,
+          after: data.heroTitle.slice(at + data.tool.length).trim(),
+        }
+      : { before: "", accent: data.heroTitle, after: "" };
+
   return (
-    <main className="min-h-screen bg-ui-0 text-ui-8 selection:bg-primary/20 selection:text-brand-200 relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={pageSchema} />
       <JsonLd data={softwareSchema} />
-
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40" />
-        <div className="absolute bottom-0 right-0 w-[600px] h-[400px] bg-info-bg/10 blur-[120px] rounded-full opacity-20" />
-      </div>
-      <div className="fixed inset-0 z-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
-
       <SiteHeader />
 
-      {/* Breadcrumb */}
-      <nav className="relative z-10 pt-28 pb-4">
-        <div className="max-w-5xl mx-auto px-6">
-          <ol className="flex items-center gap-2 text-sm text-ui-6">
-            <li>
-              <Link href="/" className="hover:text-ui-8 transition-colors">
-                {copy.home}
-              </Link>
-            </li>
-            <li>/</li>
-            <li>
-              <Link
-                href="/compare"
-                className="hover:text-ui-8 transition-colors"
-              >
-                {copy.compare}
-              </Link>
-            </li>
-            <li>/</li>
-            <li className="text-ui-8">
-              {formatAlternativeLabel(data.tool, contentLocale)}
-            </li>
-          </ol>
-        </div>
-      </nav>
+      <PageHero
+        crumbs={[
+          { label: copy.home, href: "/" },
+          { label: copy.compare, href: "/compare" },
+          { label: toolLabel },
+        ]}
+        eyebrow={toolLabel}
+        before={titleParts.before === "" ? undefined : titleParts.before}
+        accent={titleParts.accent}
+        after={titleParts.after === "" ? undefined : titleParts.after}
+        description={data.heroSubtitle}
+      >
+        <Button asChild size="lg">
+          <Link href="/pricing">{copy.ctaPrimary}</Link>
+        </Button>
+      </PageHero>
 
-      {/* Hero Section */}
-      <section className="relative z-10 pb-16 pt-8">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
-            {formatAlternativeLabel(data.tool, contentLocale)}
-          </span>
-          <h1 className="text-3xl md:text-5xl font-semibold text-ui-12 tracking-tight mb-6">
-            {data.heroTitle}
-          </h1>
-          <p className="text-lg text-ui-7 max-w-2xl mx-auto mb-8">
-            {data.heroSubtitle}
-          </p>
-          <Button asChild size="lg">
-            <Link href="/pricing">{copy.ctaPrimary}</Link>
-          </Button>
+      <SplitSection
+        index="02"
+        eyebrow={tb("alt_why_eyebrow")}
+        accent={formatAlternativeTemplate(copy.whySwitch, data.tool)}
+      >
+        <div className="flex flex-col gap-6">
+          {data.whySwitch.map((paragraph, index) => (
+            <p key={index} className="leading-relaxed text-muted-foreground">
+              {paragraph}
+            </p>
+          ))}
         </div>
-      </section>
+      </SplitSection>
 
-      {/* Why Switch Section */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
-            {formatAlternativeTemplate(copy.whySwitch, data.tool)}
-          </h2>
-          <div className="space-y-6">
-            {data.whySwitch.map((paragraph, index) => (
-              <p key={index} className="text-ui-7 leading-relaxed">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Top Features */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-5xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-4">
-            {copy.topFeaturesTitle}
-          </h2>
-          <p className="text-ui-7 text-center mb-10 max-w-2xl mx-auto">
+      <SectionFrame index="03" className="flex flex-col gap-12 py-16 lg:py-24">
+        <div className="flex flex-col gap-4">
+          <SectionHeader
+            eyebrow={tb("alt_features_eyebrow")}
+            accent={copy.topFeaturesTitle}
+          />
+          <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
             {copy.topFeaturesDescription}
           </p>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {data.topFeatures.map((feature) => (
-              <Card
-                key={feature.name}
-                size="compact"
-                className="p-6 transition-all hover:border-ui-4"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
-                  <svg
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-                <h3 className="text-base font-semibold text-ui-12 mb-2">
-                  {feature.name}
-                </h3>
-                <p className="text-sm text-ui-7 leading-relaxed">
-                  {feature.description}
-                </p>
-              </Card>
-            ))}
-          </div>
         </div>
-      </section>
+        <HairlineRows
+          rows={data.topFeatures.map((feature) => ({
+            title: feature.name,
+            body: feature.description,
+          }))}
+        />
+      </SectionFrame>
 
-      {/* Pricing Comparison */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-2xl md:text-3xl font-semibold text-ui-12 text-center mb-10">
-            {formatAlternativeTemplate(copy.pricingComparison, data.tool)}
-          </h2>
-          <Card size="compact" className="p-8">
-            <p className="text-ui-7 leading-relaxed">
-              {data.pricingComparison}
-            </p>
-          </Card>
-        </div>
-      </section>
+      <SplitSection
+        index="04"
+        eyebrow={tb("compare_pricing_eyebrow")}
+        accent={formatAlternativeTemplate(copy.pricingComparison, data.tool)}
+      >
+        <p className="leading-relaxed text-muted-foreground">
+          {data.pricingComparison}
+        </p>
+      </SplitSection>
 
-      {/* CTA */}
-      <section className="relative z-10 pb-24">
-        <div className="max-w-4xl mx-auto px-6 relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-transparent rounded-3xl" />
-          <div className="relative text-center py-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-ui-12 mb-4">
-              {data.ctaText}
-            </h2>
-            <p className="text-ui-7 mb-8 max-w-xl mx-auto">
-              {copy.ctaDescriptionPrefix} {data.tool}
-              {copy.ctaDescriptionSuffix}
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button asChild size="lg">
-                <Link href="/pricing">{copy.ctaPrimary}</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/compare">{copy.viewAllComparisons}</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CtaCircle
+        index="05"
+        eyebrow={th("eyebrow")}
+        accent={data.ctaText}
+        body={`${copy.ctaDescriptionPrefix} ${data.tool}${copy.ctaDescriptionSuffix}`}
+      >
+        <Button asChild size="lg">
+          <Link href="/pricing">{copy.ctaPrimary}</Link>
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link href="/compare">{copy.viewAllComparisons}</Link>
+        </Button>
+      </CtaCircle>
 
       <SiteFooter />
     </main>

@@ -21,7 +21,8 @@ function Card({
       className={cn(
         "bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm",
         size === "compact" ? "gap-0 p-4" : "gap-6 py-6",
-        interactive && "cursor-pointer transition-colors hover:border-ui-4 hover:bg-ui-3/40",
+        interactive &&
+          "cursor-pointer transition-colors hover:border-ui-4 hover:bg-ui-3/40",
         className,
       )}
       {...props}
@@ -84,24 +85,4 @@ function CardContent({
   );
 }
 
-function CardFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">): React.ReactElement {
-  return (
-    <div
-      data-slot="card-footer"
-      className={cn("flex items-center px-6 [.border-t]:pt-6", className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  Card,
-  CardHeader,
-  CardFooter,
-  CardTitle,
-  CardDescription,
-  CardContent,
-};
+export { Card, CardHeader, CardTitle, CardDescription, CardContent };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import { getTranslations } from "next-intl/server";
-import { AuthLayout } from "@/components/auth/auth-layout";
+import { AuthFrame } from "@/components/auth/auth-frame";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ForgotPasswordPage(): ReactElement {
   return (
-    <AuthLayout>
+    <AuthFrame>
       <ForgotPasswordForm />
-    </AuthLayout>
+    </AuthFrame>
   );
 }

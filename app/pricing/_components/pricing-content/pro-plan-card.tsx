@@ -1,19 +1,9 @@
 "use client";
 
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import { motion } from "framer-motion";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import {
   PRO_PRICING,
@@ -21,12 +11,10 @@ import {
 } from "@/lib/config/subscription-plans";
 import {
   MIN_LOCATIONS,
-  cardVariants,
   PlanFeature,
   ProPlanCardProps,
 } from "./pricing-content-shared";
 import { FeatureList } from "./feature-list";
-import { PlanIcon } from "./plan-icon";
 import { IntervalToggle } from "./interval-toggle";
 
 const MAX_LOCATIONS = 10;
@@ -73,106 +61,90 @@ export function ProPlanCard({
   ];
 
   return (
-    <motion.div variants={cardVariants} className="h-full">
-      <Card className="relative h-full flex flex-col transition-all duration-300 border-2 border-foreground/40">
-        <div className="absolute -top-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2">
-          <Badge variant="outline" className="bg-card px-3 py-1 font-semibold">
-            {t("most_popular")}
-          </Badge>
+    <>
+      <h3 className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground">
+        {t("pro_title")}
+        <Badge variant="outline" className="font-medium">
+          {t("most_popular")}
+        </Badge>
+      </h3>
+      <IntervalToggle
+        interval={interval}
+        onIntervalChange={onIntervalChange}
+        t={t}
+      />
+      <p className="text-5xl font-semibold tracking-tight text-foreground">
+        {formatUsd(firstPrice)}
+        <span className="ms-1 text-base font-normal text-muted-foreground">
+          {period}
+        </span>
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {t("first_location_price")} · + {formatUsd(additionalPrice)}
+        {period} {t("additional_location_price")}
+      </p>
+      <p className="text-sm text-muted-foreground">{t("pro_desc")}</p>
+
+      <div className="flex flex-col gap-3 rounded-sm border border-dashed border-border bg-background p-4">
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-medium text-foreground">
+            {tp("calculator_title")}
+          </span>
+          <span className="text-muted-foreground">
+            {t("calculator_locations", { count: locations })}
+          </span>
         </div>
+        <Slider
+          min={MIN_LOCATIONS}
+          max={MAX_LOCATIONS}
+          step={1}
+          value={[locations]}
+          onValueChange={(values) =>
+            onLocationsChange(values[0] ?? MIN_LOCATIONS)
+          }
+          aria-label={tp("calculator_title")}
+        />
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm text-muted-foreground">
+            {tp("calculator_total", { interval: intervalUnit })}
+          </span>
+          <span
+            className="text-2xl font-semibold text-foreground"
+            aria-live="polite"
+          >
+            {formatUsd(total)}
+          </span>
+        </div>
+      </div>
 
-        <CardHeader className="pb-4">
-          <PlanIcon icon={Sparkles} />
-          <CardTitle className="text-xl font-semibold">
-            {t("pro_title")}
-          </CardTitle>
-          <CardDescription className="text-sm">{t("pro_desc")}</CardDescription>
-        </CardHeader>
+      <div className="my-2 flex-1">
+        <FeatureList features={features} t={t} />
+      </div>
 
-        <CardContent className="flex-grow">
-          <div className="mb-4">
-            <IntervalToggle
-              interval={interval}
-              onIntervalChange={onIntervalChange}
-              t={t}
-            />
-          </div>
-
-          <div className="mb-1">
-            <span className="text-4xl font-bold">{formatUsd(firstPrice)}</span>
-            <span className="text-muted-foreground text-sm">{period}</span>
-            <span className="text-muted-foreground text-sm ms-1">
-              {t("first_location_price")}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-6">
-            + {formatUsd(additionalPrice)}
-            {period} {t("additional_location_price")}
-          </p>
-
-          <Card size="compact" className="mb-6 gap-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{tp("calculator_title")}</span>
-              <span className="text-muted-foreground">
-                {t("calculator_locations", { count: locations })}
-              </span>
-            </div>
-            <Slider
-              min={MIN_LOCATIONS}
-              max={MAX_LOCATIONS}
-              step={1}
-              value={[locations]}
-              onValueChange={(values) =>
-                onLocationsChange(values[0] ?? MIN_LOCATIONS)
-              }
-              aria-label={tp("calculator_title")}
-            />
-            <div className="flex items-baseline justify-between">
-              <span className="text-sm text-muted-foreground">
-                {tp("calculator_total", { interval: intervalUnit })}
-              </span>
-              <span className="text-2xl font-bold" aria-live="polite">
-                {formatUsd(total)}
-              </span>
-            </div>
-          </Card>
-
-          <Separator className="mb-6" />
-          <FeatureList features={features} t={t} />
-        </CardContent>
-
-        <CardFooter className="pt-4 flex-col gap-2">
-          {hasPaidPlan ? (
-            <Button
-              className="w-full h-11 font-medium"
-              variant="outline"
-              asChild
-            >
-              <Link href="/dashboard/settings?tab=billing">
-                {t("manage_subscription")}
-              </Link>
-            </Button>
+      {hasPaidPlan ? (
+        <Button variant="outline" size="lg" className="w-fit" asChild>
+          <Link href="/dashboard/settings?tab=billing">
+            {t("manage_subscription")}
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          size="lg"
+          className="w-fit"
+          disabled={isLoading}
+          onClick={onSubscribe}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="me-2 size-4 animate-spin" />
+              {t("processing")}
+            </>
           ) : (
-            <Button
-              className="w-full h-11 font-medium"
-              disabled={isLoading}
-              onClick={onSubscribe}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 me-2 animate-spin" />
-                  {t("processing")}
-                </>
-              ) : (
-                t("cta_subscribe")
-              )}
-            </Button>
+            t("cta_subscribe")
           )}
-          <p className="text-xs text-muted-foreground text-center">
-            {t("billing_hint")}
-          </p>
-        </CardFooter>
-      </Card>
-    </motion.div>
+        </Button>
+      )}
+      <p className="text-xs text-muted-foreground">{t("billing_hint")}</p>
+    </>
   );
 }

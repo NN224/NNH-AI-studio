@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { FaqList } from "@/components/ui/faq-list";
+import { HairlineFaq } from "@/components/marketing/blueprint/hairline-faq";
 import type React from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getReviewGeneratorUiCopy } from "@/lib/review-generator-ui";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { ReviewGeneratorClient } from "./review-generator-client";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
@@ -73,27 +74,22 @@ export default async function ReviewGeneratorPage(): Promise<React.ReactElement>
   };
 
   return (
-    <main className="min-h-screen bg-background text-foreground selection:bg-primary/20 relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={webAppSchema} />
       <JsonLd data={faqSchema} />
 
       <SiteHeader />
 
-      <div className="relative z-10">
-        <ReviewGeneratorClient />
-      </div>
+      <ReviewGeneratorClient />
 
-      {/* FAQ Section */}
-      <section className="relative z-10 py-20 border-t border-border">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <div className="mx-auto max-w-3xl">
-            <h2 className="text-3xl font-bold text-foreground mb-12 text-center">
-              {copy.faqTitle}
-            </h2>
-            <FaqList items={copy.faqs} />
-          </div>
+      <SectionFrame className="py-16 lg:py-24">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="mb-10 text-3xl font-semibold tracking-tight text-foreground">
+            {copy.faqTitle}
+          </h2>
+          <HairlineFaq items={copy.faqs} />
         </div>
-      </section>
+      </SectionFrame>
 
       <SiteFooter />
     </main>

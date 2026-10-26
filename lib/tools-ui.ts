@@ -25,6 +25,7 @@ const TOOLS_UI_COPY = {
       "Free tools to audit and optimize your Google Business Profile.",
     heroBadge: "100% Free - No Sign-up Required",
     heroTitle: "Free Local SEO Tools",
+    heroAccent: "Free",
     heroDescription:
       "Professional-grade tools to audit, optimize, and grow your Google Business Profile - completely free, no account needed.",
     freeBadge: "Free",
@@ -58,25 +59,26 @@ const TOOLS_UI_COPY = {
   ar: {
     metaTitle: "أدوات مجانية لتحسين محركات البحث المحلية | NNH AI Studio",
     metaDescription:
-      "أدوات مجانية لتدقيق \"الملف التجاري على Google\" وتحسينه. يمكنك تحسين ترتيب مؤسستك في نتائج البحث المحلية، وإدارة المراجعات، والظهور في مرتبة أعلى على \"خرائط Google\".",
+      'أدوات مجانية لتدقيق "الملف التجاري على Google" وتحسينه. يمكنك تحسين ترتيب مؤسستك في نتائج البحث المحلية، وإدارة المراجعات، والظهور في مرتبة أعلى على "خرائط Google".',
     keywords: [
       "أدوات مجانية لتحسين محركات البحث المحلية",
-      "أدوات \"الملف التجاري على Google\"",
-      "أداة تدقيق \"الملف التجاري على Google\"",
+      'أدوات "الملف التجاري على Google"',
+      'أداة تدقيق "الملف التجاري على Google"',
       "فحص تحسين محركات البحث المحلية",
-      "تحسين الترتيب على \"خرائط Google\"",
+      'تحسين الترتيب على "خرائط Google"',
     ],
     schemaName: "أدوات مجانية لتحسين محركات البحث المحلية",
     schemaDescription:
-      "أدوات مجانية لتدقيق \"الملف التجاري على Google\" وتحسينه.",
+      'أدوات مجانية لتدقيق "الملف التجاري على Google" وتحسينه.',
     heroBadge: "مجانية 100% - بدون اشتراك",
     heroTitle: "أدوات مجانية لتحسين محركات البحث المحلية",
+    heroAccent: "مجانية",
     heroDescription:
-      "أدوات احترافية لتدقيق \"الملف التجاري على Google\" وتحسينه وتنميته — مجانًا بالكامل، بدون الحاجة إلى حساب.",
+      'أدوات احترافية لتدقيق "الملف التجاري على Google" وتحسينه وتنميته — مجانًا بالكامل، بدون الحاجة إلى حساب.',
     freeBadge: "مجانًا",
     tools: [
       {
-        title: "تدقيق \"الملف التجاري على Google\"",
+        title: 'تدقيق "الملف التجاري على Google"',
         description:
           "احصل على تدقيق شامل لملفك التجاري على Google مع توصيات قابلة للتنفيذ لتحسين ترتيب مؤسستك في نتائج البحث المحلية.",
         href: "/tools/gbp-audit",

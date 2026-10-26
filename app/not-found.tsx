@@ -3,50 +3,44 @@
 import type React from "react";
 import { useTranslations } from "next-intl";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { Eyebrow } from "@/components/marketing/blueprint/eyebrow";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { Headline } from "@/components/marketing/blueprint/headline";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Home, ArrowLeft } from "lucide-react";
-import Image from "next/image";
+
+const QUICK_LINKS = [
+  { href: "/dashboard", key: "link_dashboard" },
+  { href: "/dashboard/locations", key: "link_locations" },
+  { href: "/dashboard/settings", key: "link_settings" },
+] as const;
 
 export default function RootNotFound(): React.ReactElement {
   const t = useTranslations("errors");
+  const tb = useTranslations("blueprint_access");
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-2xl w-full text-center space-y-8">
-        {/* Logo */}
-        <div className="flex justify-center">
-          <Image
-            src="/nnh-logo.png"
-            alt="NNH AI Studio"
-            width={64}
-            height={64}
-            className="opacity-80"
-          />
-        </div>
+    <main className="min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
+      <SectionFrame
+        grid
+        className="flex min-h-screen flex-col items-start justify-center gap-7 py-16"
+      >
+        <Eyebrow>404</Eyebrow>
+        <Headline
+          as="h1"
+          before={tb("not_found.before")}
+          accent={tb("not_found.accent")}
+          className="max-w-4xl"
+        />
+        <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
+          {t("page_not_found_description")}
+        </p>
 
-        {/* 404 Content */}
-        <div className="space-y-4">
-          <h1 className="text-9xl font-bold text-primary">404</h1>
-          <h2 className="text-3xl font-bold text-foreground">
-            {t("page_not_found")}
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-md mx-auto">
-            {t("page_not_found_description")}
-          </p>
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button asChild size="lg" className="gap-2 gradient-orange">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild size="lg" className="gap-2">
             <Link href="/">
-              <Home className="w-5 h-5" />
+              <Home className="size-5" aria-hidden="true" />
               {t("go_to_home")}
             </Link>
           </Button>
@@ -56,41 +50,29 @@ export default function RootNotFound(): React.ReactElement {
             className="gap-2"
             onClick={() => window.history.back()}
           >
-            <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
+            <ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
             {t("go_back")}
           </Button>
         </div>
 
-        {/* Quick Links */}
-        <Card className="border border-primary/20 glass mt-8">
-          <CardHeader>
-            <CardTitle className="text-lg">{t("quick_links")}</CardTitle>
-            <CardDescription>{t("navigate_to_common_pages")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <nav aria-label={t("quick_links")} className="mt-6 w-full max-w-3xl">
+          <p className="mb-3 text-sm font-medium text-foreground">
+            {t("quick_links")}
+          </p>
+          <HairlineColumns
+            framed
+            items={QUICK_LINKS.map((link) => (
               <Link
-                href="/dashboard"
-                className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                key={link.href}
+                href={link.href}
+                className="text-sm text-muted-foreground transition-colors hover:text-primary"
               >
-                {t("link_dashboard")}
+                {t(link.key)}
               </Link>
-              <Link
-                href="/dashboard/locations"
-                className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                {t("link_locations")}
-              </Link>
-              <Link
-                href="/dashboard/settings"
-                className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                {t("link_settings")}
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            ))}
+          />
+        </nav>
+      </SectionFrame>
+    </main>
   );
 }

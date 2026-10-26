@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const statusColors = {
   operational: {
@@ -84,43 +84,47 @@ export function ServiceRow({
   };
 
   return (
-    <div className="border-b last:border-b-0">
+    <div className="border-b border-border last:border-b-0">
       <div className="py-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            {hasChildren && (
+            {hasChildren ? (
               <Button onClick={onToggle} variant="ghost" size="icon-xs">
                 {expanded ? (
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="size-4" aria-hidden="true" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 rtl:rotate-180" />
+                  <ChevronRight
+                    className="size-4 rtl:rotate-180"
+                    aria-hidden="true"
+                  />
                 )}
               </Button>
-            )}
-            <span className="text-foreground font-medium">{name}</span>
+            ) : null}
+            <span className="font-medium text-foreground">{name}</span>
           </div>
-          <span className={cn("text-sm", colors.color)}>
+          <span
+            className={cn(
+              "text-xs font-medium uppercase tracking-wider",
+              colors.color,
+            )}
+          >
             {statusLabels[status]}
           </span>
         </div>
 
-        {/* Uptime Bars */}
-        <div className="flex items-end gap-[2px] h-8">
+        <div aria-hidden="true" className="flex h-8 items-end gap-[2px]">
           {bars.map((barStatus, i) => (
             <div
               key={i}
               className={cn(
-                "flex-1 rounded-[1px] transition-all hover:opacity-80",
-                "h-full",
+                "h-full flex-1 rounded-[1px] transition-opacity hover:opacity-80",
                 statusColors[barStatus].barColor,
               )}
             />
           ))}
         </div>
 
-        {/* Labels */}
-        <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex justify-between text-xs tabular-nums text-muted-foreground">
           <span>{t("days_ago")}</span>
           <span>{t("today")}</span>
         </div>

@@ -1,13 +1,16 @@
 import type React from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { SiteHeader } from "@/components/marketing/site-header";
-import { SiteFooter } from "@/components/marketing/site-footer";
 import { BlogHeader } from "@/components/blog/blog-header";
 import { BlogList } from "@/components/blog/blog-list";
-import { getAllPosts, getAllCategories } from "@/lib/blog";
-import { buildAlternates } from "@/lib/i18n/site-locale";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { Button } from "@/components/ui/button";
+import { getAllCategories, getAllPosts } from "@/lib/blog";
+import { getBlogUiCopy } from "@/lib/blog-ui";
 import type { Locale } from "@/lib/i18n/locale";
+import { buildAlternates } from "@/lib/i18n/site-locale";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = (await getLocale()) as Locale;
@@ -45,6 +48,8 @@ export default async function BlogPage({
 }: BlogPageProps): Promise<React.ReactElement> {
   const locale = (await getLocale()) as Locale;
   const currentLocale = locale === "ar" ? "ar" : "en";
+  const tb = await getTranslations("blueprint_info");
+  const copy = getBlogUiCopy(currentLocale);
   const params = await searchParams;
   const category = params.category;
 
@@ -56,9 +61,9 @@ export default async function BlogPage({
       : allPosts;
 
   return (
-    <div className="min-h-screen bg-ui-1">
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-32 sm:px-6 lg:px-8">
+      <main>
         <BlogHeader locale={currentLocale} />
         <BlogList
           posts={posts}
@@ -66,6 +71,17 @@ export default async function BlogPage({
           locale={currentLocale}
           activeCategory={category}
         />
+        <CtaCircle
+          index="03"
+          eyebrow={tb("blog_cta_eyebrow")}
+          before={tb("blog_cta_before")}
+          accent={tb("blog_cta_accent")}
+          body={copy.ctaDescription}
+        >
+          <Button asChild size="lg">
+            <Link href="/signup">{copy.ctaButton}</Link>
+          </Button>
+        </CtaCircle>
       </main>
       <SiteFooter />
     </div>

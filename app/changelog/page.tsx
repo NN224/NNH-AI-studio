@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ChangelogPage(): React.ReactElement {
   return (
-    <ChangelogLayout>
+    <ChangelogLayout latestEntry={changelogData[0]}>
       {changelogData.map((entry, index) => (
         <TimelineItem
           key={entry.version}

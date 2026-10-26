@@ -47,7 +47,7 @@ export function OnboardingProgressBar({
     >
       {/* Progress bar */}
       <div
-        className="h-1 bg-ui-2"
+        className="h-1 bg-muted"
         role="progressbar"
         aria-valuenow={Math.round(progress)}
         aria-valuemin={0}
@@ -58,12 +58,12 @@ export function OnboardingProgressBar({
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="h-full bg-ui-12"
+          className="h-full bg-primary"
         />
       </div>
 
       {/* Navigation bar */}
-      <div className="bg-ui-2 border-b border-ui-3">
+      <div className="bg-background border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           {/* Back button */}
           <div className="w-24">
@@ -72,7 +72,7 @@ export function OnboardingProgressBar({
                 onClick={onBack}
                 variant="ghost"
                 size="sm"
-                className="text-ui-6 hover:text-ui-12 gap-1.5 -ms-2"
+                className="text-muted-foreground hover:text-foreground gap-1.5 -ms-2"
               >
                 <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
                 {t("back") || "Back"}
@@ -94,7 +94,7 @@ export function OnboardingProgressBar({
                     <div
                       className={cn(
                         "w-8 h-0.5 transition-colors duration-300",
-                        isComplete ? "bg-ui-12" : "bg-ui-3",
+                        isComplete ? "bg-primary" : "bg-border",
                       )}
                     />
                   )}
@@ -106,9 +106,11 @@ export function OnboardingProgressBar({
                       }}
                       className={cn(
                         "w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300",
-                        isComplete && "bg-ui-12 text-ui-1",
-                        isActive && "bg-ui-3 text-ui-12 border border-ui-12",
-                        !isComplete && !isActive && "bg-ui-3 text-ui-6",
+                        isComplete && "bg-primary text-primary-foreground",
+                        isActive && "border border-primary text-primary",
+                        !isComplete &&
+                          !isActive &&
+                          "border border-border text-muted-foreground",
                       )}
                     >
                       {isComplete ? "✓" : index + 1}
@@ -116,9 +118,9 @@ export function OnboardingProgressBar({
                     <span
                       className={cn(
                         "text-xs font-medium hidden sm:block transition-colors duration-300",
-                        isActive && "text-ui-12",
-                        isComplete && "text-ui-12",
-                        !isActive && !isComplete && "text-ui-5",
+                        isActive && "text-foreground",
+                        isComplete && "text-foreground",
+                        !isActive && !isComplete && "text-muted-foreground",
                       )}
                     >
                       {getStepLabel(step)}

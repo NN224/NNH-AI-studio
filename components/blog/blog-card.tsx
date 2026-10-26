@@ -1,62 +1,57 @@
 import type React from "react";
-import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { Calendar, Clock, Tag } from "lucide-react";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import type { BlogPostMeta } from "@/lib/blog";
 import { getBlogCategoryLabel, getBlogReadTimeLabel } from "@/lib/blog-ui";
 import { formatLocaleDate } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
 
 export function BlogCard({ post }: { post: BlogPostMeta }): React.ReactElement {
+  const hasImage =
+    post.image !== null && post.image !== undefined && post.image !== "";
+
   return (
-    <Link href={`/blog/${post.slug}`} className="group block">
-      <Card
-        size="compact"
-        className="group h-full gap-0 overflow-hidden p-0 transition-all duration-300 hover:border-brand-500/30"
-      >
-        {post.image !== null &&
-          post.image !== undefined &&
-          post.image !== "" && (
-            <div className="relative aspect-[16/9] overflow-hidden">
-              <Image
-                src={post.image}
-                alt={post.title}
-                fill
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-                unoptimized
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ui-2/60 to-transparent" />
-            </div>
-          )}
-
-        <div className="flex flex-col gap-3 p-5">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-medium text-brand-400">
-              <Tag className="h-3 w-3" />
-              {getBlogCategoryLabel(post.category, post.lang)}
-            </span>
-          </div>
-
-          <h2 className="text-lg font-semibold leading-snug text-ui-12 transition-colors group-hover:text-brand-400">
-            {post.title}
-          </h2>
-
-          <p className="line-clamp-2 text-sm leading-relaxed text-ui-7">
-            {post.description}
-          </p>
-
-          <div className="mt-auto flex items-center gap-4 pt-3 text-xs text-ui-6">
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              {formatLocaleDate(post.date, post.lang)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {getBlogReadTimeLabel(post.readingTime, post.lang)}
-            </span>
-          </div>
+    <Link
+      href={`/blog/${post.slug}`}
+      className="group flex h-full flex-col overflow-hidden rounded-md border border-border bg-card transition-colors hover:border-foreground/30"
+    >
+      {hasImage ? (
+        <div className="relative aspect-[16/9] overflow-hidden border-b border-border bg-muted">
+          <Image
+            src={post.image ?? ""}
+            alt={post.title}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            unoptimized
+          />
         </div>
-      </Card>
+      ) : null}
+
+      <div className="flex flex-1 flex-col gap-3 p-6">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-brand">
+          <Tag className="size-3" aria-hidden="true" />
+          {getBlogCategoryLabel(post.category, post.lang)}
+        </span>
+
+        <h2 className="text-xl font-semibold leading-snug text-foreground transition-colors group-hover:text-brand">
+          {post.title}
+        </h2>
+
+        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          {post.description}
+        </p>
+
+        <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-border pt-4 text-xs tabular-nums text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="size-3.5" aria-hidden="true" />
+            {formatLocaleDate(post.date, post.lang)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="size-3.5" aria-hidden="true" />
+            {getBlogReadTimeLabel(post.readingTime, post.lang)}
+          </span>
+        </div>
+      </div>
     </Link>
   );
 }

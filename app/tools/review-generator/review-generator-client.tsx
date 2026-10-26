@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { useState, useMemo, useCallback } from "react";
 import type React from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -82,8 +83,9 @@ export function ReviewGeneratorClient(): React.ReactElement {
   }, []);
 
   return (
-    <section className="pt-32 pb-20">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
+    <>
+      <ReviewGeneratorHero copy={copy} />
+      <SectionFrame className="py-12 lg:py-16">
         <motion.div
           className="max-w-2xl mx-auto"
           variants={pageVariants}
@@ -92,9 +94,6 @@ export function ReviewGeneratorClient(): React.ReactElement {
           exit="exit"
           transition={{ duration: 0.3 }}
         >
-          {/* Hero */}
-          <ReviewGeneratorHero copy={copy} />
-
           {/* Input Form */}
           <ReviewGeneratorInputForm
             copy={copy}
@@ -130,7 +129,7 @@ export function ReviewGeneratorClient(): React.ReactElement {
             )}
           </AnimatePresence>
         </motion.div>
-      </div>
-    </section>
+      </SectionFrame>
+    </>
   );
 }

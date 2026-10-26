@@ -57,13 +57,13 @@ export function ComparisonTable({
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="px-4 py-4 text-sm">
+          <TableHead className="py-4 pe-4 text-sm">
             {t("compare_feature")}
           </TableHead>
           <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">
             {tp("free")}
           </TableHead>
-          <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">
+          <TableHead className="px-4 py-4 text-center text-sm font-semibold text-primary">
             {tp("pro")}
           </TableHead>
           <TableHead className="px-4 py-4 text-center text-sm font-semibold text-foreground">
@@ -74,7 +74,7 @@ export function ComparisonTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.labelKey}>
-            <TableCell className="px-4 py-4">
+            <TableCell className="py-4 pe-4">
               <span className="inline-flex items-center gap-2">
                 <span>{t(row.labelKey)}</span>
                 {(row.labelKey === "compare_white_label" ||

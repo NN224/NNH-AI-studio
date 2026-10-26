@@ -1,147 +1,115 @@
 "use client";
 
-import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import Image from "next/image";
-import { ArrowLeft, Zap, Shield, Globe } from "lucide-react";
+import type React from "react";
+import { Globe, Shield, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LocalizedLink as Link } from "@/components/i18n/localized-link";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
+import { Button } from "@/components/ui/button";
+
+const VALUES = [
+  {
+    titleKey: "value_innovation",
+    descKey: "value_innovation_desc",
+    Icon: Zap,
+  },
+  {
+    titleKey: "value_trust",
+    descKey: "value_trust_desc",
+    Icon: Shield,
+  },
+  {
+    titleKey: "value_simplicity",
+    descKey: "value_simplicity_desc",
+    Icon: Globe,
+  },
+] as const;
 
 export default function AboutContent(): React.ReactElement {
   const t = useTranslations("about");
+  const tb = useTranslations("blueprint_info");
 
   return (
-    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
-      {/* Header */}
-      <header className="border-b border-ui-2">
-        <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/nnh-logo.png"
-              alt="NNH AI Studio"
-              width={24}
-              height={24}
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
+      <SiteHeader />
+      <main>
+        <PageHero
+          eyebrow={tb("about_hero_eyebrow")}
+          before={tb("about_hero_before")}
+          accent={tb("about_hero_accent")}
+          description={t("hero_description")}
+        />
+
+        <SectionFrame
+          index="02"
+          className="grid grid-cols-1 gap-10 py-16 lg:grid-cols-12 lg:items-start lg:py-24"
+        >
+          <div className="lg:col-span-5">
+            <SectionHeader
+              eyebrow={tb("about_mission_eyebrow")}
+              before={tb("about_mission_before")}
+              accent={tb("about_mission_accent")}
             />
-            <span className="text-ui-12 font-medium text-sm">
-              NNH AI Studio
-            </span>
-          </Link>
-          <Button
-            asChild
-            variant="ghost"
-            size="auto"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
-          >
-            <Link href="/">
-              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-              {t("back")}
-            </Link>
-          </Button>
-        </div>
-      </header>
-
-      {/* Hero */}
-      <section className="max-w-4xl mx-auto px-6 py-20 text-center">
-        <h1 className="text-4xl font-semibold text-ui-12 mb-4">
-          {t("hero_title")}
-        </h1>
-        <p className="text-lg text-ui-7 max-w-2xl mx-auto">
-          {t("hero_description")}
-        </p>
-      </section>
-
-      {/* Mission */}
-      <section className="max-w-4xl mx-auto px-6 pb-16">
-        <Card size="compact" className="p-8 md:p-12">
-          <h2 className="text-2xl font-medium text-ui-12 mb-4">
-            {t("mission_title")}
-          </h2>
-          <p className="text-ui-7 leading-relaxed text-lg">
-            {t("mission_description")}
-          </p>
-        </Card>
-      </section>
-
-      {/* Values */}
-      <section className="max-w-4xl mx-auto px-6 pb-20">
-        <h2 className="text-2xl font-medium text-ui-12 mb-8 text-center">
-          {t("values_title")}
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          <Card size="compact" className="p-6">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-              <Zap className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="text-lg font-medium text-ui-12 mb-2">
-              {t("value_innovation")}
+          </div>
+          <div className="flex flex-col gap-4 border-t border-border pt-8 lg:col-span-7 lg:border-s lg:border-t-0 lg:ps-12 lg:pt-2">
+            <h3 className="text-xl font-semibold text-foreground">
+              {t("mission_title")}
             </h3>
-            <p className="text-ui-6 text-sm">{t("value_innovation_desc")}</p>
-          </Card>
+            <p className="text-lg leading-relaxed text-muted-foreground">
+              {t("mission_description")}
+            </p>
+          </div>
+        </SectionFrame>
 
-          <Card size="compact" className="p-6">
-            <div className="w-10 h-10 rounded-lg bg-info-bg/10 flex items-center justify-center mb-4">
-              <Shield className="w-5 h-5 text-info" />
-            </div>
-            <h3 className="text-lg font-medium text-ui-12 mb-2">
-              {t("value_trust")}
-            </h3>
-            <p className="text-ui-6 text-sm">{t("value_trust_desc")}</p>
-          </Card>
+        <SectionFrame
+          index="03"
+          className="flex flex-col gap-12 py-16 lg:py-24"
+        >
+          <SectionHeader
+            eyebrow={tb("about_values_eyebrow")}
+            before={tb("about_values_before")}
+            accent={tb("about_values_accent")}
+          />
+          <HairlineColumns
+            items={VALUES.map(({ titleKey, descKey, Icon }) => (
+              <>
+                <Icon
+                  className="size-6 text-primary"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <h3 className="text-xl font-semibold text-foreground">
+                  {t(titleKey)}
+                </h3>
+                <p className="leading-relaxed text-muted-foreground">
+                  {t(descKey)}
+                </p>
+              </>
+            ))}
+          />
+        </SectionFrame>
 
-          <Card size="compact" className="p-6">
-            <div className="w-10 h-10 rounded-lg bg-success-bg/10 flex items-center justify-center mb-4">
-              <Globe className="w-5 h-5 text-success" />
-            </div>
-            <h3 className="text-lg font-medium text-ui-12 mb-2">
-              {t("value_simplicity")}
-            </h3>
-            <p className="text-ui-6 text-sm">{t("value_simplicity_desc")}</p>
-          </Card>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="max-w-4xl mx-auto px-6 pb-20 text-center">
-        <h2 className="text-2xl font-medium text-ui-12 mb-4">
-          {t("cta_title")}
-        </h2>
-        <p className="text-ui-7 mb-8">{t("cta_description")}</p>
-        <div className="flex justify-center gap-4">
-          <Button asChild variant="outline">
+        <CtaCircle
+          index="04"
+          eyebrow={tb("about_cta_eyebrow")}
+          before={tb("about_cta_before")}
+          accent={tb("about_cta_accent")}
+          body={t("cta_description")}
+        >
+          <Button asChild size="lg">
             <Link href="/signup">{t("cta_get_started")}</Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" size="lg">
             <Link href="/contact">{t("cta_contact")}</Link>
           </Button>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-ui-2 py-8 mt-auto">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} NNH AI Studio</span>
-          <div className="flex gap-6">
-            <Link
-              href="/privacy"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("footer_privacy")}
-            </Link>
-            <Link
-              href="/terms"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("footer_terms")}
-            </Link>
-            <Link
-              href="/contact"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("footer_contact")}
-            </Link>
-          </div>
-        </div>
-      </footer>
+        </CtaCircle>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

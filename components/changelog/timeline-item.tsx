@@ -1,8 +1,9 @@
 "use client";
 
-import type { ChangelogEntry } from "@/config/changelog";
+import type React from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
+import type { ChangelogEntry, ChangelogItem } from "@/config/changelog";
+import { cn } from "@/lib/utils";
 
 interface TimelineItemProps {
   entry: ChangelogEntry;
@@ -10,9 +11,35 @@ interface TimelineItemProps {
   isLast: boolean;
 }
 
+const CHANGE_BADGE_STYLES: Record<
+  ChangelogItem["type"],
+  { pill: string; dot: string; labelKey: string }
+> = {
+  new: {
+    pill: "border-success-border/30 bg-success-bg/10 text-success",
+    dot: "bg-success-bg",
+    labelKey: "type_feat",
+  },
+  improved: {
+    pill: "border-info-border/30 bg-info-bg/10 text-info",
+    dot: "bg-info-bg",
+    labelKey: "type_improve",
+  },
+  fix: {
+    pill: "border-warning-border/30 bg-warning-bg/10 text-warning",
+    dot: "bg-warning-bg",
+    labelKey: "type_fix",
+  },
+  breaking: {
+    pill: "border-danger-border/30 bg-danger-bg/10 text-danger",
+    dot: "bg-danger-bg",
+    labelKey: "type_breaking",
+  },
+};
+
 export function TimelineItem({
   entry,
-  index,
+  index: _index,
   isLast,
 }: TimelineItemProps): React.JSX.Element {
   const t = useTranslations("changelog");
@@ -23,89 +50,98 @@ export function TimelineItem({
   };
 
   return (
-    <>
-      {/* Latest version summary */}
-      {entry.isCurrent === true && index === 0 && (
-        <Card size="compact" className="info-block p-6">
-          <div className="command-line">
-            <span className="command">nnh changelog --latest</span>
-          </div>
-          <div className="output">
-            <p className="info-line">
-              {t("version_label")} <span>{entry.version}</span>
-            </p>
-            <p className="info-line">
-              {t("codename_label")} <span>{entry.codename}</span>
-            </p>
-            <p className="info-line">
-              {t("released_label")} <span>{entry.date}</span>
-            </p>
-            <p className="info-line">
-              {t("status_label")}{" "}
-              <span className="is-current">● {t("current")}</span>
-            </p>
-          </div>
-        </Card>
+    <article
+      className={cn(
+        "grid grid-cols-1 gap-8 py-12 first:pt-0 lg:grid-cols-12 lg:items-start",
+        !isLast && "border-b border-dashed border-border",
       )}
-
-      {/* Version Block */}
-      <div className="version-block">
-        <div className="version-header">
-          <span className="version-tag">{entry.version}</span>
-          <span className="version-codename"># {entry.codename}</span>
-          {entry.isCurrent === true && (
-            <span className="current-indicator">{t("current")}</span>
-          )}
-          <span className="version-date">{entry.date}</span>
+    >
+      <div className="flex flex-col items-start gap-3 lg:sticky lg:top-24 lg:col-span-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="font-mono text-2xl font-semibold tracking-tight text-foreground">
+            {entry.version}
+          </h2>
+          {entry.isCurrent === true ? (
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-success-border/40 bg-success-bg/10 px-2 py-0.5 text-xs font-medium text-success">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-success-bg"
+              />
+              {t("current")}
+            </span>
+          ) : null}
         </div>
 
-        <div className="changes-table">
-          {entry.changes.map((change, changeIndex) => (
-            <div key={changeIndex} className="change-row">
-              <div className={`change-type ${change.type}`}>
-                <span className="type-icon"></span>
-                <span>
-                  {change.type === "new" && t("type_feat")}
-                  {change.type === "improved" && t("type_improve")}
-                  {change.type === "fix" && t("type_fix")}
-                  {change.type === "breaking" && t("type_breaking")}
-                </span>
-              </div>
-              <div className="change-content">
-                <h4>{change.title}</h4>
-                {change.description !== undefined &&
-                  change.description !== "" && <p>{change.description}</p>}
-              </div>
-            </div>
-          ))}
-        </div>
+        <p className="text-base font-medium text-foreground">
+          {entry.codename}
+        </p>
 
-        <Card
-          size="compact"
-          className="mt-6 flex-row flex-wrap gap-8 font-mono text-xs text-muted-foreground"
-        >
-          {stats.new > 0 && (
-            <div className="stat-item new">
-              <span className="count">{stats.new}</span>
-              <span>{t("new_features", { count: stats.new })}</span>
-            </div>
-          )}
-          {stats.improved > 0 && (
-            <div className="stat-item improved">
-              <span className="count">{stats.improved}</span>
-              <span>{t("improvements", { count: stats.improved })}</span>
-            </div>
-          )}
-          {stats.fix > 0 && (
-            <div className="stat-item fix">
-              <span className="count">{stats.fix}</span>
-              <span>{t("bug_fixes", { count: stats.fix })}</span>
-            </div>
-          )}
-        </Card>
+        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          {entry.date}
+        </p>
+
+        <div className="mt-1 flex w-full flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4 text-xs tabular-nums text-muted-foreground">
+          {stats.new > 0 ? (
+            <span>
+              <strong className="font-semibold text-foreground">
+                {stats.new}
+              </strong>{" "}
+              {t("new_features", { count: stats.new })}
+            </span>
+          ) : null}
+          {stats.improved > 0 ? (
+            <span>
+              <strong className="font-semibold text-foreground">
+                {stats.improved}
+              </strong>{" "}
+              {t("improvements", { count: stats.improved })}
+            </span>
+          ) : null}
+          {stats.fix > 0 ? (
+            <span>
+              <strong className="font-semibold text-foreground">
+                {stats.fix}
+              </strong>{" "}
+              {t("bug_fixes", { count: stats.fix })}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      {!isLast && <hr className="divider" />}
-    </>
+      <div className="border-t border-border pt-6 lg:col-span-8 lg:border-s lg:border-t-0 lg:ps-10 lg:pt-0">
+        {entry.changes.map((change, changeIndex) => {
+          const style = CHANGE_BADGE_STYLES[change.type];
+          return (
+            <div
+              key={changeIndex}
+              className="grid grid-cols-1 gap-2 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[110px_1fr] sm:items-start sm:gap-5"
+            >
+              <span
+                className={cn(
+                  "inline-flex w-fit items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-2xs font-medium uppercase tracking-wider",
+                  style.pill,
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn("size-1.5 rounded-full", style.dot)}
+                />
+                {t(style.labelKey)}
+              </span>
+
+              <div>
+                <h3 className="font-medium text-foreground">{change.title}</h3>
+                {change.description !== undefined &&
+                change.description !== "" ? (
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {change.description}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </article>
   );
 }

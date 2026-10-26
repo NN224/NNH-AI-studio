@@ -29,7 +29,11 @@ export function Headline({
     >
       {before !== undefined ? `${before} ` : null}
       <span className="text-primary">{accent}</span>
-      {after !== undefined ? ` ${after}` : ""}
+      {after !== undefined
+        ? /^[.,!?،؟؛:]/.test(after)
+          ? after
+          : ` ${after}`
+        : ""}
       {muted !== undefined ? (
         <span className="block text-muted-foreground">{muted}</span>
       ) : null}

@@ -3,18 +3,14 @@ import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
-import { Card } from "@/components/ui/card";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { splitTitle } from "@/components/marketing/blueprint/split-title";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getToolsUiCopy } from "@/lib/tools-ui";
 import { buildAlternates } from "@/lib/i18n/site-locale";
 import type { Locale } from "@/lib/i18n/locale";
-import {
-  ArrowRight,
-  Search,
-  MessageSquare,
-  ClipboardList,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Search, MessageSquare, ClipboardList } from "lucide-react";
 
 interface Tool {
   title: string;
@@ -96,90 +92,66 @@ export default async function ToolsPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-background text-foreground selection:bg-primary/20 relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={toolsSchema} />
 
       <SiteHeader />
 
-      {/* Hero */}
-      <section className="relative z-10 pt-32 pb-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10 text-center">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border text-foreground text-sm font-medium mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            {copy.heroBadge}
-          </span>
-          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4 tracking-tight">
-            {copy.heroTitle}
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            {copy.heroDescription}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow={copy.heroBadge}
+        {...splitTitle(copy.heroTitle, copy.heroAccent)}
+        description={copy.heroDescription}
+      />
 
-      {/* Tools Grid */}
-      <section className="relative z-10 pb-32">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10 grid gap-6">
+      <SectionFrame className="py-12 lg:py-16">
+        <ul className="border-y border-border">
           {tools.map((tool) => {
             const Icon = tool.icon;
-            const cardClass = `group p-6 md:p-8 transition-all duration-300 ${
-              tool.available
-                ? "cursor-pointer hover:-translate-y-px"
-                : "opacity-60 cursor-default"
-            }`;
-
-            const cardContent = (
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-4">
-                  <div
-                    className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${
-                      tool.available
-                        ? "bg-muted text-foreground"
-                        : "bg-muted text-muted-foreground"
-                    } transition-colors`}
-                  >
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <h2 className="text-xl font-semibold text-foreground">
-                        {tool.title}
-                      </h2>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          tool.available
-                            ? "bg-success-bg/10 text-success border border-success-border/40"
-                            : "bg-muted text-muted-foreground border border-border"
-                        }`}
-                      >
-                        {tool.badge}
-                      </span>
-                    </div>
-                    <p className="text-muted-foreground leading-relaxed">
-                      {tool.description}
-                    </p>
-                  </div>
-                </div>
+            const row = (
+              <>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary">
+                  <Icon className="size-6" aria-hidden="true" />
+                </span>
+                <span className="flex flex-1 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-xl font-semibold text-foreground">
+                      {tool.title}
+                    </h2>
+                    <span className="rounded-sm border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {tool.badge}
+                    </span>
+                  </span>
+                  <span className="leading-relaxed text-muted-foreground">
+                    {tool.description}
+                  </span>
+                </span>
                 {tool.available && (
-                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0 mt-1 rtl:rotate-180" />
+                  <ArrowRight
+                    className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary rtl:rotate-180"
+                    aria-hidden="true"
+                  />
                 )}
-              </div>
+              </>
             );
-
-            return tool.available ? (
-              <Link key={tool.title} href={tool.href} className="group block">
-                <Card size="compact" className={cardClass}>
-                  {cardContent}
-                </Card>
-              </Link>
-            ) : (
-              <Card key={tool.title} size="compact" className={cardClass}>
-                {cardContent}
-              </Card>
+            const rowClass =
+              "group flex items-start gap-5 px-2 py-8 md:px-6 [li:not(:first-child)>&]:border-t [li:not(:first-child)>&]:border-border";
+            return (
+              <li key={tool.title}>
+                {tool.available ? (
+                  <Link
+                    href={tool.href}
+                    className={`${rowClass} transition-colors hover:bg-card`}
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div className={`${rowClass} opacity-60`}>{row}</div>
+                )}
+              </li>
             );
           })}
-        </div>
-      </section>
+        </ul>
+      </SectionFrame>
 
       <SiteFooter />
     </main>

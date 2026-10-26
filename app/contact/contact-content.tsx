@@ -6,13 +6,16 @@ import {
   type FormEvent,
   type ReactElement,
 } from "react";
+import { Clock, Mail, MapPin } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
-import Image from "next/image";
-import { ArrowLeft, Mail, MapPin, Clock } from "lucide-react";
+import { SiteFooter, SiteHeader } from "@/components/marketing";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -20,9 +23,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTranslations } from "next-intl";
+import { Textarea } from "@/components/ui/textarea";
 
-export default function ContactContent(): ReactElement {
+const SUBJECT_KEYS = [
+  { value: "general", key: "subject_general" },
+  { value: "support", key: "subject_support" },
+  { value: "billing", key: "subject_billing" },
+  { value: "feedback", key: "subject_feedback" },
+  { value: "other", key: "subject_other" },
+] as const;
+
+function ContactForm(): ReactElement {
   const t = useTranslations("contact");
   const [formData, setFormData] = useState({
     name: "",
@@ -58,232 +69,203 @@ export default function ContactContent(): ReactElement {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-ui-0 text-ui-8">
-      {/* Header */}
-      <header className="border-b border-ui-2">
-        <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/nnh-logo.png"
-              alt="NNH AI Studio"
-              width={24}
-              height={24}
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <div>
+        <label
+          htmlFor="name"
+          className="mb-2 block text-sm font-medium text-foreground"
+        >
+          {t("form_name")}
+        </label>
+        <Input
+          type="text"
+          id="name"
+          name="name"
+          value={formData.name}
+          onChange={handleFieldChange}
+          required
+          placeholder={t("form_name_placeholder")}
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="email"
+          className="mb-2 block text-sm font-medium text-foreground"
+        >
+          {t("form_email")}
+        </label>
+        <Input
+          type="email"
+          id="email"
+          name="email"
+          value={formData.email}
+          onChange={handleFieldChange}
+          required
+          placeholder={t("form_email_placeholder")}
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="subject"
+          className="mb-2 block text-sm font-medium text-foreground"
+        >
+          {t("form_subject")}
+        </label>
+        <Select
+          name="subject"
+          value={formData.subject}
+          onValueChange={(subject): void =>
+            setFormData((current) => ({ ...current, subject }))
+          }
+        >
+          <SelectTrigger id="subject" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SUBJECT_KEYS.map(({ value, key }) => (
+              <SelectItem key={value} value={value}>
+                {t(key)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <label
+          htmlFor="message"
+          className="mb-2 block text-sm font-medium text-foreground"
+        >
+          {t("form_message")}
+        </label>
+        <Textarea
+          id="message"
+          name="message"
+          rows={5}
+          value={formData.message}
+          onChange={handleFieldChange}
+          required
+          className="resize-none"
+          placeholder={t("form_message_placeholder")}
+        />
+      </div>
+
+      <Button type="submit" size="lg" className="w-full">
+        {t("form_submit")}
+      </Button>
+
+      <p className="text-xs text-muted-foreground">
+        {t("form_privacy_notice")}{" "}
+        <Link
+          href="/privacy"
+          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-primary"
+        >
+          {t("form_privacy_link")}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export default function ContactContent(): ReactElement {
+  const t = useTranslations("contact");
+  const tb = useTranslations("blueprint_info");
+
+  return (
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
+      <SiteHeader />
+      <main>
+        <PageHero
+          eyebrow={tb("contact_hero_eyebrow")}
+          before={tb("contact_hero_before")}
+          accent={tb("contact_hero_accent")}
+          description={t("hero_description")}
+        >
+          <HairlineColumns
+            columns={3}
+            framed
+            className="w-full"
+            items={[
+              <>
+                <Mail
+                  className="size-5 text-primary"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  {t("email_label")}
+                </span>
+                <a
+                  href="mailto:support@nnh.ae"
+                  className="text-lg font-medium text-foreground transition-colors hover:text-primary"
+                >
+                  support@nnh.ae
+                </a>
+              </>,
+              <>
+                <MapPin
+                  className="size-5 text-primary"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  {t("location_label")}
+                </span>
+                <p className="text-lg font-medium text-foreground">
+                  {t("location_value")}
+                </p>
+              </>,
+              <>
+                <Clock
+                  className="size-5 text-primary"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  {t("response_time_label")}
+                </span>
+                <p className="text-lg font-medium text-foreground">
+                  {t("response_time_value")}
+                </p>
+              </>,
+            ]}
+          />
+        </PageHero>
+
+        <SectionFrame
+          index="02"
+          className="grid grid-cols-1 gap-10 py-16 lg:grid-cols-12 lg:items-start lg:py-24"
+        >
+          <div className="flex flex-col items-start gap-8 lg:col-span-5">
+            <SectionHeader
+              eyebrow={tb("contact_form_eyebrow")}
+              before={tb("contact_form_before")}
+              accent={tb("contact_form_accent")}
             />
-            <span className="text-ui-12 font-medium text-sm">
-              NNH AI Studio
-            </span>
-          </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-            {t("back")}
-          </Link>
-        </div>
-      </header>
-
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-6 py-20">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl font-semibold text-ui-12 mb-4">
-            {t("hero_title")}
-          </h1>
-          <p className="text-lg text-ui-7">{t("hero_description")}</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-12">
-          {/* Contact Info */}
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-xl font-medium text-ui-12 mb-6">
-                {t("info_title")}
-              </h2>
-              <div className="space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Mail className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-ui-12 font-medium mb-1">
-                      {t("email_label")}
-                    </h3>
-                    <a
-                      href="mailto:support@nnh.ae"
-                      className="text-ui-7 hover:text-primary transition-colors"
-                    >
-                      support@nnh.ae
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-info-bg/10 flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-5 h-5 text-info" />
-                  </div>
-                  <div>
-                    <h3 className="text-ui-12 font-medium mb-1">
-                      {t("location_label")}
-                    </h3>
-                    <p className="text-ui-7">{t("location_value")}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-success-bg/10 flex items-center justify-center flex-shrink-0">
-                    <Clock className="w-5 h-5 text-success" />
-                  </div>
-                  <div>
-                    <h3 className="text-ui-12 font-medium mb-1">
-                      {t("response_time_label")}
-                    </h3>
-                    <p className="text-ui-7">{t("response_time_value")}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <Card size="compact" className="p-6">
-              <h3 className="text-ui-12 font-medium mb-2">
+            <div className="flex w-full flex-col items-start gap-3 border-t border-border pt-6">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t("faq_cta_title")}
               </h3>
-              <p className="text-ui-6 text-sm mb-4">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 {t("faq_cta_description")}
               </p>
-              <Link
-                href="/#faq"
-                className="text-primary text-sm hover:underline"
-              >
-                {t("faq_cta_link")}
-              </Link>
-            </Card>
-          </div>
-
-          {/* Contact Form */}
-          <Card size="compact" className="p-8">
-            <h2 className="text-xl font-medium text-ui-12 mb-6">
-              {t("form_title")}
-            </h2>
-            <form className="space-y-5" onSubmit={handleSubmit}>
-              <div>
-                <label htmlFor="name" className="block text-sm text-ui-7 mb-2">
-                  {t("form_name")}
-                </label>
-                <Input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleFieldChange}
-                  required
-                  placeholder={t("form_name_placeholder")}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="email" className="block text-sm text-ui-7 mb-2">
-                  {t("form_email")}
-                </label>
-                <Input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleFieldChange}
-                  required
-                  placeholder={t("form_email_placeholder")}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="subject"
-                  className="block text-sm text-ui-7 mb-2"
-                >
-                  {t("form_subject")}
-                </label>
-                <Select
-                  name="subject"
-                  value={formData.subject}
-                  onValueChange={(subject) =>
-                    setFormData((current) => ({ ...current, subject }))
-                  }
-                >
-                  <SelectTrigger id="subject" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="general">
-                      {t("subject_general")}
-                    </SelectItem>
-                    <SelectItem value="support">
-                      {t("subject_support")}
-                    </SelectItem>
-                    <SelectItem value="billing">
-                      {t("subject_billing")}
-                    </SelectItem>
-                    <SelectItem value="feedback">
-                      {t("subject_feedback")}
-                    </SelectItem>
-                    <SelectItem value="other">{t("subject_other")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="message"
-                  className="block text-sm text-ui-7 mb-2"
-                >
-                  {t("form_message")}
-                </label>
-                <Textarea
-                  id="message"
-                  name="message"
-                  rows={5}
-                  value={formData.message}
-                  onChange={handleFieldChange}
-                  required
-                  className="resize-none"
-                  placeholder={t("form_message_placeholder")}
-                />
-              </div>
-
-              <Button type="submit" size="lg" className="w-full">
-                {t("form_submit")}
+              <Button asChild variant="outline" size="sm">
+                <Link href="/#faq">{t("faq_cta_link")}</Link>
               </Button>
-
-              <p className="text-xs text-muted-foreground text-center">
-                {t("form_privacy_notice")}{" "}
-                <Link href="/privacy" className="text-ui-7 hover:text-ui-12">
-                  {t("form_privacy_link")}
-                </Link>
-              </p>
-            </form>
-          </Card>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-ui-2 py-8 mt-auto">
-        <div className="max-w-4xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} NNH AI Studio</span>
-          <div className="flex gap-6">
-            <Link
-              href="/privacy"
-              className="hover:text-ui-12 transition-colors"
-            >
-              {t("footer_privacy")}
-            </Link>
-            <Link href="/terms" className="hover:text-ui-12 transition-colors">
-              {t("footer_terms")}
-            </Link>
-            <Link href="/about" className="hover:text-ui-12 transition-colors">
-              {t("footer_about")}
-            </Link>
+            </div>
           </div>
-        </div>
-      </footer>
+
+          <div className="border-t border-border pt-8 lg:col-span-7 lg:border-s lg:border-t-0 lg:ps-12 lg:pt-0">
+            <h3 className="mb-6 text-xl font-semibold text-foreground">
+              {t("form_title")}
+            </h3>
+            <ContactForm />
+          </div>
+        </SectionFrame>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

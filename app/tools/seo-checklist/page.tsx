@@ -58,14 +58,12 @@ export default async function SeoChecklistPage(): Promise<React.ReactElement> {
   };
 
   return (
-    <main className="min-h-screen bg-background text-foreground selection:bg-primary/20 relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={webAppSchema} />
 
       <SiteHeader />
 
-      <div className="relative z-10">
-        <SeoChecklistClient />
-      </div>
+      <SeoChecklistClient />
 
       <SiteFooter />
     </main>

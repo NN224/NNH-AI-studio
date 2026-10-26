@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { useState, useMemo, useCallback } from "react";
 import type React from "react";
 import { motion } from "framer-motion";
@@ -80,17 +81,15 @@ export function SeoChecklistClient(): React.ReactElement {
   }, [checkedItems, locale, contentLocale]);
 
   return (
-    <section className="pt-32 pb-20">
-      <div className="mx-auto max-w-7xl px-6 lg:px-10">
+    <>
+      <SeoChecklistHero copy={copy} />
+      <SectionFrame className="py-12 lg:py-16">
         <motion.div
           className="max-w-3xl mx-auto"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          {/* Hero */}
-          <SeoChecklistHero copy={copy} />
-
           {/* Overall Progress */}
           <ProgressCard
             copy={copy}
@@ -132,7 +131,7 @@ export function SeoChecklistClient(): React.ReactElement {
             }}
           />
         </motion.div>
-      </div>
-    </section>
+      </SectionFrame>
+    </>
   );
 }

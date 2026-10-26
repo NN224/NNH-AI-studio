@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { FaqList } from "@/components/ui/faq-list";
 import {
   Table,
   TableBody,
@@ -13,8 +12,15 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { SiteHeader, SiteFooter } from "@/components/marketing";
+import { CtaCircle } from "@/components/marketing/blueprint/cta-circle";
+import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
+import { SectionHeader } from "@/components/marketing/blueprint/section-header";
+import { HairlineColumns } from "@/components/marketing/blueprint/hairline-columns";
+import { HairlineFaq } from "@/components/marketing/blueprint/hairline-faq";
+import { HairlineRows } from "@/components/marketing/blueprint/hairline-rows";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
+import { SplitSection } from "@/components/marketing/blueprint/split-section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCompareUiCopy } from "@/lib/compare-ui";
 import { getAllComparisonSlugs, getComparisonBySlug } from "../comparisons";
@@ -73,6 +79,8 @@ export default async function ComparisonPage({
   const { slug } = await params;
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("seo");
+  const tb = await getTranslations("blueprint_sales");
+  const th = await getTranslations("home_v3.cta");
   const contentLocale = locale === "ar" ? "ar" : "en";
   const copy = getCompareUiCopy(contentLocale);
   const data = getComparisonBySlug(slug, contentLocale);
@@ -114,229 +122,142 @@ export default async function ComparisonPage({
     })),
   };
 
+  const competitorName = data.competitor;
+
   return (
-    <main className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
+    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <JsonLd data={comparisonSchema} />
       <JsonLd data={faqSchema} />
-
       <SiteHeader />
 
-      {/* Breadcrumb */}
-      <nav className="relative z-10 pt-28 pb-4">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <ol className="flex items-center gap-2 text-sm text-muted-foreground">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-foreground transition-colors"
-              >
-                {copy.home}
-              </Link>
-            </li>
-            <li>/</li>
-            <li>
-              <Link
-                href="/compare"
-                className="hover:text-foreground transition-colors"
-              >
-                {copy.compare}
-              </Link>
-            </li>
-            <li>/</li>
-            <li className="text-foreground">
-              NNH AI Studio vs {data.competitor}
-            </li>
-          </ol>
-        </div>
-      </nav>
+      <PageHero
+        crumbs={[
+          { label: copy.home, href: "/" },
+          { label: copy.compare, href: "/compare" },
+          { label: `${tb("compare_vs")} ${competitorName}` },
+        ]}
+        eyebrow={tb("compare_table_eyebrow")}
+        before={tb("compare_vs")}
+        accent={competitorName}
+        description={data.heroSubtitle}
+      >
+        <Button asChild size="lg">
+          <Link href="/pricing">{copy.tryFree}</Link>
+        </Button>
+      </PageHero>
 
-      {/* Hero Section */}
-      <section className="relative z-10 pb-16 pt-8">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 text-center">
-          <div className="flex items-center justify-center gap-6 mb-8">
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-foreground font-bold text-lg">
-                NNH
-              </div>
-              <span className="text-sm font-medium text-foreground">
+      <SectionFrame index="02" className="flex flex-col gap-12 py-16 lg:py-24">
+        <SectionHeader eyebrow={copy.feature} accent={copy.featureComparison} />
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-[40%] py-4 pe-4 text-sm">
+                {copy.feature}
+              </TableHead>
+              <TableHead className="w-[30%] px-4 py-4 text-sm text-primary">
                 NNH AI Studio
-              </span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold text-muted-foreground">
-                VS
-              </span>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-foreground font-bold text-lg">
-                {data.competitor.charAt(0)}
-              </div>
-              <span className="text-sm font-medium text-foreground">
-                {data.competitor}
-              </span>
-            </div>
-          </div>
-
-          <h1 className="text-3xl md:text-5xl font-semibold text-foreground tracking-tight mb-6">
-            NNH AI Studio vs {data.competitor}
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            {data.heroSubtitle}
-          </p>
-        </div>
-      </section>
-
-      {/* Feature Comparison Table */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
-            {copy.featureComparison}
-          </h2>
-          <Card
-            size="compact"
-            className="overflow-hidden p-0 max-w-4xl mx-auto"
-          >
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/60 hover:bg-muted/60">
-                  <TableHead className="w-[40%] px-6 py-4 text-sm">
-                    {copy.feature}
-                  </TableHead>
-                  <TableHead className="w-[30%] px-6 py-4 text-sm text-foreground">
-                    NNH AI Studio
-                  </TableHead>
-                  <TableHead className="w-[30%] px-6 py-4 text-sm">
-                    {data.competitor}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.features.map((feature, index) => (
-                  <TableRow
-                    key={feature.name}
-                    className={index % 2 === 0 ? "bg-muted/30" : undefined}
-                  >
-                    <TableCell className="px-6 py-4 text-sm font-medium text-foreground">
-                      {feature.name}
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <FeatureCell value={feature.nnh} locale={contentLocale} />
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <FeatureCell
-                        value={feature.competitor}
-                        locale={contentLocale}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-        </div>
-      </section>
-
-      {/* Key Differences */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
-            {copy.keyDifferences}
-          </h2>
-          <div className="space-y-6 max-w-3xl mx-auto">
-            {data.keyDifferences.map((paragraph, index) => (
-              <p key={index} className="text-muted-foreground leading-relaxed">
-                {paragraph}
-              </p>
+              </TableHead>
+              <TableHead className="w-[30%] px-4 py-4 text-sm">
+                {competitorName}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.features.map((feature) => (
+              <TableRow key={feature.name}>
+                <TableCell className="py-4 pe-4 text-sm font-medium text-foreground">
+                  {feature.name}
+                </TableCell>
+                <TableCell className="px-4 py-4">
+                  <FeatureCell value={feature.nnh} locale={contentLocale} />
+                </TableCell>
+                <TableCell className="px-4 py-4">
+                  <FeatureCell
+                    value={feature.competitor}
+                    locale={contentLocale}
+                  />
+                </TableCell>
+              </TableRow>
             ))}
-          </div>
-        </div>
-      </section>
+          </TableBody>
+        </Table>
+      </SectionFrame>
 
-      {/* Pricing Comparison */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
-            {copy.pricingComparison}
-          </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <Card size="compact" className="p-6">
-              <h3 className="text-lg font-semibold text-foreground mb-3">
-                NNH AI Studio
-              </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {data.nnhPricing}
-              </p>
-            </Card>
-            <Card size="compact" className="p-6">
-              <h3 className="text-lg font-semibold text-foreground mb-3">
-                {data.competitor}
-              </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {data.competitorPricing}
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Who Should Choose */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <div className="grid md:grid-cols-2 gap-6">
-            <Card size="compact" className="p-6">
-              <h2 className="text-xl font-semibold text-foreground mb-4">
-                {copy.whoShouldChooseNnh}
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {data.whoShouldChooseNnh}
-              </p>
-            </Card>
-            <Card size="compact" className="p-6">
-              <h2 className="text-xl font-semibold text-foreground mb-4">
-                {copy.whoShouldChooseCompetitorPrefix} {data.competitor}?
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {data.whoShouldChooseCompetitor}
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="relative z-10 pb-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <h2 className="text-2xl md:text-3xl font-semibold text-foreground text-center mb-10">
-            {copy.faqTitle}
-          </h2>
-          <div className="max-w-3xl mx-auto">
-            <FaqList items={data.faqs} />
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="relative z-10 pb-24">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 relative">
-          <div className="relative text-center py-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-foreground mb-4">
-              {copy.ctaTitle}
-            </h2>
-            <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-              {copy.ctaDescriptionPrefix} {data.competitor}{" "}
-              {copy.ctaDescriptionSuffix}
+      <SplitSection
+        index="03"
+        eyebrow={tb("compare_differences_eyebrow")}
+        accent={copy.keyDifferences}
+      >
+        <div className="flex flex-col gap-6">
+          {data.keyDifferences.map((paragraph, index) => (
+            <p key={index} className="leading-relaxed text-muted-foreground">
+              {paragraph}
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button asChild size="lg">
-                <Link href="/pricing">{copy.tryFree}</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/compare">{copy.viewAllComparisons}</Link>
-              </Button>
-            </div>
-          </div>
+          ))}
         </div>
-      </section>
+      </SplitSection>
+
+      <SectionFrame index="04" className="flex flex-col gap-12 py-16 lg:py-24">
+        <SectionHeader
+          eyebrow={tb("compare_pricing_eyebrow")}
+          accent={copy.pricingComparison}
+        />
+        <HairlineColumns
+          columns={2}
+          framed
+          items={[
+            { name: "NNH AI Studio", text: data.nnhPricing },
+            { name: competitorName, text: data.competitorPricing },
+          ].map((plan) => (
+            <>
+              <h3 className="text-xl font-semibold text-foreground">
+                {plan.name}
+              </h3>
+              <p className="leading-relaxed text-muted-foreground">
+                {plan.text}
+              </p>
+            </>
+          ))}
+        />
+      </SectionFrame>
+
+      <SectionFrame index="05" className="flex flex-col gap-12 py-16 lg:py-24">
+        <SectionHeader
+          eyebrow={tb("compare_verdict_eyebrow")}
+          accent={copy.whoShouldChooseNnh}
+        />
+        <HairlineRows
+          rows={[
+            { title: "NNH AI Studio", body: data.whoShouldChooseNnh },
+            {
+              title: `${copy.whoShouldChooseCompetitorPrefix} ${competitorName}?`,
+              body: data.whoShouldChooseCompetitor,
+            },
+          ]}
+        />
+      </SectionFrame>
+
+      <SplitSection
+        index="06"
+        eyebrow={tb("compare_faq_eyebrow")}
+        accent={copy.faqTitle}
+      >
+        <HairlineFaq items={data.faqs} />
+      </SplitSection>
+
+      <CtaCircle
+        index="07"
+        eyebrow={th("eyebrow")}
+        accent={copy.ctaTitle}
+        body={`${copy.ctaDescriptionPrefix} ${competitorName} ${copy.ctaDescriptionSuffix}`}
+      >
+        <Button asChild size="lg">
+          <Link href="/pricing">{copy.tryFree}</Link>
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link href="/compare">{copy.viewAllComparisons}</Link>
+        </Button>
+      </CtaCircle>
 
       <SiteFooter />
     </main>

@@ -1,4 +1,6 @@
 import type React from "react";
+import { useTranslations } from "next-intl";
+import { PageHero } from "@/components/marketing/blueprint/page-hero";
 import type { BlogLocale } from "@/lib/blog-ui";
 import { getBlogUiCopy } from "@/lib/blog-ui";
 
@@ -8,15 +10,14 @@ export function BlogHeader({
   locale: BlogLocale;
 }): React.ReactElement {
   const copy = getBlogUiCopy(locale);
+  const tb = useTranslations("blueprint_info");
 
   return (
-    <div className="mb-12 text-center">
-      <h1 className="mb-4 text-4xl font-bold tracking-tight text-ui-12 md:text-5xl">
-        {copy.headerTitle}
-      </h1>
-      <p className="mx-auto max-w-2xl text-lg text-ui-7">
-        {copy.headerDescription}
-      </p>
-    </div>
+    <PageHero
+      eyebrow={tb("blog_eyebrow")}
+      before={tb("blog_before")}
+      accent={tb("blog_accent")}
+      description={copy.headerDescription}
+    />
   );
 }
