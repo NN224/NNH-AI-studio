@@ -6,6 +6,7 @@ import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import type { AssistantQuotas } from "./starter-cost";
 
 interface ChatComposerProps {
   input: string;
@@ -22,6 +23,7 @@ interface ChatComposerProps {
   chatLimit: number;
   remaining: number;
   quotaExhausted: boolean;
+  quotas: AssistantQuotas;
 }
 
 /**
@@ -41,6 +43,7 @@ export function ChatComposer({
   chatLimit,
   remaining,
   quotaExhausted,
+  quotas,
 }: ChatComposerProps): React.JSX.Element {
   const tOverview = useTranslations("overview_page");
   const tAgent = useTranslations("agent");
@@ -120,13 +123,25 @@ export function ChatComposer({
                 </Link>
               </>
             ) : (
-              tAgent("quota_remaining_messages", {
-                remaining,
-                limit: chatLimit,
-              })
+              [
+                tAgent("quota_remaining_messages", {
+                  remaining,
+                  limit: chatLimit,
+                }),
+                quotas.replies !== null &&
+                  tAgent("quota_remaining_replies", { ...quotas.replies }),
+                quotas.posts !== null &&
+                  tAgent("quota_remaining_posts", { ...quotas.posts }),
+              ]
+                .filter(Boolean)
+                .join(" · ")
             )}
           </p>
         )}
+
+        <p dir="auto" className="px-1 text-xs text-muted-foreground">
+          {tAgent("trust_line")}
+        </p>
       </div>
     </div>
   );

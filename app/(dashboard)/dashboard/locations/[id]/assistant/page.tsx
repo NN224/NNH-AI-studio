@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCachedAuth } from "@/lib/auth";
 import { AssistantClient } from "./assistant-client";
+import { sanitizePromptParam } from "../_components/chat/prompt-param";
 import { db } from "@/lib/db";
 import { reviews, posts, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql, or, isNull } from "drizzle-orm";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ prompt?: string | string[] }>;
 }
 
 /**
@@ -102,6 +104,16 @@ async function computeAgentStats(locationId: string): Promise<{
   };
 }
 
+function limitedQuota(
+  entitlements: Awaited<ReturnType<typeof getEntitlements>>,
+  key: "aiRepliesPerMonth" | "postsPerMonth",
+): { remaining: number; limit: number } | null {
+  const limit = entitlements.quotas[key];
+  return Number.isFinite(limit)
+    ? { remaining: entitlements.remaining[key], limit }
+    : null;
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -122,9 +134,13 @@ export async function generateMetadata({
 
 export default async function AssistantPage({
   params,
+  searchParams,
 }: PageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
-  const location = await getLocation(locationId);
+  const [location, { prompt }] = await Promise.all([
+    getLocation(locationId),
+    searchParams,
+  ]);
 
   if (!location) {
     notFound();
@@ -187,6 +203,9 @@ export default async function AssistantPage({
       chatLimit={entitlements.quotas.chatMessagesPerMonth}
       chatUsed={entitlements.usage.chatMessagesPerMonth}
       chatRemaining={entitlements.remaining.chatMessagesPerMonth}
+      replyQuota={limitedQuota(entitlements, "aiRepliesPerMonth")}
+      postQuota={limitedQuota(entitlements, "postsPerMonth")}
+      initialPrompt={sanitizePromptParam(prompt)}
     />
   );
 }

@@ -5,14 +5,17 @@ import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   BarChart3,
-  Clock,
   MessageSquare,
   MessageSquareWarning,
   PenLine,
+  ShieldCheck,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { CapabilitiesList } from "./capabilities-list";
+import { starterCostKey, type AssistantQuotas } from "./starter-cost";
 import { buildQuickActions, type QuickActionsState } from "./quick-actions";
 
 export interface LocationStats {
@@ -34,6 +37,7 @@ interface EmptyChatStateProps {
   activeTab?: string;
   onSuggestedPrompt?: (prompt: string) => void;
   upgradeRequired?: boolean;
+  quotas?: AssistantQuotas;
   /** Kept for callers; the composer always lives in ChatInterface. */
   showInput?: boolean;
 }
@@ -53,6 +57,7 @@ export function EmptyChatState({
   locationName = "",
   onSuggestedPrompt,
   upgradeRequired = false,
+  quotas = { chatLimited: false, replies: null, posts: null },
 }: EmptyChatStateProps): React.JSX.Element {
   const tAgent = useTranslations("agent");
 
@@ -81,7 +86,7 @@ export function EmptyChatState({
   );
 
   const capability = (
-    key: "reviews" | "post" | "hours" | "numbers" | "complaints",
+    key: "reviews" | "post" | "profile" | "numbers" | "complaints",
     Icon: LucideIcon,
   ): Suggestion => ({
     id: key,
@@ -120,7 +125,7 @@ export function EmptyChatState({
       ? [capability("reviews", MessageSquare)]
       : []),
     ...(postAction === undefined ? [capability("post", PenLine)] : []),
-    capability("hours", Clock),
+    capability("profile", SlidersHorizontal),
     capability("numbers", BarChart3),
     capability("complaints", MessageSquareWarning),
   ];
@@ -147,31 +152,49 @@ export function EmptyChatState({
         )}
 
         <div className="mt-8 grid gap-2 sm:grid-cols-2">
-          {suggestions.map(({ id, title, description, prompt, Icon }) => (
-            <Button
-              key={id}
-              type="button"
-              disabled={upgradeRequired}
-              onClick={() => onSuggestedPrompt?.(prompt)}
-              variant="outline"
-              size="auto"
-              className="flex items-start gap-3 px-4 py-3 text-start"
-            >
-              <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
-              <span className="min-w-0">
-                <span
-                  dir="auto"
-                  className="block text-sm font-medium text-ui-9"
-                >
-                  {title}
+          {suggestions.map(({ id, title, description, prompt, Icon }) => {
+            const costKey = starterCostKey(id, quotas);
+            return (
+              <Button
+                key={id}
+                type="button"
+                disabled={upgradeRequired}
+                onClick={() => onSuggestedPrompt?.(prompt)}
+                variant="outline"
+                size="auto"
+                className="flex items-start gap-3 whitespace-normal px-4 py-3 text-start"
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
+                <span className="min-w-0">
+                  <span
+                    dir="auto"
+                    className="block text-sm font-medium text-ui-9"
+                  >
+                    {title}
+                  </span>
+                  <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
+                    {description}
+                  </span>
+                  {costKey !== null && (
+                    <span dir="auto" className="mt-1 block text-xs text-ui-6">
+                      {tAgent(costKey)}
+                    </span>
+                  )}
                 </span>
-                <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
-                  {description}
-                </span>
-              </span>
-            </Button>
-          ))}
+              </Button>
+            );
+          })}
         </div>
+
+        <CapabilitiesList />
+
+        <p dir="auto" className="mt-6 flex items-start gap-2 text-xs text-ui-6">
+          <ShieldCheck
+            className="mt-0.5 size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          {tAgent("trust_line")}
+        </p>
 
         {upgradeRequired && (
           <p dir="auto" className="mt-4 text-center text-sm text-ui-7">

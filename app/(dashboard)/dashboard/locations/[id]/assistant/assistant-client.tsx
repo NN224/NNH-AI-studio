@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChatInterface } from "../_components/chat/chat-interface";
 import { useChatManagement } from "../_hooks/use-chat-management";
@@ -9,6 +9,7 @@ import { useUserPlan } from "@/hooks/use-user-plan";
 import { AIUpgradePrompt } from "../_components/chat/ai-upgrade-prompt";
 import { postReply } from "@/app/actions/reviews";
 import { isErrorCode } from "@/lib/errors";
+import type { AssistantQuotas } from "../_components/chat/starter-cost";
 import type { LocationStats } from "../_components/chat/empty-chat-state";
 import {
   executeApprovedAgentToolAction,
@@ -33,6 +34,11 @@ interface AssistantClientProps {
   chatLimit?: number;
   chatUsed?: number;
   chatRemaining?: number;
+  /** AI replies and posts left this month; null when the plan has no limit. */
+  replyQuota?: { remaining: number; limit: number } | null;
+  postQuota?: { remaining: number; limit: number } | null;
+  /** Already sanitised `?prompt=` text to put in the composer. */
+  initialPrompt?: string;
 }
 
 export function AssistantClient({
@@ -52,11 +58,15 @@ export function AssistantClient({
   chatLimit: chatLimitProp,
   chatUsed: chatUsedProp,
   chatRemaining: chatRemainingProp,
+  replyQuota = null,
+  postQuota = null,
+  initialPrompt = "",
 }: AssistantClientProps): React.JSX.Element {
   const tOverview = useTranslations("overview_page");
   const tAgent = useTranslations("agent");
   const tErrors = useTranslations("errors");
   const router = useRouter();
+  const pathname = usePathname();
   const { usage, quotas, remaining } = useUserPlan();
   const [, startTransition] = useTransition();
 
@@ -94,6 +104,27 @@ export function AssistantClient({
     locationId,
     tabName: "assistant",
   });
+
+  // Fill the composer from ?prompt= without sending, then drop it from the URL.
+  useEffect(() => {
+    if (initialPrompt === "") return;
+    setInput(initialPrompt);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      el?.focus();
+      el?.setSelectionRange(initialPrompt.length, initialPrompt.length);
+    });
+    router.replace(pathname, { scroll: false });
+  }, [initialPrompt, pathname, router, setInput, textareaRef]);
+
+  const assistantQuotas = useMemo<AssistantQuotas>(
+    () => ({
+      chatLimited: Number.isFinite(effectiveChatLimit),
+      replies: replyQuota,
+      posts: postQuota,
+    }),
+    [effectiveChatLimit, replyQuota, postQuota],
+  );
 
   const agentStats = useMemo<LocationStats>(
     () => ({
@@ -235,6 +266,7 @@ export function AssistantClient({
         chatUsed={effectiveChatUsed}
         chatLimit={effectiveChatLimit}
         chatRemaining={effectiveChatRemaining}
+        quotas={assistantQuotas}
         isGoogleConnected={isGoogleConnected}
         googleStatus={googleStatus}
         onApproveReply={handleApproveReply}

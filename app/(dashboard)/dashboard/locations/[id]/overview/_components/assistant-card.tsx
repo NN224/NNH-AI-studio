@@ -25,7 +25,6 @@ export function AssistantCard({
     count: counts.unreplied,
     low: counts.unrepliedLowStar,
   });
-  // The assistant page does not read a prompt query yet, so chips open it plain.
   const chips = [t(`assistant_${topic}_chip`), t("assistant_chip_post")];
 
   return (
@@ -50,7 +49,9 @@ export function AssistantCard({
             size="sm"
             className="h-auto whitespace-normal py-1.5 text-start"
           >
-            <Link href={href}>{chip}</Link>
+            <Link href={`${href}?prompt=${encodeURIComponent(chip)}`}>
+              {chip}
+            </Link>
           </Button>
         ))}
       </div>

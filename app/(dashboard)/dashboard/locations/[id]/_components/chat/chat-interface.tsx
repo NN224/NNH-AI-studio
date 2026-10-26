@@ -12,6 +12,7 @@ import { ChatLoading } from "./chat-loading";
 import { EmptyChatState, type LocationStats } from "./empty-chat-state";
 import { cn } from "@/lib/utils";
 import { hasPendingApproval } from "./tool-parts";
+import type { AssistantQuotas } from "./starter-cost";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
 const hasValue = (value: string | null | undefined): value is string =>
@@ -69,6 +70,7 @@ interface ChatInterfaceProps {
   chatUsed: number;
   chatLimit: number;
   chatRemaining: number;
+  quotas: AssistantQuotas;
   isGoogleConnected?: boolean;
   googleStatus?: string;
   onApproveReply: (reviewId: string, replyText: string) => Promise<void>;
@@ -122,6 +124,7 @@ export function ChatInterface({
   agentStats,
   chatLimit,
   chatRemaining,
+  quotas,
   isGoogleConnected = true,
   onApproveReply,
   onApproveToolAction,
@@ -231,6 +234,7 @@ export function ChatInterface({
             void onSuggestedPrompt(prompt);
           }}
           upgradeRequired={quotaExhausted}
+          quotas={quotas}
           showInput={false}
         />
       );
@@ -287,6 +291,7 @@ export function ChatInterface({
           chatLimit={chatLimit}
           remaining={effectiveRemaining}
           quotaExhausted={quotaExhausted}
+          quotas={quotas}
         />
       </div>
     </div>
