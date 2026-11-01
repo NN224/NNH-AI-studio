@@ -11,7 +11,7 @@ const BRAND_DARK = "#1a1a1a";
 const TEXT = "#1f2937";
 const MUTED = "#6b7280";
 const PAGE_BG = "#f4f4f5";
-import { LINKEDIN_URL } from "@/lib/constants";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/constants";
 
 const LOGO_URL = "https://nnh.ae/nnh-logo.png";
 const SITE_URL = "https://nnh.ae";
@@ -102,7 +102,7 @@ export function renderEmailLayout(input: EmailLayoutInput): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
         <tr><td align="center" style="padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:${MUTED};">
           You are receiving this because you have an NNH AI Studio account.<br>
-          <a href="${SITE_URL}" style="color:${MUTED};">nnh.ae</a> &nbsp;·&nbsp; <a href="${SITE_URL}/privacy" style="color:${MUTED};">Privacy</a> &nbsp;·&nbsp; <a href="${LINKEDIN_URL}" style="color:${MUTED};">LinkedIn</a>
+          <a href="${SITE_URL}" style="color:${MUTED};">nnh.ae</a> &nbsp;·&nbsp; <a href="${SITE_URL}/privacy" style="color:${MUTED};">Privacy</a> &nbsp;·&nbsp; <a href="${LINKEDIN_URL}" style="color:${MUTED};">LinkedIn</a> &nbsp;·&nbsp; <a href="${INSTAGRAM_URL}" style="color:${MUTED};">Instagram</a>
         </td></tr>
       </table>
     </td></tr>

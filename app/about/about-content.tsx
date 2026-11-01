@@ -10,7 +10,7 @@ import { HairlineColumns } from "@/components/marketing/blueprint/hairline-colum
 import { PageHero } from "@/components/marketing/blueprint/page-hero";
 import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { SectionHeader } from "@/components/marketing/blueprint/section-header";
-import { LinkedinButton } from "@/components/marketing/linkedin-button";
+import { SocialButton } from "@/components/marketing/social-button";
 import { Button } from "@/components/ui/button";
 
 const VALUES = [
@@ -108,7 +108,16 @@ export default function AboutContent(): React.ReactElement {
           <Button asChild variant="outline" size="lg">
             <Link href="/contact">{t("cta_contact")}</Link>
           </Button>
-          <LinkedinButton label={t("cta_linkedin")} size="lg" />
+          <SocialButton
+            network="linkedin"
+            label={t("cta_linkedin")}
+            size="lg"
+          />
+          <SocialButton
+            network="instagram"
+            label={t("cta_instagram")}
+            size="lg"
+          />
         </CtaCircle>
       </main>
       <SiteFooter />

@@ -4,10 +4,10 @@ import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Linkedin, Mail } from "lucide-react";
+import { Instagram, Linkedin, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { LINKEDIN_URL } from "@/lib/constants";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/constants";
 
 export function SiteFooter(): React.ReactElement {
   const t = useTranslations("landing");
@@ -83,6 +83,18 @@ export function SiteFooter(): React.ReactElement {
                 aria-hidden="true"
               />
               {t("footer_follow_linkedin")}
+            </a>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-xs"
+            >
+              <Instagram
+                className="w-3.5 h-3.5 text-social-instagram-2"
+                aria-hidden="true"
+              />
+              {t("footer_follow_instagram")}
             </a>
           </div>
 

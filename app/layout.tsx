@@ -10,7 +10,7 @@ import { isRTL, type Locale } from "@/lib/i18n/locale";
 import { SITE_BASE_URL } from "@/lib/i18n/site-locale";
 import { ChatWidget } from "@/components/chat-widget";
 import { JsonLd } from "@/components/seo/json-ld";
-import { LINKEDIN_URL } from "@/lib/constants";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/constants";
 import {
   GoogleTagManagerNoScript,
   GoogleTagManagerScript,
@@ -120,7 +120,7 @@ export default async function RootLayout({
     url: SITE_BASE_URL,
     logo: `${SITE_BASE_URL}/nnh-logo.png`,
     inLanguage: locale,
-    sameAs: [LINKEDIN_URL],
+    sameAs: [LINKEDIN_URL, INSTAGRAM_URL],
   };
 
   return (

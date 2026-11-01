@@ -27,5 +27,6 @@ export const STORAGE_CACHE_CONTROL_SECONDS = String(60 * 60 * 24 * 365); // سن
 // Company Profiles
 // ============================================================================
 
-/** The company's LinkedIn page: footer, contact, about, emails and Organization `sameAs`. */
+/** The company's social pages: footer, contact, about, emails and Organization `sameAs`. */
 export const LINKEDIN_URL = "https://www.linkedin.com/company/nnh-ai-studio/";
+export const INSTAGRAM_URL = "https://www.instagram.com/nnhaistudio/";
