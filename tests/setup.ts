@@ -395,57 +395,8 @@ jest.mock("@/lib/ai/adapter", () => {
 });
 
 // =============================================================================
-// ESM Module Mocks (chalk v5+, inngest, etc.)
+// ESM Module Mocks (inngest, etc.)
 // =============================================================================
-
-// Mock chalk (ESM-only in v5+) with chainable support
-// Create a chainable style function that works like chalk.bold.red("x")
-jest.mock("chalk", () => {
-  const createChainable = (): any => {
-    const fn = (str: string) => str;
-    const styles = [
-      "red",
-      "green",
-      "blue",
-      "yellow",
-      "cyan",
-      "magenta",
-      "white",
-      "gray",
-      "bold",
-      "dim",
-      "underline",
-    ];
-
-    styles.forEach((style) => {
-      Object.defineProperty(fn, style, {
-        get() {
-          return createChainable();
-        },
-      });
-    });
-
-    return fn;
-  };
-
-  const chalk = createChainable();
-
-  return {
-    default: chalk,
-    // Also export top-level for named imports
-    red: chalk.red,
-    green: chalk.green,
-    blue: chalk.blue,
-    yellow: chalk.yellow,
-    cyan: chalk.cyan,
-    magenta: chalk.magenta,
-    white: chalk.white,
-    gray: chalk.gray,
-    bold: chalk.bold,
-    dim: chalk.dim,
-    underline: chalk.underline,
-  };
-});
 
 // Suppress logger output during tests (expected errors from mocks/DB are noisy)
 jest.mock("@/lib/logger", () => {
@@ -463,7 +414,7 @@ jest.mock("@/lib/logger", () => {
   };
 });
 
-// Mock inngest to avoid chalk ESM issues
+// Mock inngest (ESM-only, pulls in ESM dependencies)
 jest.mock("inngest", () => {
   class MockEventSchemas {
     fromRecord() {

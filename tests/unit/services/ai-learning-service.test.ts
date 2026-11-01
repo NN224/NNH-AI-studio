@@ -10,9 +10,13 @@ import { mockDb as _mockDb } from "../../setup";
 
 // Mock AI memory module BEFORE import
 
-const mockRecordMemory = jest.fn<any>();
+// Explicit signatures: `jest.fn<any>()` resolves the mock's value type to `never`
+// under some @jest/globals versions, which broke `tsc` in CI.
+type AsyncMock = (...args: unknown[]) => Promise<unknown>;
 
-const mockGetMemoriesByType = jest.fn<any>();
+const mockRecordMemory = jest.fn<AsyncMock>();
+
+const mockGetMemoriesByType = jest.fn<AsyncMock>();
 
 jest.mock("@/lib/ai/memory", () => ({
   recordMemory: mockRecordMemory,
