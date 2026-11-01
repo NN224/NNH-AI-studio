@@ -34,6 +34,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - `/tools/gbp-audit` uses the same venue check (neighbour comparison within 2 km).
 - 2026-11-01 (on DEV, not on main yet): LinkedIn and Instagram linked in footer, /contact, /about,
   Organization `sameAs`, email footer and chat FAQ (`LINKEDIN_URL`, `INSTAGRAM_URL`, `docs/log/2026-11-01.md`).
+- 2026-11-01: CI repaired (pnpm 9, coverage, test types) and Next 16.4.3 + critical security
+  updates; SonarQube waits on a new `SONAR_TOKEN` from the owner. Detail in `docs/log/2026-11-01.md`.
 - 22 Oct audit fixes (security, billing, Inngest) are on `main`; Inngest re-registered
   2026-10-23 03:42 (`modified: true`). Detail: `.context/2026-10-22-handoff.md`.
 - Not verified at runtime: Stripe webhook paths with real events, Inngest throttle queuing,

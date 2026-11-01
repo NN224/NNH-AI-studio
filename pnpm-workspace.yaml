@@ -18,6 +18,9 @@ overrides:
   # test-exclude 6 (jest coverage) and glob 7 call minimatch v3's function export; 3.1.5 is patched.
   test-exclude>minimatch: 3.1.5
   glob@7>minimatch: 3.1.5
+  proxy-addr@<2.0.8: '>=2.0.8'
+  protobufjs@<7.6.5: ^7.6.5
+  protobufjs@>=8.0.0 <8.6.6: ^8.6.6
   qs: '>=6.14.2'
   hono: '>=4.11.10'
   '@typescript-eslint/utils': 8.56.1
