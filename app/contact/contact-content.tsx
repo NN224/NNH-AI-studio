@@ -14,6 +14,7 @@ import { HairlineColumns } from "@/components/marketing/blueprint/hairline-colum
 import { PageHero } from "@/components/marketing/blueprint/page-hero";
 import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { SectionHeader } from "@/components/marketing/blueprint/section-header";
+import { LinkedinButton } from "@/components/marketing/linkedin-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -254,6 +255,15 @@ export default function ContactContent(): ReactElement {
               <Button asChild variant="outline" size="sm">
                 <Link href="/faq">{t("faq_cta_link")}</Link>
               </Button>
+            </div>
+            <div className="flex w-full flex-col items-start gap-3 border-t border-border pt-6">
+              <h3 className="text-lg font-semibold text-foreground">
+                {t("linkedin_title")}
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("linkedin_description")}
+              </p>
+              <LinkedinButton label={t("linkedin_cta")} />
             </div>
           </div>
 

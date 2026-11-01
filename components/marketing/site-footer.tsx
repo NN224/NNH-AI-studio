@@ -4,9 +4,10 @@ import type React from "react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Mail } from "lucide-react";
+import { Linkedin, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { LINKEDIN_URL } from "@/lib/constants";
 
 export function SiteFooter(): React.ReactElement {
   const t = useTranslations("landing");
@@ -70,6 +71,18 @@ export function SiteFooter(): React.ReactElement {
             >
               <Mail className="w-3.5 h-3.5" />
               support@nnh.ae
+            </a>
+            <a
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center gap-2 text-ui-6 hover:text-ui-12 transition-colors text-xs"
+            >
+              <Linkedin
+                className="w-3.5 h-3.5 text-social-linkedin"
+                aria-hidden="true"
+              />
+              {t("footer_follow_linkedin")}
             </a>
           </div>
 

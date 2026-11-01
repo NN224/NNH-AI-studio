@@ -7,6 +7,7 @@
  * - User Mode: For logged-in users (more context, dashboard help)
  */
 
+import { LINKEDIN_URL } from "@/lib/constants";
 import {
   PRO_PRICING,
   SUBSCRIPTION_PLANS,
@@ -72,7 +73,7 @@ Q: Do you support multiple languages?
 A: Yes, the AI can generate review responses in Arabic and English. The dashboard is available in both languages too.
 
 Q: How do I contact support?
-A: You can reach us at support@nnh.ae or use the chat widget. Premium plans include priority support.
+A: You can reach us at support@nnh.ae or use the chat widget. Premium plans include priority support. For company news, follow us on LinkedIn: ${LINKEDIN_URL}
 </faq>
 `;
 

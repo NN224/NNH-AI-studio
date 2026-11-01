@@ -22,3 +22,10 @@
  * components need it too, and that module pulls in the service-role client.
  */
 export const STORAGE_CACHE_CONTROL_SECONDS = String(60 * 60 * 24 * 365); // سنة
+
+// ============================================================================
+// Company Profiles
+// ============================================================================
+
+/** The company's LinkedIn page: footer, contact, about, emails and Organization `sameAs`. */
+export const LINKEDIN_URL = "https://www.linkedin.com/company/nnh-ai-studio/";
