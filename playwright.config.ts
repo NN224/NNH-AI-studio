@@ -79,7 +79,8 @@ export default defineConfig({
   webServer: {
     command: process.env.CI ? "pnpm start" : "pnpm dev",
     url: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5050",
-    reuseExistingServer: !process.env.CI, // Reuse in local dev, fresh in CI
+    // CI starts the production server itself before the tests (ci.yml, E2E job).
+    reuseExistingServer: true,
     timeout: 180000, // Increased to 3 minutes for initial build
     stdout: "pipe", // Show server logs
     stderr: "pipe",
