@@ -43,8 +43,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## In progress
 
-- 2026-11-13 (on DEV, uncommitted): owner access is `admin@nnh.ae` only
-  (`docs/decisions/2026-11-13-single-owner-account.md`); needs a `main` deploy to take effect.
+- 2026-11-13 (live on nnh.ae, e3b8a1ef): owner access is `admin@nnh.ae` only
+  (`docs/decisions/2026-11-13-single-owner-account.md`). Not seen with that account's session.
+- Railway: `railway.json` config stops working on 2026-12-01; migrate before then.
 
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
