@@ -3,10 +3,7 @@
 /**
  * Owner/Admin email addresses that have full access to owner dashboard
  */
-export const OWNER_EMAILS = [
-  "admin@nnh.ae",
-  "nnh.ai.studio@gmail.com",
-] as const;
+export const OWNER_EMAILS = ["admin@nnh.ae"] as const;
 
 /**
  * Check if an email is an owner/admin

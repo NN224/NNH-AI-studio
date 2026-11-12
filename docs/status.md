@@ -1,6 +1,6 @@
 # Status: where we are
 
-Last updated: 2026-11-01. Keep this file current and under 150 lines.
+Last updated: 2026-11-13. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Working setup
@@ -42,6 +42,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   public chat widget end to end.
 
 ## In progress
+
+- 2026-11-13 (on DEV, uncommitted): owner access is `admin@nnh.ae` only
+  (`docs/decisions/2026-11-13-single-owner-account.md`); needs a `main` deploy to take effect.
 
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
