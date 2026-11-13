@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
-import { isProviderAuthError } from "@/lib/inngest/utils/provider-errors";
+import {
+  isProviderAuthError,
+  isProviderQuotaError,
+} from "@/lib/inngest/utils/provider-errors";
 
 /**
  * The embeddings job aborts its run on a credentials error instead of reading
@@ -43,5 +46,32 @@ describe("isProviderAuthError", () => {
       cause: { cause: { cause: { cause: { cause: { statusCode: 401 } } } } },
     };
     expect(isProviderAuthError(deep)).toBe(false);
+  });
+});
+
+/**
+ * On 13 Nov the Gemini project hit its monthly spending cap. The probe failed
+ * with a 429, the job treated it as one bad text and sent the other 50 anyway,
+ * 20 batches in a row: about 3,000 rejected calls per sync.
+ */
+describe("isProviderQuotaError", () => {
+  it("matches the spending cap error as the AI SDK wraps it", () => {
+    const capError = new Error(
+      "Failed after 3 attempts. Last error: Your project has exceeded its monthly spending cap.",
+    );
+    expect(isProviderQuotaError(capError)).toBe(true);
+    expect(isProviderQuotaError({ lastError: { statusCode: 429 } })).toBe(true);
+    expect(isProviderQuotaError(new Error("RESOURCE_EXHAUSTED"))).toBe(true);
+    expect(isProviderQuotaError(new Error("Quota exceeded for metric"))).toBe(
+      true,
+    );
+  });
+
+  it("ignores bad texts, timeouts, auth and server errors", () => {
+    expect(isProviderQuotaError({ statusCode: 400 })).toBe(false);
+    expect(isProviderQuotaError({ statusCode: 401 })).toBe(false);
+    expect(isProviderQuotaError(new Error("fetch failed"))).toBe(false);
+    expect(isProviderQuotaError({ status: 500 })).toBe(false);
+    expect(isProviderQuotaError(null)).toBe(false);
   });
 });

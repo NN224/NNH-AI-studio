@@ -69,8 +69,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - Open from 2026-11-13: location groups
   (only the first Google business account is read; needs a test group from the owner);
   "Disconnect Google" disconnects every account at once; a location Google stops returning
-  stays as it is; the Gemini spending-cap retry storm (owner must raise the cap at
-  ai.studio/spend); the duplicate client-triggered sync right after connect.
+  stays as it is; the Gemini spending cap (owner must raise it at ai.studio/spend; the
+  embeddings job now stops after one refused call, on DEV, not deployed); the duplicate client-triggered sync right after connect.
 - Rule: never `SET` through the pooler (port 6543); it left production connections read-only
   on 2026-11-13 (`docs/log/2026-11-13.md`).
 

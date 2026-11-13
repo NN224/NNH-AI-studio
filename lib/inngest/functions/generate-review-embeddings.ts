@@ -1,6 +1,9 @@
 // lib/inngest/functions/generate-review-embeddings.ts
 import { and, eq, isNull, isNotNull, sql, type SQL } from "drizzle-orm";
-import { isProviderAuthError } from "../utils/provider-errors";
+import {
+  isProviderAuthError,
+  isProviderQuotaError,
+} from "../utils/provider-errors";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
@@ -57,6 +60,13 @@ async function embedTexts(
       );
       throw new NonRetriableError(
         "Embedding provider rejected credentials; fix AI keys and re-run",
+      );
+    }
+    if (isProviderQuotaError(error)) {
+      // The provider refuses every call (rate limit, quota, spending cap):
+      // the other 49 texts would be refused too. The next sync tries again.
+      throw new NonRetriableError(
+        "Embedding provider is over its quota or spending cap; stopped after one call",
       );
     }
     return generateBatchEmbeddings(texts, BATCH_SIZE);
@@ -180,7 +190,8 @@ export const generateReviewEmbeddings = inngest.createFunction(
       totalEmbedded += result.embedded;
       totalFailed += result.failed;
 
-      if (result.done) {
+      // A batch that embedded nothing would select the same rows again.
+      if (result.done || result.embedded === 0) {
         break;
       }
     }
