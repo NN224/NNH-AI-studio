@@ -12,6 +12,7 @@ import {
 } from "@/lib/config/subscription-plans";
 import {
   resolveAddLocationAction,
+  resolveFullPlanAction,
   type AddLocationAction,
   type GoogleConnection,
 } from "@/lib/locations/add-location-action";
@@ -22,6 +23,8 @@ export type LocationLimit = {
   connected: number;
   /** Where the single "Add location" button sends this account. */
   addAction: AddLocationAction;
+  /** Where the profile picker sends the customer once the plan has no room. */
+  fullAction: AddLocationAction;
 };
 
 /**
@@ -80,6 +83,8 @@ export const getLocationLimit = cache(
     );
     const max = Number.isFinite(rawMax) ? rawMax : null;
     const connected = locationCount?.count ?? 0;
+    const plan = normalizePlan(profile.subscriptionTier);
+    const hasStripeCustomer = (profile.stripeCustomerId ?? "") !== "";
 
     return {
       max,
@@ -88,9 +93,10 @@ export const getLocationLimit = cache(
         google,
         connected,
         max,
-        plan: normalizePlan(profile.subscriptionTier),
-        hasStripeCustomer: (profile.stripeCustomerId ?? "") !== "",
+        plan,
+        hasStripeCustomer,
       }),
+      fullAction: resolveFullPlanAction({ plan, hasStripeCustomer }),
     };
   },
 );

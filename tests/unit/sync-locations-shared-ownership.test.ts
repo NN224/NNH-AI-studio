@@ -23,7 +23,14 @@ const mockUpdate =
     ) => Promise<string | null>
   >();
 const mockMark =
-  jest.fn<(accountId: string, at: Date, count: number) => Promise<void>>();
+  jest.fn<
+    (
+      accountId: string,
+      at: Date,
+      count: number,
+      unimported: number,
+    ) => Promise<void>
+  >();
 const mockInsert = jest.fn();
 
 jest.mock("@/lib/inngest/client", () => ({
@@ -73,7 +80,7 @@ jest.mock("@/lib/inngest/utils/location-plan", () => ({
     maxLocations: null,
     canAddMore: true,
   }),
-  canInsertLocation: () => true,
+  decideNewLocationImport: () => "insert",
 }));
 jest.mock("@/lib/inngest/utils/access-token", () => ({
   loadAccessToken: async () => "token",
@@ -189,7 +196,7 @@ describe("sync-locations with a location shared by two accounts of one profile",
     expect(fannedOutLocationIds()).not.toContain("row-shared");
     expect(fannedOutLocationIds()).toContain("row-own");
     // Google returned both: the count is per account, not per owned row.
-    expect(mockMark).toHaveBeenCalledWith(SYNCING, expect.any(Date), 2);
+    expect(mockMark).toHaveBeenCalledWith(SYNCING, expect.any(Date), 2, 0);
   });
 
   it("writes the same run timestamp to the location and the account", async () => {

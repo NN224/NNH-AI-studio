@@ -8,6 +8,8 @@ export interface AccountSyncRow {
   lastLocationsSyncAt: Date | null;
   /** Locations Google returned in the account's last full sync; null = unknown. */
   lastSyncLocationCount: number | null;
+  /** Of those, profiles not imported here (not chosen, or over the cap); null = unknown. */
+  lastSyncUnimportedCount: number | null;
 }
 
 export interface AccountRef {
@@ -20,6 +22,8 @@ export interface AccountSyncNotices {
   pending: AccountRef[];
   /** Synced, and Google returned no location at all for it. */
   empty: AccountRef[];
+  /** Synced, with profiles the customer has not imported: opens the picker. */
+  unimported: Array<AccountRef & { count: number }>;
 }
 
 const toRef = ({ id, email }: AccountSyncRow): AccountRef => ({ id, email });
@@ -47,5 +51,12 @@ export function decideAccountSyncNotices(
             )
             .map(toRef)
         : [],
+    unimported: connected
+      .filter(
+        (a) =>
+          a.lastLocationsSyncAt !== null &&
+          (a.lastSyncUnimportedCount ?? 0) > 0,
+      )
+      .map((a) => ({ ...toRef(a), count: a.lastSyncUnimportedCount ?? 0 })),
   };
 }

@@ -24,6 +24,8 @@ interface UseSyncPollingArgs {
   hasGoogleAccount: boolean;
   error?: string;
   initialIsSyncing?: boolean;
+  /** Off while profiles wait in the picker: a sync would import none of them. */
+  autoSync?: boolean;
 }
 
 export function useSyncPolling({
@@ -31,9 +33,12 @@ export function useSyncPolling({
   hasGoogleAccount,
   error,
   initialIsSyncing = false,
+  autoSync = true,
 }: UseSyncPollingArgs): {
   isSyncing: boolean;
   handleSyncAll: () => Promise<void>;
+  /** An import was dispatched elsewhere: show the fetching state and poll. */
+  startPolling: () => void;
 } {
   const t = useTranslations("locations");
   const router = useRouter();
@@ -155,6 +160,7 @@ export function useSyncPolling({
     // 5. Not pending initial sync
     // 6. No error (especially not NO_GOOGLE_ACCOUNT error)
     if (
+      autoSync &&
       initialLocations.length === 0 &&
       hasGoogleAccount &&
       !isSyncing &&
@@ -180,6 +186,7 @@ export function useSyncPolling({
       };
     }
   }, [
+    autoSync,
     initialLocations.length,
     hasGoogleAccount,
     isSyncing,
@@ -208,5 +215,7 @@ export function useSyncPolling({
     }
   }, [t]);
 
-  return { isSyncing, handleSyncAll };
+  const startPolling = useCallback(() => setIsSyncing(true), []);
+
+  return { isSyncing, handleSyncAll, startPolling };
 }

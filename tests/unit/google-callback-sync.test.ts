@@ -101,7 +101,7 @@ describe("Google callback starts the account's location sync", () => {
     );
     expect(mockTriggerEvent).toHaveBeenCalledWith(
       "app/sync.account_locations",
-      { accountId },
+      { accountId, autoImportIfSingle: true },
     );
   });
 
@@ -120,7 +120,7 @@ describe("Google callback starts the account's location sync", () => {
     );
     expect(mockTriggerEvent).toHaveBeenCalledWith(
       "app/sync.account_locations",
-      { accountId },
+      { accountId, autoImportIfSingle: true },
     );
   });
 

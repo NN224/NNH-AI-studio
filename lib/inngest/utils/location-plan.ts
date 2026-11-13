@@ -83,3 +83,30 @@ export function canInsertLocation(
     plan.currentLocationCount + liveInsertedThisRun + 1 <= plan.maxLocations
   );
 }
+
+type NewLocationImport = "insert" | "not_chosen" | "over_limit";
+
+/**
+ * Whether a location Google returned with no row yet is inserted in this run.
+ * Only what the customer chose in the profile picker is imported, or, at
+ * connect, the account's only location. The plan cap still applies to both;
+ * a location that is not live never counts toward it.
+ */
+export function decideNewLocationImport(input: {
+  googleLocationId: string;
+  importGoogleLocationIds: readonly string[] | undefined;
+  autoImportIfSingle: boolean;
+  /** Every location Google returned for the account in this run. */
+  googleLocationCount: number;
+  isLive: boolean;
+  plan: Pick<UserPlanInfo, "currentLocationCount" | "maxLocations">;
+  liveInsertedThisRun: number;
+}): NewLocationImport {
+  const chosen =
+    input.importGoogleLocationIds?.includes(input.googleLocationId) === true;
+  const onlyOne = input.autoImportIfSingle && input.googleLocationCount === 1;
+  if (!chosen && !onlyOne) return "not_chosen";
+  return canInsertLocation(input.plan, input.liveInsertedThisRun, input.isLive)
+    ? "insert"
+    : "over_limit";
+}

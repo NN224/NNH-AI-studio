@@ -11,6 +11,7 @@ const account = (overrides: Partial<AccountSyncRow>): AccountSyncRow => ({
   status: "connected",
   lastLocationsSyncAt: synced,
   lastSyncLocationCount: 3,
+  lastSyncUnimportedCount: 0,
   ...overrides,
 });
 
@@ -62,7 +63,7 @@ describe("decideAccountSyncNotices", () => {
       [account({}), account({ id: "a2", lastSyncLocationCount: null })],
       3,
     );
-    expect(result).toEqual({ pending: [], empty: [] });
+    expect(result).toEqual({ pending: [], empty: [], unimported: [] });
   });
 
   it("ignores accounts that are not connected", () => {
@@ -79,7 +80,7 @@ describe("decideAccountSyncNotices", () => {
       ],
       3,
     );
-    expect(result).toEqual({ pending: [], empty: [] });
+    expect(result).toEqual({ pending: [], empty: [], unimported: [] });
   });
 
   it("leaves the no-locations case to the page's own empty state", () => {
@@ -96,5 +97,34 @@ describe("decideAccountSyncNotices", () => {
       0,
     );
     expect(result.pending).toHaveLength(1);
+  });
+
+  it("lists synced accounts with profiles not imported, with their count", () => {
+    const result = decideAccountSyncNotices(
+      [
+        account({ lastSyncUnimportedCount: 4 }),
+        account({
+          id: "a2",
+          email: "two@example.com",
+          lastSyncUnimportedCount: null,
+        }),
+        account({
+          id: "a3",
+          email: "three@example.com",
+          status: "expired",
+          lastSyncUnimportedCount: 2,
+        }),
+        account({
+          id: "a4",
+          email: "four@example.com",
+          lastLocationsSyncAt: null,
+          lastSyncUnimportedCount: 5,
+        }),
+      ],
+      0,
+    );
+    expect(result.unimported).toEqual([
+      { id: "a1", email: "one@example.com", count: 4 },
+    ]);
   });
 });

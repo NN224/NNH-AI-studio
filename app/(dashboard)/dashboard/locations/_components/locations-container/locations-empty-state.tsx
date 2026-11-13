@@ -1,17 +1,25 @@
 "use client";
 
 import { useCallback } from "react";
+import Link from "next/link";
+import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { disconnectGoogleAction } from "@/app/actions/auth";
 import { logError } from "@/lib/logger";
 import { EmptyLocationsState } from "@/components/locations/empty-state";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PROFILE_PICKER_HREF } from "@/lib/locations/add-location-action";
 import { LocationClaimConflictsNotice } from "../location-claim-conflicts-notice";
 
 export function LocationsEmptyState({
   hasGoogleAccount,
+  hasUnimported,
 }: {
   hasGoogleAccount: boolean;
+  /** Google has profiles the customer has not chosen yet: offer the picker. */
+  hasUnimported: boolean;
 }): React.JSX.Element {
   const t = useTranslations("locations");
 
@@ -33,6 +41,27 @@ export function LocationsEmptyState({
       "_blank",
     );
   }, []);
+
+  if (hasGoogleAccount && hasUnimported) {
+    return (
+      <div className="space-y-6">
+        <LocationClaimConflictsNotice />
+        <EmptyState
+          icon={ListChecks}
+          bordered
+          title={t("empty_choose_title")}
+          description={t("empty_choose_description")}
+          actions={
+            <Button variant="outline" asChild>
+              <Link href={PROFILE_PICKER_HREF} scroll={false}>
+                {t("empty_choose_action")}
+              </Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

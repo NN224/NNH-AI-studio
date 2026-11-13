@@ -446,7 +446,8 @@
     "panel_next_connect": "You connect your Google account securely with OAuth 2.0.",
     "panel_next_read": "We read your locations, reviews and business profile.",
     "panel_next_approval": "Nothing is published to Google without your approval.",
-    "panel_next_dashboard": "You land on your dashboard, ready to work."
+    "panel_next_dashboard": "You land on your dashboard, ready to work.",
+    "terminal_choose_profiles": "{count, plural, one {Found # profile. Choose it on the next screen.} other {Found # profiles. Choose which to import on the next screen.}}"
   },
   "owner": {
     "admin_dashboard": "Admin Dashboard",
@@ -1476,7 +1477,10 @@
     "add_action_import": "Add Location",
     "add_action_upgrade": "Upgrade to add locations",
     "add_action_add_to_plan": "Add a location to your plan",
-    "add_action_contact": "Contact us to add locations"
+    "add_action_contact": "Contact us to add locations",
+    "empty_choose_title": "Choose the profiles to import",
+    "empty_choose_description": "Your Google account has profiles that are not imported yet. Choose the ones you want to manage here.",
+    "empty_choose_action": "Choose profiles"
   },
   "profile": {
     "add_more_characters": "Add {count} more characters for best results",
@@ -3089,7 +3093,32 @@
   "account_sync": {
     "pending": "Fetching the locations of <addr>{email}</addr> from Google. This can take a minute.",
     "timed_out": "This is taking longer than usual. Press Sync all, or try again later.",
-    "empty": "No locations were found in the Google account <addr>{email}</addr>."
+    "empty": "No locations were found in the Google account <addr>{email}</addr>.",
+    "unimported": "{count, plural, one {# profile in <addr>{email}</addr> is not imported.} other {# profiles in <addr>{email}</addr> are not imported.}}",
+    "unimported_action": "Choose profiles"
+  },
+  "profile_picker": {
+    "title": "Choose the profiles to import",
+    "description": "Only the profiles you choose are added. You can add more at any time.",
+    "room_unlimited": "Your plan has no limit on locations.",
+    "room_left": "{count, plural, one {You can add # more location.} other {You can add # more locations.}}",
+    "room_full": "Your plan has no room for more locations. Profiles that need verification on Google can still be added.",
+    "state_imported": "Already added",
+    "state_managed_elsewhere": "Managed in another NNH account",
+    "state_not_live": "Needs verification on Google",
+    "not_live_note": "Not live on Google yet: it is shown as inactive and does not count toward your plan.",
+    "account_empty": "This account has no profiles on Google.",
+    "error_reconnect": "Google no longer accepts the connection to this account.",
+    "error_failed": "We could not load this account's profiles from Google. Try again in a moment.",
+    "open_settings": "Reconnect in Settings",
+    "load_failed": "We could not load your Google accounts.",
+    "retry": "Try again",
+    "no_accounts": "No Google account is connected.",
+    "connect_another": "Connect another Google account",
+    "import_none": "Choose profiles to import",
+    "import": "{count, plural, one {Import # profile} other {Import # profiles}}",
+    "import_started": "{count, plural, one {Importing # profile. It appears here in a moment.} other {Importing # profiles. They appear here in a moment.}}",
+    "import_failed": "The import could not start. Try again."
   },
   "location_paused": {
     "badge": "Paused",
@@ -3383,7 +3412,11 @@
     "p_quota_used": "You have used {used} of {limit} this month. Upgrade to Pro for unlimited.",
     "p_google_rejected": "Google didn't accept: {detail}",
     "p_avatar_upload_failed": "Failed to upload avatar: {detail}",
-    "p_database_error": "Database error: {detail}"
+    "p_database_error": "Database error: {detail}",
+    "import_choose_one": "Choose at least one profile to import.",
+    "import_account_unavailable": "We could not reach one of your Google accounts. Try again in a moment.",
+    "import_not_available": "One of the chosen profiles can no longer be imported. Reopen the list and try again.",
+    "import_over_limit": "Your plan does not have room for all the chosen profiles. Choose fewer, or add locations to your plan."
   },
   "overview_hub": {
     "pill_good": "All good",

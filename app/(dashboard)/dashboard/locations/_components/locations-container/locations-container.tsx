@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { AIInsightsBanner } from "../ai-insights-banner";
@@ -22,6 +22,7 @@ import { LocationsList } from "./locations-list";
 import { LocationsFooter } from "./locations-footer";
 import { usePendingAccountsRefresh } from "./use-pending-accounts-refresh";
 import { AccountSyncNotices } from "../account-sync-notices";
+import { ProfilePickerDialog } from "../profile-picker/profile-picker-dialog";
 import type { AccountSyncNotices as AccountSyncNoticesData } from "@/lib/locations/account-sync-notices";
 
 interface LocationsContainerProps {
@@ -35,7 +36,11 @@ interface LocationsContainerProps {
   performanceMap?: Record<string, LocationPerformanceSummary | null>;
 }
 
-const NO_ACCOUNT_NOTICES: AccountSyncNoticesData = { pending: [], empty: [] };
+const NO_ACCOUNT_NOTICES: AccountSyncNoticesData = {
+  pending: [],
+  empty: [],
+  unimported: [],
+};
 
 export function LocationsContainer({
   initialLocations,
@@ -53,12 +58,26 @@ export function LocationsContainer({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const { isSyncing, handleSyncAll } = useSyncPolling({
+  const hasUnimported = accountSyncNotices.unimported.length > 0;
+  const { isSyncing, handleSyncAll, startPolling } = useSyncPolling({
     initialLocations,
     hasGoogleAccount,
     error,
     initialIsSyncing,
+    autoSync: !hasUnimported,
   });
+  // The profile picker is open while the URL carries ?pick=1 (every entry
+  // point links there, so it also opens after a Google connect or onboarding).
+  const pickerOpen = useSearchParams().get("pick") === "1";
+  const closePicker = useCallback(
+    () => router.replace("/dashboard/locations", { scroll: false }),
+    [router],
+  );
+  const handleImported = useCallback(() => {
+    closePicker();
+    startPolling();
+    router.refresh();
+  }, [closePicker, startPolling, router]);
   const hasPendingAccount = accountSyncNotices.pending.length > 0;
   const pendingTimedOut = usePendingAccountsRefresh(hasPendingAccount);
 
@@ -117,6 +136,12 @@ export function LocationsContainer({
         initialLocations.length === 1 && "max-w-5xl mx-auto",
       )}
     >
+      <ProfilePickerDialog
+        open={pickerOpen && hasGoogleAccount}
+        onClose={closePicker}
+        onImported={handleImported}
+      />
+
       {/* Header with Quick Actions */}
       <LocationsHeader
         initialLocations={initialLocations}
@@ -148,7 +173,10 @@ export function LocationsContainer({
       ) : initialLocations.length === 0 &&
         hasPendingAccount /* First sync is late: the notice above says so; "no locations" would be untrue */ ? null : initialLocations.length ===
         0 ? (
-        <LocationsEmptyState hasGoogleAccount={hasGoogleAccount} />
+        <LocationsEmptyState
+          hasGoogleAccount={hasGoogleAccount}
+          hasUnimported={hasUnimported}
+        />
       ) : (
         <>
           {/* AI Insights Banner */}

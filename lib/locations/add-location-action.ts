@@ -1,6 +1,7 @@
 /**
  * Decides what the single "Add location" button on the Locations page does,
- * from the account's state. One button, one destination per state: a button
+ * from the account's state. With a connected account and room in the plan it
+ * opens the profile picker (no new Google sign-in). One button, one destination per state: a button
  * that always opened onboarding re-ran a full sync for accounts at their plan
  * limit and reported success without adding anything.
  */
@@ -30,6 +31,9 @@ export interface AddLocationAction {
   href: string;
 }
 
+/** The profile picker on the locations page (it reads `?pick=1`). */
+export const PROFILE_PICKER_HREF = "/dashboard/locations?pick=1";
+
 export function resolveAddLocationAction(
   state: AddLocationState,
 ): AddLocationAction {
@@ -40,8 +44,15 @@ export function resolveAddLocationAction(
     return { kind: "reconnect", href: "/dashboard/settings?tab=connected" };
   }
   if (state.max === null || state.connected < state.max) {
-    return { kind: "import", href: "/onboarding?add=true" };
+    return { kind: "import", href: PROFILE_PICKER_HREF };
   }
+  return resolveFullPlanAction(state);
+}
+
+/** Where a customer whose plan has no room left goes to add a location. */
+export function resolveFullPlanAction(
+  state: Pick<AddLocationState, "plan" | "hasStripeCustomer">,
+): AddLocationAction {
   if (state.plan === "free") {
     return { kind: "upgrade", href: "/pricing" };
   }

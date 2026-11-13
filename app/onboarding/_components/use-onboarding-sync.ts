@@ -3,9 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import {
-  completeOnboardingAction,
-} from "@/app/actions/auth";
+import { completeOnboardingAction } from "@/app/actions/auth";
 import {
   triggerGlobalSync,
   checkSyncStatus,
@@ -13,7 +11,7 @@ import {
 import { logError } from "@/lib/logger";
 import { POLLING_CONFIG } from "../constants";
 import type { TerminalLog, SyncProgress } from "../types";
-import { handleSyncComplete } from "./handle-sync-complete";
+import { goToProfilePicker, handleSyncComplete } from "./handle-sync-complete";
 
 interface UseOnboardingSyncOptions {
   setTerminalLogs: Dispatch<SetStateAction<TerminalLog[]>>;
@@ -188,15 +186,9 @@ export function useOnboardingSync({
             socialCount,
             isSyncing,
             locationNames,
-          } = status.data as {
-            locationsCount: number;
-            reviewsCount: number;
-            businessInfoCount: number;
-            mediaCount: number;
-            socialCount: number;
-            isSyncing: boolean;
-            locationNames?: Array<{ name: string; category: string | null }>;
-          };
+            pendingAccounts,
+            unimportedCount,
+          } = status.data;
 
           // Calculate real progress based on milestones
           const realProgress = Math.min(
@@ -332,9 +324,13 @@ export function useOnboardingSync({
           }
           pollingState.lastReviewsCount = reviewsCount;
 
-          // Empty state detection
+          // First sync done, nothing imported: picker, or empty state if none.
           const syncFinishedEmpty =
-            !isSyncing && locationsCount === 0 && pollingState.attempts >= 10;
+            pendingAccounts === 0 && locationsCount === 0;
+          if (syncFinishedEmpty && unimportedCount > 0) {
+            await goToProfilePicker(log, t, unimportedCount);
+            return;
+          }
 
           if (syncFinishedEmpty) {
             log("", "info");

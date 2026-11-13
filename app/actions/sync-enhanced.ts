@@ -9,16 +9,10 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
 import { createSafeAction } from "@/lib/safe-action";
+import { loadFirstSyncState } from "@/lib/sync/first-sync-state";
 
 import { UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-
-/**
- * Example: Migrating sync actions to Safe Action Factory
- *
- * This demonstrates how to integrate the Safe Action pattern
- * with the Inngest orchestrator architecture
- */
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Schema Definitions
@@ -364,6 +358,7 @@ export const checkSyncStatus = createSafeAction(
     };
 
     return {
+      ...(await loadFirstSyncState(ctx.db, ctx.user.id)),
       locationsCount: Number(stats.locations_count ?? 0),
       reviewsCount: Number(stats.reviews_count ?? 0),
       businessInfoCount: Number(stats.business_info_count ?? 0),

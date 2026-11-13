@@ -26,7 +26,6 @@ export function useOnboardingGuard({
   // Guard: redirect if already onboarded
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
-    const isAddingLocation = searchParams.get("add") === "true";
 
     const checkStatus = async (): Promise<void> => {
       const {
@@ -44,10 +43,7 @@ export function useOnboardingGuard({
         .eq("id", user.id)
         .single();
 
-      if (
-        (profile?.onboarding_completed as boolean | null) === true &&
-        !isAddingLocation
-      ) {
+      if ((profile?.onboarding_completed as boolean | null) === true) {
         router.replace("/dashboard");
         return;
       }
@@ -89,5 +85,12 @@ export function useOnboardingGuard({
     };
 
     void checkStatus();
-  }, [router, searchParams, startSyncProcess, setOnboardingStep, setSelectedBusinessType, setIsConnected]);
+  }, [
+    router,
+    searchParams,
+    startSyncProcess,
+    setOnboardingStep,
+    setSelectedBusinessType,
+    setIsConnected,
+  ]);
 }

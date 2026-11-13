@@ -42,6 +42,10 @@ const eventSchemas = new EventSchemas().fromRecord<{
       accountId: string; // Required: Specific Google Account ID to sync
       // Optional: refresh only this location's details (no child fan-out)
       googleLocationId?: string;
+      // New locations are inserted only when chosen in the profile picker...
+      importGoogleLocationIds?: string[];
+      // ...or, at connect, when Google returns exactly one for the account.
+      autoImportIfSingle?: boolean;
     };
   };
 
@@ -248,6 +252,8 @@ export type InngestEvents = {
     data: {
       accountId: string;
       googleLocationId?: string;
+      importGoogleLocationIds?: string[];
+      autoImportIfSingle?: boolean;
     };
   };
   "app/sync.location_reviews": {
@@ -355,4 +361,3 @@ export const inngest = new Inngest({
   id: "nnh-ai-studio",
   schemas: eventSchemas,
 });
-

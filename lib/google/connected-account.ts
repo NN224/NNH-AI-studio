@@ -56,7 +56,8 @@ async function saveConnectedGoogleAccount(
 }
 
 /**
- * Saves the account, then asks Inngest to fetch its locations. A failed
+ * Saves the account, then asks Inngest to fetch its locations (importing the
+ * account's only profile, if it has exactly one). A failed
  * dispatch never fails the connect: the cooldown exemption for never-synced
  * accounts lets "Sync all" start it, and the hourly cron picks it up.
  */
@@ -70,8 +71,10 @@ export async function connectGoogleAccountAndSync(
     account,
   );
   try {
+    // A single-venue owner gets their only profile without meeting the picker.
     await ctx.helpers.triggerEvent("app/sync.account_locations", {
       accountId,
+      autoImportIfSingle: true,
     });
   } catch (error) {
     logger.error({

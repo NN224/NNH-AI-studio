@@ -1,7 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
 import { eq } from "drizzle-orm";
-import { google } from "googleapis";
-import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
@@ -11,7 +9,13 @@ import {
   removedLocations,
   type LocationAttribute,
 } from "@/lib/db/schema";
-import { getOAuth2Client } from "@/lib/google/auth";
+import {
+  googleErrorStatus,
+  listBusinessLocations,
+  SYNC_READ_MASK,
+  type BusinessLocations,
+} from "@/lib/google/business-locations";
+import { syncListError } from "../utils/google-list-error";
 import { loadAccessToken } from "../utils/access-token";
 import {
   markAccountLocationsSynced,
@@ -21,10 +25,9 @@ import {
 import {
   fetchLocationMedia,
   fetchCoordinatesFromPlaceId,
-  type GoogleLocation,
 } from "@/lib/google/api-client";
 import {
-  canInsertLocation,
+  decideNewLocationImport,
   loadUserPlanInfo,
   type UserPlanInfo,
 } from "../utils/location-plan";
@@ -155,11 +158,6 @@ interface GoogleLocationFromAPI {
   } | null;
 }
 
-interface ListLocationsResponse {
-  locations?: GoogleLocation[];
-  nextPageToken?: string | null;
-}
-
 /**
  * Account-Level Location Sync Function
  *
@@ -171,7 +169,9 @@ interface ListLocationsResponse {
  *
  * Architecture Flow:
  * 1. Fetch locations from Google My Business API for this account
- * 2. Upsert locations to database
+ * 2. Update the locations it owns; insert a new one only when the customer
+ *    chose it (importGoogleLocationIds) or it is the account's only one at
+ *    its first sync (decideNewLocationImport)
  * 3. Fan-out: Dispatch review sync for each location
  */
 type AccountRecord = {
@@ -180,6 +180,8 @@ type AccountRecord = {
   email: string;
   status: "connected" | "disconnected" | "expired";
   profileId: string;
+  /** Just connected or reconnected: its first full sync has not finished. */
+  neverSynced: boolean;
 };
 
 /**
@@ -230,6 +232,7 @@ export const syncLocations = inngest.createFunction(
           googleEmail: googleAccounts.googleEmail,
           status: googleAccounts.status,
           profileId: googleAccounts.profileId,
+          lastLocationsSyncAt: googleAccounts.lastLocationsSyncAt,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.id, accountId))
@@ -253,8 +256,15 @@ export const syncLocations = inngest.createFunction(
         email: record.googleEmail,
         status: record.status,
         profileId: record.profileId,
+        neverSynced: record.lastLocationsSyncAt === null,
       } as AccountRecord;
     })) as AccountRecord;
+
+    // The single-profile import belongs to an account's first sync, whoever
+    // dispatched it: the connect callback, or a client / cron sync that ran
+    // before it (they would otherwise race on which run sees the profile).
+    const autoImportIfSingle =
+      event.data.autoImportIfSingle === true || account.neverSynced;
 
     // One timestamp per run (a step result survives retries) for both the
     // locations' lastSeenOnGoogleAt and the account's lastLocationsSyncAt.
@@ -283,91 +293,45 @@ export const syncLocations = inngest.createFunction(
           );
         }
 
-        // Initialize Google My Business API
-        const oauth2Client = getOAuth2Client();
-        oauth2Client.setCredentials({ access_token: accessToken });
-
-        const mybusiness = google.mybusinessbusinessinformation({
-          version: "v1",
-          auth: oauth2Client,
-        });
-
-        const accountInfo = google.mybusinessaccountmanagement({
-          version: "v1",
-          auth: oauth2Client,
-        });
-
-        // Get the account name from Google
-        let accountName: string;
+        let listed: BusinessLocations;
         try {
-          logger.info(
-            `Fetching business accounts from Google for ${accountId}`,
-          );
-          const accountsResponse = await accountInfo.accounts.list();
-          const accounts = accountsResponse.data.accounts;
-
-          logger.info(`Google accounts response: ${JSON.stringify(accounts)}`);
-
-          if (
-            accounts === null ||
-            accounts === undefined ||
-            accounts.length === 0
-          ) {
-            logger.warn(`⚠️ [Sync Locations] No business accounts found`, {
-              accountId,
-              hint: "User may not have a Google Business Profile linked",
-            });
-            return {
-              locations: [],
-              skippedOverLimit: 0,
-              skippedOwnedElsewhere: 0,
-              leftToOtherAccount: 0,
-              liveStatusChanges: 0,
-              googleLocationCount: 0,
-            };
-          }
-
-          accountName =
-            accounts[0].name !== null &&
-            accounts[0].name !== undefined &&
-            accounts[0].name !== ""
-              ? accounts[0].name
-              : "";
-          logger.info(`Using business account: ${accountName}`);
+          listed = await listBusinessLocations(accessToken, SYNC_READ_MASK);
         } catch (error) {
-          const gaxiosError = error as GaxiosError;
-          const status = gaxiosError.response?.status;
-
-          logger.error(
-            `Failed to list business accounts for ${accountId}: ${error}`,
-            { status, code: gaxiosError.code },
-          );
-
-          // Auth errors - non-retryable
-          if (status === 401 || status === 403) {
-            throw new NonRetriableError(
-              `Google rejected the request (${status}) for account ${accountId}; status left unchanged, the next token refresh decides`,
-            );
-          }
-
-          // Rate limit - let Inngest retry
-          if (status === 429) {
-            logger.warn("Rate limit hit while fetching accounts, will retry");
-            throw error;
-          }
-
-          // Other errors - non-retryable (likely permission or account issues)
-          throw new NonRetriableError(
-            `Failed to retrieve Google Business account: ${gaxiosError.message || "Unknown error"}`,
-          );
+          logger.error(`Failed to list locations for ${accountId}`, {
+            status: googleErrorStatus(error),
+          });
+          throw syncListError(error, accountId);
         }
 
-        // Fetch all locations with pagination
-        let pageToken: string | undefined;
+        if (listed.accountName === null) {
+          logger.warn(`⚠️ [Sync Locations] No business accounts found`, {
+            accountId,
+            hint: "User may not have a Google Business Profile linked",
+          });
+          return {
+            locations: [],
+            skippedOverLimit: 0,
+            skippedOwnedElsewhere: 0,
+            leftToOtherAccount: 0,
+            liveStatusChanges: 0,
+            googleLocationCount: 0,
+            unimportedCount: 0,
+          };
+        }
+        const accountName = listed.accountName;
+        // Every location Google returned: decides the single-profile import.
+        const returnedCount = listed.locations.filter(
+          (loc) => (loc.name ?? "") !== "",
+        ).length;
+        logger.info(
+          `Fetched ${returnedCount} locations of ${accountName} from Google`,
+        );
+
         const allLocations: SyncedLocation[] = [];
         let insertedCount = 0;
         let liveStatusChanges = 0;
         let skippedOverLimit = 0;
+        let unimportedCount = 0;
         let leftToOtherAccount = 0;
         const claimConflicts: ClaimConflict[] = [];
         const seenGoogleLocationIds = new Set<string>();
@@ -380,338 +344,253 @@ export const syncLocations = inngest.createFunction(
         const removedLocationIds = new Set(
           removedRows.map((r) => r.googleLocationId),
         );
-
-        do {
-          try {
-            logger.info(
-              `Fetching locations from ${accountName} (pageToken: ${(pageToken ?? "") !== "" ? pageToken : "none"})`,
+        for (const loc of listed.locations) {
+          if (loc.name === null || loc.name === undefined || loc.name === "") {
+            logger.warn(
+              `Skipping location without name: ${JSON.stringify(loc)}`,
             );
+            continue;
+          }
 
-            const response = await mybusiness.accounts.locations.list({
-              parent: accountName,
-              pageSize: 100,
-              pageToken,
-              readMask:
-                "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,specialHours,profile",
+          const googleLocationId = loc.name;
+          if (
+            onlyGoogleLocationId !== undefined &&
+            googleLocationId !== onlyGoogleLocationId
+          ) {
+            continue;
+          }
+          seenGoogleLocationIds.add(googleLocationId);
+
+          logger.info(
+            `Processing location: ${googleLocationId} (${loc.title})`,
+          );
+
+          const { existing, ownership } = await resolveExistingLocation(
+            googleLocationId,
+            { accountId: account.id, profileId: account.profileId },
+          );
+          if (ownership === "leave") {
+            leftToOtherAccount++;
+            continue; // its owner account's sync writes it and fans out
+          }
+          const isLive = isGoogleLocationLive(loc.metadata);
+          const live = liveStatusFields(
+            existing?.isLiveOnGoogle ?? null,
+            isLive,
+            new Date(),
+          );
+
+          if (ownership === "conflict") {
+            logger.warn(
+              `Location ${googleLocationId} is managed by another NNH user; skipping`,
+            );
+            claimConflicts.push({
+              googleLocationId,
+              locationName: loc.title ?? null,
             });
+            continue;
+          }
 
-            const data = response.data as ListLocationsResponse;
-            const fetchedLocations = data.locations ?? [];
-            pageToken = data.nextPageToken ?? undefined;
+          // A new location is decided before any media / Places call for it.
+          if (existing === null) {
+            // Removed by the customer: its own notice offers it back.
+            if (removedLocationIds.has(googleLocationId)) continue;
+            const verdict = decideNewLocationImport({
+              googleLocationId,
+              importGoogleLocationIds: event.data.importGoogleLocationIds,
+              autoImportIfSingle,
+              googleLocationCount: returnedCount,
+              isLive,
+              plan: userPlanInfo,
+              liveInsertedThisRun: insertedCount,
+            });
+            if (verdict !== "insert") {
+              unimportedCount++;
+              if (verdict === "over_limit") skippedOverLimit++;
+              continue;
+            }
+          }
 
-            logger.info(
-              `Fetched ${fetchedLocations.length} locations from Google API (page ${(pageToken ?? "") !== "" ? "has more" : "final"})`,
-            );
+          // Get coordinates - try latlng first, fallback to Places API
+          let latitude: string | null =
+            loc.latlng?.latitude?.toString() ?? null;
+          let longitude: string | null =
+            loc.latlng?.longitude?.toString() ?? null;
 
-            // Upsert each location
-            for (const loc of fetchedLocations) {
-              if (
-                loc.name === null ||
-                loc.name === undefined ||
-                loc.name === ""
-              ) {
-                logger.warn(
-                  `Skipping location without name: ${JSON.stringify(loc)}`,
-                );
-                continue;
-              }
-
-              const googleLocationId = loc.name;
-              if (
-                onlyGoogleLocationId !== undefined &&
-                googleLocationId !== onlyGoogleLocationId
-              ) {
-                continue;
-              }
-              seenGoogleLocationIds.add(googleLocationId);
-
+          // If no coordinates from Business Profile API, try Places API using placeId
+          if ((latitude ?? "") === "" || (longitude ?? "") === "") {
+            const placeId = (loc.metadata as { placeId?: string } | null)
+              ?.placeId;
+            if (placeId !== null && placeId !== undefined && placeId !== "") {
               logger.info(
-                `Processing location: ${googleLocationId} (${loc.title})`,
+                `Fetching coordinates from Places API for ${loc.title}`,
               );
-
-              const { existing, ownership } = await resolveExistingLocation(
-                googleLocationId,
-                { accountId: account.id, profileId: account.profileId },
-              );
-              if (ownership === "leave") {
-                leftToOtherAccount++;
-                continue; // its owner account's sync writes it and fans out
+              const coords = await fetchCoordinatesFromPlaceId(placeId);
+              if (coords !== null && coords !== undefined) {
+                latitude = coords.latitude.toString();
+                longitude = coords.longitude.toString();
+                logger.info(`Got coordinates: ${latitude}, ${longitude}`);
               }
-              const isLive = isGoogleLocationLive(loc.metadata);
-              const live = liveStatusFields(
-                existing?.isLiveOnGoogle ?? null,
-                isLive,
-                new Date(),
-              );
-
-              if (ownership === "conflict") {
-                logger.warn(
-                  `Location ${googleLocationId} is managed by another NNH user; skipping`,
-                );
-                claimConflicts.push({
-                  googleLocationId,
-                  locationName: loc.title ?? null,
-                });
-                continue;
-              }
-
-              // Get coordinates - try latlng first, fallback to Places API
-              let latitude: string | null =
-                loc.latlng?.latitude?.toString() ?? null;
-              let longitude: string | null =
-                loc.latlng?.longitude?.toString() ?? null;
-
-              // If no coordinates from Business Profile API, try Places API using placeId
-              if ((latitude ?? "") === "" || (longitude ?? "") === "") {
-                const placeId = (loc.metadata as { placeId?: string } | null)
-                  ?.placeId;
-                if (
-                  placeId !== null &&
-                  placeId !== undefined &&
-                  placeId !== ""
-                ) {
-                  logger.info(
-                    `Fetching coordinates from Places API for ${loc.title}`,
-                  );
-                  const coords = await fetchCoordinatesFromPlaceId(placeId);
-                  if (coords !== null && coords !== undefined) {
-                    latitude = coords.latitude.toString();
-                    longitude = coords.longitude.toString();
-                    logger.info(`Got coordinates: ${latitude}, ${longitude}`);
-                  }
-                }
-              }
-
-              // Get existing metadata to preserve logo/cover if they weren't fetched
-              const existingMeta = (existing?.metadata ?? null) as {
-                logoUrl?: string | null;
-                coverUrl?: string | null;
-                mapsUri?: string | null;
-                lastFullReviewSyncAt?: string | null;
-              } | null;
-
-              // Extract primary category
-              // Type assertion safe here as we know the API response structure
-              const apiLoc = loc as GoogleLocationFromAPI;
-              const primaryCat =
-                apiLoc.categories?.primaryCategory ?? apiLoc.primaryCategory;
-              const primaryCategoryId =
-                primaryCat?.name?.replace("categories/", "") ?? null;
-
-              // Extract additional categories
-              const additionalCats =
-                loc.categories?.additionalCategories?.map((cat) => ({
-                  displayName: cat.displayName ?? "",
-                  categoryId: cat.name?.replace("categories/", "") ?? "",
-                })) ?? null;
-
-              // Fetch media (logo & cover) for this location
-              // Media API requires full path: accounts/{accountId}/locations/{locationId}
-              let logoUrl: string | null = null;
-              let coverUrl: string | null = null;
-              try {
-                // Build full resource name for media API
-                // If googleLocationId already has accounts prefix, use it directly
-                const mediaResourceName = googleLocationId.startsWith(
-                  "accounts/",
-                )
-                  ? googleLocationId
-                  : `${accountName}/${googleLocationId}`;
-
-                const media = await fetchLocationMedia(
-                  mediaResourceName,
-                  accessToken,
-                );
-                logoUrl = media.logoUrl;
-                coverUrl = media.coverUrl;
-                if ((logoUrl ?? "") !== "" || (coverUrl ?? "") !== "") {
-                  logger.info(
-                    `Fetched media for ${loc.title}: logo=${Boolean(logoUrl)}, cover=${Boolean(coverUrl)}`,
-                  );
-                }
-              } catch (mediaError) {
-                logger.warn(
-                  `Failed to fetch media for ${googleLocationId}: ${mediaError}`,
-                );
-              }
-
-              const { fetchedAttributes, socialProfiles, attributesSyncedAt } =
-                await fetchLocationAttributes(
-                  googleLocationId,
-                  loc.title,
-                  accessToken,
-                  logger,
-                );
-
-              // Build enhanced metadata with images
-              // Preserve existing logo/cover if new fetch returned null
-              const enhancedMetadata = {
-                ...loc.metadata,
-                // Keep the review-sync bookkeeping key; without it every
-                // location sync would force a full review pass next hour.
-                ...(typeof existingMeta?.lastFullReviewSyncAt === "string"
-                  ? { lastFullReviewSyncAt: existingMeta.lastFullReviewSyncAt }
-                  : {}),
-                // Preserve existing values if new fetch failed
-                logoUrl:
-                  (logoUrl ?? "") !== ""
-                    ? logoUrl
-                    : (existingMeta?.logoUrl ?? null),
-                coverUrl:
-                  (coverUrl ?? "") !== ""
-                    ? coverUrl
-                    : (existingMeta?.coverUrl ?? null),
-              };
-
-              const locationData = {
-                accountId: account.id,
-                googleLocationId,
-                locationName: loc.title ?? "Unnamed Location",
-                storeCode: loc.storeCode ?? null,
-                address: loc.storefrontAddress ?? null,
-                primaryCategory: primaryCat?.displayName ?? null,
-                primaryCategoryId,
-                additionalCategories: additionalCats,
-                serviceArea: loc.serviceArea ?? null,
-                latitude,
-                longitude,
-                metadata: enhancedMetadata,
-                // Business Info fields
-                phone: loc.phoneNumbers?.primaryPhone ?? null,
-                websiteUrl: loc.websiteUri ?? null,
-                regularHours: loc.regularHours ?? null,
-                specialHours:
-                  (loc as GoogleLocationFromAPI).specialHours
-                    ?.specialHourPeriods ?? null,
-                description:
-                  (loc as GoogleLocationFromAPI).profile?.description ?? null,
-                ...socialProfilesUpdate(fetchedAttributes, socialProfiles),
-                ...(fetchedAttributes !== null
-                  ? { attributes: fetchedAttributes, attributesSyncedAt }
-                  : {}),
-                ...live.fields,
-                lastSyncAt: new Date(),
-                lastSeenOnGoogleAt: runAt,
-              };
-
-              let locationId: string;
-
-              if (existing !== null) {
-                // Own row, or taken over from an owner that is no longer valid
-                logger.info(
-                  `Updating existing location: ${googleLocationId} (${ownership})`,
-                );
-                const updatedId = await updateOwnedLocation(
-                  googleLocationId,
-                  existing.accountId,
-                  locationData,
-                );
-                if (updatedId === null) {
-                  leftToOtherAccount++;
-                  continue; // another account took it over meanwhile
-                }
-
-                locationId = updatedId;
-                if (live.changed) liveStatusChanges++;
-                logger.info(
-                  `Updated location ${googleLocationId} with ID ${locationId} (live on Google: ${isLive})`,
-                );
-              } else {
-                // Skip if this location was previously removed by the user
-                if (removedLocationIds.has(googleLocationId)) {
-                  logger.info(
-                    `Skipping previously removed location: ${googleLocationId}`,
-                  );
-                  continue;
-                }
-
-                if (!canInsertLocation(userPlanInfo, insertedCount, isLive)) {
-                  skippedOverLimit++;
-                  continue; // Skip this location but continue syncing others
-                }
-
-                // Insert new location
-                logger.info(`Inserting new location: ${googleLocationId}`);
-                const inserted = await db
-                  .insert(locations)
-                  .values(locationData)
-                  .returning({ id: locations.id });
-
-                locationId = inserted[0].id;
-                if (isLive) insertedCount++;
-                logger.info(
-                  `Inserted new location ${googleLocationId} with ID ${locationId}`,
-                );
-              }
-
-              // DNA and KB sync are now handled by separate Inngest functions
-              // They will be dispatched in the fan-out step below
-
-              allLocations.push({
-                id: locationId,
-                googleLocationId,
-                pausedAt: live.fields.pausedAt ?? existing?.pausedAt ?? null,
-                isLiveOnGoogle: isLive,
-              });
             }
+          }
 
-            // Rate limit protection - wait between pages
-            if (
-              pageToken !== null &&
-              pageToken !== undefined &&
-              pageToken !== ""
-            ) {
-              await new Promise((resolve) => setTimeout(resolve, 500));
-            }
-          } catch (error) {
-            const gaxiosError = error as GaxiosError;
-            const status = gaxiosError.response?.status;
+          // Get existing metadata to preserve logo/cover if they weren't fetched
+          const existingMeta = (existing?.metadata ?? null) as {
+            logoUrl?: string | null;
+            coverUrl?: string | null;
+            mapsUri?: string | null;
+            lastFullReviewSyncAt?: string | null;
+          } | null;
 
-            // Log structured error info
-            logger.error(`Error fetching locations for ${accountId}:`, {
-              status,
-              code: gaxiosError.code,
-              message: gaxiosError.message,
-            });
+          // Extract primary category
+          // Type assertion safe here as we know the API response structure
+          const apiLoc = loc as GoogleLocationFromAPI;
+          const primaryCat =
+            apiLoc.categories?.primaryCategory ?? apiLoc.primaryCategory;
+          const primaryCategoryId =
+            primaryCat?.name?.replace("categories/", "") ?? null;
 
-            // Rate limit - let Inngest retry with backoff
-            if (status === 429) {
-              logger.warn(
-                "Rate limit hit while fetching locations, will retry",
-              );
-              throw error;
-            }
+          // Extract additional categories
+          const additionalCats =
+            loc.categories?.additionalCategories?.map((cat) => ({
+              displayName: cat.displayName ?? "",
+              categoryId: cat.name?.replace("categories/", "") ?? "",
+            })) ?? null;
 
-            // Auth errors - non-retryable
-            if (status === 401 || status === 403) {
-              throw new NonRetriableError(
-                `Google rejected the request (${status}) for account ${accountId}; status left unchanged, the next token refresh decides`,
+          // Fetch media (logo & cover) for this location
+          // Media API requires full path: accounts/{accountId}/locations/{locationId}
+          let logoUrl: string | null = null;
+          let coverUrl: string | null = null;
+          try {
+            // Build full resource name for media API
+            // If googleLocationId already has accounts prefix, use it directly
+            const mediaResourceName = googleLocationId.startsWith("accounts/")
+              ? googleLocationId
+              : `${accountName}/${googleLocationId}`;
+
+            const media = await fetchLocationMedia(
+              mediaResourceName,
+              accessToken,
+            );
+            logoUrl = media.logoUrl;
+            coverUrl = media.coverUrl;
+            if ((logoUrl ?? "") !== "" || (coverUrl ?? "") !== "") {
+              logger.info(
+                `Fetched media for ${loc.title}: logo=${Boolean(logoUrl)}, cover=${Boolean(coverUrl)}`,
               );
             }
-
-            // Server errors (5xx) - retryable
-            if (
-              status !== null &&
-              status !== undefined &&
-              !Number.isNaN(status) &&
-              status >= 500
-            ) {
-              logger.warn(
-                `Server error (${status}) while fetching locations, will retry`,
-              );
-              throw error;
-            }
-
-            // Other errors - don't retry
-            throw new NonRetriableError(
-              `Failed to fetch locations: ${(gaxiosError.message ?? "") !== "" ? gaxiosError.message : "Unknown error"}`,
+          } catch (mediaError) {
+            logger.warn(
+              `Failed to fetch media for ${googleLocationId}: ${mediaError}`,
             );
           }
-        } while (
-          pageToken !== null &&
-          pageToken !== undefined &&
-          pageToken !== ""
-        );
+
+          const { fetchedAttributes, socialProfiles, attributesSyncedAt } =
+            await fetchLocationAttributes(
+              googleLocationId,
+              loc.title,
+              accessToken,
+              logger,
+            );
+
+          // Build enhanced metadata with images
+          // Preserve existing logo/cover if new fetch returned null
+          const enhancedMetadata = {
+            ...loc.metadata,
+            // Keep the review-sync bookkeeping key; without it every
+            // location sync would force a full review pass next hour.
+            ...(typeof existingMeta?.lastFullReviewSyncAt === "string"
+              ? { lastFullReviewSyncAt: existingMeta.lastFullReviewSyncAt }
+              : {}),
+            // Preserve existing values if new fetch failed
+            logoUrl:
+              (logoUrl ?? "") !== ""
+                ? logoUrl
+                : (existingMeta?.logoUrl ?? null),
+            coverUrl:
+              (coverUrl ?? "") !== ""
+                ? coverUrl
+                : (existingMeta?.coverUrl ?? null),
+          };
+
+          const locationData = {
+            accountId: account.id,
+            googleLocationId,
+            locationName: loc.title ?? "Unnamed Location",
+            storeCode: loc.storeCode ?? null,
+            address: loc.storefrontAddress ?? null,
+            primaryCategory: primaryCat?.displayName ?? null,
+            primaryCategoryId,
+            additionalCategories: additionalCats,
+            serviceArea: loc.serviceArea ?? null,
+            latitude,
+            longitude,
+            metadata: enhancedMetadata,
+            // Business Info fields
+            phone: loc.phoneNumbers?.primaryPhone ?? null,
+            websiteUrl: loc.websiteUri ?? null,
+            regularHours: loc.regularHours ?? null,
+            specialHours:
+              (loc as GoogleLocationFromAPI).specialHours?.specialHourPeriods ??
+              null,
+            description:
+              (loc as GoogleLocationFromAPI).profile?.description ?? null,
+            ...socialProfilesUpdate(fetchedAttributes, socialProfiles),
+            ...(fetchedAttributes !== null
+              ? { attributes: fetchedAttributes, attributesSyncedAt }
+              : {}),
+            ...live.fields,
+            lastSyncAt: new Date(),
+            lastSeenOnGoogleAt: runAt,
+          };
+
+          let locationId: string;
+
+          if (existing !== null) {
+            // Own row, or taken over from an owner that is no longer valid
+            logger.info(
+              `Updating existing location: ${googleLocationId} (${ownership})`,
+            );
+            const updatedId = await updateOwnedLocation(
+              googleLocationId,
+              existing.accountId,
+              locationData,
+            );
+            if (updatedId === null) {
+              leftToOtherAccount++;
+              continue; // another account took it over meanwhile
+            }
+
+            locationId = updatedId;
+            if (live.changed) liveStatusChanges++;
+            logger.info(
+              `Updated location ${googleLocationId} with ID ${locationId} (live on Google: ${isLive})`,
+            );
+          } else {
+            // Insert new location (decided before the Google calls above)
+            logger.info(`Inserting new location: ${googleLocationId}`);
+            const inserted = await db
+              .insert(locations)
+              .values(locationData)
+              .returning({ id: locations.id });
+
+            locationId = inserted[0].id;
+            if (isLive) insertedCount++;
+            logger.info(
+              `Inserted new location ${googleLocationId} with ID ${locationId}`,
+            );
+          }
+
+          // DNA and KB sync are now handled by separate Inngest functions
+          // They will be dispatched in the fan-out step below
+
+          allLocations.push({
+            id: locationId,
+            googleLocationId,
+            pausedAt: live.fields.pausedAt ?? existing?.pausedAt ?? null,
+            isLiveOnGoogle: isLive,
+          });
+        }
 
         await saveClaimConflicts(
           account.profileId,
@@ -730,6 +609,7 @@ export const syncLocations = inngest.createFunction(
           leftToOtherAccount,
           liveStatusChanges,
           googleLocationCount: seenGoogleLocationIds.size,
+          unimportedCount,
         };
       },
     );
@@ -741,6 +621,7 @@ export const syncLocations = inngest.createFunction(
           accountId,
           runAt,
           syncResult.googleLocationCount,
+          syncResult.unimportedCount,
         ),
       );
     }

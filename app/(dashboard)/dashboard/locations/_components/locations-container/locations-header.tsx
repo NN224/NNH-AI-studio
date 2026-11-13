@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { LocationData } from "../location-card";
 import type { LocationLimit } from "@/app/data/location-limit";
+import { PROFILE_PICKER_HREF } from "@/lib/locations/add-location-action";
 import { formatTimeAgo } from "./helpers";
 
 interface LocationsHeaderProps {
@@ -29,7 +30,7 @@ export function LocationsHeader({
   // One button for the whole page; its target depends on the account state.
   const addAction = locationLimit?.addAction ?? {
     kind: "import" as const,
-    href: "/onboarding?add=true",
+    href: PROFILE_PICKER_HREF,
   };
 
   // "All synced" only when there is something synced and nothing still pending.
@@ -88,7 +89,7 @@ export function LocationsHeader({
           {isSyncing ? t("syncing") : t("sync_all")}
         </Button>
         <Button asChild>
-          <Link href={addAction.href}>
+          <Link href={addAction.href} scroll={false}>
             <Plus className="size-4" />
             {t(`add_action_${addAction.kind}`)}
           </Link>

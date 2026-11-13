@@ -9,11 +9,12 @@ import {
   type AccountSyncNotices,
 } from "@/lib/locations/account-sync-notices";
 
-const NONE: AccountSyncNotices = { pending: [], empty: [] };
+const NONE: AccountSyncNotices = { pending: [], empty: [], unimported: [] };
 
 /**
  * Per-Google-account notices for the locations page: accounts still being
- * fetched for the first time, and synced accounts Google returned nothing for.
+ * fetched for the first time, synced accounts Google returned nothing for, and
+ * accounts with profiles the customer has not imported.
  */
 export const getAccountSyncNotices = cache(
   async (): Promise<AccountSyncNotices> => {
@@ -29,6 +30,7 @@ export const getAccountSyncNotices = cache(
           status: googleAccounts.status,
           lastLocationsSyncAt: googleAccounts.lastLocationsSyncAt,
           lastSyncLocationCount: googleAccounts.lastSyncLocationCount,
+          lastSyncUnimportedCount: googleAccounts.lastSyncUnimportedCount,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, uid)),

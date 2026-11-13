@@ -1,8 +1,11 @@
 "use client";
 
 import type React from "react";
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import { AlertCircle, Info, ListChecks, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { PROFILE_PICKER_HREF } from "@/lib/locations/add-location-action";
 import { cn } from "@/lib/utils";
 import type { AccountSyncNotices as Notices } from "@/lib/locations/account-sync-notices";
 
@@ -26,7 +29,8 @@ const addr = (chunks: React.ReactNode): React.JSX.Element => (
 
 /**
  * One line per Google account whose locations are still being fetched for the
- * first time, or that was synced and has no locations here.
+ * first time, that was synced and has no locations here, or that has profiles
+ * the customer has not imported (with a button that opens the picker).
  */
 export function AccountSyncNotices({
   notices,
@@ -34,8 +38,10 @@ export function AccountSyncNotices({
   className,
 }: AccountSyncNoticesProps): React.JSX.Element | null {
   const t = useTranslations("account_sync");
-  const { pending, empty } = notices;
-  if (pending.length === 0 && empty.length === 0) return null;
+  const { pending, empty, unimported } = notices;
+  if (pending.length === 0 && empty.length === 0 && unimported.length === 0) {
+    return null;
+  }
 
   return (
     <div
@@ -64,6 +70,26 @@ export function AccountSyncNotices({
           </div>
         ))
       )}
+      {unimported.map((account) => (
+        <div key={account.id} className={cn(INFO_ROW, "flex-wrap")}>
+          <ListChecks
+            className="size-4 text-info shrink-0"
+            aria-hidden="true"
+          />
+          <p className="flex-1 min-w-0">
+            {t.rich("unimported", {
+              count: account.count,
+              email: account.email,
+              addr,
+            })}
+          </p>
+          <Button variant="outline" size="xs" asChild>
+            <Link href={PROFILE_PICKER_HREF} scroll={false}>
+              {t("unimported_action")}
+            </Link>
+          </Button>
+        </div>
+      ))}
       {empty.map((account) => (
         <div key={account.id} className={INFO_ROW}>
           <Info className="size-4 text-info shrink-0" aria-hidden="true" />

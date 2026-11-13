@@ -312,6 +312,9 @@ export const googleAccounts = pgTable("google_accounts", {
   lastLocationsSyncAt: timestamp("last_locations_sync_at"),
   // Locations Google returned in the last full location sync; null = unknown.
   lastSyncLocationCount: integer("last_sync_location_count"),
+  // Of those, profiles not imported for this profile (not chosen or over the
+  // cap; removed and claim-conflict ones excluded); null = unknown.
+  lastSyncUnimportedCount: integer("last_sync_unimported_count"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

@@ -14,18 +14,22 @@ export interface ClaimConflict {
  * even when Google returned none. The UI and the cooldown treat null as
  * "never synced". `syncedAt` is the run timestamp also written to each
  * location's lastSeenOnGoogleAt, so ownership compares the two exactly.
- * `locationCount` is every location Google returned, owned here or not.
+ * `locationCount` is every location Google returned, owned here or not;
+ * `unimportedCount` those with no row for the profile that the customer did
+ * not remove (not chosen in the picker, or over the plan cap).
  */
 export async function markAccountLocationsSynced(
   accountId: string,
   syncedAt: Date,
   locationCount: number,
+  unimportedCount: number,
 ): Promise<void> {
   await db
     .update(googleAccounts)
     .set({
       lastLocationsSyncAt: syncedAt,
       lastSyncLocationCount: locationCount,
+      lastSyncUnimportedCount: unimportedCount,
     })
     .where(eq(googleAccounts.id, accountId));
 }

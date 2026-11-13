@@ -28,7 +28,7 @@ describe("resolveAddLocationAction", () => {
   it("imports when the plan still has room", () => {
     expect(
       resolveAddLocationAction({ ...base, plan: "pro", connected: 2, max: 3 }),
-    ).toEqual({ kind: "import", href: "/onboarding?add=true" });
+    ).toEqual({ kind: "import", href: "/dashboard/locations?pick=1" });
   });
 
   it("imports on unlimited plans", () => {

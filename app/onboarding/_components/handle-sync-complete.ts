@@ -1,12 +1,30 @@
 import type React from "react";
 import { useTranslations } from "next-intl";
 import { completeOnboardingAction } from "@/app/actions/auth";
+import { PROFILE_PICKER_HREF } from "@/lib/locations/add-location-action";
 import type { TerminalLog, SyncProgress } from "../types";
 
 // Translation function type
 export type TranslateFunction = ReturnType<
   typeof useTranslations<"onboarding">
 >;
+
+/**
+ * The first sync found profiles but imported none (several, or the plan had
+ * no room): onboarding is done and the customer chooses on the locations page.
+ */
+export async function goToProfilePicker(
+  log: (text: string, type: TerminalLog["type"]) => void,
+  t: TranslateFunction,
+  unimportedCount: number,
+): Promise<void> {
+  log(
+    `  ✓ ${t("terminal_choose_profiles", { count: unimportedCount })}`,
+    "success",
+  );
+  await completeOnboardingAction();
+  window.location.href = PROFILE_PICKER_HREF;
+}
 
 // Helper function to handle sync completion
 export async function handleSyncComplete(

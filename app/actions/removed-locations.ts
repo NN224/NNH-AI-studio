@@ -136,11 +136,25 @@ export const restoreRemovedLocationAction = createSafeAction(
         ),
       );
 
-    // Trigger the same full sync event that the Locations page 'Sync All' uses
-    await helpers.triggerEvent("app/sync.all", {
-      userId: user.id,
-      manual: true,
-    });
+    // A sync imports only chosen profiles: ask every connected account to
+    // import this one; the account whose Google list holds it inserts it.
+    const connectedAccounts = await db
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(
+        and(
+          eq(googleAccounts.profileId, user.id),
+          eq(googleAccounts.status, "connected"),
+        ),
+      );
+    await Promise.all(
+      connectedAccounts.map((account) =>
+        helpers.triggerEvent("app/sync.account_locations", {
+          accountId: account.id,
+          importGoogleLocationIds: [input.googleLocationId],
+        }),
+      ),
+    );
 
     revalidatePath("/dashboard/locations");
 
