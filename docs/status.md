@@ -49,6 +49,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - 2026-11-13 (live, dace5593): the contact form sends through Resend instead of `mailto:`;
   Agency inquiries ask for company, locations and phone. DNS and Railway cleanup the same day:
   `docs/log/2026-11-13.md`.
+- 2026-11-13 (live, 2b014608): owner Customers page, manual plan grants with an end day
+  (`profiles.manual_plan_until`, migration 0064 applied). Not checked: expiry job at runtime,
+  billing settings of a manually granted account. Open with the owner: the FAQ promises
+  white-label reports and API for Agency; neither is built.
 
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
