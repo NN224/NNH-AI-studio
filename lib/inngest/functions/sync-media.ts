@@ -15,14 +15,11 @@ import {
 } from "@/lib/google/api-client";
 import { findOrphanedMediaIds } from "@/lib/media/orphaned-media";
 import { loadAccessToken } from "../utils/access-token";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import {
   uploadLogoToStorage,
   uploadCoverToStorage,
 } from "@/lib/supabase/media-storage";
-
-// ============================================================================
-// Dead Letter Handler for Media Sync
-// ============================================================================
 
 /**
  * Handles permanent media sync failures for a specific location.
@@ -118,6 +115,7 @@ export const syncLocationMedia = inngest.createFunction(
           supabaseLogoUrl: locations.supabaseLogoUrl,
           supabaseCoverUrl: locations.supabaseCoverUrl,
           pausedAt: locations.pausedAt,
+          isLiveOnGoogle: locations.isLiveOnGoogle,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -150,9 +148,10 @@ export const syncLocationMedia = inngest.createFunction(
       return { location: location[0], account: account[0] };
     });
 
-    if (data.location.pausedAt !== null) {
-      logger.info(`Location ${locationId} is paused; skipping media sync`);
-      return { skipped: "paused" };
+    const skip = locationSyncSkipReason(data.location);
+    if (skip !== null) {
+      logger.info(`Location ${locationId} skipped (${skip}); no media sync`);
+      return { skipped: skip };
     }
 
     // Step 2: Mark sync as in progress

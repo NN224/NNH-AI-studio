@@ -17,7 +17,7 @@ describe("Reviews Actions - Ownership Enforcement", () => {
     const secondReviewId = "22222222-2222-4222-8222-222222222222";
 
     mockDb.limit
-      .mockResolvedValueOnce([{ accountId: "account-1" }])
+      .mockResolvedValueOnce([{ accountId: "account-1", isLiveOnGoogle: true }])
       .mockResolvedValueOnce([{ profileId: "test-user-id" }])
       .mockResolvedValueOnce([{ id: firstReviewId }]);
 

@@ -26,10 +26,48 @@ export function selectLocationsToPause(
   };
 }
 
+interface PauseCandidate {
+  id: string;
+  pausedAt: Date | null;
+  isLiveOnGoogle: boolean;
+}
+
 /**
- * Rebalances paused locations for a profile based on plan entitlements:
- * The oldest `max` locations stay active (paused_at = null); remaining locations get paused (paused_at = now()).
- * Uses a single database transaction.
+ * Which locations to pause and resume so the plan covers exactly `max` live
+ * locations. Rows come oldest first. Locations not live on Google never count
+ * and are never touched. Active locations keep their slot before paused ones
+ * resume (oldest first), so a profile that just went live on a full plan is
+ * the one left paused, not a location already in use.
+ */
+export function planPauseChanges(
+  rowsOldestFirst: readonly PauseCandidate[],
+  max: number,
+): { toPause: string[]; toResume: string[] } {
+  const live = rowsOldestFirst.filter((row) => row.isLiveOnGoogle);
+  const ordered = [
+    ...live.filter((row) => row.pausedAt === null),
+    ...live.filter((row) => row.pausedAt !== null),
+  ];
+  const { keep, pause } = selectLocationsToPause(
+    ordered.map((row) => row.id),
+    max,
+  );
+  const keepSet = new Set(keep);
+  const pauseSet = new Set(pause);
+
+  return {
+    toPause: live
+      .filter((row) => pauseSet.has(row.id) && row.pausedAt === null)
+      .map((row) => row.id),
+    toResume: live
+      .filter((row) => keepSet.has(row.id) && row.pausedAt !== null)
+      .map((row) => row.id),
+  };
+}
+
+/**
+ * Rebalances paused locations for a profile based on plan entitlements
+ * (see planPauseChanges). Uses a single database transaction.
  */
 export async function rebalancePausedLocations(
   profileId: string,
@@ -52,32 +90,23 @@ export async function rebalancePausedLocations(
       return { paused: 0, resumed: 0 };
     }
 
-    const max = getMaxLocations(profile.subscriptionTier, profile.paidLocations);
+    const max = getMaxLocations(
+      profile.subscriptionTier,
+      profile.paidLocations,
+    );
 
     const userLocations = await tx
       .select({
         id: locations.id,
         pausedAt: locations.pausedAt,
+        isLiveOnGoogle: locations.isLiveOnGoogle,
       })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(eq(googleAccounts.profileId, profileId))
       .orderBy(asc(locations.createdAt), asc(locations.id));
 
-    const locationIds = userLocations.map((loc) => loc.id);
-    const { keep, pause } = selectLocationsToPause(locationIds, max);
-
-    const keepSet = new Set(keep);
-    const pauseSet = new Set(pause);
-
-    const toResume = userLocations
-      .filter((loc) => keepSet.has(loc.id) && loc.pausedAt !== null)
-      .map((loc) => loc.id);
-
-    const toPause = userLocations
-      .filter((loc) => pauseSet.has(loc.id) && loc.pausedAt === null)
-      .map((loc) => loc.id);
-
+    const { toPause, toResume } = planPauseChanges(userLocations, max);
     const now = new Date();
 
     if (toResume.length > 0) {

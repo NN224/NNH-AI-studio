@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq, count } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
@@ -8,7 +8,6 @@ import { inngestDb as db } from "@/lib/db/inngest-db";
 import {
   googleAccounts,
   locations,
-  profiles,
   removedLocations,
   type LocationAttribute,
 } from "@/lib/db/schema";
@@ -25,10 +24,17 @@ import {
   type GoogleLocation,
 } from "@/lib/google/api-client";
 import {
-  getMaxLocations,
-  getPlanConfig,
-  type PlanId,
-} from "@/lib/config/subscription-plans";
+  canInsertLocation,
+  loadUserPlanInfo,
+  type UserPlanInfo,
+} from "../utils/location-plan";
+import {
+  buildChildSyncEvents,
+  liveStatusFields,
+  rebalanceAfterLiveChange,
+  type SyncedLocation,
+} from "../utils/location-live-sync";
+import { isGoogleLocationLive } from "@/lib/locations/google-live";
 import { ATTRIBUTE_TO_PLATFORM } from "@/lib/google/social-attributes";
 import { canClaimExistingLocation } from "@/lib/locations/claim-guard";
 
@@ -184,57 +190,6 @@ export function socialProfilesUpdate(
   return fetchedAttributes !== null ? { socialProfiles } : {};
 }
 
-type UserPlanInfo = {
-  planId: PlanId;
-  planName: string;
-  currentLocationCount: number;
-  /** null = unlimited (Infinity does not survive step JSON serialization) */
-  maxLocations: number | null;
-  canAddMore: boolean;
-};
-
-/**
- * Load the owner's plan and current location count (across all their
- * Google accounts) to enforce the location cap during sync.
- */
-async function loadUserPlanInfo(
-  profileId: string,
-  accountId: string,
-): Promise<UserPlanInfo> {
-  const [profile] = await db
-    .select({
-      subscriptionTier: profiles.subscriptionTier,
-      paidLocations: profiles.paidLocations,
-    })
-    .from(profiles)
-    .where(eq(profiles.id, profileId))
-    .limit(1);
-
-  if (profile === undefined) {
-    throw new NonRetriableError(
-      `User profile not found for account: ${accountId}`,
-    );
-  }
-
-  const planId = profile.subscriptionTier as PlanId;
-  const max = getMaxLocations(planId, profile.paidLocations);
-
-  const [locationCount] = await db
-    .select({ count: count() })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(eq(googleAccounts.profileId, profileId));
-  const totalLocations = locationCount?.count ?? 0;
-
-  return {
-    planId,
-    planName: getPlanConfig(planId).name,
-    currentLocationCount: totalLocations,
-    maxLocations: Number.isFinite(max) ? max : null,
-    canAddMore: totalLocations < max,
-  };
-}
-
 export const syncLocations = inngest.createFunction(
   {
     id: "sync-locations",
@@ -357,6 +312,7 @@ export const syncLocations = inngest.createFunction(
               locations: [],
               skippedOverLimit: 0,
               skippedOwnedElsewhere: 0,
+              liveStatusChanges: 0,
             };
           }
 
@@ -397,12 +353,9 @@ export const syncLocations = inngest.createFunction(
 
         // Fetch all locations with pagination
         let pageToken: string | undefined;
-        const allLocations: Array<{
-          id: string;
-          googleLocationId: string;
-          isPaused?: boolean;
-        }> = [];
+        const allLocations: SyncedLocation[] = [];
         let insertedCount = 0;
+        let liveStatusChanges = 0;
         let skippedOverLimit = 0;
         const claimConflicts: ClaimConflict[] = [];
         const seenGoogleLocationIds = new Set<string>();
@@ -471,6 +424,7 @@ export const syncLocations = inngest.createFunction(
                   metadata: locations.metadata,
                   ownerProfileId: googleAccounts.profileId,
                   pausedAt: locations.pausedAt,
+                  isLiveOnGoogle: locations.isLiveOnGoogle,
                 })
                 .from(locations)
                 .innerJoin(
@@ -482,6 +436,12 @@ export const syncLocations = inngest.createFunction(
 
               const existingOwnerProfileId =
                 existing.length > 0 ? existing[0].ownerProfileId : null;
+              const isLive = isGoogleLocationLive(loc.metadata);
+              const live = liveStatusFields(
+                existing[0]?.isLiveOnGoogle ?? null,
+                isLive,
+                new Date(),
+              );
 
               if (
                 !canClaimExistingLocation(
@@ -685,6 +645,7 @@ export const syncLocations = inngest.createFunction(
                 ...(fetchedAttributes !== null
                   ? { attributes: fetchedAttributes, attributesSyncedAt }
                   : {}),
+                ...live.fields,
                 lastSyncAt: new Date(),
               };
 
@@ -699,8 +660,9 @@ export const syncLocations = inngest.createFunction(
                   .where(eq(locations.googleLocationId, googleLocationId));
 
                 locationId = existing[0].id;
+                if (live.changed) liveStatusChanges++;
                 logger.info(
-                  `Updated location ${googleLocationId} with ID ${locationId}`,
+                  `Updated location ${googleLocationId} with ID ${locationId} (live on Google: ${isLive})`,
                 );
               } else {
                 // Skip if this location was previously removed by the user
@@ -711,16 +673,7 @@ export const syncLocations = inngest.createFunction(
                   continue;
                 }
 
-                // Check plan limit before inserting new location.
-                // currentLocationCount already includes existing rows, so
-                // only newly inserted ones are added on top.
-                const totalAfterInsert =
-                  userPlanInfo.currentLocationCount + insertedCount + 1;
-
-                if (
-                  userPlanInfo.maxLocations !== null &&
-                  totalAfterInsert > userPlanInfo.maxLocations
-                ) {
+                if (!canInsertLocation(userPlanInfo, insertedCount, isLive)) {
                   skippedOverLimit++;
                   continue; // Skip this location but continue syncing others
                 }
@@ -733,7 +686,7 @@ export const syncLocations = inngest.createFunction(
                   .returning({ id: locations.id });
 
                 locationId = inserted[0].id;
-                insertedCount++;
+                if (isLive) insertedCount++;
                 logger.info(
                   `Inserted new location ${googleLocationId} with ID ${locationId}`,
                 );
@@ -745,7 +698,8 @@ export const syncLocations = inngest.createFunction(
               allLocations.push({
                 id: locationId,
                 googleLocationId,
-                isPaused: existing.length > 0 && existing[0].pausedAt !== null,
+                pausedAt: live.fields.pausedAt ?? existing[0]?.pausedAt ?? null,
+                isLiveOnGoogle: isLive,
               });
             }
 
@@ -821,6 +775,7 @@ export const syncLocations = inngest.createFunction(
           locations: allLocations,
           skippedOverLimit,
           skippedOwnedElsewhere: claimConflicts.length,
+          liveStatusChanges,
         };
       },
     );
@@ -832,7 +787,14 @@ export const syncLocations = inngest.createFunction(
       );
     }
 
-    const syncedLocations = syncResult.locations;
+    // A location that went live or stopped being live changes what the plan
+    // covers: re-apply the cap before deciding which locations fan out.
+    const syncedLocations: SyncedLocation[] =
+      syncResult.liveStatusChanges > 0
+        ? await step.run("rebalance-after-live-change", () =>
+            rebalanceAfterLiveChange(account.profileId, syncResult.locations),
+          )
+        : syncResult.locations;
     const { skippedOverLimit, skippedOwnedElsewhere } = syncResult;
 
     if (skippedOverLimit > 0) {
@@ -853,41 +815,12 @@ export const syncLocations = inngest.createFunction(
       };
     }
 
-    // Step 4: Fan-out - Dispatch review, media, DNA, AND posts syncs in a single batch
-    // Exclude paused locations from background sync fan-out
-    const activeLocations = syncedLocations.filter(
-      (location) => !location.isPaused,
+    // Step 4: Fan-out - review, media, DNA and posts syncs in a single batch,
+    // for live, active locations only (paused or not live on Google skipped)
+    const { events: childEvents, activeCount } = buildChildSyncEvents(
+      accountId,
+      syncedLocations,
     );
-    const childEvents = activeLocations.flatMap((location) => [
-      {
-        name: "app/sync.location_reviews" as const,
-        data: {
-          locationId: location.id,
-          accountId: accountId,
-        },
-      },
-      {
-        name: "app/sync.location_media" as const,
-        data: {
-          locationId: location.id,
-          accountId: accountId,
-        },
-      },
-      {
-        name: "app/sync.location_dna" as const,
-        data: {
-          locationId: location.id,
-          googleLocationId: location.googleLocationId,
-          accountId: accountId,
-        },
-      },
-      {
-        name: "resource/posts.sync" as const,
-        data: {
-          locationId: location.id,
-        },
-      },
-    ]);
 
     if (onlyGoogleLocationId !== undefined) {
       return {
@@ -904,17 +837,17 @@ export const syncLocations = inngest.createFunction(
     }
 
     logger.info(
-      `Successfully dispatched ${activeLocations.length} review + media + DNA + posts sync events for account ${accountId} (${syncedLocations.length - activeLocations.length} paused locations skipped)`,
+      `Successfully dispatched ${activeCount} review + media + DNA + posts sync events for account ${accountId} (${syncedLocations.length - activeCount} paused or not live on Google skipped)`,
     );
 
     return {
       success: true,
-      message: `Synced ${syncedLocations.length} location(s) and dispatched syncs for ${activeLocations.length} active location(s)`,
+      message: `Synced ${syncedLocations.length} location(s) and dispatched syncs for ${activeCount} active location(s)`,
       locationsSynced: syncedLocations.length,
-      reviewEventsDispatched: activeLocations.length,
-      mediaEventsDispatched: activeLocations.length,
-      dnaEventsDispatched: activeLocations.length,
-      postsEventsDispatched: activeLocations.length,
+      reviewEventsDispatched: activeCount,
+      mediaEventsDispatched: activeCount,
+      dnaEventsDispatched: activeCount,
+      postsEventsDispatched: activeCount,
       skippedOverLimit,
       skippedOwnedElsewhere,
       account: {

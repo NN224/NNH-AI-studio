@@ -138,7 +138,7 @@ describe("executeApprovedAgentToolAction", () => {
   describe("Quota enforcement for execute_create_post", () => {
     it("refuses create_post when postsPerMonth quota is exhausted", async () => {
       mockDb.limit
-        .mockResolvedValueOnce([{ accountId: "acc-1" }])
+        .mockResolvedValueOnce([{ accountId: "acc-1", isLiveOnGoogle: true }])
         .mockResolvedValueOnce([{ profileId: "test-user-id" }]);
 
       (

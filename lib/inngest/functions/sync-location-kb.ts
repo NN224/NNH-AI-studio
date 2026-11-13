@@ -5,6 +5,7 @@ import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { locations, knowledgeBase, googleAccounts } from "@/lib/db/schema";
 import { createInitialKnowledgeBase } from "@/lib/business-dna/extractors";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import {
   generateBatchEmbeddings,
   prepareTextForEmbedding,
@@ -50,6 +51,28 @@ export const syncLocationKb = inngest.createFunction(
     const { locationId, dnaId, googleLocationId, forceRegenerate } = event.data;
 
     logger.info(`Starting KB sync for location: ${locationId}, DNA: ${dnaId}`);
+
+    // Before anything is deleted: no AI work for a paused location or one not live on Google
+    const skip = await step.run("check-location-active", async () => {
+      const [row] = await db
+        .select({
+          pausedAt: locations.pausedAt,
+          isLiveOnGoogle: locations.isLiveOnGoogle,
+        })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      return row === undefined ? null : locationSyncSkipReason(row);
+    });
+    if (skip !== null) {
+      logger.info(`Location ${locationId} skipped (${skip}); no KB sync`);
+      return {
+        success: true,
+        action: "skipped",
+        message: skip,
+        entriesCount: 0,
+      };
+    }
 
     // Step 1: Check existing KB entries
     const existingCount = await step.run("check-existing-kb", async () => {

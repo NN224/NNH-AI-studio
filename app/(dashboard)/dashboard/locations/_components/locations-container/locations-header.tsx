@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { LocationData } from "../location-card";
-import type { LocationLimit } from "@/app/data/locations";
+import type { LocationLimit } from "@/app/data/location-limit";
 import { formatTimeAgo } from "./helpers";
 
 interface LocationsHeaderProps {
@@ -32,11 +32,13 @@ export function LocationsHeader({
     href: "/onboarding?add=true",
   };
 
-  // "All synced" only when there is something synced and nothing still pending
+  // "All synced" only when there is something synced and nothing still pending.
+  // Locations not live on Google have no data to sync and are left out.
+  const liveLocations = initialLocations.filter((loc) => loc.isLiveOnGoogle);
   const allSynced =
     !hasPendingAccount &&
-    initialLocations.length > 0 &&
-    initialLocations.every(
+    liveLocations.length > 0 &&
+    liveLocations.every(
       (loc) =>
         loc.lastSyncAt !== null &&
         loc.lastSyncAt !== undefined &&

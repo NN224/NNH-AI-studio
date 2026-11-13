@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-orchestrator.ts
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
@@ -209,7 +209,12 @@ export const syncOrchestrator = inngest.createFunction(
             return await db
               .select({ id: locations.id, accountId: locations.accountId })
               .from(locations)
-              .where(inArray(locations.accountId, accountIds));
+              .where(
+                and(
+                  inArray(locations.accountId, accountIds),
+                  eq(locations.isLiveOnGoogle, true),
+                ),
+              );
           },
         );
 
@@ -247,7 +252,12 @@ export const syncOrchestrator = inngest.createFunction(
             return await db
               .select({ id: locations.id, accountId: locations.accountId })
               .from(locations)
-              .where(inArray(locations.accountId, accountIds));
+              .where(
+                and(
+                  inArray(locations.accountId, accountIds),
+                  eq(locations.isLiveOnGoogle, true),
+                ),
+              );
           },
         );
 
@@ -285,7 +295,12 @@ export const syncOrchestrator = inngest.createFunction(
             return await db
               .select({ id: locations.id, accountId: locations.accountId })
               .from(locations)
-              .where(inArray(locations.accountId, accountIds));
+              .where(
+                and(
+                  inArray(locations.accountId, accountIds),
+                  eq(locations.isLiveOnGoogle, true),
+                ),
+              );
           },
         );
 

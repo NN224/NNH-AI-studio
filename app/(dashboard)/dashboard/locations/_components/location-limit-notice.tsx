@@ -4,7 +4,7 @@ import type React from "react";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import type { LocationLimit } from "@/app/data/locations";
+import type { LocationLimit } from "@/app/data/location-limit";
 
 interface LocationLimitNoticeProps {
   locationLimit?: LocationLimit | null;

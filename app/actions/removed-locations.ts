@@ -106,7 +106,12 @@ export const restoreRemovedLocationAction = createSafeAction(
       .select({ count: count() })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(eq(googleAccounts.profileId, user.id));
+      .where(
+        and(
+          eq(googleAccounts.profileId, user.id),
+          eq(locations.isLiveOnGoogle, true),
+        ),
+      );
 
     const currentCount = locationCount?.count ?? 0;
 

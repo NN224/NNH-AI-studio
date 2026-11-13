@@ -1,10 +1,15 @@
 // app/actions/location-settings.ts
 "use server";
 
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { googleAccounts, locations, profiles, removedLocations } from "@/lib/db/schema";
+import {
+  googleAccounts,
+  locations,
+  profiles,
+  removedLocations,
+} from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { updateSubscriptionQuantity } from "@/lib/billing/subscription-quantity";
 import { logger } from "@/lib/logger";
@@ -33,7 +38,12 @@ export const deleteLocationAction = createSafeAction(
     const { db, helpers } = ctx;
 
     // Verify ownership
-    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+    // A profile Google does not report live can still be taken off the list.
+    if (
+      !(await helpers.verifyLocationOwnership(input.locationId, {
+        allowNotLive: true,
+      }))
+    ) {
       throw new Error(
         "Location not found or you don't have permission to delete it.",
       );
@@ -82,7 +92,12 @@ export const deleteLocationAction = createSafeAction(
           .select({ value: count() })
           .from(locations)
           .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-          .where(eq(googleAccounts.profileId, ctx.user.id));
+          .where(
+            and(
+              eq(googleAccounts.profileId, ctx.user.id),
+              eq(locations.isLiveOnGoogle, true),
+            ),
+          );
 
         const remainingCount = Number(remaining?.value ?? 0);
         const targetQuantity = Math.max(1, remainingCount);

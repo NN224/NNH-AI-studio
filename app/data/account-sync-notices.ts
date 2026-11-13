@@ -8,7 +8,7 @@ import {
   removedLocations,
 } from "@/lib/db/schema";
 import { getCachedAuth } from "@/lib/auth";
-import { getLocationLimit } from "@/app/data/locations";
+import { getLocationLimit } from "@/app/data/location-limit";
 import {
   decideAccountSyncNotices,
   type AccountSyncNotices,

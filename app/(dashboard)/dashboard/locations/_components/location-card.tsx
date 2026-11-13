@@ -19,6 +19,8 @@ export interface LocationData {
   lastSyncAt: Date | null;
   isSyncing: boolean | null;
   pausedAt?: Date | null;
+  /** False: Google does not report it live; shown as NotLiveLocationCard only. */
+  isLiveOnGoogle: boolean;
   pendingReviewsCount?: number;
   metadata?: LocationMetadata | null;
   phone?: string | null;

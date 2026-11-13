@@ -149,8 +149,6 @@ function getAvailableProviders(): ProviderConfig[] {
   return providers;
 }
 
-// ==================== TYPE DEFINITIONS ====================
-
 interface ContentMessage {
   role: "user" | "assistant" | "system";
   content: string;
@@ -183,8 +181,6 @@ interface ChatRequestBody {
   activeTab?: string;
   pageContext?: PageContext;
 }
-
-// ==================== HELPER FUNCTIONS ====================
 
 function extractTextContent(message: IncomingMessage): string {
   return extractIncomingMessageText(message);
@@ -343,12 +339,16 @@ interface LocationWithRelations {
 }
 
 // Only the fields read below; skips hours, settings, sync state and the
-// knowledge_base embedding/fts columns.
+// knowledge_base embedding/fts columns. A location not live on Google is
+// treated as not found: no AI work for it.
 async function queryLocationWithRelations(
   locationId: string,
 ): Promise<LocationWithRelations | undefined> {
   return (await db.query.locations.findFirst({
-    where: eq(locations.id, locationId),
+    where: and(
+      eq(locations.id, locationId),
+      eq(locations.isLiveOnGoogle, true),
+    ),
     columns: {
       locationName: true,
       primaryCategory: true,

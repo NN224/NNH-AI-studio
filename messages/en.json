@@ -3098,6 +3098,16 @@
     "resume_cta": "Resume with Pro",
     "back": "Back to locations"
   },
+  "location_not_live": {
+    "badge": "Needs verification on Google",
+    "body": "Google has not verified this profile yet, or it is not active. Complete the verification in Google Business Profile. It will be activated here automatically.",
+    "open_gbp": "Open Google Business Profile",
+    "remove": "Remove from list",
+    "remove_confirm": "Confirm removal",
+    "cancel": "Cancel",
+    "removed": "Removed. You can restore it from the removed locations notice.",
+    "remove_failed": "The profile could not be removed. Try again."
+  },
   "landing_v2": {
     "scene": {
       "caption": "Example of what your customers see on Google",
@@ -3280,6 +3290,7 @@
     "faq_description": "Answers about connecting Google, review replies and approval, plans and pricing, and getting started with NNH AI Studio."
   },
   "action_errors": {
+    "not_live_on_google": "This profile needs verification on Google before it can be managed here.",
     "no_active_subscription_found_please_subscribe_first": "No active subscription found. Please subscribe first.",
     "subscription_has_no_items": "Subscription has no items",
     "profile_not_found": "Profile not found",

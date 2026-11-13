@@ -30,8 +30,8 @@ import {
   createMyBusinessClient,
   buildResourceName,
 } from "@/lib/google/api-client";
-import { logger } from "@/lib/logger";
-import { logError } from "@/lib/logger";
+import { logger, logError } from "@/lib/logger";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import { analyzeReviewSmart } from "@/lib/ai/review-analysis/enhanced-analyzer";
 import { routeToTemplate } from "@/lib/ai/review-analysis/template-router";
 import { normalizeAutoReplyFlags } from "@/lib/reviews/auto-reply-settings";
@@ -39,9 +39,7 @@ import { saveReviewReplyDraftForApproval } from "@/lib/reviews/review-reply-draf
 import type { TemplateVariables } from "@/lib/utils/template-resolver";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
 
-// ============================================================================
 // Types
-// ============================================================================
 
 interface PostResultSuccess {
   success: true;
@@ -140,6 +138,7 @@ export const handleNewReview = inngest.createFunction(
           // Get profileId from the related google account
           profileId: googleAccounts.profileId,
           pausedAt: locations.pausedAt,
+          isLiveOnGoogle: locations.isLiveOnGoogle,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -164,14 +163,15 @@ export const handleNewReview = inngest.createFunction(
       };
     });
 
-    if (locationData.location.pausedAt !== null) {
+    const skip = locationSyncSkipReason(locationData.location);
+    if (skip !== null) {
       logger.info({
         action: "auto-reply",
-        message: "Location is paused; skipping auto-reply",
+        message: `Location skipped (${skip}); no auto-reply`,
         reviewId,
         locationId,
       });
-      return { skipped: "paused" };
+      return { skipped: skip };
     }
 
     // Plans without autoReply still get a reply generated, but only as a

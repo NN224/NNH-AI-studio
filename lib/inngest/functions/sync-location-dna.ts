@@ -10,6 +10,7 @@ import {
   profiles,
 } from "@/lib/db/schema";
 import { createSmartDefaultDNA } from "@/lib/business-dna/extractors";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
 export interface ExistingDnaRecord {
@@ -174,6 +175,7 @@ export const syncLocationDna = inngest.createFunction(
           address: locations.address,
           regularHours: locations.regularHours,
           pausedAt: locations.pausedAt,
+          isLiveOnGoogle: locations.isLiveOnGoogle,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -186,9 +188,10 @@ export const syncLocationDna = inngest.createFunction(
       return result[0];
     });
 
-    if (locationData.pausedAt !== null) {
-      logger.info(`Location ${locationId} is paused; skipping DNA sync`);
-      return { skipped: "paused" };
+    const skip = locationSyncSkipReason(locationData);
+    if (skip !== null) {
+      logger.info(`Location ${locationId} skipped (${skip}); no DNA sync`);
+      return { skipped: skip };
     }
 
     // Step 2: Get user's preferred business type (from onboarding)
@@ -332,7 +335,9 @@ export const syncLocationDna = inngest.createFunction(
             })
             .where(eq(businessDna.id, existingDna.id));
 
-          logger.info(`Updated DNA ${existingDna.id} for location ${locationId}`);
+          logger.info(
+            `Updated DNA ${existingDna.id} for location ${locationId}`,
+          );
           return { id: existingDna.id, action: "updated" as const };
         }
 

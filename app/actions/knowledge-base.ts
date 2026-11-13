@@ -102,29 +102,6 @@ async function verifyKnowledgeEntryOwnership(
     : { isOwner: true, locationId: result[0].locationId };
 }
 
-/**
- * Verify user owns a location through ownership chain:
- * user → googleAccounts → locations
- */
-async function verifyLocationOwnership(
-  db: typeof import("@/lib/db").db,
-  userId: string,
-  locationId: string,
-): Promise<{ isOwner: boolean; locationId?: string }> {
-  const result = await db
-    .select({ locationId: locations.id })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
-
-  return result.length === 0
-    ? { isOwner: false }
-    : { isOwner: true, locationId: result[0].locationId };
-}
-
 // ==================== ACTIONS ====================
 
 /**
@@ -1239,10 +1216,10 @@ export const autoGenerateFAQ = createSafeAction(
   autoGenerateFAQSchema,
   async (input, ctx) => {
     const { locationId } = input;
-    const { user, db } = ctx;
+    const { db } = ctx;
 
-    // Verify ownership
-    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
+    // Verify ownership (refuses a location not live on Google)
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
 
     if (!isOwner) {
       throw new Error("Location not found or unauthorized");

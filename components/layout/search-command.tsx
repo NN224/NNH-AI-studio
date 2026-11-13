@@ -56,6 +56,8 @@ export function SearchCommand({
             const { data: locations } = await supabase
               .from("locations")
               .select("id, location_name, address, average_rating")
+              // Not-live profiles have no pages to open; the list explains them.
+              .eq("is_live_on_google", true)
               .ilike("location_name", `%${query}%`)
               .limit(5);
 

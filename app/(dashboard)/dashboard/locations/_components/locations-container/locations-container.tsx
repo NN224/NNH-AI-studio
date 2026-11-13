@@ -9,10 +9,8 @@ import { AIInsightsBanner } from "../ai-insights-banner";
 import { SyncProgressBar } from "../sync-progress-bar";
 import { LocationsMap } from "../locations-map/locations-map";
 import type { LocationData } from "../location-card";
-import type {
-  LocationLimit,
-  LocationPerformanceSummary,
-} from "@/app/data/locations";
+import type { LocationLimit } from "@/app/data/location-limit";
+import type { LocationPerformanceSummary } from "@/app/data/locations";
 import { useSyncPolling } from "./use-sync-polling";
 import { calculateStats } from "./helpers";
 import { LocationsHeader } from "./locations-header";
@@ -76,9 +74,9 @@ export function LocationsContainer({
     }
   }, [error, errorCode]);
 
-  // Calculate stats
+  // Calculate stats (live locations only: the others have no reviews or tabs)
   const stats = useMemo(
-    () => calculateStats(initialLocations),
+    () => calculateStats(initialLocations.filter((l) => l.isLiveOnGoogle)),
     [initialLocations],
   );
 
@@ -186,7 +184,7 @@ export function LocationsContainer({
           ) : (
             <div className="h-[500px]">
               <LocationsMap
-                locations={filteredLocations}
+                locations={filteredLocations.filter((l) => l.isLiveOnGoogle)}
                 selectedLocationId={null}
                 onLocationSelect={(id) => {
                   if (id) {

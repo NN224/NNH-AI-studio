@@ -118,7 +118,8 @@ export const weeklyPerformanceEmail = inngest.createFunction(
                 eq(googleAccounts.profileId, profile.id),
                 eq(googleAccounts.status, "connected"),
               ),
-            );
+            )
+            .where(eq(locations.isLiveOnGoogle, true));
 
           if (userLocations.length === 0) {
             return { sent: 0, skipped: 0 };

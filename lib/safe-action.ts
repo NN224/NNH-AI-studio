@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { logError, logInfo } from "@/lib/logger";
 import { UserFacingError } from "@/lib/errors";
+import { NOT_LIVE_ON_GOOGLE_ERROR } from "@/lib/locations/google-live";
 import { localizeActionError } from "@/lib/i18n/localize-action-error";
 
 /**
@@ -40,17 +41,15 @@ export type ActionContext = {
   requestId: string;
   helpers: {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
-    verifyLocationOwnership: (locationId: string) => Promise<boolean>;
+    verifyLocationOwnership: (
+      locationId: string,
+      /** Removing a location must work even when Google does not report it live. */
+      options?: { allowNotLive: boolean },
+    ) => Promise<boolean>;
     verifyReviewOwnership: (reviewId: string) => Promise<boolean>;
     getUserGoogleAccount: () => Promise<{
       id: string;
       email: string | null;
-    } | null>;
-    getFullGoogleAccount: () => Promise<{
-      id: string;
-      accessToken: string;
-      refreshToken: string;
-      tokenExpiresAt: Date | null;
     } | null>;
     triggerEvent: <
       T extends keyof import("@/lib/inngest/client").InngestEvents,
@@ -79,17 +78,26 @@ function createHelpers(user: User): ActionContext["helpers"] {
     return account.length > 0 && account[0].profileId === user.id;
   };
 
+  // The one gate of every location action: a location Google does not
+  // report live refuses writes and AI work with a message the owner can act on.
   const verifyLocationOwnership = async (
     locationId: string,
+    options?: { allowNotLive: boolean },
   ): Promise<boolean> => {
-    const location = await db
-      .select({ accountId: locations.accountId })
+    const [location] = await db
+      .select({
+        accountId: locations.accountId,
+        isLiveOnGoogle: locations.isLiveOnGoogle,
+      })
       .from(locations)
       .where(eq(locations.id, locationId))
       .limit(1);
-    if (location.length === 0) return false;
-    if (!location[0].accountId) return false; // ✅ Fix: Check for null/undefined accountId
-    return verifyAccountOwnership(location[0].accountId);
+    if (location === undefined || !location.accountId) return false;
+    if (!(await verifyAccountOwnership(location.accountId))) return false;
+    if (!location.isLiveOnGoogle && options?.allowNotLive !== true) {
+      throw new UserFacingError(NOT_LIVE_ON_GOOGLE_ERROR);
+    }
+    return true;
   };
 
   return {
@@ -113,25 +121,6 @@ function createHelpers(user: User): ActionContext["helpers"] {
     } | null> {
       const account = await db
         .select({ id: googleAccounts.id, email: googleAccounts.googleEmail })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id))
-        .limit(1);
-      return account.length > 0 ? account[0] : null;
-    },
-
-    async getFullGoogleAccount(): Promise<{
-      id: string;
-      accessToken: string;
-      refreshToken: string;
-      tokenExpiresAt: Date | null;
-    } | null> {
-      const account = await db
-        .select({
-          id: googleAccounts.id,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
-        })
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id))
         .limit(1);

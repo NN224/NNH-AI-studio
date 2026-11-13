@@ -36,6 +36,8 @@ async function ensureLocationOwnership(
       and(
         eq(locations.id, requestedLocationId),
         eq(googleAccounts.profileId, userId),
+        // No tool may act on a location that is not live on Google.
+        eq(locations.isLiveOnGoogle, true),
       ),
     )
     .limit(1);
@@ -56,7 +58,13 @@ async function ensureReviewOwnership(
     .from(reviews)
     .innerJoin(locations, eq(reviews.locationId, locations.id))
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(and(eq(reviews.id, reviewId), eq(googleAccounts.profileId, userId)))
+    .where(
+      and(
+        eq(reviews.id, reviewId),
+        eq(googleAccounts.profileId, userId),
+        eq(locations.isLiveOnGoogle, true),
+      ),
+    )
     .limit(1);
 
   if (ownedReview === undefined) {

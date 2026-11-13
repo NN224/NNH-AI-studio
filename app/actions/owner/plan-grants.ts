@@ -61,7 +61,14 @@ export const listAccountsForOwnerAction = createSafeAction(
       })
       .from(profiles)
       .leftJoin(googleAccounts, eq(googleAccounts.profileId, profiles.id))
-      .leftJoin(locations, eq(locations.accountId, googleAccounts.id))
+      // Counted like the plan cap: profiles not live on Google do not count.
+      .leftJoin(
+        locations,
+        and(
+          eq(locations.accountId, googleAccounts.id),
+          eq(locations.isLiveOnGoogle, true),
+        ),
+      )
       .where(eq(profiles.isDeleted, false))
       .groupBy(profiles.id)
       .orderBy(profiles.email);

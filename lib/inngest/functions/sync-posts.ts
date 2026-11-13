@@ -10,16 +10,13 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
 import { loadAccessToken } from "../utils/access-token";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import {
   listPosts,
   buildParentResourceName,
   type LocalPost as GoogleLocalPost,
 } from "@/lib/google/posts";
 import { findStalePostIds } from "@/lib/posts/stale-posts";
-
-// ============================================================================
-// Dead Letter Handler for Posts Sync
-// ============================================================================
 
 /**
  * Handles permanent posts sync failures for a specific location.
@@ -84,10 +81,6 @@ async function loadExistingPostIds(
   return existing;
 }
 
-// ============================================================================
-// Sync Posts Function
-// ============================================================================
-
 export const syncPosts = inngest.createFunction(
   {
     id: "sync-posts",
@@ -111,7 +104,11 @@ export const syncPosts = inngest.createFunction(
     const locationData = await step.run("fetch-location", async () => {
       const location = await db.query.locations.findFirst({
         where: eq(locations.id, locationId),
-        columns: { googleLocationId: true, pausedAt: true },
+        columns: {
+          googleLocationId: true,
+          pausedAt: true,
+          isLiveOnGoogle: true,
+        },
         with: {
           account: {
             // No tokens: step results are persisted in Inngest state.
@@ -130,9 +127,10 @@ export const syncPosts = inngest.createFunction(
       return location;
     });
 
-    if (locationData.pausedAt !== null) {
-      logger.info(`Location ${locationId} is paused; skipping posts sync`);
-      return { skipped: "paused" };
+    const skip = locationSyncSkipReason(locationData);
+    if (skip !== null) {
+      logger.info(`Location ${locationId} skipped (${skip}); no posts sync`);
+      return { skipped: skip };
     }
 
     if (!locationData.googleLocationId) {

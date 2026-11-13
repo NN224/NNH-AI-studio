@@ -10,6 +10,7 @@ import {
   isGoogleApiError,
 } from "@/lib/google/api-client";
 import { loadAccessToken } from "../utils/access-token";
+import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import {
   LAST_FULL_SYNC_KEY,
   hasReviewChanged,
@@ -178,6 +179,7 @@ export const syncReviews = inngest.createFunction(
           autonomousEnabled: locations.autonomousEnabled,
           metadata: locations.metadata,
           pausedAt: locations.pausedAt,
+          isLiveOnGoogle: locations.isLiveOnGoogle,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -190,9 +192,10 @@ export const syncReviews = inngest.createFunction(
       return result[0];
     });
 
-    if (location.pausedAt !== null) {
-      logger.info(`Location ${locationId} is paused; skipping review sync`);
-      return { skipped: "paused" };
+    const skip = locationSyncSkipReason(location);
+    if (skip !== null) {
+      logger.info(`Location ${locationId} skipped (${skip}); no review sync`);
+      return { skipped: skip };
     }
 
     // Step 1b: Decide between a full pass and an incremental run
@@ -316,9 +319,7 @@ export const syncReviews = inngest.createFunction(
               const fetchedReviews = data.reviews ?? [];
               const nextPageToken = data.nextPageToken ?? undefined;
 
-              // ========================================
-              // PERFORMANCE FIX: Batch Processing
-              // ========================================
+              // Batch processing.
               // Step 1: Read only the stored rows for the reviews on this page,
               // so a location's reviews are never re-read once per page.
               const pageGoogleReviewIds = fetchedReviews
@@ -455,9 +456,7 @@ export const syncReviews = inngest.createFunction(
                 writtenCount += upsertedReviews.length;
               }
 
-              // ========================================
-              // AUTONOMOUS AGENT: Dispatch new review events
-              // ========================================
+              // Autonomous agent: dispatch new review events.
               // For locations with autonomous mode enabled, trigger the autonomous agent
               // This will use the new autonomousSettings instead of the old settings.autoReply
               let reviewCreatedEvents: ReviewCreatedEvent[] = [];

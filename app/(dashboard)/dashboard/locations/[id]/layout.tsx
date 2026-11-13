@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { getTranslations } from "next-intl/server";
@@ -52,6 +52,11 @@ export default async function LocationDetailLayout({
 
   if (!location) {
     notFound();
+  }
+
+  // Not live on Google: no tabs. The list shows its card and explains why.
+  if (!location.isLiveOnGoogle) {
+    redirect("/dashboard/locations");
   }
 
   // Transform to LocationBasicInfo for header

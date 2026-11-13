@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { locationPerformanceCache, locations } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
-import { logger, logWarn } from "@/lib/logger";
+import { logger, logWarn, logError } from "@/lib/logger";
+import { NOT_LIVE_ON_GOOGLE_ERROR } from "@/lib/locations/google-live";
 import {
   getValidAccessToken,
   GoogleApiError,
@@ -40,11 +41,6 @@ import {
   percentChange,
   fillMissingDays,
 } from "./performance-window";
-import { logError } from "@/lib/logger";
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
 
 const PERFORMANCE_API_BASE =
   "https://businessprofileperformance.googleapis.com/v1";
@@ -111,11 +107,12 @@ async function getLocationPerformance(
       },
     });
 
-    if (!location) {
+    // Not live on Google: Google answers "caller does not have permission".
+    if (!location?.isLiveOnGoogle) {
       return {
         success: false,
         cached: false,
-        error: "Location not found",
+        error: location ? NOT_LIVE_ON_GOOGLE_ERROR : "Location not found",
         isRetryable: false,
       };
     }
@@ -306,7 +303,10 @@ export async function getPerformanceComparison(
       // Fallback when all days are zero. Derive the previous window from the
       // current one so both always span the same number of days; caller-built
       // previous dates can drift by a day across timezones.
-      const fallbackWindows = comparableWindows(formatDateString(normEnd), days);
+      const fallbackWindows = comparableWindows(
+        formatDateString(normEnd),
+        days,
+      );
       const prevStart = new Date(
         `${fallbackWindows.previous.start}T00:00:00.000Z`,
       );
@@ -663,8 +663,7 @@ async function getCachedPerformance(
       filteredDays: subsetTrimmed.length,
     });
 
-    const hasData =
-      aggregated.views.total > 0 || aggregated.actions.total > 0;
+    const hasData = aggregated.views.total > 0 || aggregated.actions.total > 0;
 
     return {
       periodStart: normStart,
@@ -861,8 +860,10 @@ export async function getSearchKeywords(
           },
         });
 
-        if (!location) {
-          throw new Error("Location not found");
+        if (!location?.isLiveOnGoogle) {
+          throw new Error(
+            location ? NOT_LIVE_ON_GOOGLE_ERROR : "Location not found",
+          );
         }
 
         if (location.account === null || location.account === undefined) {
@@ -904,7 +905,12 @@ export async function getSearchKeywords(
           location.locationName,
         );
       },
-      ["gbp-search-keywords", locationId, String(targetYear), String(targetMonth)],
+      [
+        "gbp-search-keywords",
+        locationId,
+        String(targetYear),
+        String(targetMonth),
+      ],
       { revalidate },
     );
 
@@ -1040,9 +1046,9 @@ export function processSearchKeywords(
   for (const item of counts) {
     const isBelowThreshold = Boolean(
       item.insightsValue?.threshold &&
-        (item.insightsValue?.value === undefined ||
-          item.insightsValue?.value === null ||
-          item.insightsValue?.value === ""),
+      (item.insightsValue?.value === undefined ||
+        item.insightsValue?.value === null ||
+        item.insightsValue?.value === ""),
     );
 
     const impressions = isBelowThreshold

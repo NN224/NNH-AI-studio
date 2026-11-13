@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { createSafeAction, type ActionContext } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { googleAccounts, locations, profiles } from "@/lib/db/schema";
@@ -52,7 +52,13 @@ async function countUserLocations(
     .select({ value: count() })
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(eq(googleAccounts.profileId, profileId));
+    .where(
+      and(
+        eq(googleAccounts.profileId, profileId),
+        // A profile not live on Google is not billed.
+        eq(locations.isLiveOnGoogle, true),
+      ),
+    );
   return Number(row?.value ?? 0);
 }
 

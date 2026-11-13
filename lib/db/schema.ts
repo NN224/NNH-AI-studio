@@ -493,6 +493,8 @@ export const locations = pgTable(
     lastSyncStatus: syncStatusEnum("last_sync_status"),
     lastSyncError: text("last_sync_error"),
     pausedAt: timestamp("paused_at"),
+    // Google reports the profile live for its manager (lib/locations/google-live.ts)
+    isLiveOnGoogle: boolean("is_live_on_google").default(true).notNull(),
     // Phase 3: Autonomous Agent Settings
     autonomousEnabled: boolean("autonomous_enabled").default(false).notNull(),
     autonomousSettings: jsonb("autonomous_settings").$type<{
