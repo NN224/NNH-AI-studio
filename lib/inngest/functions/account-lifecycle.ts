@@ -14,6 +14,7 @@ import {
 } from "@/lib/account-lifecycle/emails";
 import { sendEmail } from "@/lib/email/send-email";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { expireManualPlans } from "@/lib/billing/manual-plan-expiry";
 
 type CandidateRow = {
   id: string;
@@ -142,6 +143,14 @@ export const accountLifecycle = inngest.createFunction(
     const now = new Date();
     const mode =
       process.env.ACCOUNT_LIFECYCLE_MODE === "enforce" ? "enforce" : "dry-run";
+
+    // Billing, not lifecycle policy: runs in dry-run too, and first, so an
+    // ended grant is judged as Free below.
+    await step.run("expire-manual-plans", async () => {
+      const ids = await expireManualPlans(now);
+      logger.info(`[account-lifecycle] Expired manual plans: ${ids.length}`);
+      return ids;
+    });
 
     const candidates = await step.run("load-candidates", async () => {
       const result = await db.execute<CandidateRow>(sql`

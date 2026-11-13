@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Users,
   Zap,
 } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +45,11 @@ const sidebarItems: SidebarSection[] = [
         icon: LayoutDashboard,
       },
       { titleKey: "system_health", href: "/dashboard/owner/health", icon: Zap },
+      {
+        titleKey: "customers",
+        href: "/dashboard/owner/customers",
+        icon: Users,
+      },
     ],
   },
   {

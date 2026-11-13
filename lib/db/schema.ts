@@ -259,64 +259,58 @@ export interface LocationAttribute {
 }
 
 // 2. Profiles - المستخدمين
-export const profiles = pgTable(
-  "profiles",
-  {
-    id: uuid("id").primaryKey().notNull(),
-    email: text("email").notNull(),
-    fullName: text("full_name"),
-    avatarUrl: text("avatar_url"),
-    subscriptionTier: subscriptionTierEnum("subscription_tier")
-      .default("free")
-      .notNull(),
-    onboardingCompleted: boolean("onboarding_completed")
-      .default(false)
-      .notNull(),
-    // Stripe subscription fields
-    stripeCustomerId: text("stripe_customer_id"),
-    stripeSubscriptionId: text("stripe_subscription_id"),
-    stripePriceId: text("stripe_price_id"),
-    stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
-    stripeCancelAtPeriodEnd: boolean("stripe_cancel_at_period_end")
-      .default(false)
-      .notNull(),
-    paidLocations: integer("paid_locations").default(0).notNull(),
-    syncPausedAt: timestamp("sync_paused_at"),
-    // Suspension fields
-    isSuspended: boolean("is_suspended").default(false).notNull(),
-    suspendedAt: timestamp("suspended_at"),
-    suspendedUntil: timestamp("suspended_until"),
-    suspensionReason: text("suspension_reason"),
-    // Deletion fields
-    isDeleted: boolean("is_deleted").default(false).notNull(),
-    deletedAt: timestamp("deleted_at"),
-    deletionReason: text("deletion_reason"),
-    // Timestamps
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-    // Business preferences (set during onboarding)
-    preferredBusinessType: text("preferred_business_type"), // medical, restaurant, retail, services, other
-  },
-);
+export const profiles = pgTable("profiles", {
+  id: uuid("id").primaryKey().notNull(),
+  email: text("email").notNull(),
+  fullName: text("full_name"),
+  avatarUrl: text("avatar_url"),
+  subscriptionTier: subscriptionTierEnum("subscription_tier")
+    .default("free")
+    .notNull(),
+  onboardingCompleted: boolean("onboarding_completed").default(false).notNull(),
+  // Stripe subscription fields
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  stripePriceId: text("stripe_price_id"),
+  stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
+  stripeCancelAtPeriodEnd: boolean("stripe_cancel_at_period_end")
+    .default(false)
+    .notNull(),
+  paidLocations: integer("paid_locations").default(0).notNull(),
+  // End of an owner-granted plan (Agency deals invoiced outside Stripe); null = none
+  manualPlanUntil: timestamp("manual_plan_until"),
+  syncPausedAt: timestamp("sync_paused_at"),
+  // Suspension fields
+  isSuspended: boolean("is_suspended").default(false).notNull(),
+  suspendedAt: timestamp("suspended_at"),
+  suspendedUntil: timestamp("suspended_until"),
+  suspensionReason: text("suspension_reason"),
+  // Deletion fields
+  isDeleted: boolean("is_deleted").default(false).notNull(),
+  deletedAt: timestamp("deleted_at"),
+  deletionReason: text("deletion_reason"),
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  // Business preferences (set during onboarding)
+  preferredBusinessType: text("preferred_business_type"), // medical, restaurant, retail, services, other
+});
 
 // 3. Google Accounts
-export const googleAccounts = pgTable(
-  "google_accounts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    profileId: uuid("profile_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-    googleAccountId: text("google_account_id").notNull(),
-    googleEmail: text("google_email").notNull(),
-    accessToken: encryptedText("access_token").notNull(),
-    refreshToken: encryptedText("refresh_token").notNull(),
-    tokenExpiresAt: timestamp("token_expires_at"),
-    status: connectionStatusEnum("status").default("connected").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-);
+export const googleAccounts = pgTable("google_accounts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id")
+    .references(() => profiles.id, { onDelete: "cascade" })
+    .notNull(),
+  googleAccountId: text("google_account_id").notNull(),
+  googleEmail: text("google_email").notNull(),
+  accessToken: encryptedText("access_token").notNull(),
+  refreshToken: encryptedText("refresh_token").notNull(),
+  tokenExpiresAt: timestamp("token_expires_at"),
+  status: connectionStatusEnum("status").default("connected").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // 4. Business DNA - Dedicated table for AI personality and behavior
 // One-to-One relationship with locations (locationId is unique)
@@ -2232,7 +2226,9 @@ export const keywordPreferences = pgTable("keyword_preferences", {
     .default(sql`'[]'::jsonb`)
     .notNull(),
   tagOverrides: jsonb("tag_overrides")
-    .$type<Record<string, "relevant" | "location" | "irrelevant" | "competitor">>()
+    .$type<
+      Record<string, "relevant" | "location" | "irrelevant" | "competitor">
+    >()
     .default(sql`'{}'::jsonb`)
     .notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -2280,5 +2276,5 @@ export const locationClaimConflicts = pgTable(
 );
 
 export type LocationClaimConflict = typeof locationClaimConflicts.$inferSelect;
-export type NewLocationClaimConflict = typeof locationClaimConflicts.$inferInsert;
-
+export type NewLocationClaimConflict =
+  typeof locationClaimConflicts.$inferInsert;

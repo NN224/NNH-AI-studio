@@ -361,6 +361,7 @@ async function applySubscriptionToProfile(
       stripePriceId: priceId,
       stripeCurrentPeriodEnd: currentPeriodEnd,
       stripeCancelAtPeriodEnd,
+      manualPlanUntil: null,
       updatedAt: new Date(),
     })
     .where(eq(profiles.id, profile.id));
