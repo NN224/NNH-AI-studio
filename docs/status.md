@@ -46,6 +46,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - 2026-11-13 (live on nnh.ae, e3b8a1ef): owner access is `admin@nnh.ae` only
   (`docs/decisions/2026-11-13-single-owner-account.md`). Not seen with that account's session.
 - Railway: `railway.json` config stops working on 2026-12-01; migrate before then.
+- 2026-11-13 (live, dace5593): the contact form sends through Resend instead of `mailto:`;
+  Agency inquiries ask for company, locations and phone. DNS and Railway cleanup the same day:
+  `docs/log/2026-11-13.md`.
 
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
