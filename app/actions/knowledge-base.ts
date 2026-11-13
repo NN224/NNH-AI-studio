@@ -12,6 +12,7 @@ import {
   googleAccounts,
 } from "@/lib/db/schema";
 import { inngest } from "@/lib/inngest/client";
+import { insertDefaultDna } from "@/lib/business-dna/create-default-dna";
 import { logError } from "@/lib/logger";
 
 // ==================== SCHEMAS ====================
@@ -1258,25 +1259,8 @@ export const autoGenerateFAQ = createSafeAction(
       .limit(1);
 
     if (dna.length === 0) {
-      // Create basic DNA first
-      const [newDna] = await db
-        .insert(businessDna)
-        .values({
-          locationId,
-          businessType:
-            (location.category ?? "").trim() !== ""
-              ? (location.category ?? "business")
-              : "business",
-          voiceTone: "friendly",
-          languageStyle: "modern",
-          useEmojis: true,
-        })
-        .returning({
-          id: businessDna.id,
-          businessType: businessDna.businessType,
-          keyServices: businessDna.keyServices,
-        });
-      dna = [newDna];
+      // Same defaults (type from the Google categories) as the DNA sync
+      dna = [await insertDefaultDna(locationId)];
     }
 
     const dnaRecord = dna[0];

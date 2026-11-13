@@ -5,13 +5,13 @@ import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { locations, knowledgeBase, googleAccounts } from "@/lib/db/schema";
 import { createInitialKnowledgeBase } from "@/lib/business-dna/extractors";
+import { storedLocationToGoogle } from "@/lib/business-dna/stored-location";
 import { locationSyncSkipReason } from "@/lib/locations/google-live";
 import {
   generateBatchEmbeddings,
   prepareTextForEmbedding,
 } from "@/lib/ai/embeddings";
 import { trackAIUsage } from "@/lib/ai/track-usage";
-import type { GoogleLocation } from "@/lib/google/api-client";
 
 function normalizeQuestion(question: string): string {
   return question
@@ -122,6 +122,7 @@ export const syncLocationKb = inngest.createFunction(
           locationName: locations.locationName,
           primaryCategory: locations.primaryCategory,
           primaryCategoryId: locations.primaryCategoryId,
+          additionalCategories: locations.additionalCategories,
           phone: locations.phone,
           websiteUrl: locations.websiteUrl,
           address: locations.address,
@@ -140,44 +141,9 @@ export const syncLocationKb = inngest.createFunction(
 
     // Step 4: Create KB entries
     const insertedEntries = await step.run("create-kb-entries", async () => {
-      // Build GoogleLocation data from stored location
-      const pid2 = locationData.primaryCategoryId;
-      const pc2 = locationData.primaryCategory;
-      const categoryForMatching =
-        (pid2 !== undefined && pid2 !== null && pid2 !== ""
-          ? pid2.replace("gcid:", "")
-          : null) ??
-        pc2 ??
-        null;
-
-      const googleData: GoogleLocation = {
-        name: googleLocationId,
-        title: locationData.locationName,
-        storefrontAddress:
-          locationData.address as GoogleLocation["storefrontAddress"],
-        categories:
-          categoryForMatching !== null && categoryForMatching !== ""
-            ? {
-                primaryCategory: {
-                  displayName: categoryForMatching,
-                  name: locationData.primaryCategoryId ?? null,
-                },
-              }
-            : null,
-        phoneNumbers:
-          locationData.phone !== undefined &&
-          locationData.phone !== null &&
-          locationData.phone !== ""
-            ? {
-                primaryPhone: locationData.phone,
-              }
-            : null,
-        websiteUri: locationData.websiteUrl,
-        regularHours:
-          locationData.regularHours as GoogleLocation["regularHours"],
-      };
-
-      const kbEntries = createInitialKnowledgeBase(googleData);
+      const kbEntries = createInitialKnowledgeBase(
+        storedLocationToGoogle(locationData, googleLocationId),
+      );
 
       if (kbEntries.length === 0) {
         logger.warn(`No KB entries generated for location ${locationId}`);

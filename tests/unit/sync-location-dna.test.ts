@@ -84,6 +84,18 @@ describe("planDnaUpdate", () => {
       ).toBeNull();
     });
 
+    it("never refreshes a customised DNA whose type differs from the categories", () => {
+      const existing: ExistingDnaRecord = {
+        id: "dna-1b",
+        customizedAt: customizedDate,
+        businessType: "restaurant",
+        keyServices: ["Dine-in"],
+        voiceTone: "formal",
+      };
+
+      expect(planDnaUpdate(existing, mockDefaults)).toBeNull();
+    });
+
     it("only fills businessType when businessType is 'business', leaving all voice/policy fields untouched", () => {
       const existing: ExistingDnaRecord = {
         id: "dna-2",
@@ -149,15 +161,36 @@ describe("planDnaUpdate", () => {
   });
 
   describe("when customizedAt is NOT set (auto-created DNA)", () => {
-    it("returns null when valid data exists and forceRegenerate is false", () => {
+    it("returns null when the stored type already matches the categories", () => {
       const existing: ExistingDnaRecord = {
         id: "dna-5",
         customizedAt: null,
-        businessType: "Boutique",
+        businessType: mockDefaults.businessType,
         keyServices: ["Styling"],
       };
 
       expect(planDnaUpdate(existing, mockDefaults)).toBeNull();
+    });
+
+    it("refreshes only the type-derived fields when the stored type differs", () => {
+      const existing: ExistingDnaRecord = {
+        id: "dna-5b",
+        customizedAt: null,
+        businessType: "restaurant",
+        keyServices: ["VIP Tables & Bottle Service"],
+      };
+
+      expect(planDnaUpdate(existing, mockDefaults)).toEqual({
+        businessType: mockDefaults.businessType,
+        voiceTone: mockDefaults.voiceTone,
+        languageStyle: mockDefaults.languageStyle,
+        useEmojis: mockDefaults.useEmojis,
+        signature: mockDefaults.signature,
+        refundPolicy: mockDefaults.refundPolicy,
+        bookingPolicy: mockDefaults.bookingPolicy,
+        neverMention: mockDefaults.neverMention,
+        allowDiscountOffers: mockDefaults.allowDiscountOffers,
+      });
     });
 
     it("returns full update with defaults when forceRegenerate is true", () => {

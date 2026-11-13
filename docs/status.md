@@ -63,7 +63,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   one owner; the customer chooses which profiles to import (`/dashboard/locations?pick=1`,
   `.scratch/profile-picker/spec.md`); a sync never imports by itself except an account's single
   profile. Details: `docs/log/2026-11-13-2.md`, `2026-11-13-3.md`.
-- Open from 2026-11-13: business type from each location's Google categories; location groups
+- 2026-11-13 (on DEV): business type from each location's Google categories
+  (`docs/decisions/2026-11-13-business-type-from-categories.md`, `docs/log/2026-11-13-4.md`).
+  Unit tests only until deployed.
+- Open from 2026-11-13: location groups
   (only the first Google business account is read; needs a test group from the owner);
   "Disconnect Google" disconnects every account at once; a location Google stops returning
   stays as it is; the Gemini spending-cap retry storm (owner must raise the cap at

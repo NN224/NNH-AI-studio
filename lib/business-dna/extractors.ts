@@ -1,6 +1,7 @@
 // lib/business-dna/extractors.ts
 import type { GoogleLocation } from "@/lib/google/api-client";
 import type { mybusinessbusinessinformation_v1 } from "googleapis";
+import { categoryLabel, decideBusinessType } from "./business-type";
 
 type TimePeriod = mybusinessbusinessinformation_v1.Schema$TimePeriod;
 
@@ -17,125 +18,6 @@ const hasValue = (value: string | null | undefined): value is string =>
 
 const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
-
-/**
- * Extract business type from Google primary category
- */
-function extractBusinessType(primaryCategory?: string | null): string {
-  if (!hasValue(primaryCategory)) return "business";
-
-  const categoryLower = primaryCategory.toLowerCase();
-
-  // Mapping of category keywords to business types
-  // Order matters - more specific matches should come first
-  const categoryPatterns: Array<{ keywords: string[]; type: string }> = [
-    // Nightlife (check specific nightclub keywords first)
-    {
-      keywords: [
-        "night club",
-        "nightclub",
-        "night_club",
-        "dance club",
-        "disco",
-      ],
-      type: "nightclub",
-    },
-    {
-      keywords: ["bar", "pub", "tavern"],
-      type: "bar",
-    },
-    {
-      keywords: ["lounge", "cocktail bar"],
-      type: "lounge",
-    },
-
-    // Hospitality & Food
-    {
-      keywords: ["restaurant", "eatery", "dining"],
-      type: "restaurant",
-    },
-    {
-      keywords: ["cafe", "coffee", "coffeehouse"],
-      type: "cafe",
-    },
-    {
-      keywords: ["hotel", "resort", "inn"],
-      type: "hotel",
-    },
-
-    // Healthcare & Aesthetics (Expanded for precise clinic matching)
-    {
-      keywords: ["dentist", "dental", "orthodontist"],
-      type: "dental_clinic",
-    },
-    {
-      keywords: [
-        "dermatology",
-        "skin clinic",
-        "laser clinic",
-        "aesthetic",
-        "aesthetics",
-      ],
-      type: "aesthetic_clinic",
-    },
-    {
-      keywords: ["plastic surgery", "cosmetic surgery", "surgeon"],
-      type: "plastic_surgery",
-    },
-    {
-      keywords: ["clinic", "hospital", "doctor", "medical", "pharmacy"],
-      type: "medical_general",
-    },
-
-    // Beauty & Wellness
-    {
-      keywords: ["spa", "wellness"],
-      type: "spa",
-    },
-    {
-      keywords: ["beauty salon", "beauty_salon", "hair salon", "salon"],
-      type: "beauty_salon",
-    },
-    {
-      keywords: ["gym", "fitness", "health club"],
-      type: "fitness",
-    },
-
-    // Retail
-    {
-      keywords: ["store", "shop", "boutique", "retail", "clothing"],
-      type: "retail",
-    },
-
-    // Services
-    {
-      keywords: ["lawyer", "attorney", "accountant", "consultant", "law firm"],
-      type: "professional_services",
-    },
-
-    // Entertainment
-    {
-      keywords: [
-        "cinema",
-        "theater",
-        "theatre",
-        "museum",
-        "live music",
-        "entertainment",
-      ],
-      type: "entertainment",
-    },
-  ];
-
-  // Check for keyword matches
-  for (const pattern of categoryPatterns) {
-    if (pattern.keywords.some((keyword) => categoryLower.includes(keyword))) {
-      return pattern.type;
-    }
-  }
-
-  return "business";
-}
 
 /**
  * Extract key services from description using simple keyword matching
@@ -281,83 +163,6 @@ function extractKeyServices(
 
   // Limit to top 5 services and remove duplicates
   return [...new Set(services)].slice(0, 5);
-}
-
-/**
- * Extract SEO keywords from location data
- */
-function extractKeywords(
-  locationName: string,
-  description?: string | null,
-  category?: string | null,
-  address?: {
-    locality?: string | null;
-    administrativeArea?: string | null;
-  } | null,
-): string[] {
-  const keywords: string[] = [];
-
-  // Add location name variations
-  if (locationName) {
-    keywords.push(locationName.toLowerCase());
-
-    // Extract brand name (first word usually)
-    const brandName = locationName.split(/[\s|]/)[0];
-    if (brandName && brandName !== locationName) {
-      keywords.push(brandName.toLowerCase());
-    }
-  }
-
-  const categoryLabel = hasValue(category) ? category : "business";
-
-  // Add category
-  if (hasValue(category)) {
-    keywords.push(category.toLowerCase());
-
-    // Add variations
-    const categoryWords = category.toLowerCase().split(/[\s_]/);
-    keywords.push(...categoryWords.filter((w) => w.length > 3));
-  }
-
-  // Add location
-  const locality = address?.locality;
-  if (hasValue(locality)) {
-    keywords.push(locality.toLowerCase());
-    keywords.push(`${categoryLabel} ${locality}`.toLowerCase());
-  }
-
-  const administrativeArea = address?.administrativeArea;
-  if (hasValue(administrativeArea)) {
-    keywords.push(administrativeArea.toLowerCase());
-  }
-
-  // Extract important words from description
-  if (hasValue(description)) {
-    const importantWords = description
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(
-        (word) =>
-          word.length > 5 &&
-          ![
-            "the",
-            "and",
-            "for",
-            "with",
-            "from",
-            "that",
-            "this",
-            "your",
-            "our",
-          ].includes(word),
-      )
-      .slice(0, 5);
-
-    keywords.push(...importantWords);
-  }
-
-  // Remove duplicates and limit
-  return [...new Set(keywords)].slice(0, 10);
 }
 
 /**
@@ -1038,15 +843,10 @@ export function createInitialKnowledgeBase(
     ? `Yes, visit us at ${googleData.websiteUri}`
     : "Please contact us for our website information.";
 
-  // Normalize category name: replace underscores with spaces and capitalize words
-  const primaryCategoryName =
-    googleData.categories?.primaryCategory?.displayName;
-  const rawCategoryName = hasValue(primaryCategoryName)
-    ? primaryCategoryName
-    : "business";
-  const categoryName = rawCategoryName
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  // Category in English words (from Google's id when known), each word capitalised
+  const categoryName = (
+    categoryLabel(googleData.categories?.primaryCategory) ?? "business"
+  ).replace(/\b\w/g, (c) => c.toUpperCase());
   const categoryAnswer = `We are a ${categoryName}.`;
 
   // Basic Info - Always included
@@ -1120,7 +920,10 @@ export function createInitialKnowledgeBase(
   });
 
   // Determine business type and add category-specific FAQs
-  const businessType = extractBusinessType(categoryName);
+  const businessType = decideBusinessType({
+    categories: googleData.categories,
+    title: googleData.title,
+  });
 
   // Find matching template using the mapping
   // First check direct mapping, then fallback to partial matching, then default
@@ -1280,7 +1083,6 @@ interface SmartDefaultDNA extends RecommendedSettings {
   signature: string;
   businessType: string;
   keyServices: string[];
-  keywords: string[];
   contactPhone: string | null;
   knowledgeBase: string | null;
 }
@@ -1512,101 +1314,35 @@ function generateDefaultSignature(
 }
 
 /**
- * Map user-selected business type (from onboarding) to internal business type
- * This ensures the user's choice maps to the correct AI settings
- */
-function mapUserBusinessType(userType: string): string {
-  const mapping: Record<string, string> = {
-    // Medical types - user selects "medical", we use specific clinic types
-    medical: "dental_clinic", // Default to dental, will be refined by Google category
-    restaurant: "restaurant",
-    retail: "retail",
-    services: "professional_services",
-    other: "general",
-  };
-  return mapping[userType] || userType;
-}
-
-/**
- * Refine business type based on both user preference and Google category
- * This allows combining user intent with Google's more specific categorization
- */
-function refineBusinessType(userType: string, googleCategory: string): string {
-  const categoryLower = googleCategory.toLowerCase();
-
-  // If user selected "medical", refine based on Google category
-  if (userType === "medical") {
-    if (categoryLower.includes("dent") || categoryLower.includes("orthodon")) {
-      return "dental_clinic";
-    }
-    if (
-      categoryLower.includes("dermat") ||
-      categoryLower.includes("skin") ||
-      categoryLower.includes("laser") ||
-      categoryLower.includes("aesthetic")
-    ) {
-      return "aesthetic_clinic";
-    }
-    if (
-      categoryLower.includes("plastic") ||
-      categoryLower.includes("cosmetic surgery")
-    ) {
-      return "plastic_surgery";
-    }
-    return "medical_general";
-  }
-
-  // For other types, use the mapping
-  return mapUserBusinessType(userType);
-}
-
-/**
  * Create smart default DNA configuration from Google location data
  * Now includes all recommended settings auto-filled based on business type
  *
  * @param googleData - Google Business Profile data
- * @param preferredBusinessType - Optional user-selected type from onboarding (medical, restaurant, etc.)
+ * @param preferredBusinessType - Onboarding choice; used only when no Google category gives a type
  */
 export function createSmartDefaultDNA(
   googleData: GoogleLocation,
   preferredBusinessType?: string | null,
 ): SmartDefaultDNA {
-  const primaryCategoryName =
-    googleData.categories?.primaryCategory?.displayName;
   const businessTitle = hasValue(googleData.title)
     ? googleData.title
     : "Business";
   const titleForExtraction = hasValue(googleData.title)
     ? googleData.title
     : null;
-  const primaryCategory = hasValue(primaryCategoryName)
-    ? primaryCategoryName
-    : businessTitle;
+  const primaryCategory =
+    categoryLabel(googleData.categories?.primaryCategory) ?? businessTitle;
 
-  // Determine business type:
-  // 1. If user selected a type in onboarding, use that (refined by Google category for medical)
-  // 2. Otherwise, extract from Google category
-  let businessType: string;
-
-  if (hasValue(preferredBusinessType)) {
-    // User selected a type - refine it with Google's category for better accuracy
-    businessType = refineBusinessType(preferredBusinessType, primaryCategory);
-  } else {
-    // No user preference - extract from Google data
-    businessType = extractBusinessType(primaryCategory);
-  }
+  const businessType = decideBusinessType({
+    categories: googleData.categories,
+    title: googleData.title,
+    preferredType: preferredBusinessType,
+  });
 
   // Get recommended settings for this business type
   const recommended = getRecommendedSettings(businessType);
 
   const keyServices = extractKeyServices(titleForExtraction, primaryCategory);
-
-  const keywords = extractKeywords(
-    businessTitle,
-    titleForExtraction,
-    primaryCategory,
-    googleData.storefrontAddress,
-  );
 
   // Generate default signature
   const signature = generateDefaultSignature(businessTitle, businessType);
@@ -1622,7 +1358,6 @@ export function createSmartDefaultDNA(
     // Business info
     businessType,
     keyServices,
-    keywords,
     contactPhone: hasValue(googleData.phoneNumbers?.primaryPhone)
       ? googleData.phoneNumbers?.primaryPhone
       : null,

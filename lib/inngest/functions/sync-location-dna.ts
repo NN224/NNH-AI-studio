@@ -10,8 +10,8 @@ import {
   profiles,
 } from "@/lib/db/schema";
 import { createSmartDefaultDNA } from "@/lib/business-dna/extractors";
+import { storedLocationToGoogle } from "@/lib/business-dna/stored-location";
 import { locationSyncSkipReason } from "@/lib/locations/google-live";
-import type { GoogleLocation } from "@/lib/google/api-client";
 
 export interface ExistingDnaRecord {
   id?: string;
@@ -71,6 +71,21 @@ export function isBusinessTypeDefault(businessType: unknown): boolean {
   return trimmed === "" || trimmed.toLowerCase() === "business";
 }
 
+/** Every field createSmartDefaultDNA derives from the business type. */
+function typeDerivedFields(defaults: DnaDefaults): DnaUpdate {
+  return {
+    businessType: defaults.businessType,
+    voiceTone: defaults.voiceTone as DnaUpdate["voiceTone"],
+    languageStyle: defaults.languageStyle as DnaUpdate["languageStyle"],
+    useEmojis: defaults.useEmojis,
+    signature: defaults.signature,
+    refundPolicy: defaults.refundPolicy,
+    bookingPolicy: defaults.bookingPolicy,
+    neverMention: defaults.neverMention,
+    allowDiscountOffers: defaults.allowDiscountOffers,
+  };
+}
+
 /**
  * Pure decision function for planning DNA updates.
  *
@@ -78,8 +93,9 @@ export function isBusinessTypeDefault(businessType: unknown): boolean {
  * - If customizedAt is set: never overwrite owner-facing voice/policy fields.
  *   Only fill keyServices and/or businessType when they are empty or 'business'.
  *   forceRegenerate also respects customizedAt for voice/policy fields.
- * - If customizedAt is NOT set: keep current behaviour (if forceRegenerate, or
- *   keyServices empty, or businessType 'business', update with all defaults).
+ * - If customizedAt is NOT set: if forceRegenerate, or keyServices empty, or
+ *   businessType 'business', update with all defaults. Otherwise, when the
+ *   categories now give another type, refresh only the type-derived fields.
  */
 export function planDnaUpdate(
   existing: ExistingDnaRecord,
@@ -106,28 +122,21 @@ export function planDnaUpdate(
     return hasChanges ? update : null;
   }
 
-  // Not customized: current behaviour
-  const needsUpdate =
+  const needsFullUpdate =
     options.forceRegenerate === true ||
     isKeyServicesEmpty(existing.keyServices) ||
     isBusinessTypeDefault(existing.businessType);
 
-  if (!needsUpdate) {
-    return null;
+  if (needsFullUpdate) {
+    return {
+      ...typeDerivedFields(defaults),
+      keyServices: defaults.keyServices,
+    };
   }
 
-  return {
-    businessType: defaults.businessType,
-    keyServices: defaults.keyServices,
-    voiceTone: defaults.voiceTone as DnaUpdate["voiceTone"],
-    languageStyle: defaults.languageStyle as DnaUpdate["languageStyle"],
-    useEmojis: defaults.useEmojis,
-    signature: defaults.signature,
-    refundPolicy: defaults.refundPolicy,
-    bookingPolicy: defaults.bookingPolicy,
-    neverMention: defaults.neverMention,
-    allowDiscountOffers: defaults.allowDiscountOffers,
-  };
+  return existing.businessType !== defaults.businessType
+    ? typeDerivedFields(defaults)
+    : null;
 }
 
 /**
@@ -139,6 +148,8 @@ export function planDnaUpdate(
  * This is an independent sync that:
  * - Creates DNA if it doesn't exist
  * - Updates DNA if it exists but has empty/default values
+ * - Refreshes the type-derived defaults of a never-customised DNA whose
+ *   type no longer matches its Google categories
  * - Can force regenerate with forceRegenerate flag
  *
  * After DNA is created/updated, it dispatches KB sync event
@@ -170,6 +181,7 @@ export const syncLocationDna = inngest.createFunction(
           locationName: locations.locationName,
           primaryCategory: locations.primaryCategory,
           primaryCategoryId: locations.primaryCategoryId,
+          additionalCategories: locations.additionalCategories,
           phone: locations.phone,
           websiteUrl: locations.websiteUrl,
           address: locations.address,
@@ -194,7 +206,7 @@ export const syncLocationDna = inngest.createFunction(
       return { skipped: skip };
     }
 
-    // Step 2: Get user's preferred business type (from onboarding)
+    // Step 2: The onboarding choice, used only when no category gives a type
     const preferredBusinessType = await step.run(
       "get-preferred-business-type",
       async () => {
@@ -213,10 +225,6 @@ export const syncLocationDna = inngest.createFunction(
       },
     );
 
-    logger.info(
-      `User preferred business type: ${preferredBusinessType !== undefined && preferredBusinessType !== null && preferredBusinessType !== "" ? preferredBusinessType : "not set"}`,
-    );
-
     // Step 3: Check existing DNA
     const existingDna = await step.run("check-existing-dna", async () => {
       const result = await db
@@ -233,23 +241,17 @@ export const syncLocationDna = inngest.createFunction(
       return result.length > 0 ? result[0] : null;
     });
 
-    // Step 3: Determine if we need to create/update DNA
-    const hasExistingDna = existingDna !== undefined && existingDna !== null;
-    const isCustomized =
-      hasExistingDna &&
-      existingDna.customizedAt !== null &&
-      existingDna.customizedAt !== undefined;
-    const needsCreate = !hasExistingDna;
-    const needsUpdate =
-      hasExistingDna &&
-      (isCustomized
-        ? isKeyServicesEmpty(existingDna.keyServices) ||
-          isBusinessTypeDefault(existingDna.businessType)
-        : forceRegenerate === true ||
-          isKeyServicesEmpty(existingDna.keyServices) ||
-          isBusinessTypeDefault(existingDna.businessType));
+    // Pure and deterministic, so safe outside a step on Inngest replays
+    const dnaDefaults = createSmartDefaultDNA(
+      storedLocationToGoogle(locationData, googleLocationId),
+      preferredBusinessType,
+    );
+    const updatePlan =
+      existingDna !== null
+        ? planDnaUpdate(existingDna, dnaDefaults, { forceRegenerate })
+        : null;
 
-    if (!needsCreate && !needsUpdate) {
+    if (existingDna !== null && updatePlan === null) {
       logger.info(
         `DNA already exists with valid data for location ${locationId}, skipping`,
       );
@@ -259,7 +261,7 @@ export const syncLocationDna = inngest.createFunction(
         name: "app/sync.location_kb",
         data: {
           locationId,
-          dnaId: existingDna!.id,
+          dnaId: existingDna.id,
           googleLocationId,
           accountId,
           forceRegenerate,
@@ -270,108 +272,37 @@ export const syncLocationDna = inngest.createFunction(
         success: true,
         action: "skipped",
         message: "DNA already exists with valid data",
-        dnaId: existingDna!.id,
+        dnaId: existingDna.id,
       };
     }
 
     // Step 4: Create/Update DNA
     const dnaResult = await step.run("create-or-update-dna", async () => {
-      // Build GoogleLocation data from stored location
-      // Use category ID for matching (e.g., "night_club" instead of localized names)
-      const pid = locationData.primaryCategoryId;
-      const pc = locationData.primaryCategory;
-      const categoryForMatching =
-        (pid !== undefined && pid !== null && pid !== ""
-          ? pid.replace("gcid:", "")
-          : null) ??
-        pc ??
-        null;
-
-      const googleData: GoogleLocation = {
-        name: googleLocationId,
-        title: locationData.locationName,
-        storefrontAddress:
-          locationData.address as GoogleLocation["storefrontAddress"],
-        categories:
-          categoryForMatching !== null && categoryForMatching !== ""
-            ? {
-                primaryCategory: {
-                  displayName: categoryForMatching,
-                  name: locationData.primaryCategoryId ?? null,
-                },
-              }
-            : null,
-        phoneNumbers:
-          locationData.phone !== undefined &&
-          locationData.phone !== null &&
-          locationData.phone !== ""
-            ? {
-                primaryPhone: locationData.phone,
-              }
-            : null,
-        websiteUri: locationData.websiteUrl,
-        regularHours:
-          locationData.regularHours as GoogleLocation["regularHours"],
-      };
-
-      // Pass user's preferred business type to customize DNA settings
-      const dnaDefaults = createSmartDefaultDNA(
-        googleData,
-        preferredBusinessType,
-      );
-
-      if (needsUpdate === true && hasExistingDna && existingDna !== null) {
-        // Plan partial or full update respecting customizedAt
-        const updatePlan = planDnaUpdate(existingDna, dnaDefaults, {
-          forceRegenerate,
-        });
-
-        if (updatePlan !== null && Object.keys(updatePlan).length > 0) {
-          await db
-            .update(businessDna)
-            .set({
-              ...updatePlan,
-              updatedAt: new Date(),
-            })
-            .where(eq(businessDna.id, existingDna.id));
-
-          logger.info(
-            `Updated DNA ${existingDna.id} for location ${locationId}`,
-          );
-          return { id: existingDna.id, action: "updated" as const };
-        }
+      if (existingDna !== null && updatePlan !== null) {
+        await db
+          .update(businessDna)
+          .set({ ...updatePlan, updatedAt: new Date() })
+          .where(eq(businessDna.id, existingDna.id));
 
         logger.info(
-          `No fields to update for DNA ${existingDna.id} for location ${locationId}`,
+          `Updated DNA ${existingDna.id} for location ${locationId} (type ${dnaDefaults.businessType})`,
         );
-        return { id: existingDna.id, action: "skipped" as const };
-      } else {
-        // Insert new DNA
-        const [inserted] = await db
-          .insert(businessDna)
-          .values({
-            locationId,
-            voiceTone: dnaDefaults.voiceTone,
-            languageStyle: dnaDefaults.languageStyle,
-            useEmojis: dnaDefaults.useEmojis,
-            signature: dnaDefaults.signature,
-            businessType: dnaDefaults.businessType,
-            keyServices: dnaDefaults.keyServices,
-            contactPhone: dnaDefaults.contactPhone,
-            contactEmail: null,
-            knowledgeBase: dnaDefaults.knowledgeBase,
-            refundPolicy: dnaDefaults.refundPolicy,
-            bookingPolicy: dnaDefaults.bookingPolicy,
-            neverMention: dnaDefaults.neverMention,
-            allowDiscountOffers: dnaDefaults.allowDiscountOffers,
-            isActive: true,
-            version: 1,
-          })
-          .returning({ id: businessDna.id });
-
-        logger.info(`Created DNA ${inserted.id} for location ${locationId}`);
-        return { id: inserted.id, action: "created" as const };
+        return { id: existingDna.id, action: "updated" as const };
       }
+
+      const [inserted] = await db
+        .insert(businessDna)
+        .values({
+          locationId,
+          ...dnaDefaults,
+          contactEmail: null,
+          isActive: true,
+          version: 1,
+        })
+        .returning({ id: businessDna.id });
+
+      logger.info(`Created DNA ${inserted.id} for location ${locationId}`);
+      return { id: inserted.id, action: "created" as const };
     });
 
     // Step 5: Dispatch KB sync
