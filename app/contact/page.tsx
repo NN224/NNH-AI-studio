@@ -25,6 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ContactPage(): ReactElement {
-  return <ContactContent />;
+interface ContactPageProps {
+  searchParams: Promise<{ inquiry?: string | string[] }>;
+}
+
+export default async function ContactPage({
+  searchParams,
+}: ContactPageProps): Promise<ReactElement> {
+  const { inquiry } = await searchParams;
+  return (
+    <ContactContent
+      inquiry={typeof inquiry === "string" ? inquiry : undefined}
+    />
+  );
 }

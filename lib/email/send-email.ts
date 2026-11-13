@@ -17,6 +17,8 @@ interface SendEmailParams {
   subject: string;
   html: string;
   attachments?: SendEmailAttachment[];
+  /** Address a reply goes to (the sender of a contact form message). */
+  replyTo?: string;
 }
 
 export async function sendEmail({
@@ -24,6 +26,7 @@ export async function sendEmail({
   subject,
   html,
   attachments,
+  replyTo,
 }: SendEmailParams): Promise<{
   success: boolean;
   id?: string;
@@ -46,6 +49,7 @@ export async function sendEmail({
       subject,
       html,
       attachments,
+      replyTo,
     });
 
     if (error) {

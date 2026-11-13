@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-  type ReactElement,
-} from "react";
+import type { ReactElement } from "react";
 import { Clock, Mail, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
@@ -14,163 +9,17 @@ import { HairlineColumns } from "@/components/marketing/blueprint/hairline-colum
 import { PageHero } from "@/components/marketing/blueprint/page-hero";
 import { SectionFrame } from "@/components/marketing/blueprint/section-frame";
 import { SectionHeader } from "@/components/marketing/blueprint/section-header";
-import { SocialButton } from "@/components/marketing/social-button";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { ContactForm } from "./contact-form";
+import { SocialButton } from "@/components/marketing/social-button";
 
-const SUBJECT_KEYS = [
-  { value: "general", key: "subject_general" },
-  { value: "support", key: "subject_support" },
-  { value: "billing", key: "subject_billing" },
-  { value: "feedback", key: "subject_feedback" },
-  { value: "other", key: "subject_other" },
-] as const;
-
-function ContactForm(): ReactElement {
-  const t = useTranslations("contact");
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "general",
-    message: "",
-  });
-
-  const handleFieldChange = (
-    event: ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ): void => {
-    const { name, value } = event.target;
-    setFormData((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-
-    const subject = `[${formData.subject}] ${formData.name}`.trim();
-    const body = [
-      `Name: ${formData.name}`,
-      `Email: ${formData.email}`,
-      "",
-      formData.message,
-    ].join("\n");
-
-    window.location.href = `mailto:support@nnh.ae?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-
-  return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      <div>
-        <label
-          htmlFor="name"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          {t("form_name")}
-        </label>
-        <Input
-          type="text"
-          id="name"
-          name="name"
-          value={formData.name}
-          onChange={handleFieldChange}
-          required
-          placeholder={t("form_name_placeholder")}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="email"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          {t("form_email")}
-        </label>
-        <Input
-          type="email"
-          id="email"
-          name="email"
-          value={formData.email}
-          onChange={handleFieldChange}
-          required
-          placeholder={t("form_email_placeholder")}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="subject"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          {t("form_subject")}
-        </label>
-        <Select
-          name="subject"
-          value={formData.subject}
-          onValueChange={(subject): void =>
-            setFormData((current) => ({ ...current, subject }))
-          }
-        >
-          <SelectTrigger id="subject" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SUBJECT_KEYS.map(({ value, key }) => (
-              <SelectItem key={value} value={value}>
-                {t(key)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div>
-        <label
-          htmlFor="message"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          {t("form_message")}
-        </label>
-        <Textarea
-          id="message"
-          name="message"
-          rows={5}
-          value={formData.message}
-          onChange={handleFieldChange}
-          required
-          className="resize-none"
-          placeholder={t("form_message_placeholder")}
-        />
-      </div>
-
-      <Button type="submit" size="lg" className="w-full">
-        {t("form_submit")}
-      </Button>
-
-      <p className="text-xs text-muted-foreground">
-        {t("form_privacy_notice")}{" "}
-        <Link
-          href="/privacy"
-          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-primary"
-        >
-          {t("form_privacy_link")}
-        </Link>
-      </p>
-    </form>
-  );
+interface ContactContentProps {
+  inquiry?: string;
 }
 
-export default function ContactContent(): ReactElement {
+export default function ContactContent({
+  inquiry,
+}: ContactContentProps): ReactElement {
   const t = useTranslations("contact");
   const tb = useTranslations("blueprint_info");
 
@@ -274,7 +123,7 @@ export default function ContactContent(): ReactElement {
             <h3 className="mb-6 text-xl font-semibold text-foreground">
               {t("form_title")}
             </h3>
-            <ContactForm />
+            <ContactForm inquiry={inquiry} />
           </div>
         </SectionFrame>
       </main>
