@@ -24,7 +24,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   `verify*Ownership` block the push.
 - Dependencies: Railway uses pnpm 9. After dependency changes run
   `CI=true npx pnpm@9 install --frozen-lockfile` (local pnpm 12 drops `pnpm.overrides`).
-- Test account: `wooclubdubai@gmail.com`, venue XlO Night club Dubai, free plan.
+- Test accounts: none. Production was reset again on 2026-11-13; only admin@nnh.ae and
+  nnh.ai.studio@gmail.com exist, with no Google link or location. Create one before live checks.
   Session minting script and older verify notes: `.context/2026-10-20-handoff.md` (local only).
 
 ## Live now (as of 2026-10-23)

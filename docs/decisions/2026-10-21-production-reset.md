@@ -17,3 +17,10 @@ Create new test accounts before live UI checks. Still confirm with the owner bef
 ## Update 2026-10-26
 
 Same reset again on the owner's word: the 5 test accounts made since 21 Oct and all their data were removed; the same two accounts remain. Backup: `~/Backups/nnh-ai-studio/2026-10-26-before-reset.dump`.
+
+## Update 2026-11-13
+
+Third reset on the owner's word ("remove every customer, email and business profile, keep only
+admin@nnh.ae and nnh.ai.studio@gmail.com"), confirmed against the exact list including the Ora
+profile linked to nnh.ai.studio@gmail.com. Backup:
+`~/Backups/nnh-ai-studio/2026-11-13-before-reset.dump` (pg_dump -Fc, public + auth).
