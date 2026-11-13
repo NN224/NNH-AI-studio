@@ -40,12 +40,14 @@ export function LocationsHeader({
   const allSynced =
     !hasPendingAccount &&
     liveLocations.length > 0 &&
+    // Any profile of a disconnected account, live or not: the warning row is
+    // showing, so "All synced" beside it would contradict it.
+    initialLocations.every((loc) => loc.isAccountConnected !== false) &&
     liveLocations.every(
       (loc) =>
         loc.lastSyncAt !== null &&
         loc.lastSyncAt !== undefined &&
-        loc.isSyncing !== true &&
-        loc.isAccountConnected !== false,
+        loc.isSyncing !== true,
     );
   const lastSyncTime = initialLocations.reduce<Date | null>(
     (latest, location) => {
