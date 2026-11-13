@@ -35,8 +35,11 @@ import {
   type SyncedLocation,
 } from "../utils/location-live-sync";
 import { isGoogleLocationLive } from "@/lib/locations/google-live";
-import { ATTRIBUTE_TO_PLATFORM } from "@/lib/google/social-attributes";
-import { canClaimExistingLocation } from "@/lib/locations/claim-guard";
+import { fetchLocationAttributes } from "../utils/location-attributes";
+import {
+  resolveExistingLocation,
+  updateOwnedLocation,
+} from "../utils/location-ownership";
 
 // ============================================================================
 // Dead Letter Handler for Location Sync
@@ -253,6 +256,12 @@ export const syncLocations = inngest.createFunction(
       } as AccountRecord;
     })) as AccountRecord;
 
+    // One timestamp per run (a step result survives retries) for both the
+    // locations' lastSeenOnGoogleAt and the account's lastLocationsSyncAt.
+    const runAt = new Date(
+      await step.run("run-started-at", () => new Date().toISOString()),
+    );
+
     // Step 1.5: Check user's plan limits
     const userPlanInfo = (await step.run("check-plan-limits", async () =>
       loadUserPlanInfo(account.profileId, accountId),
@@ -312,7 +321,9 @@ export const syncLocations = inngest.createFunction(
               locations: [],
               skippedOverLimit: 0,
               skippedOwnedElsewhere: 0,
+              leftToOtherAccount: 0,
               liveStatusChanges: 0,
+              googleLocationCount: 0,
             };
           }
 
@@ -357,6 +368,7 @@ export const syncLocations = inngest.createFunction(
         let insertedCount = 0;
         let liveStatusChanges = 0;
         let skippedOverLimit = 0;
+        let leftToOtherAccount = 0;
         const claimConflicts: ClaimConflict[] = [];
         const seenGoogleLocationIds = new Set<string>();
 
@@ -417,38 +429,22 @@ export const syncLocations = inngest.createFunction(
                 `Processing location: ${googleLocationId} (${loc.title})`,
               );
 
-              // Check if location exists - include owning profile to verify ownership chain
-              const existing = await db
-                .select({
-                  id: locations.id,
-                  metadata: locations.metadata,
-                  ownerProfileId: googleAccounts.profileId,
-                  pausedAt: locations.pausedAt,
-                  isLiveOnGoogle: locations.isLiveOnGoogle,
-                })
-                .from(locations)
-                .innerJoin(
-                  googleAccounts,
-                  eq(locations.accountId, googleAccounts.id),
-                )
-                .where(eq(locations.googleLocationId, googleLocationId))
-                .limit(1);
-
-              const existingOwnerProfileId =
-                existing.length > 0 ? existing[0].ownerProfileId : null;
+              const { existing, ownership } = await resolveExistingLocation(
+                googleLocationId,
+                { accountId: account.id, profileId: account.profileId },
+              );
+              if (ownership === "leave") {
+                leftToOtherAccount++;
+                continue; // its owner account's sync writes it and fans out
+              }
               const isLive = isGoogleLocationLive(loc.metadata);
               const live = liveStatusFields(
-                existing[0]?.isLiveOnGoogle ?? null,
+                existing?.isLiveOnGoogle ?? null,
                 isLive,
                 new Date(),
               );
 
-              if (
-                !canClaimExistingLocation(
-                  existingOwnerProfileId,
-                  account.profileId,
-                )
-              ) {
+              if (ownership === "conflict") {
                 logger.warn(
                   `Location ${googleLocationId} is managed by another NNH user; skipping`,
                 );
@@ -487,15 +483,12 @@ export const syncLocations = inngest.createFunction(
               }
 
               // Get existing metadata to preserve logo/cover if they weren't fetched
-              const existingMeta =
-                existing.length > 0
-                  ? (existing[0].metadata as {
-                      logoUrl?: string | null;
-                      coverUrl?: string | null;
-                      mapsUri?: string | null;
-                      lastFullReviewSyncAt?: string | null;
-                    } | null)
-                  : null;
+              const existingMeta = (existing?.metadata ?? null) as {
+                logoUrl?: string | null;
+                coverUrl?: string | null;
+                mapsUri?: string | null;
+                lastFullReviewSyncAt?: string | null;
+              } | null;
 
               // Extract primary category
               // Type assertion safe here as we know the API response structure
@@ -542,62 +535,13 @@ export const syncLocations = inngest.createFunction(
                 );
               }
 
-              // Fetch social profiles from attributes API
-              let socialProfiles: Record<string, string> | null = null;
-              let fetchedAttributes: LocationAttribute[] | null = null;
-              let attributesSyncedAt: Date | null = null;
-              try {
-                const attributesUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}/attributes`;
-                const attrResponse = await fetch(attributesUrl, {
-                  headers: { Authorization: `Bearer ${accessToken}` },
-                });
-
-                if (attrResponse.ok) {
-                  const attrData = (await attrResponse.json()) as {
-                    attributes?: unknown[];
-                  };
-                  const attributes = Array.isArray(attrData.attributes)
-                    ? attrData.attributes
-                    : [];
-
-                  fetchedAttributes = attributes as LocationAttribute[];
-                  attributesSyncedAt = new Date();
-
-                  const profiles: Record<string, string> = {};
-                  for (const attr of attributes) {
-                    // Extract attribute ID from name (e.g., "locations/123/attributes/url_facebook")
-                    const nameParts = (
-                      (attr as { name?: string }).name ?? ""
-                    ).split("/");
-                    const attrId = nameParts[nameParts.length - 1];
-
-                    const platformId: string | undefined =
-                      ATTRIBUTE_TO_PLATFORM[attrId];
-                    const uri = (
-                      attr as { uriValues?: Array<{ uri?: string }> }
-                    ).uriValues?.[0]?.uri;
-                    if (
-                      platformId !== undefined &&
-                      uri !== null &&
-                      uri !== undefined &&
-                      uri !== ""
-                    ) {
-                      profiles[platformId] = uri;
-                    }
-                  }
-
-                  if (Object.keys(profiles).length > 0) {
-                    socialProfiles = profiles;
-                    logger.info(
-                      `Fetched ${Object.keys(profiles).length} social profiles for ${loc.title}`,
-                    );
-                  }
-                }
-              } catch (socialError) {
-                logger.warn(
-                  `Failed to fetch social profiles for ${googleLocationId}: ${socialError}`,
+              const { fetchedAttributes, socialProfiles, attributesSyncedAt } =
+                await fetchLocationAttributes(
+                  googleLocationId,
+                  loc.title,
+                  accessToken,
+                  logger,
                 );
-              }
 
               // Build enhanced metadata with images
               // Preserve existing logo/cover if new fetch returned null
@@ -647,19 +591,27 @@ export const syncLocations = inngest.createFunction(
                   : {}),
                 ...live.fields,
                 lastSyncAt: new Date(),
+                lastSeenOnGoogleAt: runAt,
               };
 
               let locationId: string;
 
-              if (existing.length > 0) {
-                // Update existing
-                logger.info(`Updating existing location: ${googleLocationId}`);
-                await db
-                  .update(locations)
-                  .set(locationData)
-                  .where(eq(locations.googleLocationId, googleLocationId));
+              if (existing !== null) {
+                // Own row, or taken over from an owner that is no longer valid
+                logger.info(
+                  `Updating existing location: ${googleLocationId} (${ownership})`,
+                );
+                const updatedId = await updateOwnedLocation(
+                  googleLocationId,
+                  existing.accountId,
+                  locationData,
+                );
+                if (updatedId === null) {
+                  leftToOtherAccount++;
+                  continue; // another account took it over meanwhile
+                }
 
-                locationId = existing[0].id;
+                locationId = updatedId;
                 if (live.changed) liveStatusChanges++;
                 logger.info(
                   `Updated location ${googleLocationId} with ID ${locationId} (live on Google: ${isLive})`,
@@ -698,7 +650,7 @@ export const syncLocations = inngest.createFunction(
               allLocations.push({
                 id: locationId,
                 googleLocationId,
-                pausedAt: live.fields.pausedAt ?? existing[0]?.pausedAt ?? null,
+                pausedAt: live.fields.pausedAt ?? existing?.pausedAt ?? null,
                 isLiveOnGoogle: isLive,
               });
             }
@@ -768,14 +720,16 @@ export const syncLocations = inngest.createFunction(
         );
 
         logger.info(
-          `Synced ${allLocations.length} locations for account ${accountId}`,
+          `Synced ${allLocations.length} locations for account ${accountId}; left ${leftToOtherAccount} to another account of the same profile`,
         );
 
         return {
           locations: allLocations,
           skippedOverLimit,
           skippedOwnedElsewhere: claimConflicts.length,
+          leftToOtherAccount,
           liveStatusChanges,
+          googleLocationCount: seenGoogleLocationIds.size,
         };
       },
     );
@@ -783,7 +737,11 @@ export const syncLocations = inngest.createFunction(
     // Only a full account sync proves every location of the account was fetched.
     if (onlyGoogleLocationId === undefined) {
       await step.run("mark-account-locations-synced", () =>
-        markAccountLocationsSynced(accountId),
+        markAccountLocationsSynced(
+          accountId,
+          runAt,
+          syncResult.googleLocationCount,
+        ),
       );
     }
 

@@ -1,14 +1,9 @@
 // app/data/account-sync-notices.ts
-import { count, eq, sql } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/lib/db";
-import {
-  googleAccounts,
-  locationClaimConflicts,
-  removedLocations,
-} from "@/lib/db/schema";
+import { googleAccounts, locations } from "@/lib/db/schema";
 import { getCachedAuth } from "@/lib/auth";
-import { getLocationLimit } from "@/app/data/location-limit";
 import {
   decideAccountSyncNotices,
   type AccountSyncNotices,
@@ -18,7 +13,7 @@ const NONE: AccountSyncNotices = { pending: [], empty: [] };
 
 /**
  * Per-Google-account notices for the locations page: accounts still being
- * fetched for the first time, and synced accounts with no locations.
+ * fetched for the first time, and synced accounts Google returned nothing for.
  */
 export const getAccountSyncNotices = cache(
   async (): Promise<AccountSyncNotices> => {
@@ -26,37 +21,24 @@ export const getAccountSyncNotices = cache(
     if (isAuthenticated !== true || (userId ?? "").trim() === "") return NONE;
     const uid = userId as string;
 
-    const [accounts, [conflicts], [removed], limit] = await Promise.all([
+    const [accounts, [owned]] = await Promise.all([
       db
         .select({
           id: googleAccounts.id,
           email: googleAccounts.googleEmail,
           status: googleAccounts.status,
           lastLocationsSyncAt: googleAccounts.lastLocationsSyncAt,
-          locationCount: sql<number>`(SELECT COUNT(*)::int FROM locations WHERE locations.account_id = ${googleAccounts.id})`,
+          lastSyncLocationCount: googleAccounts.lastSyncLocationCount,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, uid)),
       db
         .select({ n: count() })
-        .from(locationClaimConflicts)
-        .where(eq(locationClaimConflicts.profileId, uid)),
-      db
-        .select({ n: count() })
-        .from(removedLocations)
-        .where(eq(removedLocations.profileId, uid)),
-      getLocationLimit(),
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(eq(googleAccounts.profileId, uid)),
     ]);
 
-    return decideAccountSyncNotices(
-      accounts.map((a) => ({ ...a, locationCount: Number(a.locationCount) })),
-      {
-        hasClaimConflicts: (conflicts?.n ?? 0) > 0,
-        hasRemovedLocations: (removed?.n ?? 0) > 0,
-        // Same condition as LocationLimitNotice.
-        atLocationLimit:
-          limit !== null && limit.max !== null && limit.connected >= limit.max,
-      },
-    );
+    return decideAccountSyncNotices(accounts, owned?.n ?? 0);
   },
 );

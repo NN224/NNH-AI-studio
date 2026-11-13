@@ -6,18 +6,8 @@ export interface AccountSyncRow {
   email: string;
   status: string;
   lastLocationsSyncAt: Date | null;
-  locationCount: number;
-}
-
-/**
- * Other notices that can explain an account with no locations. Conflicts and
- * removed locations are stored per profile, not per Google account, so any
- * of them means we cannot say an account is truly empty.
- */
-export interface AccountNoticeContext {
-  hasClaimConflicts: boolean;
-  hasRemovedLocations: boolean;
-  atLocationLimit: boolean;
+  /** Locations Google returned in the account's last full sync; null = unknown. */
+  lastSyncLocationCount: number | null;
 }
 
 export interface AccountRef {
@@ -28,33 +18,34 @@ export interface AccountRef {
 export interface AccountSyncNotices {
   /** Connected, never synced: its locations are still being fetched. */
   pending: AccountRef[];
-  /** Synced, and Google returned no location we could add. */
+  /** Synced, and Google returned no location at all for it. */
   empty: AccountRef[];
 }
 
 const toRef = ({ id, email }: AccountSyncRow): AccountRef => ({ id, email });
 
+/**
+ * The count is what Google returned, shared, conflicting, removed and
+ * over-limit locations included, so 0 means the account really has none.
+ * `profileLocationCount` is every location the profile has: with none, the
+ * page's empty state already says so.
+ */
 export function decideAccountSyncNotices(
   accounts: readonly AccountSyncRow[],
-  ctx: AccountNoticeContext,
+  profileLocationCount: number,
 ): AccountSyncNotices {
   const connected = accounts.filter((a) => a.status === "connected");
-  const totalLocations = accounts.reduce((n, a) => n + a.locationCount, 0);
-  // With no locations at all, the page's empty state already says so.
-  const canClaimEmpty =
-    totalLocations > 0 &&
-    !ctx.hasClaimConflicts &&
-    !ctx.hasRemovedLocations &&
-    !ctx.atLocationLimit;
 
   return {
     pending: connected.filter((a) => a.lastLocationsSyncAt === null).map(toRef),
-    empty: canClaimEmpty
-      ? connected
-          .filter(
-            (a) => a.lastLocationsSyncAt !== null && a.locationCount === 0,
-          )
-          .map(toRef)
-      : [],
+    empty:
+      profileLocationCount > 0
+        ? connected
+            .filter(
+              (a) =>
+                a.lastLocationsSyncAt !== null && a.lastSyncLocationCount === 0,
+            )
+            .map(toRef)
+        : [],
   };
 }

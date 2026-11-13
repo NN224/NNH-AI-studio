@@ -12,14 +12,21 @@ export interface ClaimConflict {
 /**
  * Records that a full sync fetched this account's locations from Google,
  * even when Google returned none. The UI and the cooldown treat null as
- * "never synced".
+ * "never synced". `syncedAt` is the run timestamp also written to each
+ * location's lastSeenOnGoogleAt, so ownership compares the two exactly.
+ * `locationCount` is every location Google returned, owned here or not.
  */
 export async function markAccountLocationsSynced(
   accountId: string,
+  syncedAt: Date,
+  locationCount: number,
 ): Promise<void> {
   await db
     .update(googleAccounts)
-    .set({ lastLocationsSyncAt: new Date() })
+    .set({
+      lastLocationsSyncAt: syncedAt,
+      lastSyncLocationCount: locationCount,
+    })
     .where(eq(googleAccounts.id, accountId));
 }
 

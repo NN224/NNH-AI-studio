@@ -2,7 +2,6 @@ import { describe, expect, it } from "@jest/globals";
 import {
   decideAccountSyncNotices,
   type AccountSyncRow,
-  type AccountNoticeContext,
 } from "@/lib/locations/account-sync-notices";
 
 const synced = new Date("2026-11-13T03:12:14Z");
@@ -11,14 +10,9 @@ const account = (overrides: Partial<AccountSyncRow>): AccountSyncRow => ({
   email: "one@example.com",
   status: "connected",
   lastLocationsSyncAt: synced,
-  locationCount: 3,
+  lastSyncLocationCount: 3,
   ...overrides,
 });
-const quiet: AccountNoticeContext = {
-  hasClaimConflicts: false,
-  hasRemovedLocations: false,
-  atLocationLimit: false,
-};
 
 describe("decideAccountSyncNotices", () => {
   it("lists connected accounts that were never synced as pending", () => {
@@ -29,25 +23,46 @@ describe("decideAccountSyncNotices", () => {
           id: "a2",
           email: "two@example.com",
           lastLocationsSyncAt: null,
-          locationCount: 0,
+          lastSyncLocationCount: null,
         }),
       ],
-      quiet,
+      3,
     );
     expect(result.pending).toEqual([{ id: "a2", email: "two@example.com" }]);
     expect(result.empty).toEqual([]);
   });
 
-  it("lists a synced account with no locations as empty when others have locations", () => {
+  it("lists a synced account Google returned no location for as empty", () => {
     const result = decideAccountSyncNotices(
       [
         account({}),
-        account({ id: "a2", email: "two@example.com", locationCount: 0 }),
+        account({
+          id: "a2",
+          email: "two@example.com",
+          lastSyncLocationCount: 0,
+        }),
       ],
-      quiet,
+      3,
     );
     expect(result.empty).toEqual([{ id: "a2", email: "two@example.com" }]);
     expect(result.pending).toEqual([]);
+  });
+
+  it("does not call an account empty when its locations are owned by another account", () => {
+    // Google returned 2 shared locations for a2; a1 owns them.
+    const result = decideAccountSyncNotices(
+      [account({}), account({ id: "a2", lastSyncLocationCount: 2 })],
+      3,
+    );
+    expect(result.empty).toEqual([]);
+  });
+
+  it("says nothing while the count is unknown (synced before it was recorded)", () => {
+    const result = decideAccountSyncNotices(
+      [account({}), account({ id: "a2", lastSyncLocationCount: null })],
+      3,
+    );
+    expect(result).toEqual({ pending: [], empty: [] });
   });
 
   it("ignores accounts that are not connected", () => {
@@ -58,46 +73,27 @@ describe("decideAccountSyncNotices", () => {
           id: "a2",
           status: "expired",
           lastLocationsSyncAt: null,
-          locationCount: 0,
+          lastSyncLocationCount: 0,
         }),
-        account({ id: "a3", status: "disconnected", locationCount: 0 }),
+        account({ id: "a3", status: "disconnected", lastSyncLocationCount: 0 }),
       ],
-      quiet,
+      3,
     );
     expect(result).toEqual({ pending: [], empty: [] });
   });
 
-  it("leaves the all-empty case to the page's own empty state", () => {
+  it("leaves the no-locations case to the page's own empty state", () => {
     const result = decideAccountSyncNotices(
-      [account({ locationCount: 0 })],
-      quiet,
+      [account({ lastSyncLocationCount: 0 })],
+      0,
     );
     expect(result.empty).toEqual([]);
   });
 
-  it.each([
-    ["a claim conflict", { hasClaimConflicts: true }],
-    ["a removed location", { hasRemovedLocations: true }],
-    ["the plan's location limit", { atLocationLimit: true }],
-  ])("does not claim an account is empty when %s may explain it", (_, ctx) => {
+  it("still shows pending accounts when the profile has no locations", () => {
     const result = decideAccountSyncNotices(
-      [account({}), account({ id: "a2", locationCount: 0 })],
-      { ...quiet, ...ctx },
-    );
-    expect(result.empty).toEqual([]);
-  });
-
-  it("still shows pending accounts when another notice is active", () => {
-    const result = decideAccountSyncNotices(
-      [
-        account({}),
-        account({ id: "a2", lastLocationsSyncAt: null, locationCount: 0 }),
-      ],
-      {
-        hasClaimConflicts: true,
-        hasRemovedLocations: true,
-        atLocationLimit: true,
-      },
+      [account({ lastLocationsSyncAt: null, lastSyncLocationCount: null })],
+      0,
     );
     expect(result.pending).toHaveLength(1);
   });

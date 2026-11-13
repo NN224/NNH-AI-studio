@@ -310,6 +310,8 @@ export const googleAccounts = pgTable("google_accounts", {
   status: connectionStatusEnum("status").default("connected").notNull(),
   // When sync-locations last fetched this account's locations; null = never.
   lastLocationsSyncAt: timestamp("last_locations_sync_at"),
+  // Locations Google returned in the last full location sync; null = unknown.
+  lastSyncLocationCount: integer("last_sync_location_count"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -495,6 +497,8 @@ export const locations = pgTable(
     pausedAt: timestamp("paused_at"),
     // Google reports the profile live for its manager (lib/locations/google-live.ts)
     isLiveOnGoogle: boolean("is_live_on_google").default(true).notNull(),
+    // When the owner account last fetched it from Google (claim-guard.ts)
+    lastSeenOnGoogleAt: timestamp("last_seen_on_google_at"),
     // Phase 3: Autonomous Agent Settings
     autonomousEnabled: boolean("autonomous_enabled").default(false).notNull(),
     autonomousSettings: jsonb("autonomous_settings").$type<{
