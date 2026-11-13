@@ -1,0 +1,77 @@
+"use client";
+
+import type React from "react";
+import { AlertCircle, Info, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import type { AccountSyncNotices as Notices } from "@/lib/locations/account-sync-notices";
+
+interface AccountSyncNoticesProps {
+  notices: Notices;
+  /** The first sync of a pending account took longer than two minutes. */
+  timedOut: boolean;
+  className?: string;
+}
+
+const ROW =
+  "flex items-center gap-3 px-4 py-2.5 rounded-xl border text-xs text-ui-7";
+const INFO_ROW = cn(ROW, "border-info-border/30 bg-info-bg/5");
+
+// Emails are Latin: keep them left-to-right inside Arabic sentences.
+const addr = (chunks: React.ReactNode): React.JSX.Element => (
+  <bdi dir="ltr" className="font-medium text-ui-8">
+    {chunks}
+  </bdi>
+);
+
+/**
+ * One line per Google account whose locations are still being fetched for the
+ * first time, or that was synced and has no locations here.
+ */
+export function AccountSyncNotices({
+  notices,
+  timedOut,
+  className,
+}: AccountSyncNoticesProps): React.JSX.Element | null {
+  const t = useTranslations("account_sync");
+  const { pending, empty } = notices;
+  if (pending.length === 0 && empty.length === 0) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn("space-y-2", className)}
+    >
+      {timedOut && pending.length > 0 ? (
+        <div className={cn(ROW, "border-warning-border/30 bg-warning-bg/10")}>
+          <AlertCircle
+            className="size-4 text-warning shrink-0"
+            aria-hidden="true"
+          />
+          <p className="flex-1">{t("timed_out")}</p>
+        </div>
+      ) : (
+        pending.map((account) => (
+          <div key={account.id} className={INFO_ROW}>
+            <Loader2
+              className="size-4 text-info shrink-0 animate-spin"
+              aria-hidden="true"
+            />
+            <p className="flex-1">
+              {t.rich("pending", { email: account.email, addr })}
+            </p>
+          </div>
+        ))
+      )}
+      {empty.map((account) => (
+        <div key={account.id} className={INFO_ROW}>
+          <Info className="size-4 text-info shrink-0" aria-hidden="true" />
+          <p className="flex-1">
+            {t.rich("empty", { email: account.email, addr })}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}

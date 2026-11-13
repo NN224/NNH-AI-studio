@@ -2,14 +2,14 @@
 "use server";
 
 import { checkSyncCooldown, formatCooldownWait } from "@/lib/sync/cooldown";
+import { assertGlobalSyncCooldown } from "@/lib/sync/global-cooldown";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { getEntitlementsForProfile } from "@/app/data/subscription";
-import { createSafeAction, type ActionContext } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 
-type SyncDb = ActionContext["db"];
 import { UserFacingError } from "@/lib/errors";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 
@@ -40,36 +40,6 @@ const triggerLocationSyncSchema = z.object({
   syncReviews: z.boolean().default(true),
   syncMedia: z.boolean().default(false),
 });
-
-/**
- * Throws a user-facing error while the account-wide sync cooldown is active.
- * Based on the most recent lastSyncAt across the user's locations.
- */
-async function assertGlobalSyncCooldown(
-  database: SyncDb,
-  userId: string,
-): Promise<void> {
-  const entitlements = await getEntitlementsForProfile(userId);
-  const latestSyncRows = await database
-    .select({ lastSyncAt: locations.lastSyncAt })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(
-        eq(googleAccounts.profileId, userId),
-        isNotNull(locations.lastSyncAt),
-      ),
-    )
-    .orderBy(desc(locations.lastSyncAt))
-    .limit(1);
-
-  const latestLastSyncAt = latestSyncRows[0]?.lastSyncAt ?? null;
-  const cooldown = checkSyncCooldown(latestLastSyncAt, entitlements.plan);
-
-  if (!cooldown.allowed) {
-    throw new UserFacingError(formatCooldownWait(cooldown.remainingMinutes));
-  }
-}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Initial Sync Action (Simple trigger for empty state)
@@ -106,8 +76,8 @@ export const triggerInitialSync = createSafeAction(
         );
       }
 
-      // Same cooldown as triggerGlobalSync. A user who never synced has no
-      // lastSyncAt, so onboarding's first sync always passes.
+      // Same cooldown as triggerGlobalSync; skipped while a connected account
+      // was never synced, so a first sync (onboarding, new account) passes.
       await assertGlobalSyncCooldown(ctx.db, user.id);
 
       // Trigger the Inngest orchestrator to sync all user's accounts
@@ -407,4 +377,3 @@ export const checkSyncStatus = createSafeAction(
     };
   },
 );
-

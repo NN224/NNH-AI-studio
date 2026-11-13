@@ -22,6 +22,9 @@ import { LocationsEmptyState } from "./locations-empty-state";
 import { LocationsToolbar } from "./locations-toolbar";
 import { LocationsList } from "./locations-list";
 import { LocationsFooter } from "./locations-footer";
+import { usePendingAccountsRefresh } from "./use-pending-accounts-refresh";
+import { AccountSyncNotices } from "../account-sync-notices";
+import type { AccountSyncNotices as AccountSyncNoticesData } from "@/lib/locations/account-sync-notices";
 
 interface LocationsContainerProps {
   initialLocations: LocationData[];
@@ -30,8 +33,11 @@ interface LocationsContainerProps {
   errorCode?: "NO_AUTH" | "NO_GOOGLE_ACCOUNT" | "TOKEN_EXPIRED" | "SYNC_ERROR";
   isSyncing?: boolean;
   locationLimit?: LocationLimit | null;
+  accountSyncNotices?: AccountSyncNoticesData;
   performanceMap?: Record<string, LocationPerformanceSummary | null>;
 }
+
+const NO_ACCOUNT_NOTICES: AccountSyncNoticesData = { pending: [], empty: [] };
 
 export function LocationsContainer({
   initialLocations,
@@ -40,6 +46,7 @@ export function LocationsContainer({
   errorCode,
   isSyncing: initialIsSyncing = false,
   locationLimit,
+  accountSyncNotices = NO_ACCOUNT_NOTICES,
   performanceMap,
 }: LocationsContainerProps): React.JSX.Element {
   const router = useRouter();
@@ -54,6 +61,8 @@ export function LocationsContainer({
     error,
     initialIsSyncing,
   });
+  const hasPendingAccount = accountSyncNotices.pending.length > 0;
+  const pendingTimedOut = usePendingAccountsRefresh(hasPendingAccount);
 
   // Show error toast on mount if there's an error
   useEffect(() => {
@@ -115,6 +124,7 @@ export function LocationsContainer({
         initialLocations={initialLocations}
         locationLimit={locationLimit}
         isSyncing={isSyncing}
+        hasPendingAccount={hasPendingAccount}
         onSyncAll={() => void handleSyncAll()}
       />
 
@@ -123,13 +133,23 @@ export function LocationsContainer({
         <SyncProgressBar isSyncing={isSyncing} />
       )}
 
+      {errorCode !== "TOKEN_EXPIRED" && (
+        <AccountSyncNotices
+          notices={accountSyncNotices}
+          timedOut={pendingTimedOut}
+        />
+      )}
+
       {/* Token Expired Error */}
       {errorCode === "TOKEN_EXPIRED" ? (
         <TokenExpiredState />
-      ) : initialLocations.length === 0 && isSyncing ? (
+      ) : initialLocations.length === 0 &&
+        (isSyncing || (hasPendingAccount && !pendingTimedOut)) ? (
         /* First-Sync Loading State - Shows when syncing but no locations yet */
         <FirstSyncState />
-      ) : initialLocations.length === 0 ? (
+      ) : initialLocations.length === 0 &&
+        hasPendingAccount /* First sync is late: the notice above says so; "no locations" would be untrue */ ? null : initialLocations.length ===
+        0 ? (
         <LocationsEmptyState hasGoogleAccount={hasGoogleAccount} />
       ) : (
         <>

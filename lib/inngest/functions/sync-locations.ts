@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq, count, and, inArray } from "drizzle-orm";
+import { eq, count } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
@@ -10,11 +10,15 @@ import {
   locations,
   profiles,
   removedLocations,
-  locationClaimConflicts,
   type LocationAttribute,
 } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { loadAccessToken } from "../utils/access-token";
+import {
+  markAccountLocationsSynced,
+  saveClaimConflicts,
+  type ClaimConflict,
+} from "../utils/account-locations-sync";
 import {
   fetchLocationMedia,
   fetchCoordinatesFromPlaceId,
@@ -238,8 +242,9 @@ export const syncLocations = inngest.createFunction(
     retries: 3,
     concurrency: [
       {
-        // Limit to 2 concurrent runs per account (Google API quota protection)
-        limit: 2,
+        // One run per account at a time: the connect dispatch and app/sync.all
+        // can arrive together and would race on inserting the same locations.
+        limit: 1,
         key: "event.data.accountId",
       },
     ],
@@ -399,10 +404,7 @@ export const syncLocations = inngest.createFunction(
         }> = [];
         let insertedCount = 0;
         let skippedOverLimit = 0;
-        const claimConflicts: Array<{
-          googleLocationId: string;
-          locationName: string | null;
-        }> = [];
+        const claimConflicts: ClaimConflict[] = [];
         const seenGoogleLocationIds = new Set<string>();
 
         // Load removed locations for this profile once per run
@@ -805,49 +807,11 @@ export const syncLocations = inngest.createFunction(
           pageToken !== ""
         );
 
-        // Upsert claim conflicts
-        for (const conflict of claimConflicts) {
-          await db
-            .insert(locationClaimConflicts)
-            .values({
-              profileId: account.profileId,
-              googleLocationId: conflict.googleLocationId,
-              locationName: conflict.locationName,
-              detectedAt: new Date(),
-            })
-            .onConflictDoUpdate({
-              target: [
-                locationClaimConflicts.profileId,
-                locationClaimConflicts.googleLocationId,
-              ],
-              set: {
-                locationName: conflict.locationName,
-                detectedAt: new Date(),
-              },
-            });
-        }
-
-        // Clear resolved conflicts seen in this sync run
-        const activeConflictIds = new Set(
-          claimConflicts.map((c) => c.googleLocationId),
+        await saveClaimConflicts(
+          account.profileId,
+          claimConflicts,
+          seenGoogleLocationIds,
         );
-        const resolvedConflictIds = Array.from(seenGoogleLocationIds).filter(
-          (id) => !activeConflictIds.has(id),
-        );
-
-        if (resolvedConflictIds.length > 0) {
-          await db
-            .delete(locationClaimConflicts)
-            .where(
-              and(
-                eq(locationClaimConflicts.profileId, account.profileId),
-                inArray(
-                  locationClaimConflicts.googleLocationId,
-                  resolvedConflictIds,
-                ),
-              ),
-            );
-        }
 
         logger.info(
           `Synced ${allLocations.length} locations for account ${accountId}`,
@@ -860,6 +824,13 @@ export const syncLocations = inngest.createFunction(
         };
       },
     );
+
+    // Only a full account sync proves every location of the account was fetched.
+    if (onlyGoogleLocationId === undefined) {
+      await step.run("mark-account-locations-synced", () =>
+        markAccountLocationsSynced(accountId),
+      );
+    }
 
     const syncedLocations = syncResult.locations;
     const { skippedOverLimit, skippedOwnedElsewhere } = syncResult;

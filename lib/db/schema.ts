@@ -308,6 +308,8 @@ export const googleAccounts = pgTable("google_accounts", {
   refreshToken: encryptedText("refresh_token").notNull(),
   tokenExpiresAt: timestamp("token_expires_at"),
   status: connectionStatusEnum("status").default("connected").notNull(),
+  // When sync-locations last fetched this account's locations; null = never.
+  lastLocationsSyncAt: timestamp("last_locations_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

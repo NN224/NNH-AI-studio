@@ -24,9 +24,7 @@ export function checkSyncCooldown(
   }
 
   const isPaid =
-    typeof planOrIsPaid === "boolean"
-      ? planOrIsPaid
-      : planOrIsPaid !== "free";
+    typeof planOrIsPaid === "boolean" ? planOrIsPaid : planOrIsPaid !== "free";
 
   const cooldownMinutes = isPaid
     ? PAID_PLAN_COOLDOWN_MINUTES
@@ -59,6 +57,23 @@ export function checkSyncCooldown(
     remainingMinutes: 0,
     cooldownMinutes,
   };
+}
+
+interface AccountSyncState {
+  status: string;
+  lastLocationsSyncAt: Date | null;
+}
+
+/**
+ * A connected Google account whose locations were never fetched must not be
+ * held back by the cooldown: its first sync is not a repeat.
+ */
+export function hasNeverSyncedAccount(
+  accounts: readonly AccountSyncState[],
+): boolean {
+  return accounts.some(
+    (a) => a.status === "connected" && a.lastLocationsSyncAt === null,
+  );
 }
 
 export function formatCooldownWait(remainingMinutes: number): string {

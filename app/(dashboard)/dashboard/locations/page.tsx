@@ -3,6 +3,7 @@ import {
   getLocationLimit,
   getLocationsPerformanceSummary,
 } from "@/app/data/locations";
+import { getAccountSyncNotices } from "@/app/data/account-sync-notices";
 import { LocationsContainer } from "./_components/locations-container/locations-container";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -18,9 +19,10 @@ export const metadata: Metadata = {
  * Wrapped in Suspense at the page level for streaming.
  */
 async function LocationsDataFetcher(): Promise<React.ReactElement> {
-  const [data, locationLimit] = await Promise.all([
+  const [data, locationLimit, accountSyncNotices] = await Promise.all([
     getLocations(),
     getLocationLimit(),
+    getAccountSyncNotices(),
   ]);
 
   if (!data) {
@@ -36,6 +38,7 @@ async function LocationsDataFetcher(): Promise<React.ReactElement> {
       hasGoogleAccount={data.hasGoogleAccount}
       isSyncing={false}
       locationLimit={locationLimit}
+      accountSyncNotices={accountSyncNotices}
       performanceMap={performanceMap}
     />
   );

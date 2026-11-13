@@ -3086,6 +3086,11 @@
     "unnamed": "Unnamed location",
     "contact": "Contact support"
   },
+  "account_sync": {
+    "pending": "Fetching the locations of <addr>{email}</addr> from Google. This can take a minute.",
+    "timed_out": "This is taking longer than usual. Press Sync all, or try again later.",
+    "empty": "No locations were found in the Google account <addr>{email}</addr>."
+  },
   "location_paused": {
     "badge": "Paused",
     "title": "This location is paused",

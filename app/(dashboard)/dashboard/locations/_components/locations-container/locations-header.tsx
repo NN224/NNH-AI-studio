@@ -13,6 +13,8 @@ interface LocationsHeaderProps {
   initialLocations: LocationData[];
   locationLimit?: LocationLimit | null;
   isSyncing: boolean;
+  /** A connected Google account has never been synced yet. */
+  hasPendingAccount?: boolean;
   onSyncAll: () => void;
 }
 
@@ -20,6 +22,7 @@ export function LocationsHeader({
   initialLocations,
   locationLimit,
   isSyncing,
+  hasPendingAccount = false,
   onSyncAll,
 }: LocationsHeaderProps): React.JSX.Element {
   const t = useTranslations("locations");
@@ -29,13 +32,16 @@ export function LocationsHeader({
     href: "/onboarding?add=true",
   };
 
-  // Check if all synced
-  const allSynced = initialLocations.every(
-    (loc) =>
-      loc.lastSyncAt !== null &&
-      loc.lastSyncAt !== undefined &&
-      loc.isSyncing !== true,
-  );
+  // "All synced" only when there is something synced and nothing still pending
+  const allSynced =
+    !hasPendingAccount &&
+    initialLocations.length > 0 &&
+    initialLocations.every(
+      (loc) =>
+        loc.lastSyncAt !== null &&
+        loc.lastSyncAt !== undefined &&
+        loc.isSyncing !== true,
+    );
   const lastSyncTime = initialLocations.reduce<Date | null>(
     (latest, location) => {
       if (location.lastSyncAt === null || location.lastSyncAt === undefined) {

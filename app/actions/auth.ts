@@ -4,7 +4,7 @@
 import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
@@ -18,6 +18,7 @@ import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow, getClientIp } from "@/lib/rate-limit";
 import { logError, logger } from "@/lib/logger";
 import { selectPreferredGoogleAccount } from "@/lib/auth/google-account-utils";
+import { connectGoogleAccountAndSync } from "@/lib/google/connected-account";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -300,45 +301,14 @@ export const handleGoogleCallbackAction = createSafeAction(
         ? new Date(tokens.expiry_date)
         : null;
 
-    // Reconnect the same Google account when it exists; otherwise keep existing
-    // accounts intact and add the newly connected Google account.
-    const existingAccount = await ctx.db
-      .select()
-      .from(googleAccounts)
-      .where(
-        and(
-          eq(googleAccounts.profileId, ctx.user.id),
-          eq(googleAccounts.googleAccountId, googleAccountId),
-        ),
-      )
-      .limit(1);
-
-    if (existingAccount.length > 0) {
-      // Update existing account
-      await ctx.db
-        .update(googleAccounts)
-        .set({
-          accessToken: tokens.access_token!,
-          refreshToken: tokens.refresh_token!,
-          tokenExpiresAt,
-          googleEmail,
-          googleAccountId,
-          status: "connected",
-          updatedAt: new Date(),
-        })
-        .where(eq(googleAccounts.id, existingAccount[0].id));
-    } else {
-      // Insert new account
-      await ctx.db.insert(googleAccounts).values({
-        profileId: ctx.user.id,
-        googleAccountId,
-        googleEmail,
-        accessToken: tokens.access_token!,
-        refreshToken: tokens.refresh_token!,
-        tokenExpiresAt,
-        status: "connected",
-      });
-    }
+    // Reconnects or adds the account, then starts its location sync.
+    await connectGoogleAccountAndSync(ctx, {
+      googleAccountId,
+      googleEmail,
+      accessToken: tokens.access_token!,
+      refreshToken: tokens.refresh_token!,
+      tokenExpiresAt,
+    });
 
     // Revalidate relevant paths
     revalidatePath("/dashboard");

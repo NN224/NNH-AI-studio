@@ -4,6 +4,7 @@ import {
   formatCooldownWait,
   FREE_PLAN_COOLDOWN_MINUTES,
   PAID_PLAN_COOLDOWN_MINUTES,
+  hasNeverSyncedAccount,
 } from "@/lib/sync/cooldown";
 
 describe("checkSyncCooldown", () => {
@@ -117,7 +118,9 @@ describe("checkSyncCooldown", () => {
     });
 
     it("parses ISO date string input correctly", () => {
-      const isoString = new Date(baseTime.getTime() - 4 * 60 * 1000).toISOString();
+      const isoString = new Date(
+        baseTime.getTime() - 4 * 60 * 1000,
+      ).toISOString();
       const decision = checkSyncCooldown(isoString, "pro", baseTime);
 
       expect(decision.allowed).toBe(false);
@@ -155,5 +158,39 @@ describe("formatCooldownWait", () => {
     expect(formatCooldownWait(359)).toBe(
       "You can sync again in 5 h 59 min. The free plan syncs every 6 hours, paid plans every 10 minutes.",
     );
+  });
+});
+
+describe("hasNeverSyncedAccount", () => {
+  const synced = new Date("2026-11-13T03:12:14Z");
+
+  it("is true when a connected account has never been synced", () => {
+    expect(
+      hasNeverSyncedAccount([
+        { status: "connected", lastLocationsSyncAt: synced },
+        { status: "connected", lastLocationsSyncAt: null },
+      ]),
+    ).toBe(true);
+  });
+
+  it("is false when every connected account has been synced", () => {
+    expect(
+      hasNeverSyncedAccount([
+        { status: "connected", lastLocationsSyncAt: synced },
+      ]),
+    ).toBe(false);
+  });
+
+  it("ignores accounts that are not connected (they cannot sync)", () => {
+    expect(
+      hasNeverSyncedAccount([
+        { status: "expired", lastLocationsSyncAt: null },
+        { status: "disconnected", lastLocationsSyncAt: null },
+      ]),
+    ).toBe(false);
+  });
+
+  it("is false with no accounts", () => {
+    expect(hasNeverSyncedAccount([])).toBe(false);
   });
 });
