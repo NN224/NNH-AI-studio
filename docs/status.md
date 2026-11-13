@@ -54,6 +54,11 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   (`profiles.manual_plan_until`, migration 0064 applied). Not checked: expiry job at runtime,
   billing settings of a manually granted account. Open with the owner: the FAQ promises
   white-label reports and API for Agency; neither is built.
+- 2026-11-13 (live, ae6fb6bf): a newly connected Google account is synced by the server at
+  connect; `google_accounts.last_locations_sync_at` (0065) drives the cooldown exemption and the
+  locations page notices. Not seen live: the dispatch at connect (needs a new Google connect).
+- Rule: never `SET` through the pooler (port 6543); it left production connections read-only
+  on 2026-11-13 (`docs/log/2026-11-13.md`).
 
 - Reviews reply-flow reorganization: components moved to `components/reviews/reply-flow/`
   (old paths are re-export shims); template-builder split under 400 lines; helpers extracted to
