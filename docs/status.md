@@ -57,6 +57,13 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - 2026-11-13 (live, ae6fb6bf): a newly connected Google account is synced by the server at
   connect; `google_accounts.last_locations_sync_at` (0065) drives the cooldown exemption and the
   locations page notices. Not seen live: the dispatch at connect (needs a new Google connect).
+- 2026-11-13 (live, 0c4e2bbf): a profile Google does not report live shows as an inactive card
+  (`locations.is_live_on_google`, 0066; `docs/decisions/2026-11-13-unverified-profiles-inactive.md`).
+- Open from 2026-11-13, in the order proposed to the owner: one location reachable from several
+  Google accounts (ownership follows the last sync); business type from each location's Google
+  categories instead of the profile-wide onboarding choice; choosing which profiles to import at
+  connect (owner has not picked an option); the Gemini spending-cap retry storm (owner must raise
+  the cap at ai.studio/spend).
 - Rule: never `SET` through the pooler (port 6543); it left production connections read-only
   on 2026-11-13 (`docs/log/2026-11-13.md`).
 
