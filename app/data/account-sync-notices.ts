@@ -1,8 +1,6 @@
 // app/data/account-sync-notices.ts
-import { count, eq } from "drizzle-orm";
 import { cache } from "react";
-import { db } from "@/lib/db";
-import { googleAccounts, locations } from "@/lib/db/schema";
+import { loadGoogleAccountRows } from "@/app/data/google-accounts";
 import { getCachedAuth } from "@/lib/auth";
 import {
   decideAccountSyncNotices,
@@ -20,27 +18,9 @@ export const getAccountSyncNotices = cache(
   async (): Promise<AccountSyncNotices> => {
     const { userId, isAuthenticated } = await getCachedAuth();
     if (isAuthenticated !== true || (userId ?? "").trim() === "") return NONE;
-    const uid = userId as string;
+    const accounts = await loadGoogleAccountRows(userId as string);
+    const owned = accounts.reduce((sum, a) => sum + a.locationCount, 0);
 
-    const [accounts, [owned]] = await Promise.all([
-      db
-        .select({
-          id: googleAccounts.id,
-          email: googleAccounts.googleEmail,
-          status: googleAccounts.status,
-          lastLocationsSyncAt: googleAccounts.lastLocationsSyncAt,
-          lastSyncLocationCount: googleAccounts.lastSyncLocationCount,
-          lastSyncUnimportedCount: googleAccounts.lastSyncUnimportedCount,
-        })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, uid)),
-      db
-        .select({ n: count() })
-        .from(locations)
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(eq(googleAccounts.profileId, uid)),
-    ]);
-
-    return decideAccountSyncNotices(accounts, owned?.n ?? 0);
+    return decideAccountSyncNotices(accounts, owned);
   },
 );

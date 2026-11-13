@@ -2057,8 +2057,6 @@
     "loading_status": "جارٍ تحميل حالة الربط...",
     "connected": "تمّ الربط",
     "expired": "منتهي الصلاحية",
-    "not_connected": "غير مرتبط",
-    "connected_account": "الحساب المرتبط",
     "last_synced": "آخر مزامنة",
     "never": "أبدًا",
     "connection_expired": "انتهت صلاحية الربط",
@@ -2067,11 +2065,13 @@
     "reconnect": "إعادة الربط",
     "disconnect": "إلغاء الربط",
     "disconnected_success": "تمّ إلغاء ربط حساب Google بنجاح",
-    "disconnect_dialog_title": "هل تريد إلغاء ربط حساب Google؟",
-    "disconnect_dialog_desc": "ستتوقف المزامنة والنشر إلى حين إعادة الربط. ستبقى بياناتك محفوظة في NNH AI Studio.",
+    "disconnect_dialog_title": "هل تريد إلغاء ربط <addr>{email}</addr>؟",
+    "disconnect_dialog_desc": "{count, plural, =0 {لا يستخدم أي ملف تجاري في NNH AI Studio هذا الحساب.} one {ستتوقف مزامنة ملف تجاري واحد والنشر عليه إلى حين إعادة ربط هذا الحساب.} two {ستتوقف مزامنة ملفين تجاريين والنشر عليهما إلى حين إعادة ربط هذا الحساب.} few {ستتوقف مزامنة # ملفات تجارية والنشر عليها إلى حين إعادة ربط هذا الحساب.} many {ستتوقف مزامنة # ملفًا تجاريًا والنشر عليها إلى حين إعادة ربط هذا الحساب.} other {ستتوقف مزامنة # ملف تجاري والنشر عليها إلى حين إعادة ربط هذا الحساب.}} لن تتأثر حساباتك الأخرى على Google. ستبقى بياناتك محفوظة في NNH AI Studio.",
     "disconnect_confirm": "إلغاء الربط",
     "cancel": "إلغاء",
-    "disconnected": "تمّ إلغاء الربط"
+    "disconnected": "تمّ إلغاء الربط",
+    "connect_another": "ربط حساب آخر على Google",
+    "profiles_count": "{count, plural, =0 {لا توجد ملفات تجارية} one {ملف تجاري واحد} two {ملفان تجاريان} few {# ملفات تجارية} many {# ملفًا تجاريًا} other {# ملف تجاري}}"
   },
   "socialProfiles": {
     "loading": "جارٍ تحميل حسابات التواصل الاجتماعي...",

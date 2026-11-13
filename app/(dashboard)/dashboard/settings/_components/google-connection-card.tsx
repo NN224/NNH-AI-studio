@@ -1,14 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import {
-  RefreshCw,
-  Plug,
-  Trash2,
-  AlertCircle,
-  CheckCircle2,
-} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { RefreshCw, Plug, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -27,23 +21,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import {
   signInWithGoogleAction,
-  getGoogleConnectionStatusAction,
+  listGoogleAccountsAction,
   disconnectGoogleAction,
 } from "@/app/actions/auth";
+import type { GoogleAccountRow as Account } from "@/app/data/google-accounts";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { logError } from "@/lib/logger";
 import { SETTINGS_CONNECTED_PATH } from "@/lib/auth/redirect-utils";
-
-interface ConnectionStatus {
-  isConnected: boolean;
-  status: "connected" | "disconnected" | "expired" | null;
-  email: string | null;
-  lastSyncAt: Date | null;
-}
+import { GoogleAccountRow } from "./google-account-row";
 
 function GoogleIcon({ className }: { className?: string }): React.JSX.Element {
   return (
@@ -68,101 +56,46 @@ function GoogleIcon({ className }: { className?: string }): React.JSX.Element {
   );
 }
 
-function StatusBadge({
-  status,
-  t,
-}: {
-  status: ConnectionStatus["status"];
-  t: (key: string) => string;
-}): React.JSX.Element {
-  if (status === "connected") {
-    return (
-      <Badge
-        variant="outline"
-        className="border-success-border/50 text-success"
-      >
-        <CheckCircle2 className="me-1 h-3 w-3" />
-        {t("connected")}
-      </Badge>
-    );
-  }
-  if (status === "expired") {
-    return (
-      <Badge
-        variant="outline"
-        className="border-warning-border/50 text-warning"
-      >
-        <AlertCircle className="me-1 h-3 w-3" />
-        {t("expired")}
-      </Badge>
-    );
-  }
-  if (status === "disconnected") {
-    return (
-      <Badge variant="outline" className="border-ui-6/50 bg-ui-6/10 text-ui-7">
-        <AlertCircle className="me-1 h-3 w-3" />
-        {t("disconnected")}
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline" className="text-muted-foreground">
-      {t("not_connected")}
-    </Badge>
-  );
-}
+// Emails are Latin: keep them left-to-right inside Arabic sentences.
+const addr = (chunks: React.ReactNode): React.JSX.Element => (
+  <bdi dir="ltr" className="font-medium">
+    {chunks}
+  </bdi>
+);
 
 export function GoogleConnectionCard(): React.JSX.Element {
   const t = useTranslations("googleConnection");
-  const locale = useLocale();
-  const [isLoading, setIsLoading] = useState(true);
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
-  const [isDisconnectDialogOpen, setIsDisconnectDialogOpen] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({
-    isConnected: false,
-    status: null,
-    email: null,
-    lastSyncAt: null,
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // Kept after the dialog closes so its text does not blank during the exit animation.
+  const [target, setTarget] = useState<Account | null>(null);
+
+  const handleListError = useCallback((error: string) => {
+    logError("Failed to load Google accounts:", error);
+    setAccounts([]);
+  }, []);
+
+  const { execute: loadAccounts } = useServerAction(listGoogleAccountsAction, {
+    showSuccessToast: false,
+    showErrorToast: false,
+    onSuccess: setAccounts,
+    onError: handleListError,
   });
-
-  const handleStatusSuccess = useCallback((data: unknown) => {
-    setConnectionStatus(data as ConnectionStatus);
-    setIsLoading(false);
-  }, []);
-
-  const handleStatusError = useCallback((error: string) => {
-    logError("Failed to fetch connection status:", error);
-    setIsLoading(false);
-  }, []);
-
-  const { execute: executeGetStatus } = useServerAction(
-    getGoogleConnectionStatusAction,
-    {
-      showSuccessToast: false,
-      showErrorToast: false,
-      onSuccess: handleStatusSuccess,
-      onError: handleStatusError,
-    },
-  );
 
   const { execute: executeDisconnect, isPending: isDisconnecting } =
     useServerAction(disconnectGoogleAction, {
       showSuccessToast: false,
       onSuccess: () => {
         toast.success(t("disconnected_success"));
-        setConnectionStatus((prev) => ({
-          isConnected: false,
-          status: "disconnected",
-          email: prev.email,
-          lastSyncAt: prev.lastSyncAt,
-        }));
-        setIsDisconnectDialogOpen(false);
+        setDialogOpen(false);
+        void loadAccounts();
       },
     });
 
   useEffect(() => {
-    void executeGetStatus();
-  }, [executeGetStatus]);
+    void loadAccounts();
+  }, [loadAccounts]);
 
   const initiateOAuth = async (contextMsg: string): Promise<void> => {
     setIsConnecting(true);
@@ -182,81 +115,35 @@ export function GoogleConnectionCard(): React.JSX.Element {
     }
   };
 
-  const formatDate = (date: Date | null): string => {
-    if (!date) return t("never");
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(date));
-  };
+  const busy = isConnecting || isDisconnecting;
+  const header = (
+    <CardHeader>
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+          {accounts === null ? (
+            <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
+          ) : (
+            <GoogleIcon className="h-6 w-6" />
+          )}
+        </div>
+        <div className="space-y-1">
+          <CardTitle className="text-base">{t("title")}</CardTitle>
+          <CardDescription>
+            {accounts === null ? t("loading_status") : t("description")}
+          </CardDescription>
+        </div>
+      </div>
+    </CardHeader>
+  );
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-              <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-base">{t("title")}</CardTitle>
-              <CardDescription>{t("loading_status")}</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-    );
-  }
-
-  const isConnected = connectionStatus.status === "connected";
-  const isDisconnectedOrExpired =
-    connectionStatus.status === "disconnected" ||
-    connectionStatus.status === "expired";
+  if (accounts === null) return <Card>{header}</Card>;
 
   return (
     <>
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                <GoogleIcon className="h-6 w-6" />
-              </div>
-              <div className="space-y-1">
-                <CardTitle className="text-base">{t("title")}</CardTitle>
-                <CardDescription>{t("description")}</CardDescription>
-              </div>
-            </div>
-            <StatusBadge status={connectionStatus.status} t={t} />
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {(isConnected || connectionStatus.email) && (
-            <Card size="compact" className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {t("connected_account")}
-                </span>
-                <span className="font-medium">{connectionStatus.email}</span>
-              </div>
-              {connectionStatus.lastSyncAt && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {t("last_synced")}
-                  </span>
-                  <span className="font-medium">
-                    {formatDate(connectionStatus.lastSyncAt)}
-                  </span>
-                </div>
-              )}
-            </Card>
-          )}
-
-          {connectionStatus.status === "expired" && (
+        {header}
+        <CardContent className="space-y-3">
+          {accounts.some((a) => a.status === "expired") && (
             <Card size="compact">
               <div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
@@ -272,58 +159,52 @@ export function GoogleConnectionCard(): React.JSX.Element {
             </Card>
           )}
 
-          <div className="flex gap-3">
-            {isConnected ? (
-              <Button
-                onClick={() => setIsDisconnectDialogOpen(true)}
-                disabled={isDisconnecting || isConnecting}
-                variant="destructive"
-              >
-                {isDisconnecting ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                {t("disconnect")}
-              </Button>
-            ) : isDisconnectedOrExpired ? (
-              <Button
-                onClick={() => void initiateOAuth("reconnect")}
-                disabled={isConnecting || isDisconnecting}
-                variant="outline"
-              >
-                <RefreshCw
-                  className={isConnecting ? "h-4 w-4 animate-spin" : "h-4 w-4"}
-                />
-                {t("reconnect")}
-              </Button>
+          {accounts.map((account) => (
+            <GoogleAccountRow
+              key={account.id}
+              account={account}
+              busy={busy}
+              onDisconnect={(a) => {
+                setTarget(a);
+                setDialogOpen(true);
+              }}
+              onReconnect={() => void initiateOAuth("reconnect")}
+            />
+          ))}
+
+          <Button
+            onClick={() => void initiateOAuth("connect")}
+            disabled={busy}
+            variant="outline"
+          >
+            {isConnecting ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
-              <Button
-                onClick={() => void initiateOAuth("connect")}
-                disabled={isConnecting || isDisconnecting}
-                variant="outline"
-              >
-                {isConnecting ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plug className="h-4 w-4" />
-                )}
-                {t("connect_google")}
-              </Button>
+              <Plug className="h-4 w-4" />
             )}
-          </div>
+            {accounts.length > 0 ? t("connect_another") : t("connect_google")}
+          </Button>
         </CardContent>
       </Card>
 
       <AlertDialog
-        open={isDisconnectDialogOpen}
-        onOpenChange={setIsDisconnectDialogOpen}
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!isDisconnecting) setDialogOpen(open);
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("disconnect_dialog_title")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t.rich("disconnect_dialog_title", {
+                email: target?.email ?? "",
+                addr,
+              })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("disconnect_dialog_desc")}
+              {t("disconnect_dialog_desc", {
+                count: target?.locationCount ?? 0,
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -331,11 +212,13 @@ export function GoogleConnectionCard(): React.JSX.Element {
               {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              disabled={isDisconnecting}
+              disabled={isDisconnecting || target === null}
               variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
-                void executeDisconnect();
+                if (target !== null) {
+                  void executeDisconnect({ accountId: target.id });
+                }
               }}
             >
               {isDisconnecting ? (

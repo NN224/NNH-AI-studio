@@ -1,7 +1,6 @@
 // app/actions/auth.ts
 "use server";
 
-import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { eq } from "drizzle-orm";
@@ -12,13 +11,18 @@ import {
   exchangeCodeForTokens,
   getGoogleRedirectUri,
   getGoogleUserInfo,
-  getOAuth2Client,
 } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow, getClientIp } from "@/lib/rate-limit";
 import { logError, logger } from "@/lib/logger";
 import { selectPreferredGoogleAccount } from "@/lib/auth/google-account-utils";
 import { connectGoogleAccountAndSync } from "@/lib/google/connected-account";
+import { disconnectGoogleAccounts } from "@/lib/google/disconnect-account";
+import { UserFacingError } from "@/lib/errors";
+import {
+  loadGoogleAccountRows,
+  type GoogleAccountRow,
+} from "@/app/data/google-accounts";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -375,69 +379,51 @@ export const getGoogleConnectionStatusAction = createSafeAction(
 );
 
 /**
+ * List the customer's Google accounts for the settings card: each with its
+ * status, last location sync and how many NNH locations it holds. No tokens.
+ */
+export const listGoogleAccountsAction = createSafeAction(
+  z.void(),
+  async (_input, ctx): Promise<GoogleAccountRow[]> => {
+    if (verifyOwnership(ctx.user.id) !== true) {
+      throw new Error("Unauthorized");
+    }
+    return loadGoogleAccountRows(ctx.user.id);
+  },
+);
+
+/**
  * Disconnect Google Account
  *
- * Updates account status to disconnected (keeps historical data)
+ * With accountId: only that account of the user. Without: every account of
+ * the user. Marks them disconnected and clears tokens (keeps historical data).
  */
-const disconnectGoogleSchema = z.void();
+const disconnectGoogleSchema = z
+  .object({ accountId: z.string().uuid().optional() })
+  .or(z.void());
 
 export const disconnectGoogleAction = createSafeAction(
   disconnectGoogleSchema,
-  async (_input, ctx) => {
+  async (input, ctx) => {
     // Verify ownership (user-scoped resource)
     if (verifyOwnership(ctx.user.id) !== true) {
       throw new Error("Unauthorized");
     }
 
     const startTime = Date.now();
-
+    const accountId = input?.accountId;
     logger.info({
       action: "disconnect_google_start",
       requestId: ctx.requestId,
       userId: ctx.user.id,
+      accountId,
     });
 
-    // Find all google accounts belonging to the user
-    const userAccounts = await ctx.db
-      .select()
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, ctx.user.id));
-
-    // Revoke tokens with Google
-    const oauth2Client = getOAuth2Client();
-    for (const account of userAccounts) {
-      const tokenToRevoke = account.refreshToken || account.accessToken;
-      if (
-        await isGoogleLoginUsedByOtherProfile(account.googleEmail, ctx.user.id)
-      ) {
-        continue;
-      }
-      if (tokenToRevoke && tokenToRevoke.trim() !== "") {
-        try {
-          await oauth2Client.revokeToken(tokenToRevoke);
-        } catch (err: unknown) {
-          // Ignore 400 'invalid_token' or other revoke errors if token already invalidated
-          logger.warn({
-            action: "disconnect_google_revoke_warning",
-            userId: ctx.user.id,
-            accountId: account.id,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
-      }
+    // Scoped to the user: another user's id finds nothing and changes nothing.
+    const disconnected = await disconnectGoogleAccounts(ctx.user.id, accountId);
+    if (accountId !== undefined && disconnected === 0) {
+      throw new UserFacingError("Google account not found");
     }
-
-    // Update status to disconnected and clear tokens (accessToken and refreshToken are NOT NULL)
-    await ctx.db
-      .update(googleAccounts)
-      .set({
-        status: "disconnected",
-        accessToken: "",
-        refreshToken: "",
-        tokenExpiresAt: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(googleAccounts.profileId, ctx.user.id));
 
     // Revalidate root layout, settings, and locations
     revalidatePath("/", "layout");
@@ -447,6 +433,8 @@ export const disconnectGoogleAction = createSafeAction(
     logger.info({
       action: "disconnect_google_success",
       userId: ctx.user.id,
+      accountId,
+      disconnected,
       duration: Date.now() - startTime,
       requestId: ctx.requestId,
     });

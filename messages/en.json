@@ -2057,8 +2057,6 @@
     "loading_status": "Loading connection status...",
     "connected": "Connected",
     "expired": "Expired",
-    "not_connected": "Not Connected",
-    "connected_account": "Connected Account",
     "last_synced": "Last Synced",
     "never": "Never",
     "connection_expired": "Connection Expired",
@@ -2067,11 +2065,13 @@
     "reconnect": "Reconnect",
     "disconnect": "Disconnect",
     "disconnected_success": "Google account disconnected successfully",
-    "disconnect_dialog_title": "Disconnect Google?",
-    "disconnect_dialog_desc": "Syncing and publishing stop until you reconnect. Your data in NNH stays.",
+    "disconnect_dialog_title": "Disconnect <addr>{email}</addr>?",
+    "disconnect_dialog_desc": "{count, plural, =0 {No profile in NNH uses this account.} one {# profile stops syncing and publishing until you reconnect this account.} other {# profiles stop syncing and publishing until you reconnect this account.}} Your other Google accounts are not affected. Your data in NNH stays.",
     "disconnect_confirm": "Disconnect",
     "cancel": "Cancel",
-    "disconnected": "Disconnected"
+    "disconnected": "Disconnected",
+    "connect_another": "Connect another Google account",
+    "profiles_count": "{count, plural, =0 {No profiles} one {# profile} other {# profiles}}"
   },
   "socialProfiles": {
     "loading": "Loading social profiles...",
