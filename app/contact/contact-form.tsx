@@ -19,17 +19,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  CONTACT_SUBJECTS,
+  type AgencyLocationRange,
+  type ContactSubject,
+} from "@/lib/validations/contact";
+import { ContactAgencyFields } from "./contact-agency-fields";
 
-const SUBJECT_KEYS = [
-  { value: "general", key: "subject_general" },
-  { value: "support", key: "subject_support" },
-  { value: "billing", key: "subject_billing" },
-  { value: "enterprise", key: "subject_enterprise" },
-  { value: "feedback", key: "subject_feedback" },
-  { value: "other", key: "subject_other" },
-] as const;
+const SUBJECT_LABEL_KEYS: Record<ContactSubject, string> = {
+  general: "subject_general",
+  support: "subject_support",
+  billing: "subject_billing",
+  enterprise: "subject_enterprise",
+  feedback: "subject_feedback",
+  other: "subject_other",
+};
 
-type Subject = (typeof SUBJECT_KEYS)[number]["value"];
 type Status = "idle" | "sending" | "sent" | "failed";
 
 interface ContactFormProps {
@@ -37,9 +42,8 @@ interface ContactFormProps {
   inquiry?: string;
 }
 
-function initialSubject(inquiry: string | undefined): Subject {
-  const match = SUBJECT_KEYS.find(({ value }) => value === inquiry);
-  return match?.value ?? "general";
+function initialSubject(inquiry: string | undefined): ContactSubject {
+  return CONTACT_SUBJECTS.find((value) => value === inquiry) ?? "general";
 }
 
 export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
@@ -50,7 +54,11 @@ export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
     email: "",
     subject: initialSubject(inquiry),
     message: "",
+    company: "",
+    locations: "" as AgencyLocationRange | "",
+    phone: "",
   });
+  const isAgency = formData.subject === "enterprise";
 
   const handleFieldChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -65,7 +73,12 @@ export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
     event.preventDefault();
     setStatus("sending");
     try {
-      const result = await sendContactMessageAction(formData);
+      const { company, locations, phone, ...base } = formData;
+      const result = await sendContactMessageAction(
+        isAgency && locations !== ""
+          ? { ...base, company, locations, phone }
+          : base,
+      );
       setStatus(result.success ? "sent" : "failed");
     } catch {
       setStatus("failed");
@@ -141,7 +154,7 @@ export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
           onValueChange={(subject): void =>
             setFormData((current) => ({
               ...current,
-              subject: subject as Subject,
+              subject: subject as ContactSubject,
             }))
           }
         >
@@ -149,14 +162,26 @@ export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {SUBJECT_KEYS.map(({ value, key }) => (
+            {CONTACT_SUBJECTS.map((value) => (
               <SelectItem key={value} value={value}>
-                {t(key)}
+                {t(SUBJECT_LABEL_KEYS[value])}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
+
+      {isAgency && (
+        <ContactAgencyFields
+          company={formData.company}
+          locations={formData.locations}
+          phone={formData.phone}
+          onFieldChange={handleFieldChange}
+          onLocationsChange={(locations): void =>
+            setFormData((current) => ({ ...current, locations }))
+          }
+        />
+      )}
 
       <div>
         <label
@@ -174,7 +199,11 @@ export function ContactForm({ inquiry }: ContactFormProps): ReactElement {
           required
           maxLength={4000}
           className="resize-none"
-          placeholder={t("form_message_placeholder")}
+          placeholder={t(
+            isAgency
+              ? "form_message_placeholder_agency"
+              : "form_message_placeholder",
+          )}
         />
       </div>
 

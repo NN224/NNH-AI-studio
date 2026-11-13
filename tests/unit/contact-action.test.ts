@@ -36,8 +36,16 @@ let sendContactMessageAction: ContactAction;
 const valid = {
   name: "Nabel",
   email: "owner@example.com",
+  subject: "general" as const,
+  message: "A question about the product <b>please</b>",
+};
+
+const agency = {
+  ...valid,
   subject: "enterprise" as const,
-  message: "Agency plan for 100 locations <b>please</b>",
+  company: "Night & Day Agency",
+  locations: "51-100" as const,
+  phone: "+971 50 000 0000",
 };
 
 describe("sendContactMessageAction", () => {
@@ -60,9 +68,30 @@ describe("sendContactMessageAction", () => {
     const mail = mockSendEmail.mock.calls[0][0];
     expect(mail.to).toBe("support@nnh.ae");
     expect(mail.replyTo).toBe("owner@example.com");
-    expect(mail.subject).toContain("enterprise");
+    expect(mail.subject).toContain("general");
     expect(mail.html).toContain("&lt;b&gt;please&lt;/b&gt;");
     expect(mail.html).not.toContain("<b>please</b>");
+  });
+
+  it("includes company, locations and phone for an Agency inquiry", async () => {
+    const result = await sendContactMessageAction(agency);
+
+    expect(result.success).toBe(true);
+    const mail = mockSendEmail.mock.calls[0][0];
+    expect(mail.subject).toContain("enterprise");
+    expect(mail.html).toContain("Night &amp; Day Agency");
+    expect(mail.html).toContain("51-100");
+    expect(mail.html).toContain("+971 50 000 0000");
+  });
+
+  it("requires company and locations for an Agency inquiry", async () => {
+    const result = await sendContactMessageAction({
+      ...valid,
+      subject: "enterprise",
+    });
+
+    expect(result.success).toBe(false);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
   it("rejects invalid input without sending", async () => {
