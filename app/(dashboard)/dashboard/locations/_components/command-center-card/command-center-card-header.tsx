@@ -13,6 +13,7 @@ import { formatAddress } from "./helpers";
 interface CommandCenterCardHeaderProps {
   readonly location: LocationData;
   readonly isPaused: boolean;
+  readonly isDisconnected: boolean;
   readonly isSyncing: boolean;
   readonly statusBadge: { label: string; color: string };
   readonly openStatus: { isOpen: boolean; text: string } | null;
@@ -22,6 +23,7 @@ interface CommandCenterCardHeaderProps {
 export function CommandCenterCardHeader({
   location,
   isPaused,
+  isDisconnected,
   isSyncing,
   statusBadge,
   openStatus,
@@ -30,6 +32,7 @@ export function CommandCenterCardHeader({
   const t = useTranslations("commandCenter");
   const tCommon = useTranslations("common");
   const tPaused = useTranslations("location_paused");
+  const tAccount = useTranslations("account_sync");
   const coverUrl = location.coverUrl ?? location.metadata?.coverUrl ?? "";
   const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? coverUrl;
 
@@ -64,6 +67,10 @@ export function CommandCenterCardHeader({
               <span className="px-2.5 py-0.5 text-2xs font-semibold rounded-full bg-warning-bg text-primary-foreground border border-warning/40 shadow-xs">
                 {tPaused("badge")}
               </span>
+            ) : isDisconnected ? (
+              <span className="px-2.5 py-0.5 text-2xs font-semibold rounded-full bg-warning-bg text-primary-foreground border border-warning/40 shadow-xs">
+                {tAccount("badge")}
+              </span>
             ) : (
               <span
                 className={cn(
@@ -97,7 +104,7 @@ export function CommandCenterCardHeader({
                 e.stopPropagation();
                 onSync();
               }}
-              disabled={isSyncing || isPaused}
+              disabled={isSyncing || isPaused || isDisconnected}
               title={t("sync_this_location")}
               aria-label={t("sync_this_location")}
               className="size-7 rounded-full bg-black/40 hover:bg-black/60 text-background backdrop-blur-md border border-background/20 transition-colors"

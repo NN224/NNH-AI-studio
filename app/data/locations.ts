@@ -69,6 +69,8 @@ type LocationWithStats = {
   lastSyncAt: Date | null;
   pausedAt: Date | null;
   isLiveOnGoogle: boolean;
+  /** False: its Google account is disconnected or expired, so nothing syncs. */
+  isAccountConnected: boolean;
   createdAt: Date;
   updatedAt: Date;
   // Computed fields
@@ -124,6 +126,9 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
   }
 
   const activeAccountIds = googleUserAccounts.map((a) => a.id);
+  const connectedAccountIds = new Set(
+    googleUserAccounts.filter((a) => a.status === "connected").map((a) => a.id),
+  );
 
   // 3. Fetch locations WITH pending counts in a single query (was 2 sequential queries)
   const userLocations = await db
@@ -183,6 +188,7 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
       ...loc
     }) => ({
       ...loc,
+      isAccountConnected: connectedAccountIds.has(loc.accountId),
       profilePercent: completenessOf(
         {
           ...loc,
@@ -217,7 +223,7 @@ export const getLocations = cache(async (): Promise<LocationsResult | null> => {
   );
 
   // 5. Check if user has at least one connected account
-  const hasConnected = googleUserAccounts.some((a) => a.status === "connected");
+  const hasConnected = connectedAccountIds.size > 0;
 
   return {
     locations: formattedLocations,

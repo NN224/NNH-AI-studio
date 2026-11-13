@@ -7,7 +7,12 @@ import {
   type AccountSyncNotices,
 } from "@/lib/locations/account-sync-notices";
 
-const NONE: AccountSyncNotices = { pending: [], empty: [], unimported: [] };
+const NONE: AccountSyncNotices = {
+  pending: [],
+  empty: [],
+  unimported: [],
+  notConnected: [],
+};
 
 /**
  * Per-Google-account notices for the locations page: accounts still being

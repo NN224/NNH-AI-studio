@@ -33,7 +33,8 @@ export function LocationsHeader({
     href: PROFILE_PICKER_HREF,
   };
 
-  // "All synced" only when there is something synced and nothing still pending.
+  // "All synced" only when there is something synced, nothing still pending
+  // and no profile cut off from Google by a disconnected account.
   // Locations not live on Google have no data to sync and are left out.
   const liveLocations = initialLocations.filter((loc) => loc.isLiveOnGoogle);
   const allSynced =
@@ -43,7 +44,8 @@ export function LocationsHeader({
       (loc) =>
         loc.lastSyncAt !== null &&
         loc.lastSyncAt !== undefined &&
-        loc.isSyncing !== true,
+        loc.isSyncing !== true &&
+        loc.isAccountConnected !== false,
     );
   const lastSyncTime = initialLocations.reduce<Date | null>(
     (latest, location) => {

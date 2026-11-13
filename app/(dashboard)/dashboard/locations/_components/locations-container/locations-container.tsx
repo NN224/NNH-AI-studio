@@ -40,6 +40,7 @@ const NO_ACCOUNT_NOTICES: AccountSyncNoticesData = {
   pending: [],
   empty: [],
   unimported: [],
+  notConnected: [],
 };
 
 export function LocationsContainer({

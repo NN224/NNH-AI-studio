@@ -21,6 +21,8 @@ export interface LocationData {
   pausedAt?: Date | null;
   /** False: Google does not report it live; shown as NotLiveLocationCard only. */
   isLiveOnGoogle: boolean;
+  /** False: its Google account is disconnected or expired. Absent = connected. */
+  isAccountConnected?: boolean;
   pendingReviewsCount?: number;
   metadata?: LocationMetadata | null;
   phone?: string | null;

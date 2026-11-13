@@ -30,13 +30,15 @@ export function CommandCenterCard({
   const t = useTranslations("commandCenter");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
-  const performance = usePerformanceRefresh({
-    locationId: location.id,
-    isPaused: location.pausedAt !== null && location.pausedAt !== undefined,
-    cachedPerformance,
-  });
   const isPaused =
     location.pausedAt !== null && location.pausedAt !== undefined;
+  const isDisconnected = location.isAccountConnected === false;
+  const performance = usePerformanceRefresh({
+    locationId: location.id,
+    // No Google access without the account: keep the cached numbers.
+    isPaused: isPaused || isDisconnected,
+    cachedPerformance,
+  });
 
   const rating =
     location.averageRating !== null &&
@@ -98,6 +100,7 @@ export function CommandCenterCard({
           <CommandCenterCardHeader
             location={location}
             isPaused={isPaused}
+            isDisconnected={isDisconnected}
             isSyncing={isSyncing}
             statusBadge={statusBadge}
             openStatus={openStatus}

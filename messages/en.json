@@ -3095,7 +3095,10 @@
     "timed_out": "This is taking longer than usual. Press Sync all, or try again later.",
     "empty": "No locations were found in the Google account <addr>{email}</addr>.",
     "unimported": "{count, plural, one {# profile in <addr>{email}</addr> is not imported.} other {# profiles in <addr>{email}</addr> are not imported.}}",
-    "unimported_action": "Choose profiles"
+    "unimported_action": "Choose profiles",
+    "not_connected": "{count, plural, one {<addr>{email}</addr> is not connected to Google. # profile is not syncing or publishing.} other {<addr>{email}</addr> is not connected to Google. # profiles are not syncing or publishing.}}",
+    "not_connected_action": "Reconnect",
+    "badge": "Not connected"
   },
   "profile_picker": {
     "title": "Choose the profiles to import",

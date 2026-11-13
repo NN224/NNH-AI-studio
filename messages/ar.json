@@ -3095,7 +3095,10 @@
     "timed_out": "يستغرق ذلك وقتًا أطول من المعتاد. انقر على «مزامنة الكل»، أو حاوِل مرة أخرى لاحقًا.",
     "empty": "لم يتمّ العثور على أي مؤسسات في حساب Google <addr>{email}</addr>.",
     "unimported": "{count, plural, one {لم يتمّ استيراد ملف تجاري واحد من <addr>{email}</addr>.} two {لم يتمّ استيراد ملفين تجاريين من <addr>{email}</addr>.} few {لم يتمّ استيراد # ملفات تجارية من <addr>{email}</addr>.} many {لم يتمّ استيراد # ملفًا تجاريًا من <addr>{email}</addr>.} other {لم يتمّ استيراد # ملف تجاري من <addr>{email}</addr>.}}",
-    "unimported_action": "اختيار الملفات التجارية"
+    "unimported_action": "اختيار الملفات التجارية",
+    "not_connected": "{count, plural, one {الحساب <addr>{email}</addr> غير مرتبط بـ Google. توقفت مزامنة ملف تجاري واحد والنشر عليه.} two {الحساب <addr>{email}</addr> غير مرتبط بـ Google. توقفت مزامنة ملفين تجاريين والنشر عليهما.} few {الحساب <addr>{email}</addr> غير مرتبط بـ Google. توقفت مزامنة # ملفات تجارية والنشر عليها.} many {الحساب <addr>{email}</addr> غير مرتبط بـ Google. توقفت مزامنة # ملفًا تجاريًا والنشر عليه.} other {الحساب <addr>{email}</addr> غير مرتبط بـ Google. توقفت مزامنة # ملف تجاري والنشر عليه.}}",
+    "not_connected_action": "إعادة الربط",
+    "badge": "غير مرتبط"
   },
   "profile_picker": {
     "title": "اختيار الملفات التجارية المطلوب استيرادها",

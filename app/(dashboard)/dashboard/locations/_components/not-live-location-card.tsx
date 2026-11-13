@@ -80,6 +80,7 @@ export function NotLiveLocationCard({
 }): React.JSX.Element {
   const t = useTranslations("location_not_live");
   const tCard = useTranslations("commandCenter");
+  const tAccount = useTranslations("account_sync");
 
   return (
     <Card size="compact" className="h-full gap-3">
@@ -94,7 +95,17 @@ export function NotLiveLocationCard({
             </p>
           )}
         </div>
-        <Badge variant="outline">{t("badge")}</Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {location.isAccountConnected === false && (
+            <Badge
+              variant="outline"
+              className="border-warning/40 bg-warning-bg/10 text-warning"
+            >
+              {tAccount("badge")}
+            </Badge>
+          )}
+          <Badge variant="outline">{t("badge")}</Badge>
+        </div>
       </div>
 
       <p className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">

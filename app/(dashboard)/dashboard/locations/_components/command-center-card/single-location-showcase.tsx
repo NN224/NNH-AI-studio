@@ -84,16 +84,19 @@ export function SingleLocationShowcase({
   const t = useTranslations("commandCenter");
   const tCommon = useTranslations("common");
   const tPaused = useTranslations("location_paused");
+  const tAccount = useTranslations("account_sync");
   const locale = useLocale();
   const [isSyncing, setIsSyncing] = useState(false);
+  const isPaused =
+    location.pausedAt !== null && location.pausedAt !== undefined;
+  const isDisconnected = location.isAccountConnected === false;
 
   const performance = usePerformanceRefresh({
     locationId: location.id,
-    isPaused: location.pausedAt !== null && location.pausedAt !== undefined,
+    // No Google access without the account: keep the cached numbers.
+    isPaused: isPaused || isDisconnected,
     cachedPerformance,
   });
-  const isPaused =
-    location.pausedAt !== null && location.pausedAt !== undefined;
 
   const rating =
     location.averageRating !== null &&
@@ -116,7 +119,7 @@ export function SingleLocationShowcase({
   );
 
   const handleSync = async (): Promise<void> => {
-    if (isSyncing || isPaused) return;
+    if (isSyncing || isPaused || isDisconnected) return;
     setIsSyncing(true);
     try {
       const result = await triggerLocationSync({
@@ -174,6 +177,10 @@ export function SingleLocationShowcase({
                 <span className="px-3 py-1 text-xs font-semibold rounded-full bg-warning-bg text-primary-foreground shadow-xs">
                   {tPaused("badge")}
                 </span>
+              ) : isDisconnected ? (
+                <span className="px-3 py-1 text-xs font-semibold rounded-full bg-warning-bg text-primary-foreground shadow-xs">
+                  {tAccount("badge")}
+                </span>
               ) : (
                 <span className="px-3 py-1 text-xs font-semibold rounded-full shadow-xs backdrop-blur-md bg-background/95 text-foreground border border-border/40 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-success-bg" />
@@ -199,7 +206,7 @@ export function SingleLocationShowcase({
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => void handleSync()}
-                disabled={isSyncing || isPaused}
+                disabled={isSyncing || isPaused || isDisconnected}
                 title={t("sync_this_location")}
                 aria-label={t("sync_this_location")}
                 className="size-8 rounded-full bg-black/50 hover:bg-black/70 text-background backdrop-blur-md border border-background/20 transition-colors"

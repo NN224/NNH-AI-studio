@@ -12,6 +12,7 @@ const account = (overrides: Partial<AccountSyncRow>): AccountSyncRow => ({
   lastLocationsSyncAt: synced,
   lastSyncLocationCount: 3,
   lastSyncUnimportedCount: 0,
+  locationCount: 3,
   ...overrides,
 });
 
@@ -63,10 +64,15 @@ describe("decideAccountSyncNotices", () => {
       [account({}), account({ id: "a2", lastSyncLocationCount: null })],
       3,
     );
-    expect(result).toEqual({ pending: [], empty: [], unimported: [] });
+    expect(result).toEqual({
+      pending: [],
+      empty: [],
+      unimported: [],
+      notConnected: [],
+    });
   });
 
-  it("ignores accounts that are not connected", () => {
+  it("ignores accounts that are not connected and hold no profile", () => {
     const result = decideAccountSyncNotices(
       [
         account({}),
@@ -75,12 +81,23 @@ describe("decideAccountSyncNotices", () => {
           status: "expired",
           lastLocationsSyncAt: null,
           lastSyncLocationCount: 0,
+          locationCount: 0,
         }),
-        account({ id: "a3", status: "disconnected", lastSyncLocationCount: 0 }),
+        account({
+          id: "a3",
+          status: "disconnected",
+          lastSyncLocationCount: 0,
+          locationCount: 0,
+        }),
       ],
       3,
     );
-    expect(result).toEqual({ pending: [], empty: [], unimported: [] });
+    expect(result).toEqual({
+      pending: [],
+      empty: [],
+      unimported: [],
+      notConnected: [],
+    });
   });
 
   it("leaves the no-locations case to the page's own empty state", () => {
@@ -126,5 +143,39 @@ describe("decideAccountSyncNotices", () => {
     expect(result.unimported).toEqual([
       { id: "a1", email: "one@example.com", count: 4 },
     ]);
+  });
+
+  it("lists accounts that are not connected and still hold profiles", () => {
+    const result = decideAccountSyncNotices(
+      [
+        account({}),
+        account({
+          id: "a2",
+          email: "two@example.com",
+          status: "disconnected",
+          locationCount: 2,
+        }),
+        account({
+          id: "a3",
+          email: "three@example.com",
+          status: "expired",
+          locationCount: 1,
+        }),
+        account({
+          id: "a4",
+          email: "four@example.com",
+          status: "disconnected",
+          locationCount: 0,
+        }),
+      ],
+      6,
+    );
+    expect(result.notConnected).toEqual([
+      { id: "a2", email: "two@example.com", count: 2 },
+      { id: "a3", email: "three@example.com", count: 1 },
+    ]);
+    // A disconnected account's old sync numbers raise no other notice.
+    expect(result.unimported).toEqual([]);
+    expect(result.empty).toEqual([]);
   });
 });

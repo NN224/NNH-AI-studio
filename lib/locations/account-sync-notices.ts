@@ -10,6 +10,8 @@ export interface AccountSyncRow {
   lastSyncLocationCount: number | null;
   /** Of those, profiles not imported here (not chosen, or over the cap); null = unknown. */
   lastSyncUnimportedCount: number | null;
+  /** Profiles this NNH account holds under the Google account. */
+  locationCount: number;
 }
 
 export interface AccountRef {
@@ -24,6 +26,8 @@ export interface AccountSyncNotices {
   empty: AccountRef[];
   /** Synced, with profiles the customer has not imported: opens the picker. */
   unimported: Array<AccountRef & { count: number }>;
+  /** Disconnected or expired, with profiles here that no longer sync or publish. */
+  notConnected: Array<AccountRef & { count: number }>;
 }
 
 const toRef = ({ id, email }: AccountSyncRow): AccountRef => ({ id, email });
@@ -58,5 +62,8 @@ export function decideAccountSyncNotices(
           (a.lastSyncUnimportedCount ?? 0) > 0,
       )
       .map((a) => ({ ...toRef(a), count: a.lastSyncUnimportedCount ?? 0 })),
+    notConnected: accounts
+      .filter((a) => a.status !== "connected" && a.locationCount > 0)
+      .map((a) => ({ ...toRef(a), count: a.locationCount })),
   };
 }
