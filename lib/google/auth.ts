@@ -45,9 +45,14 @@ export function getOAuth2Client(
 }
 
 /**
- * Generate the Google OAuth2 authorization URL
+ * Generate the Google OAuth2 authorization URL. `loginHint` (an email) asks
+ * Google to open on that account; the user can still switch to another one.
  */
-export function getAuthUrl(state?: string, redirectUri?: string): string {
+export function getAuthUrl(
+  state?: string,
+  redirectUri?: string,
+  loginHint?: string,
+): string {
   try {
     const oauth2Client = getOAuth2Client(redirectUri);
 
@@ -57,6 +62,7 @@ export function getAuthUrl(state?: string, redirectUri?: string): string {
       // ❌ إزالة include_granted_scopes لمنع إضافة صلاحيات YouTube القديمة
       prompt: "consent", // Force consent to always get refresh_token
       state: state ?? "/onboarding?connected=1",
+      ...(loginHint === undefined ? {} : { login_hint: loginHint }),
     });
   } catch (error) {
     logError("Failed to generate Auth URL:", error);

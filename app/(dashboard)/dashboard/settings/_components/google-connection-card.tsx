@@ -97,11 +97,15 @@ export function GoogleConnectionCard(): React.JSX.Element {
     void loadAccounts();
   }, [loadAccounts]);
 
-  const initiateOAuth = async (contextMsg: string): Promise<void> => {
+  const initiateOAuth = async (
+    contextMsg: string,
+    accountId?: string,
+  ): Promise<void> => {
     setIsConnecting(true);
     try {
       const result = await signInWithGoogleAction({
         nextPath: SETTINGS_CONNECTED_PATH,
+        accountId,
       });
       if (result.success && result.data?.authUrl) {
         window.location.href = result.data.authUrl;
@@ -168,7 +172,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
                 setTarget(a);
                 setDialogOpen(true);
               }}
-              onReconnect={() => void initiateOAuth("reconnect")}
+              onReconnect={() => void initiateOAuth("reconnect", account.id)}
             />
           ))}
 

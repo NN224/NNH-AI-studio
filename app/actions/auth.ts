@@ -550,6 +550,8 @@ async function getDevRequestOrigin(): Promise<string | null> {
  */
 const initiateGoogleOAuthSchema = z.object({
   nextPath: z.string().optional(),
+  /** Reconnect: one of the user's own accounts, so Google opens on it. */
+  accountId: z.string().uuid().optional(),
 });
 
 export const signInWithGoogleAction = createSafeAction(
@@ -579,9 +581,18 @@ export const signInWithGoogleAction = createSafeAction(
       maxAge: 10 * 60, // 10 minutes
     });
 
+    // The hint is the email stored for the user's own account, never client text.
+    const hinted =
+      input.accountId === undefined
+        ? undefined
+        : (await loadGoogleAccountRows(ctx.user.id)).find(
+            (account) => account.id === input.accountId,
+          );
+
     const authUrl = getAuthUrl(
       state,
       getGoogleRedirectUri(await getDevRequestOrigin()),
+      hinted?.email,
     );
 
     return { authUrl };
