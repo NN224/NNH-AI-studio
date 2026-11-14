@@ -89,7 +89,8 @@ export function getStatusBadge(
       color: "bg-warning-bg/20 text-warning",
     };
   }
-  if (rating < 3.5) {
+  // 0 means no reviews yet (a new or still-syncing profile), not a low rating.
+  if (rating > 0 && rating < 3.5) {
     return {
       label: t("status_low_rating"),
       color: "bg-danger-bg/20 text-danger",

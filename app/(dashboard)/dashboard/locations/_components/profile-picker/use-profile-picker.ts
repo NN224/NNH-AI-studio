@@ -108,10 +108,12 @@ export function useProfilePicker(
         selections: groupByAccount(selection),
       });
       if (res.success && res.data) {
+        // Counted together: a profile the account's first sync added a moment
+        // ago is, to the customer, the one they just chose.
         toast.success(
-          res.data.importing > 0
-            ? t("import_started", { count: res.data.importing })
-            : t("import_already", { count: res.data.alreadyImported }),
+          t("import_started", {
+            count: res.data.importing + res.data.alreadyImported,
+          }),
         );
         onImported();
       } else {
