@@ -1,45 +1,38 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { setListingStatusAction } from "@/app/actions/listings";
 import { useServerAction } from "@/hooks/use-server-action";
-import { sanitizeUrl } from "@/lib/utils";
-import type { ListingDetail } from "@/lib/listings/details";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import {
   normalizeListingUrl,
   type ListingPlatform,
 } from "@/lib/listings/platforms";
-import { ListingDetailsList } from "./listing-details-list";
 
 interface ListingRowProps {
   locationId: string;
   platform: ListingPlatform;
-  details: ListingDetail[];
   isDone: boolean;
   savedUrl: string | null;
+  /** The first platform still to do: its open button is the page's one primary call. */
+  isNext: boolean;
 }
 
 export function ListingRow({
   locationId,
   platform,
-  details,
   isDone,
   savedUrl,
+  isNext,
 }: ListingRowProps): React.JSX.Element {
   const t = useTranslations("listings");
   const inputId = useId();
-  const [url, setUrl] = useState("");
+  const [editingLink, setEditingLink] = useState(false);
+  const [url, setUrl] = useState(savedUrl ?? "");
   const [urlError, setUrlError] = useState<string | null>(null);
   const { execute, isPending } = useServerAction(setListingStatusAction, {
     successMessage: (data) => t(data.done ? "saved_done" : "saved_not_yet"),
@@ -47,11 +40,10 @@ export function ListingRow({
   });
   const savedHref = sanitizeUrl(savedUrl);
 
-  const toggle = async (): Promise<void> => {
-    if (isDone) {
-      await execute({ locationId, platform: platform.id, done: false });
-      return;
-    }
+  const setDone = (done: boolean): void => {
+    void execute({ locationId, platform: platform.id, done });
+  };
+  const saveLink = async (): Promise<void> => {
     if (!normalizeListingUrl(url).ok) {
       setUrlError(t("url_invalid"));
       return;
@@ -63,86 +55,128 @@ export function ListingRow({
       done: true,
       listingUrl: url,
     });
-    if (result.success) setUrl("");
+    if (result.success) setEditingLink(false);
   };
 
   return (
-    <AccordionItem value={platform.id} className="last:border-b-0">
-      <AccordionTrigger className="gap-3 text-start">
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="block text-sm font-semibold text-foreground">
-            {platform.name}
-          </span>
-          <span className="block text-sm font-normal text-muted-foreground">
-            {t(`why.${platform.whyKey}`)}
-          </span>
-        </span>
-        <Badge
-          variant={isDone ? "secondary" : "outline"}
-          className={isDone ? "bg-success-bg/20 text-success" : undefined}
+    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
+            isDone
+              ? "bg-success-bg/20 text-success"
+              : "bg-ui-3 text-foreground",
+          )}
         >
-          {t(isDone ? "status_done" : "status_not_yet")}
-        </Badge>
-      </AccordionTrigger>
-      <AccordionContent className="space-y-4">
-        <ListingDetailsList details={details} />
+          {isDone ? <Check className="size-5" /> : platform.mark}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-sm font-semibold text-foreground">
+            {platform.name}
+            {isDone && <span className="sr-only"> · {t("status_done")}</span>}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t(`why.${platform.whyKey}`)}
+          </p>
 
-        {isDone && savedHref !== null && (
-          <a
-            href={savedHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center gap-1.5 text-sm text-foreground underline underline-offset-4"
-          >
-            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-            <bdi dir="ltr" className="truncate">
-              {savedHref}
-            </bdi>
-          </a>
-        )}
-
-        {!isDone && (
-          <div className="space-y-1.5">
-            <Label htmlFor={inputId}>{t("url_label")}</Label>
-            <Input
-              id={inputId}
-              type="url"
-              dir="ltr"
-              inputMode="url"
-              placeholder={t("url_placeholder")}
-              value={url}
-              disabled={isPending}
-              aria-invalid={urlError !== null}
-              aria-describedby={
-                urlError !== null ? `${inputId}-error` : undefined
-              }
-              onChange={(e) => setUrl(e.target.value)}
-            />
-            {urlError !== null && (
-              <p id={`${inputId}-error`} className="text-xs text-destructive">
-                {urlError}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="outline" asChild>
-            <a href={platform.url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden="true" />
-              {t(platform.isGuide ? "open_setup_guide" : "open_add_page")}
+          {isDone && !editingLink && savedHref !== null && (
+            <a
+              href={savedHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex max-w-full items-center gap-1.5 text-sm text-foreground underline underline-offset-4"
+            >
+              <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+              <bdi dir="ltr" className="truncate">
+                {savedHref}
+              </bdi>
             </a>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={() => void toggle()}
-          >
-            {t(isDone ? "mark_not_yet" : "mark_done")}
-          </Button>
+          )}
+
+          {isDone && editingLink && (
+            <div className="space-y-1.5 pt-1">
+              <div className="flex gap-2">
+                <Input
+                  id={inputId}
+                  type="url"
+                  dir="ltr"
+                  inputMode="url"
+                  aria-label={t("url_label")}
+                  placeholder={t("url_placeholder")}
+                  value={url}
+                  disabled={isPending}
+                  aria-invalid={urlError !== null}
+                  aria-describedby={
+                    urlError !== null ? `${inputId}-error` : undefined
+                  }
+                  onChange={(e) => setUrl(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() => void saveLink()}
+                >
+                  {t("save_link")}
+                </Button>
+              </div>
+              {urlError !== null && (
+                <p id={`${inputId}-error`} className="text-xs text-destructive">
+                  {urlError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      </AccordionContent>
-    </AccordionItem>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 ps-13 sm:ps-0">
+        {isDone ? (
+          <>
+            {!editingLink && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isPending}
+                onClick={() => setEditingLink(true)}
+              >
+                {t(savedHref === null ? "add_link" : "edit_link")}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setDone(false)}
+            >
+              {t("mark_not_yet")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant={isNext ? "default" : "outline"} size="sm" asChild>
+              <a href={platform.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" />
+                {t(platform.isGuide ? "open_setup_guide" : "open_add_page")}
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setDone(true)}
+            >
+              <Check aria-hidden="true" />
+              {t("mark_done")}
+            </Button>
+          </>
+        )}
+      </div>
+    </li>
   );
 }

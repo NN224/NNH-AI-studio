@@ -3855,10 +3855,9 @@
   },
   "listings": {
     "title": "Your venue beyond Google",
-    "description": "Add your venue to each platform with the details below. Mark each one when it is done.",
-    "progress": "{done} of {total} done",
-    "status_done": "Done",
-    "status_not_yet": "Not yet",
+    "description": "Add your venue to each platform with your details, then mark it as added.",
+    "progress": "{done} of {total} added",
+    "status_done": "Added",
     "why": {
       "apple": "Shows your venue in Apple Maps and Siri.",
       "bing": "Shows your venue in Bing Maps and Copilot.",
@@ -3881,13 +3880,22 @@
     "copied": "Copied",
     "open_add_page": "Open the add page",
     "open_setup_guide": "Open the setup guide",
-    "mark_done": "Mark as done",
-    "mark_not_yet": "Mark as not yet",
-    "url_label": "Your listing link (optional)",
+    "mark_done": "Mark as added",
+    "mark_not_yet": "Undo",
+    "url_label": "Your listing link",
     "url_placeholder": "https://",
     "url_invalid": "Enter a full link that starts with https://.",
-    "saved_done": "Marked as done",
-    "saved_not_yet": "Marked as not yet",
-    "save_failed": "The change could not be saved. Try again."
+    "saved_done": "Marked as added",
+    "saved_not_yet": "Moved back to still to add",
+    "save_failed": "The change could not be saved. Try again.",
+    "details_title": "Your details",
+    "details_hint": "From your Google Business Profile. Copy what each platform asks for.",
+    "copy_all": "Copy all",
+    "section_todo": "Still to add",
+    "section_done": "Added",
+    "add_link": "Add your listing link",
+    "edit_link": "Edit link",
+    "save_link": "Save link",
+    "all_done": "Your venue is on every platform listed here."
   }
 }

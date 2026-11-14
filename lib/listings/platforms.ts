@@ -17,6 +17,8 @@ export type ListingPlatformId = (typeof LISTING_PLATFORM_IDS)[number];
 export interface ListingPlatform {
   id: ListingPlatformId;
   name: string;
+  /** One or two characters shown in the row's tile (no brand artwork is shipped). */
+  mark: string;
   url: string;
   /** Message key under `listings.why`. */
   whyKey: ListingPlatformId;
@@ -29,11 +31,13 @@ export interface ListingPlatform {
 const platform = (
   id: ListingPlatformId,
   name: string,
+  mark: string,
   url: string,
   extra: Partial<Pick<ListingPlatform, "isGuide" | "onlyFor">> = {},
 ): ListingPlatform => ({
   id,
   name,
+  mark,
   url,
   whyKey: id,
   isGuide: extra.isGuide ?? false,
@@ -41,26 +45,33 @@ const platform = (
 });
 
 export const LISTING_PLATFORMS: readonly ListingPlatform[] = [
-  platform("apple", "Apple Business", "https://business.apple.com/signup"),
-  platform("bing", "Bing Places", "https://www.bing.com/forbusiness/"),
+  platform("apple", "Apple Business", "A", "https://business.apple.com/signup"),
+  platform("bing", "Bing Places", "B", "https://www.bing.com/forbusiness/"),
   // Meta's own guide: the direct create-page URL does not open for every account.
   platform(
     "facebook",
     "Facebook",
+    "f",
     "https://www.facebook.com/business/help/473994396650734",
     { isGuide: true },
   ),
   platform(
     "instagram",
     "Instagram",
+    "IG",
     "https://www.facebook.com/business/help/502981923235522",
     { isGuide: true },
   ),
-  platform("tripadvisor", "Tripadvisor", "https://www.tripadvisor.com/Owners"),
-  platform("foursquare", "Foursquare", "https://business.foursquare.com/"),
-  platform("twogis", "2GIS", "https://account.2gis.com/"),
+  platform(
+    "tripadvisor",
+    "Tripadvisor",
+    "T",
+    "https://www.tripadvisor.com/Owners",
+  ),
+  platform("foursquare", "Foursquare", "4", "https://business.foursquare.com/"),
+  platform("twogis", "2GIS", "2G", "https://account.2gis.com/"),
   // Salon types come from decideBusinessType (lib/business-dna/business-type.ts).
-  platform("fresha", "Fresha", "https://www.fresha.com/for-business", {
+  platform("fresha", "Fresha", "F", "https://www.fresha.com/for-business", {
     onlyFor: ["beauty_salon"],
   }),
 ];
