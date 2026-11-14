@@ -1,13 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
+import Image from "next/image";
 import { Check, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setListingStatusAction } from "@/app/actions/listings";
 import { useServerAction } from "@/hooks/use-server-action";
-import { cn, sanitizeUrl } from "@/lib/utils";
+import { sanitizeUrl } from "@/lib/utils";
 import {
   normalizeListingUrl,
   type ListingPlatform,
@@ -63,19 +64,29 @@ export function ListingRow({
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
           aria-hidden="true"
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
-            isDone
-              ? "bg-success-bg/20 text-success"
-              : "bg-ui-3 text-foreground",
-          )}
+          className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-card"
         >
-          {isDone ? <Check className="size-5" /> : platform.mark}
+          <Image
+            src={platform.logo}
+            alt=""
+            width={40}
+            height={40}
+            unoptimized
+            className={platform.logoFillsTile ? "size-10" : "size-5"}
+          />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm font-semibold text-foreground">
             {platform.name}
-            {isDone && <span className="sr-only"> · {t("status_done")}</span>}
+            {isDone && (
+              <>
+                <Check
+                  className="ms-1.5 inline size-4 text-success"
+                  aria-hidden="true"
+                />
+                <span className="sr-only"> · {t("status_done")}</span>
+              </>
+            )}
           </p>
           <p className="text-sm text-muted-foreground">
             {t(`why.${platform.whyKey}`)}

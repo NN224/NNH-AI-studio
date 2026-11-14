@@ -17,8 +17,10 @@ export type ListingPlatformId = (typeof LISTING_PLATFORM_IDS)[number];
 export interface ListingPlatform {
   id: ListingPlatformId;
   name: string;
-  /** One or two characters shown in the row's tile (no brand artwork is shipped). */
-  mark: string;
+  /** The platform's own logo in public/platforms. */
+  logo: string;
+  /** A full app icon fills the tile; a bare mark sits centred in it. */
+  logoFillsTile: boolean;
   url: string;
   /** Message key under `listings.why`. */
   whyKey: ListingPlatformId;
@@ -28,16 +30,22 @@ export interface ListingPlatform {
   onlyFor: readonly string[] | null;
 }
 
+// 2GIS and Fresha publish app icons (PNG); the others are single-colour marks (SVG).
+const APP_ICON_IDS: ReadonlySet<ListingPlatformId> = new Set([
+  "twogis",
+  "fresha",
+]);
+
 const platform = (
   id: ListingPlatformId,
   name: string,
-  mark: string,
   url: string,
   extra: Partial<Pick<ListingPlatform, "isGuide" | "onlyFor">> = {},
 ): ListingPlatform => ({
   id,
   name,
-  mark,
+  logo: `/platforms/${id}.${APP_ICON_IDS.has(id) ? "png" : "svg"}`,
+  logoFillsTile: APP_ICON_IDS.has(id),
   url,
   whyKey: id,
   isGuide: extra.isGuide ?? false,
@@ -45,33 +53,26 @@ const platform = (
 });
 
 export const LISTING_PLATFORMS: readonly ListingPlatform[] = [
-  platform("apple", "Apple Business", "A", "https://business.apple.com/signup"),
-  platform("bing", "Bing Places", "B", "https://www.bing.com/forbusiness/"),
+  platform("apple", "Apple Business", "https://business.apple.com/signup"),
+  platform("bing", "Bing Places", "https://www.bing.com/forbusiness/"),
   // Meta's own guide: the direct create-page URL does not open for every account.
   platform(
     "facebook",
     "Facebook",
-    "f",
     "https://www.facebook.com/business/help/473994396650734",
     { isGuide: true },
   ),
   platform(
     "instagram",
     "Instagram",
-    "IG",
     "https://www.facebook.com/business/help/502981923235522",
     { isGuide: true },
   ),
-  platform(
-    "tripadvisor",
-    "Tripadvisor",
-    "T",
-    "https://www.tripadvisor.com/Owners",
-  ),
-  platform("foursquare", "Foursquare", "4", "https://business.foursquare.com/"),
-  platform("twogis", "2GIS", "2G", "https://account.2gis.com/"),
+  platform("tripadvisor", "Tripadvisor", "https://www.tripadvisor.com/Owners"),
+  platform("foursquare", "Foursquare", "https://business.foursquare.com/"),
+  platform("twogis", "2GIS", "https://account.2gis.com/"),
   // Salon types come from decideBusinessType (lib/business-dna/business-type.ts).
-  platform("fresha", "Fresha", "F", "https://www.fresha.com/for-business", {
+  platform("fresha", "Fresha", "https://www.fresha.com/for-business", {
     onlyFor: ["beauty_salon"],
   }),
 ];
