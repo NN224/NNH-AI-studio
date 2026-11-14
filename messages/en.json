@@ -1070,6 +1070,7 @@
     "tab_assistant": "AI Assistant",
     "tab_posts": "Posts",
     "tab_profile": "Profile",
+    "tab_listings": "Listings",
     "tab_reviews": "Reviews",
     "tab_insights": "Insights",
     "tab_agent": "Agent",
@@ -3419,7 +3420,8 @@
     "import_choose_one": "Choose at least one profile to import.",
     "import_account_unavailable": "We could not reach one of your Google accounts. Try again in a moment.",
     "import_not_available": "One of the chosen profiles can no longer be imported. Reopen the list and try again.",
-    "import_over_limit": "Your plan does not have room for all the chosen profiles. Choose fewer, or add locations to your plan."
+    "import_over_limit": "Your plan does not have room for all the chosen profiles. Choose fewer, or add locations to your plan.",
+    "listing_url_invalid": "Enter a full link that starts with https://."
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -3850,5 +3852,42 @@
     "g4_a2": "Your profile data syncs automatically: daily on the Free plan and hourly on Pro.",
     "g4_q3": "How do I contact support?",
     "g4_a3": "Email support@nnh.ae or use the contact page, and we will get back to you."
+  },
+  "listings": {
+    "title": "Your venue beyond Google",
+    "description": "Add your venue to each platform with the details below. Mark each one when it is done.",
+    "progress": "{done} of {total} done",
+    "status_done": "Done",
+    "status_not_yet": "Not yet",
+    "why": {
+      "apple": "Shows your venue in Apple Maps and Siri.",
+      "bing": "Shows your venue in Bing Maps and Copilot.",
+      "facebook": "A Page lets people find and contact your venue on Facebook.",
+      "instagram": "A professional account adds your address and contact buttons to your profile.",
+      "tripadvisor": "Travellers use it to choose where to go.",
+      "foursquare": "Supplies place data to other apps.",
+      "twogis": "A map and directory app used in the UAE.",
+      "fresha": "A booking marketplace for salons."
+    },
+    "field": {
+      "name": "Name",
+      "address": "Address",
+      "phone": "Phone",
+      "website": "Website",
+      "category": "Category",
+      "description": "Description"
+    },
+    "copy": "Copy {field}",
+    "copied": "Copied",
+    "open_add_page": "Open the add page",
+    "open_setup_guide": "Open the setup guide",
+    "mark_done": "Mark as done",
+    "mark_not_yet": "Mark as not yet",
+    "url_label": "Your listing link (optional)",
+    "url_placeholder": "https://",
+    "url_invalid": "Enter a full link that starts with https://.",
+    "saved_done": "Marked as done",
+    "saved_not_yet": "Marked as not yet",
+    "save_failed": "The change could not be saved. Try again."
   }
 }

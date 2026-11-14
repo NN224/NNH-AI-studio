@@ -12,6 +12,7 @@ import {
   BarChart3,
   Bot,
   Megaphone,
+  ListChecks,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,12 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: User,
     },
     {
+      id: "listings",
+      labelKey: "tab_listings",
+      href: `${base}/listings`,
+      icon: ListChecks,
+    },
+    {
       id: "performance",
       labelKey: "tab_performance",
       href: `${base}/insights?tab=performance`,
@@ -68,6 +75,7 @@ function getTabsForLocation(locationId: string): TabItem[] {
 const VALID_TABS = [
   "assistant",
   "profile",
+  "listings",
   "reviews",
   "posts",
   "performance",

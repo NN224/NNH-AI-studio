@@ -2267,6 +2267,29 @@ export const removedLocations = pgTable(
 export type RemovedLocation = typeof removedLocations.$inferSelect;
 export type NewRemovedLocation = typeof removedLocations.$inferInsert;
 
+// Location Listings - platforms beyond Google the owner marked as done (Listings tab).
+// A row exists only while a platform is done; "not yet" deletes it.
+export const locationListings = pgTable(
+  "location_listings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    platform: text("platform").notNull(),
+    listingUrl: text("listing_url"),
+    doneAt: timestamp("done_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationPlatformUnique: unique(
+      "location_listings_location_platform_unique",
+    ).on(table.locationId, table.platform),
+  }),
+);
+
+export type LocationListing = typeof locationListings.$inferSelect;
+export type NewLocationListing = typeof locationListings.$inferInsert;
+
 // Location Claim Conflicts - tracks locations owned by other NNH users
 export const locationClaimConflicts = pgTable(
   "location_claim_conflicts",
