@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -81,6 +81,14 @@ export function LocationsContainer({
   }, [closePicker, startPolling, router]);
   const hasPendingAccount = accountSyncNotices.pending.length > 0;
   const pendingTimedOut = usePendingAccountsRefresh(hasPendingAccount);
+
+  // An account's first sync just listed its profiles; their reviews and
+  // stats are still arriving. Keep polling so the cards fill in by themselves.
+  const wasPending = useRef(hasPendingAccount);
+  useEffect(() => {
+    if (wasPending.current && !hasPendingAccount) startPolling();
+    wasPending.current = hasPendingAccount;
+  }, [hasPendingAccount, startPolling]);
 
   // Show error toast on mount if there's an error
   useEffect(() => {

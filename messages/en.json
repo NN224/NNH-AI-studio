@@ -3121,6 +3121,7 @@
     "import_none": "Choose profiles to import",
     "import": "{count, plural, one {Import # profile} other {Import # profiles}}",
     "import_started": "{count, plural, one {Importing # profile. It appears here in a moment.} other {Importing # profiles. They appear here in a moment.}}",
+    "import_already": "{count, plural, one {This profile is already in your list.} other {These profiles are already in your list.}}",
     "import_failed": "The import could not start. Try again."
   },
   "location_paused": {

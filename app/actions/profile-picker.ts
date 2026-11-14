@@ -109,7 +109,10 @@ async function freshListings(
  */
 export const importGoogleProfilesAction = createSafeAction(
   importSchema,
-  async (input, ctx): Promise<{ importing: number }> => {
+  async (
+    input,
+    ctx,
+  ): Promise<{ importing: number; alreadyImported: number }> => {
     const accountIds = input.selections.map((s) => s.accountId);
     const ownership = await Promise.all(
       accountIds.map((id) => ctx.helpers.verifyAccountOwnership(id)),
@@ -130,7 +133,12 @@ export const importGoogleProfilesAction = createSafeAction(
     });
     if (!verdict.ok) throw new UserFacingError(IMPORT_ERRORS[verdict.error]);
 
+    const { alreadyImported } = verdict;
     const chosenIds = verdict.byAccount.flatMap((s) => s.googleLocationIds);
+    if (chosenIds.length === 0) {
+      revalidatePath("/dashboard/locations");
+      return { importing: 0, alreadyImported };
+    }
     // A chosen profile the customer removed earlier is wanted again.
     await ctx.db
       .delete(removedLocations)
@@ -150,6 +158,6 @@ export const importGoogleProfilesAction = createSafeAction(
     );
 
     revalidatePath("/dashboard/locations");
-    return { importing: chosenIds.length };
+    return { importing: chosenIds.length, alreadyImported };
   },
 );

@@ -82,7 +82,12 @@ interface AccountSelection {
 }
 
 type ImportValidation =
-  | { ok: true; byAccount: AccountSelection[] }
+  | {
+      ok: true;
+      /** What is left to import; empty when every choice is already here. */
+      byAccount: AccountSelection[];
+      alreadyImported: number;
+    }
   | {
       ok: false;
       error:
@@ -107,6 +112,7 @@ export function validateImportSelection(input: {
   const seen = new Set<string>();
   const byAccount: AccountSelection[] = [];
   let liveChosen = 0;
+  let alreadyImported = 0;
 
   for (const selection of input.selections) {
     if (!input.ownedAccountIds.has(selection.accountId)) {
@@ -118,25 +124,35 @@ export function validateImportSelection(input: {
     const fresh = [...new Set(selection.googleLocationIds)].filter(
       (id) => !seen.has(id),
     );
+    const toImport: string[] = [];
     for (const id of fresh) {
       const profile = listing.find((p) => p.googleLocationId === id);
+      seen.add(id);
+      // Already this customer's (an account's first sync imports its only
+      // profile while the picker still lists it): done, not an error.
+      if (profile?.state === "imported") {
+        alreadyImported++;
+        continue;
+      }
       if (profile?.state !== "available") {
         return { ok: false, error: "not_available" };
       }
       if (profile.isLive) liveChosen++;
-      seen.add(id);
+      toImport.push(id);
     }
-    if (fresh.length > 0) {
+    if (toImport.length > 0) {
       byAccount.push({
         accountId: selection.accountId,
-        googleLocationIds: fresh,
+        googleLocationIds: toImport,
       });
     }
   }
 
-  if (byAccount.length === 0) return { ok: false, error: "empty" };
+  if (byAccount.length === 0 && alreadyImported === 0) {
+    return { ok: false, error: "empty" };
+  }
   if (input.room !== null && liveChosen > input.room) {
     return { ok: false, error: "over_limit" };
   }
-  return { ok: true, byAccount };
+  return { ok: true, byAccount, alreadyImported };
 }

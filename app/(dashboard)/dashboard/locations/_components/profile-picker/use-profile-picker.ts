@@ -108,7 +108,11 @@ export function useProfilePicker(
         selections: groupByAccount(selection),
       });
       if (res.success && res.data) {
-        toast.success(t("import_started", { count: res.data.importing }));
+        toast.success(
+          res.data.importing > 0
+            ? t("import_started", { count: res.data.importing })
+            : t("import_already", { count: res.data.alreadyImported }),
+        );
         onImported();
       } else {
         toast.error(res.error ?? t("import_failed"));

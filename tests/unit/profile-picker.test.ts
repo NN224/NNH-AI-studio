@@ -124,7 +124,14 @@ describe("isProfileSelectable (checkbox enabled)", () => {
 describe("validateImportSelection (import action)", () => {
   const listings = new Map<string, readonly PickerProfile[] | null>([
     ["acc-1", [listed("a"), listed("b"), listed("c", { isLive: false })]],
-    ["acc-2", [listed("a"), listed("d", { state: "imported" })]],
+    [
+      "acc-2",
+      [
+        listed("a"),
+        listed("d", { state: "imported" }),
+        listed("e", { state: "managed_elsewhere" }),
+      ],
+    ],
     ["acc-3", null],
   ]);
   const owned = new Set(["acc-1", "acc-2", "acc-3"]);
@@ -153,8 +160,25 @@ describe("validateImportSelection (import action)", () => {
     });
   });
 
-  it("refuses a profile that is no longer available or not in the account", () => {
+  it("accepts a profile the customer already has: nothing left to import", () => {
+    // The account's first sync imports its only profile while the picker
+    // still lists it; choosing it then must not be an error.
     expect(valid([{ accountId: "acc-2", googleLocationIds: ["d"] }])).toEqual({
+      ok: true,
+      byAccount: [],
+      alreadyImported: 1,
+    });
+    expect(
+      valid([{ accountId: "acc-2", googleLocationIds: ["a", "d"] }]),
+    ).toEqual({
+      ok: true,
+      byAccount: [{ accountId: "acc-2", googleLocationIds: ["a"] }],
+      alreadyImported: 1,
+    });
+  });
+
+  it("refuses a profile managed elsewhere or not in the account", () => {
+    expect(valid([{ accountId: "acc-2", googleLocationIds: ["e"] }])).toEqual({
       ok: false,
       error: "not_available",
     });
@@ -172,6 +196,7 @@ describe("validateImportSelection (import action)", () => {
     ).toEqual({
       ok: true,
       byAccount: [{ accountId: "acc-1", googleLocationIds: ["a", "c"] }],
+      alreadyImported: 0,
     });
   });
 
@@ -187,6 +212,7 @@ describe("validateImportSelection (import action)", () => {
     ).toEqual({
       ok: true,
       byAccount: [{ accountId: "acc-1", googleLocationIds: ["a"] }],
+      alreadyImported: 0,
     });
   });
 
