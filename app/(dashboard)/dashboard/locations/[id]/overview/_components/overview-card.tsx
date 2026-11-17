@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import type { HubVerdict } from "@/lib/overview/hub-verdicts";
 
 function VerdictPill({ verdict }: { verdict: HubVerdict }): React.JSX.Element {
@@ -41,6 +42,8 @@ export function WarningRow({
 
 interface OverviewCardProps {
   icon: LucideIcon;
+  /** The colour of the header icon: what the card is about. */
+  tone?: IconChipTone;
   title: string;
   verdict?: HubVerdict;
   sentence?: string;
@@ -52,7 +55,8 @@ interface OverviewCardProps {
 }
 
 export function OverviewCard({
-  icon: Icon,
+  icon,
+  tone = "brand",
   title,
   verdict,
   sentence,
@@ -64,8 +68,8 @@ export function OverviewCard({
   return (
     <Card size="compact" className="h-full gap-4 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold">
+          <IconChip icon={icon} tone={tone} size="sm" />
           {title}
         </h2>
         {verdict ? <VerdictPill verdict={verdict} /> : null}
@@ -76,7 +80,7 @@ export function OverviewCard({
       <div className="space-y-3">{children}</div>
       <Button
         asChild
-        variant={primary ? "default" : "outline"}
+        variant={primary ? "default" : "soft"}
         className="mt-auto w-full"
       >
         <Link href={href}>

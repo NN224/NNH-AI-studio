@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Eye, Phone, MapPin, Globe, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import type {
   QuickStats,
   InsightsPerformanceResult,
@@ -114,6 +115,7 @@ export function StatsCards({
     const baseCards = [
       {
         id: "views",
+        tone: "info" as IconChipTone,
         icon: Eye,
         value: viewsTotal,
         trend: viewsTrend,
@@ -123,6 +125,7 @@ export function StatsCards({
       },
       {
         id: "calls",
+        tone: "success" as IconChipTone,
         icon: Phone,
         value: callsTotal,
         trend: callsTrend,
@@ -132,6 +135,7 @@ export function StatsCards({
       },
       {
         id: "directions",
+        tone: "brand" as IconChipTone,
         icon: MapPin,
         value: directionsTotal,
         trend: directionsTrend,
@@ -141,6 +145,7 @@ export function StatsCards({
       },
       {
         id: "website",
+        tone: "warning" as IconChipTone,
         icon: Globe,
         value: websiteTotal,
         trend: websiteTrend,
@@ -153,6 +158,7 @@ export function StatsCards({
     if (bookingsTotal > 0) {
       baseCards.push({
         id: "bookings",
+        tone: "danger" as IconChipTone,
         icon: CalendarDays,
         value: bookingsTotal,
         trend: bookingsTrend,
@@ -242,9 +248,7 @@ export function StatsCards({
           <Card key={card.id} className="min-h-[130px] sm:min-h-[140px]">
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-start justify-between mb-3">
-                <div className="p-2 rounded-lg bg-muted text-muted-foreground">
-                  <card.icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
+                <IconChip icon={card.icon} tone={card.tone} />
                 <TrendBadge
                   value={card.trend}
                   direction={card.trendDirection}

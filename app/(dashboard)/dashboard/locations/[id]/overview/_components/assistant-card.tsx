@@ -30,6 +30,7 @@ export function AssistantCard({
   return (
     <OverviewCard
       icon={Sparkles}
+      tone="brand"
       title={t("assistant_title")}
       buttonLabel={t("assistant_button")}
       href={href}

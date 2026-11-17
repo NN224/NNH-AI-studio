@@ -18,6 +18,8 @@ const buttonVariants = cva(
         // aria-pressed="true".
         outline:
           "border border-border/60 bg-background shadow-xs hover:border-border hover:bg-brand-500/10 hover:text-foreground dark:bg-input/30 aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary",
+        // A tinted orange button: the action that matters next to the one filled orange.
+        soft: "bg-primary/10 text-brand hover:bg-primary/15",
         // Text-only action: toolbars, "Cancel", inline links, full-width rows.
         ghost: "hover:bg-ui-12/5 hover:text-foreground",
       },

@@ -29,6 +29,7 @@ export function PostsCard({
   return (
     <OverviewCard
       icon={Newspaper}
+      tone="info"
       title={t("posts_title")}
       verdict={verdict}
       sentence={sentence}

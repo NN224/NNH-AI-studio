@@ -67,6 +67,7 @@ export function PerformanceCard({
   return (
     <OverviewCard
       icon={ChartNoAxesColumn}
+      tone="brand"
       title={t("performance_title")}
       verdict={hasData ? performanceVerdict(viewsPct) : undefined}
       sentence={sentence}

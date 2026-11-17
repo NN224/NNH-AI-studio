@@ -62,7 +62,7 @@ export function CommandCenterCardFooter({
 
         {/* Secondary: Reply to Reviews */}
         <Button
-          variant="outline"
+          variant="soft"
           size="sm"
           disabled={isPaused}
           asChild

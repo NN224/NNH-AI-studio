@@ -36,6 +36,7 @@ export function AuditCard({
   return (
     <OverviewCard
       icon={ClipboardCheck}
+      tone="info"
       title={t("audit_title")}
       verdict={verdict}
       sentence={

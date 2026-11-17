@@ -24,6 +24,7 @@ export function ProfileCard({
   return (
     <OverviewCard
       icon={Store}
+      tone="success"
       title={t("profile_title")}
       verdict={profileVerdict(completeness.importantCount)}
       sentence={t("profile_sentence", { percent: percentage })}
@@ -39,7 +40,11 @@ export function ProfileCard({
         className="h-1.5 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className="h-full rounded-full bg-foreground"
+          className={
+            percentage >= 100
+              ? "h-full rounded-full bg-success-bg"
+              : "h-full rounded-full bg-primary"
+          }
           style={{ width: `${percentage}%` }}
         />
       </div>

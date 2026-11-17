@@ -34,6 +34,7 @@ export function ReviewsCard({
   return (
     <OverviewCard
       icon={MessageSquare}
+      tone="warning"
       title={t("reviews_title")}
       verdict={verdict}
       sentence={sentence}
@@ -76,14 +77,14 @@ export function ReviewsCard({
               className="flex w-8 shrink-0 items-center gap-1 text-xs font-medium tabular-nums"
             >
               {stars}
-              <Star className="size-3 fill-foreground" />
+              <Star className="size-3 fill-warning-bg text-warning-bg" />
             </span>
             <span
               aria-hidden="true"
               className="block h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
             >
               <span
-                className="block h-full rounded-full bg-foreground"
+                className="block h-full rounded-full bg-warning-bg"
                 style={{
                   width: `${Math.max(3, Math.round((starCounts[stars] / max) * 100))}%`,
                 }}
