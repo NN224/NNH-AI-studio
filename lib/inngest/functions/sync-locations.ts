@@ -182,6 +182,8 @@ type AccountRecord = {
   profileId: string;
   /** Just connected or reconnected: its first full sync has not finished. */
   neverSynced: boolean;
+  /** google_accounts.is_demo: no Google connection, never synced. */
+  isDemo: boolean;
 };
 
 /**
@@ -233,6 +235,7 @@ export const syncLocations = inngest.createFunction(
           status: googleAccounts.status,
           profileId: googleAccounts.profileId,
           lastLocationsSyncAt: googleAccounts.lastLocationsSyncAt,
+          isDemo: googleAccounts.isDemo,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.id, accountId))
@@ -257,8 +260,14 @@ export const syncLocations = inngest.createFunction(
         status: record.status,
         profileId: record.profileId,
         neverSynced: record.lastLocationsSyncAt === null,
+        isDemo: record.isDemo,
       } as AccountRecord;
     })) as AccountRecord;
+
+    if (account.isDemo) {
+      logger.info(`Account ${accountId} is a demo account; no location sync`);
+      return { skipped: "demo_account" };
+    }
 
     // The single-profile import belongs to an account's first sync, whoever
     // dispatched it: the connect callback, or a client / cron sync that ran

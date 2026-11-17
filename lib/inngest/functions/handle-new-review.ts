@@ -139,6 +139,7 @@ export const handleNewReview = inngest.createFunction(
           profileId: googleAccounts.profileId,
           pausedAt: locations.pausedAt,
           isLiveOnGoogle: locations.isLiveOnGoogle,
+          isDemoAccount: googleAccounts.isDemo,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -163,7 +164,10 @@ export const handleNewReview = inngest.createFunction(
       };
     });
 
-    const skip = locationSyncSkipReason(locationData.location);
+    const skip = locationSyncSkipReason(
+      locationData.location,
+      locationData.location.isDemoAccount,
+    );
     if (skip !== null) {
       logger.info({
         action: "auto-reply",

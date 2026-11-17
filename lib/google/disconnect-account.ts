@@ -5,6 +5,7 @@ import { and, eq, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { isDemoAccessToken } from "@/lib/google/demo-responses";
 import { isGoogleLoginUsedByOtherProfile } from "@/lib/google/shared-grant";
 import { logger } from "@/lib/logger";
 
@@ -24,7 +25,7 @@ async function revokeGrant(
     return;
   }
   const token = account.refreshToken || account.accessToken;
-  if (!token || token.trim() === "") return;
+  if (!token || token.trim() === "" || isDemoAccessToken(token)) return;
   try {
     await getOAuth2Client().revokeToken(token);
   } catch (err: unknown) {

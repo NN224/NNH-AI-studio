@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import type { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getValidAccessToken } from "@/lib/google/api-client";
+import { googleFetch } from "@/lib/google/google-fetch";
 import { buildLocationPatch } from "@/lib/google/location-patch";
 import type {
   ProfileChanges,
@@ -111,7 +112,7 @@ export async function applyProfileChanges(params: {
       payload: sanitizePayloadForLog(patch.payload),
     });
 
-    const response = await fetch(apiUrl, {
+    const response = await googleFetch(apiUrl, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -161,7 +162,7 @@ export async function applyProfileChanges(params: {
   if (hasAttributeChanges && patch.attributes) {
     const attrUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${loc.googleLocationId}/attributes?attributeMask=${encodeURIComponent(patch.attributes.attributeMask)}`;
 
-    const attrResponse = await fetch(attrUrl, {
+    const attrResponse = await googleFetch(attrUrl, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${accessToken}`,

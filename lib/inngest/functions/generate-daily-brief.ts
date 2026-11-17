@@ -86,6 +86,7 @@ async function getActiveLocations(): Promise<LocationWithDna[]> {
         isNull(locations.pausedAt),
         eq(locations.isLiveOnGoogle, true),
         eq(googleAccounts.status, "connected"),
+        eq(googleAccounts.isDemo, false),
       ),
     );
 

@@ -153,7 +153,9 @@ export async function deleteAccountForUser({
             action: "deleteAccount_cancelStripeSubscriptionFailed",
             userId,
             error:
-              stripeErr instanceof Error ? stripeErr.message : String(stripeErr),
+              stripeErr instanceof Error
+                ? stripeErr.message
+                : String(stripeErr),
           });
           throw stripeErr;
         }
@@ -167,6 +169,7 @@ export async function deleteAccountForUser({
       id: googleAccounts.id,
       refreshToken: googleAccounts.refreshToken,
       googleEmail: googleAccounts.googleEmail,
+      isDemo: googleAccounts.isDemo,
     })
     .from(googleAccounts)
     .where(eq(googleAccounts.profileId, userId));
@@ -175,7 +178,8 @@ export async function deleteAccountForUser({
     if (await isGoogleLoginUsedByOtherProfile(account.googleEmail, userId)) {
       continue;
     }
-    if (account.refreshToken) {
+    // A demo account's token is a sentinel that must never reach Google.
+    if (account.refreshToken && !account.isDemo) {
       try {
         await fetch("https://oauth2.googleapis.com/revoke", {
           method: "POST",
@@ -286,12 +290,8 @@ export async function deleteAccountForUser({
       await tx
         .delete(agentInteractions)
         .where(inArray(agentInteractions.chatId, chatIds));
-      await tx
-        .delete(messages)
-        .where(inArray(messages.chatId, chatIds));
-      await tx
-        .delete(chats)
-        .where(inArray(chats.id, chatIds));
+      await tx.delete(messages).where(inArray(messages.chatId, chatIds));
+      await tx.delete(chats).where(inArray(chats.id, chatIds));
     }
 
     // 5. Clean user-specific tables referencing profile directly
@@ -301,18 +301,14 @@ export async function deleteAccountForUser({
     await tx
       .delete(notificationPreferences)
       .where(eq(notificationPreferences.profileId, userId));
-    await tx
-      .delete(notifications)
-      .where(eq(notifications.profileId, userId));
+    await tx.delete(notifications).where(eq(notifications.profileId, userId));
     await tx
       .delete(reviewTemplates)
       .where(eq(reviewTemplates.profileId, userId));
     await tx
       .delete(removedLocations)
       .where(eq(removedLocations.profileId, userId));
-    await tx
-      .delete(aiUsageLog)
-      .where(eq(aiUsageLog.userId, userId));
+    await tx.delete(aiUsageLog).where(eq(aiUsageLog.userId, userId));
 
     // 6. Delete profiles row.
     // Deleting profiles cascades to google_accounts -> locations -> business_dna,
@@ -340,6 +336,11 @@ export async function deleteAccountForUser({
   logger.info({ action: "deleteAccount_deleteAuthUserSuccess", userId });
 
   // (f) Send a short confirmation email to the address captured before deletion.
+  // A demo account's mailbox does not exist.
+  if (userGoogleAccounts.some((account) => account.isDemo)) {
+    logger.info({ action: "deleteAccount_complete", userId });
+    return;
+  }
   try {
     await sendEmail({
       to: email,

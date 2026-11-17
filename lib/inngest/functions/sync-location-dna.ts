@@ -188,8 +188,10 @@ export const syncLocationDna = inngest.createFunction(
           regularHours: locations.regularHours,
           pausedAt: locations.pausedAt,
           isLiveOnGoogle: locations.isLiveOnGoogle,
+          isDemoAccount: googleAccounts.isDemo,
         })
         .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(eq(locations.id, locationId))
         .limit(1);
 
@@ -200,7 +202,10 @@ export const syncLocationDna = inngest.createFunction(
       return result[0];
     });
 
-    const skip = locationSyncSkipReason(locationData);
+    const skip = locationSyncSkipReason(
+      locationData,
+      locationData.isDemoAccount,
+    );
     if (skip !== null) {
       logger.info(`Location ${locationId} skipped (${skip}); no DNA sync`);
       return { skipped: skip };

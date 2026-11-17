@@ -5,6 +5,7 @@ import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { getOAuth2Client } from "@/lib/google/auth";
 import type { GoogleLocation } from "@/lib/google/api-client";
+import { isDemoAccessToken } from "@/lib/google/demo-responses";
 
 /** Everything sync-locations stores for a location. */
 export const SYNC_READ_MASK =
@@ -31,6 +32,9 @@ export async function listBusinessLocations(
   accessToken: string,
   readMask: string,
 ): Promise<BusinessLocations> {
+  // The demo account has no Google account to list (sync-locations skips it).
+  if (isDemoAccessToken(accessToken))
+    return { accountName: null, locations: [] };
   const auth = getOAuth2Client();
   auth.setCredentials({ access_token: accessToken });
 

@@ -34,6 +34,7 @@ export const notifyNewReviews = inngest.createFunction(
           profileId: profiles.id,
           email: profiles.email,
           fullName: profiles.fullName,
+          isDemo: googleAccounts.isDemo,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -43,6 +44,11 @@ export const notifyNewReviews = inngest.createFunction(
 
       return rows[0] ?? null;
     });
+
+    // A demo account's mailbox does not exist: never mail it.
+    if (ownerData?.isDemo === true) {
+      return { skipped: true, reason: "demo_account" };
+    }
 
     // Skip silently when the owner has no email
     if (!ownerData || !ownerData.email || ownerData.email.trim() === "") {

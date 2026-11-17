@@ -1,10 +1,17 @@
 "use server";
 
-import { revalidatePath, unstable_cache } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
+import {
+  getCachedCategoryAttributes,
+  type AttributeMetadata,
+} from "@/lib/google/category-attributes";
+import { googleFetch } from "@/lib/google/google-fetch";
+
+export type { AttributeMetadata };
 import { buildAttributesPatch } from "@/lib/google/attributes-patch";
 import { getAddressRegionCode } from "@/lib/google/location-patch";
 import { createSafeAction } from "@/lib/safe-action";
@@ -20,18 +27,6 @@ import {
 // ============================================
 // TYPES
 // ============================================
-
-export interface AttributeMetadata {
-  attributeId: string;
-  displayName: string;
-  groupDisplayName: string;
-  valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
-  valueMetadata?: Array<{
-    value: string;
-    displayName: string;
-  }>;
-  deprecated?: boolean;
-}
 
 export interface LocationAttribute {
   name: string; // e.g., "locations/123/attributes/has_wifi"
@@ -160,94 +155,12 @@ async function getGoogleAccountForLocation(
 // GET AVAILABLE ATTRIBUTES FOR A CATEGORY
 // ============================================
 
-interface GoogleAttributeResponse {
-  attributeMetadata?: Array<{
-    parent?: string;
-    attributeId?: string;
-    displayName?: string;
-    groupDisplayName?: string;
-    valueType?: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
-    valueMetadata?: Array<{
-      value: string;
-      displayName: string;
-    }>;
-    deprecated?: boolean;
-  }>;
-}
-
 const getAvailableAttributesSchema = z.object({
   categoryId: z.string().min(1, "Category ID is required"),
   locationId: z.string().uuid("Invalid location ID").optional(),
   regionCode: z.string().optional(),
   languageCode: z.string().default("en"),
 });
-
-async function fetchCategoryAttributesFromGoogle(
-  categoryId: string,
-  regionCode: string,
-  languageCode: string,
-  accessToken: string,
-): Promise<AttributeMetadata[]> {
-  const categoryName = categoryId.startsWith("categories/")
-    ? categoryId
-    : `categories/${categoryId}`;
-
-  const url = new URL(
-    "https://mybusinessbusinessinformation.googleapis.com/v1/attributes",
-  );
-  url.searchParams.set("categoryName", categoryName);
-  url.searchParams.set("regionCode", regionCode);
-  url.searchParams.set("languageCode", languageCode);
-
-  const response = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API error: ${response.status} - ${errorText}`);
-  }
-
-  const data = (await response.json()) as GoogleAttributeResponse;
-
-  return (data.attributeMetadata ?? []).map((attr) => {
-    let attributeId = attr.parent ?? attr.attributeId ?? "";
-    if (attributeId.startsWith("attributes/")) {
-      attributeId = attributeId.replace("attributes/", "");
-    }
-
-    return {
-      attributeId,
-      displayName: attr.displayName ?? "",
-      groupDisplayName: attr.groupDisplayName ?? "",
-      valueType: attr.valueType ?? "BOOL",
-      valueMetadata: attr.valueMetadata,
-      deprecated: attr.deprecated,
-    };
-  });
-}
-
-const getCachedCategoryAttributes = (
-  categoryId: string,
-  regionCode: string,
-  languageCode: string,
-  accessToken: string,
-): Promise<AttributeMetadata[]> =>
-  unstable_cache(
-    async () =>
-      fetchCategoryAttributesFromGoogle(
-        categoryId,
-        regionCode,
-        languageCode,
-        accessToken,
-      ),
-    ["gbp-attribute-metadata", categoryId, regionCode, languageCode],
-    {
-      revalidate: 86400,
-    },
-  )();
 
 const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
@@ -426,7 +339,7 @@ export const getLocationAttributesAction = createSafeAction(
       // Call Google API to get location attributes
       // GET https://mybusinessbusinessinformation.googleapis.com/v1/{name}/attributes
 
-      const response = await fetch(
+      const response = await googleFetch(
         `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
         {
           headers: {
@@ -793,7 +706,7 @@ export const updateLocationAttributes = createSafeAction(
     // Step 4: Build patch payload and attributeMask
     const patch = buildAttributesPatch(input.attributes);
 
-    const response = await fetch(
+    const response = await googleFetch(
       `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes?attributeMask=${encodeURIComponent(patch.attributeMask)}`,
       {
         method: "PATCH",
@@ -835,7 +748,7 @@ export const updateLocationAttributes = createSafeAction(
 
     // Re-read attributes from Google and store them (ignore failure of this refresh)
     try {
-      const refreshResponse = await fetch(
+      const refreshResponse = await googleFetch(
         `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
         {
           headers: {
@@ -927,7 +840,7 @@ export const getGoogleSuggestedAttributes = createSafeAction(
 
     // Call Google API for Google-updated attributes
     // GET https://mybusinessbusinessinformation.googleapis.com/v1/{googleLocationId}/attributes:getGoogleUpdated
-    const response = await fetch(
+    const response = await googleFetch(
       `https://mybusinessbusinessinformation.googleapis.com/v1/${locationRecord.googleLocationId}/attributes:getGoogleUpdated`,
       {
         headers: {
@@ -975,7 +888,7 @@ export const getGoogleSuggestedAttributes = createSafeAction(
       locationRecord.attributes === undefined
     ) {
       try {
-        const currentResponse = await fetch(
+        const currentResponse = await googleFetch(
           `https://mybusinessbusinessinformation.googleapis.com/v1/${locationRecord.googleLocationId}/attributes`,
           {
             headers: { Authorization: `Bearer ${accessToken}` },

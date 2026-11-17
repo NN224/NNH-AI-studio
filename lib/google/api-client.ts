@@ -3,9 +3,9 @@ import { mybusinessbusinessinformation_v1 } from "googleapis";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
-import { logger } from "@/lib/logger";
+import { logger, logError, logWarn } from "@/lib/logger";
 import { getOAuth2Client } from "./auth";
-import { logError, logWarn } from "@/lib/logger";
+import { googleFetch } from "./google-fetch";
 import { decryptToken } from "@/lib/crypto/token-cipher";
 
 const hasValue = (value: string | null | undefined): value is string =>
@@ -188,7 +188,7 @@ export async function safeGoogleFetch<T = unknown>(
   let response: Response;
 
   try {
-    response = await fetch(url, options);
+    response = await googleFetch(url, options);
   } catch (networkError) {
     // Network-level failure (DNS, connection refused, timeout)
     throw new GoogleApiError(
@@ -1038,4 +1038,3 @@ export async function fetchLocationMedia(
 
   return { logoUrl, coverUrl, mediaItems, complete };
 }
-

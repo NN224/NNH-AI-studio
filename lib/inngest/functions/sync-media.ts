@@ -130,6 +130,7 @@ export const syncLocationMedia = inngest.createFunction(
           id: googleAccounts.id,
           googleAccountId: googleAccounts.googleAccountId,
           status: googleAccounts.status,
+          isDemo: googleAccounts.isDemo,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.id, location[0].accountId))
@@ -148,7 +149,7 @@ export const syncLocationMedia = inngest.createFunction(
       return { location: location[0], account: account[0] };
     });
 
-    const skip = locationSyncSkipReason(data.location);
+    const skip = locationSyncSkipReason(data.location, data.account.isDemo);
     if (skip !== null) {
       logger.info(`Location ${locationId} skipped (${skip}); no media sync`);
       return { skipped: skip };

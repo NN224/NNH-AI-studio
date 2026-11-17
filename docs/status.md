@@ -44,6 +44,10 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## In progress
 
+- 2026-11-17 (not committed): demo account for filming (`google_accounts.is_demo`, migration
+  0070, seed `scripts/seed-demo-account.ts`); waits on review, migration and seed run
+  (`docs/log/2026-11-17.md`).
+
 - 2026-11-13 (live on nnh.ae, e3b8a1ef): owner access is `admin@nnh.ae` only
   (`docs/decisions/2026-11-13-single-owner-account.md`). Not seen with that account's session.
 - Railway: `railway.json` config stops working on 2026-12-01; migrate before then.

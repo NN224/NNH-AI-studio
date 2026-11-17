@@ -115,6 +115,7 @@ export const syncPosts = inngest.createFunction(
             columns: {
               id: true,
               googleAccountId: true,
+              isDemo: true,
             },
           },
         },
@@ -127,7 +128,10 @@ export const syncPosts = inngest.createFunction(
       return location;
     });
 
-    const skip = locationSyncSkipReason(locationData);
+    const skip = locationSyncSkipReason(
+      locationData,
+      locationData.account.isDemo,
+    );
     if (skip !== null) {
       logger.info(`Location ${locationId} skipped (${skip}); no posts sync`);
       return { skipped: skip };

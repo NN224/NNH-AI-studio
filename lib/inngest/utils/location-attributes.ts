@@ -3,6 +3,7 @@
 // oversized file.
 import type { LocationAttribute } from "@/lib/db/schema";
 import { ATTRIBUTE_TO_PLATFORM } from "@/lib/google/social-attributes";
+import { googleFetch } from "@/lib/google/google-fetch";
 
 interface FetchedAttributes {
   /** null when the fetch failed (429/500/throw): keep what is saved. */
@@ -48,7 +49,7 @@ export async function fetchLocationAttributes(
   };
   try {
     const attributesUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}/attributes`;
-    const attrResponse = await fetch(attributesUrl, {
+    const attrResponse = await googleFetch(attributesUrl, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!attrResponse.ok) return failed;

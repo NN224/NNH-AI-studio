@@ -1,4 +1,5 @@
 import "server-only";
+import { googleFetch } from "./google-fetch";
 
 export type GoogleMediaCategory =
   | "COVER"
@@ -68,7 +69,7 @@ export async function startGoogleMediaUpload(
   const cleanLocation = locationResourceName.replace(/^\/+/, "");
   const url = `https://mybusiness.googleapis.com/v4/${cleanLocation}/media:startUpload`;
 
-  const response = await fetch(url, {
+  const response = await googleFetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -105,7 +106,7 @@ export async function uploadGoogleMediaBytes(
   const cleanResource = resourceName.replace(/^\/+/, "");
   const url = `https://mybusiness.googleapis.com/upload/v1/media/${cleanResource}?upload_type=media`;
 
-  const response = await fetch(url, {
+  const response = await googleFetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -141,7 +142,7 @@ export async function createGoogleMediaItem(
   const cleanLocation = locationResourceName.replace(/^\/+/, "");
   const url = `https://mybusiness.googleapis.com/v4/${cleanLocation}/media`;
 
-  const response = await fetch(url, {
+  const response = await googleFetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -182,7 +183,7 @@ export async function deleteGoogleMedia(
   const cleanName = name.replace(/^\/+/, "");
   const url = `https://mybusiness.googleapis.com/v4/${cleanName}`;
 
-  const response = await fetch(url, {
+  const response = await googleFetch(url, {
     method: "DELETE",
     headers: {
       Authorization: `Bearer ${accessToken}`,

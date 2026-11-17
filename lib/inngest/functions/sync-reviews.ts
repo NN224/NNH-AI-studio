@@ -180,8 +180,10 @@ export const syncReviews = inngest.createFunction(
           metadata: locations.metadata,
           pausedAt: locations.pausedAt,
           isLiveOnGoogle: locations.isLiveOnGoogle,
+          isDemoAccount: googleAccounts.isDemo,
         })
         .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(eq(locations.id, locationId))
         .limit(1);
 
@@ -192,7 +194,7 @@ export const syncReviews = inngest.createFunction(
       return result[0];
     });
 
-    const skip = locationSyncSkipReason(location);
+    const skip = locationSyncSkipReason(location, location.isDemoAccount);
     if (skip !== null) {
       logger.info(`Location ${locationId} skipped (${skip}); no review sync`);
       return { skipped: skip };

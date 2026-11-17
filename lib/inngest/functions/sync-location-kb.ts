@@ -58,11 +58,15 @@ export const syncLocationKb = inngest.createFunction(
         .select({
           pausedAt: locations.pausedAt,
           isLiveOnGoogle: locations.isLiveOnGoogle,
+          isDemoAccount: googleAccounts.isDemo,
         })
         .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(eq(locations.id, locationId))
         .limit(1);
-      return row === undefined ? null : locationSyncSkipReason(row);
+      return row === undefined
+        ? null
+        : locationSyncSkipReason(row, row.isDemoAccount);
     });
     if (skip !== null) {
       logger.info(`Location ${locationId} skipped (${skip}); no KB sync`);

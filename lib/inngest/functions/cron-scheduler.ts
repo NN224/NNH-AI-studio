@@ -1,5 +1,5 @@
 // lib/inngest/functions/cron-scheduler.ts
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
@@ -150,7 +150,12 @@ export const cronScheduler = inngest.createFunction(
             profileId: googleAccounts.profileId,
           })
           .from(googleAccounts)
-          .where(eq(googleAccounts.status, "connected"));
+          .where(
+            and(
+              eq(googleAccounts.status, "connected"),
+              eq(googleAccounts.isDemo, false),
+            ),
+          );
 
         // Filter out null profileIds (should not happen with schema constraints)
         const userIds = accounts

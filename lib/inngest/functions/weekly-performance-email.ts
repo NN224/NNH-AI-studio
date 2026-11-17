@@ -56,6 +56,7 @@ export const weeklyPerformanceEmail = inngest.createFunction(
             and(
               eq(googleAccounts.profileId, profiles.id),
               eq(googleAccounts.status, "connected"),
+              eq(googleAccounts.isDemo, false),
             ),
           )
           .leftJoin(
@@ -117,6 +118,7 @@ export const weeklyPerformanceEmail = inngest.createFunction(
                 eq(locations.accountId, googleAccounts.id),
                 eq(googleAccounts.profileId, profile.id),
                 eq(googleAccounts.status, "connected"),
+                eq(googleAccounts.isDemo, false),
               ),
             )
             .where(eq(locations.isLiveOnGoogle, true));

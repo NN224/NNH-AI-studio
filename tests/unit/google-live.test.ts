@@ -31,28 +31,49 @@ describe("isGoogleLocationLive", () => {
 describe("locationSyncSkipReason", () => {
   it("lets a live, active location run", () => {
     expect(
-      locationSyncSkipReason({ pausedAt: null, isLiveOnGoogle: true }),
+      locationSyncSkipReason({ pausedAt: null, isLiveOnGoogle: true }, false),
     ).toBeNull();
   });
 
   it("skips a location that is not live on Google, paused or not", () => {
     expect(
-      locationSyncSkipReason({ pausedAt: null, isLiveOnGoogle: false }),
+      locationSyncSkipReason({ pausedAt: null, isLiveOnGoogle: false }, false),
     ).toBe("not_live_on_google");
     expect(
-      locationSyncSkipReason({ pausedAt: new Date(), isLiveOnGoogle: false }),
+      locationSyncSkipReason(
+        { pausedAt: new Date(), isLiveOnGoogle: false },
+        false,
+      ),
     ).toBe("not_live_on_google");
   });
 
   it("skips a paused live location, also when pausedAt came back as a string", () => {
     expect(
-      locationSyncSkipReason({ pausedAt: new Date(), isLiveOnGoogle: true }),
+      locationSyncSkipReason(
+        { pausedAt: new Date(), isLiveOnGoogle: true },
+        false,
+      ),
     ).toBe("paused");
     expect(
-      locationSyncSkipReason({
-        pausedAt: "2026-11-13T04:00:00.000Z",
-        isLiveOnGoogle: true,
-      }),
+      locationSyncSkipReason(
+        {
+          pausedAt: "2026-11-13T04:00:00.000Z",
+          isLiveOnGoogle: true,
+        },
+        false,
+      ),
     ).toBe("paused");
+  });
+
+  it("skips every location of a demo account before anything else", () => {
+    expect(
+      locationSyncSkipReason({ pausedAt: null, isLiveOnGoogle: true }, true),
+    ).toBe("demo_account");
+    expect(
+      locationSyncSkipReason(
+        { pausedAt: new Date(), isLiveOnGoogle: false },
+        true,
+      ),
+    ).toBe("demo_account");
   });
 });

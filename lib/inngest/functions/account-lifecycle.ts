@@ -167,6 +167,10 @@ export const accountLifecycle = inngest.createFunction(
           ) as has_connected
         from profiles p
         join auth.users u on u.id = p.id
+        where not exists (
+          select 1 from google_accounts d
+          where d.profile_id = p.id and d.is_demo
+        )
       `);
 
       return (

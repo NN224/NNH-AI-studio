@@ -3,6 +3,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
+import {
+  partitionSyncAccounts,
+  setDemoLocationsSyncing,
+} from "../utils/demo-accounts";
 
 // ============================================================================
 // Dead Letter Handler - Reset sync state on permanent failures
@@ -140,43 +144,59 @@ export const syncOrchestrator = inngest.createFunction(
       };
     });
 
-    // Step 2: Fetch all connected accounts for this user
-    const userAccounts = await step.run("fetch-user-accounts", async () => {
-      try {
-        const accounts = await db
-          .select({
-            id: googleAccounts.id,
-            email: googleAccounts.googleEmail,
-            googleAccountId: googleAccounts.googleAccountId,
-            status: googleAccounts.status,
-          })
-          .from(googleAccounts)
-          .where(eq(googleAccounts.profileId, userId));
+    // Step 2: Fetch all connected accounts for this user (demo accounts apart)
+    // New step id: a run started before this change replays an array result under the old id.
+    const { real: userAccounts, demo: demoAccounts } = await step.run(
+      "fetch-sync-accounts",
+      async () => {
+        try {
+          const accounts = await db
+            .select({
+              id: googleAccounts.id,
+              email: googleAccounts.googleEmail,
+              googleAccountId: googleAccounts.googleAccountId,
+              status: googleAccounts.status,
+              isDemo: googleAccounts.isDemo,
+            })
+            .from(googleAccounts)
+            .where(eq(googleAccounts.profileId, userId));
 
-        // Filter to only connected accounts
-        const connectedAccounts = accounts.filter(
-          (account) => account.status === "connected",
-        );
+          // Connected accounts only; demo accounts never reach Google
+          const split = partitionSyncAccounts(accounts);
 
-        logger.info(
-          `Found ${connectedAccounts.length} connected account(s) for user ${userId} (${accounts.length} total)`,
-        );
+          logger.info(
+            `Found ${split.real.length} connected account(s) for user ${userId} (${accounts.length} total, ${split.demo.length} demo)`,
+          );
 
-        if (connectedAccounts.length === 0) {
-          logger.warn(
-            `No connected accounts found for user ${userId}. Sync will not proceed.`,
+          if (split.real.length === 0 && split.demo.length === 0) {
+            logger.warn(
+              `No connected accounts found for user ${userId}. Sync will not proceed.`,
+            );
+          }
+
+          return split;
+        } catch (error) {
+          logger.error(`Failed to fetch accounts for user ${userId}: ${error}`);
+          throw new Error(
+            `Database error while fetching user accounts: ${error instanceof Error ? error.message : "Unknown error"}`,
+            { cause: error },
           );
         }
+      },
+    );
 
-        return connectedAccounts;
-      } catch (error) {
-        logger.error(`Failed to fetch accounts for user ${userId}: ${error}`);
-        throw new Error(
-          `Database error while fetching user accounts: ${error instanceof Error ? error.message : "Unknown error"}`,
-          { cause: error },
-        );
-      }
-    });
+    // A demo account's sync touches only its locations' sync state, so the
+    // Sync buttons finish as usual ("synced just now").
+    if (demoAccounts.length > 0) {
+      const demoIds = demoAccounts.map((account) => account.id);
+      await step.run("demo-sync-start", () =>
+        setDemoLocationsSyncing(demoIds, true),
+      );
+      await step.sleep("demo-sync-wait", "4s");
+      await step.run("demo-sync-finish", () =>
+        setDemoLocationsSyncing(demoIds, false),
+      );
+    }
 
     // Early return if no connected accounts
     if (userAccounts.length === 0) {

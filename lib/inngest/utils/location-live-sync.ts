@@ -89,7 +89,10 @@ export function buildChildSyncEvents(
   accountId: string,
   synced: readonly SyncedLocation[],
 ): { events: ChildSyncEvent[]; activeCount: number } {
-  const active = synced.filter((loc) => locationSyncSkipReason(loc) === null);
+  // sync-locations returns before the fan-out for a demo account.
+  const active = synced.filter(
+    (loc) => locationSyncSkipReason(loc, false) === null,
+  );
   const events = active.flatMap((loc): ChildSyncEvent[] => [
     {
       name: "app/sync.location_reviews" as const,

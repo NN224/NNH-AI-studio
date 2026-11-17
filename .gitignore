@@ -125,3 +125,6 @@ agent_workspace/
 # Tool state and macOS folder icons
 _skillgen.json
 Icon?
+
+# Demo account photos (kept in ~/Backups/nnh-ai-studio/demo-assets, not in git)
+scripts/demo-assets/
