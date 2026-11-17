@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Chat } from "../../_hooks/use-chat-management";
+import { SavedReportsList, type SavedReportsProps } from "./saved-reports-list";
 
 const TAB_LABEL_KEYS: Record<string, string> = {
   overview: "tab_overview",
@@ -72,6 +73,8 @@ export interface ChatHistoryListProps {
   onDeleteChat?: (chatId: string) => Promise<void>;
   /** Called after the user picks or starts a chat (closes the mobile sheet). */
   onNavigate?: () => void;
+  /** Saved reports, listed above the conversations. */
+  savedReports?: SavedReportsProps;
 }
 
 export function ChatHistoryList({
@@ -85,6 +88,7 @@ export function ChatHistoryList({
   onRenameChat,
   onDeleteChat,
   onNavigate,
+  savedReports,
 }: ChatHistoryListProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tAgent = useTranslations("agent");
@@ -284,6 +288,9 @@ export function ChatHistoryList({
         aria-label={tAgent("chat_history")}
         className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
       >
+        {savedReports !== undefined && (
+          <SavedReportsList {...savedReports} onNavigate={onNavigate} />
+        )}
         {renderList()}
       </nav>
 

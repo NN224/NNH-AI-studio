@@ -14,6 +14,12 @@ import { cn } from "@/lib/utils";
 import { hasPendingApproval } from "./tool-parts";
 import type { AssistantQuotas } from "./starter-cost";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
+import type {
+  AssistantReportDetail,
+  AssistantReportSummary,
+} from "@/app/data/assistant-reports";
+import type { ReportKind } from "@/lib/assistant/reports/types";
+import { ReportViewer } from "./report-viewer";
 
 const hasValue = (value: string | null | undefined): value is string =>
   value !== null && value !== undefined && value.trim() !== "";
@@ -21,6 +27,19 @@ const hasValue = (value: string | null | undefined): value is string =>
 // ============================================================================
 // Types
 // ============================================================================
+
+export interface ChatReportsProps {
+  list: AssistantReportSummary[];
+  /** The ?report= id in the URL, or null when the chat is shown. */
+  openId: string | null;
+  /** The opened report; null with an openId means it could not be read. */
+  open: AssistantReportDetail | null;
+  onOpen: (reportId: string) => void;
+  onClose: () => void;
+  onDelete: (reportId: string) => Promise<void>;
+  onCreate: (kind: ReportKind) => void;
+  creatingKind: ReportKind | null;
+}
 
 interface ChatInterfaceProps {
   /**
@@ -84,6 +103,8 @@ interface ChatInterfaceProps {
     rating: number;
     comment: string;
   }) => void;
+  /** Saved reports: sidebar list, viewer and the Create group. */
+  reports?: ChatReportsProps;
   className?: string;
 }
 
@@ -129,6 +150,7 @@ export function ChatInterface({
   onApproveReply,
   onApproveToolAction,
   onActionClick,
+  reports,
   className,
 }: ChatInterfaceProps): React.JSX.Element {
   const tOverview = useTranslations("overview_page");
@@ -143,6 +165,12 @@ export function ChatInterface({
   useEffect(() => {
     setSentThisSession(0);
   }, [chatRemaining]);
+
+  // A report opens at its top, not at the chat's scroll position.
+  const openReportId = reports?.openId ?? null;
+  useEffect(() => {
+    if (openReportId !== null) scrollRef.current?.scrollTo({ top: 0 });
+  }, [openReportId, scrollRef]);
 
   const isFiniteQuota = Number.isFinite(chatLimit);
   const effectiveRemaining = isFiniteQuota
@@ -184,14 +212,26 @@ export function ChatInterface({
     isCreatingChat,
     isChatBusy: isLoading || isLoadingHistory,
     onChatSelect: (id: string): void => {
+      reports?.onClose();
       void handleSelectChat(id);
     },
     onNewChat: (): void => {
+      reports?.onClose();
       void createNewChat();
     },
     onRenameChat: renameChat,
     onDeleteChat: deleteChat,
+    savedReports:
+      reports === undefined
+        ? undefined
+        : {
+            reports: reports.list,
+            activeReportId: reports.openId,
+            onOpenReport: reports.onOpen,
+            onDeleteReport: reports.onDelete,
+          },
   };
+  const isReportOpen = reports !== undefined && reports.openId !== null;
 
   const renderChatBody = (): React.JSX.Element => {
     if (isLoadingHistory) {
@@ -236,6 +276,14 @@ export function ChatInterface({
           upgradeRequired={quotaExhausted}
           quotas={quotas}
           showInput={false}
+          createReport={
+            reports === undefined
+              ? undefined
+              : {
+                  onCreateReport: reports.onCreate,
+                  creatingKind: reports.creatingKind,
+                }
+          }
         />
       );
     }
@@ -257,42 +305,53 @@ export function ChatInterface({
 
   return (
     <div className={cn("flex min-h-0 flex-1 overflow-hidden", className)}>
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-border lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-border lg:flex print:hidden">
         <ChatHistoryList {...historyProps} />
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <ChatHeader {...historyProps} />
+        <ChatHeader {...historyProps} className="print:hidden" />
 
         <div
           ref={scrollRef}
-          role="log"
-          aria-live="polite"
+          role={isReportOpen ? undefined : "log"}
+          aria-live={isReportOpen ? undefined : "polite"}
           className={cn(
             "flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-thin",
             isRtl ? "font-arabic" : "font-sans",
           )}
         >
-          {renderChatBody()}
+          {reports !== undefined && reports.openId !== null ? (
+            <ReportViewer
+              locationId={locationId}
+              report={reports.open}
+              onBack={reports.onClose}
+              onDelete={reports.onDelete}
+            />
+          ) : (
+            renderChatBody()
+          )}
         </div>
 
-        <ChatComposer
-          input={input}
-          setInput={setInput}
-          onSend={() => {
-            void onSend();
-          }}
-          onKeyDown={onKeyDown}
-          textareaRef={textareaRef}
-          isLoading={isLoading}
-          isInputDisabled={isInputDisabled}
-          approvalPending={approvalPending}
-          isGoogleConnected={isGoogleConnected}
-          chatLimit={chatLimit}
-          remaining={effectiveRemaining}
-          quotaExhausted={quotaExhausted}
-          quotas={quotas}
-        />
+        {!isReportOpen && (
+          <ChatComposer
+            input={input}
+            setInput={setInput}
+            onSend={() => {
+              void onSend();
+            }}
+            onKeyDown={onKeyDown}
+            textareaRef={textareaRef}
+            isLoading={isLoading}
+            isInputDisabled={isInputDisabled}
+            approvalPending={approvalPending}
+            isGoogleConnected={isGoogleConnected}
+            chatLimit={chatLimit}
+            remaining={effectiveRemaining}
+            quotaExhausted={quotaExhausted}
+            quotas={quotas}
+          />
+        )}
       </div>
     </div>
   );

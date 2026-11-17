@@ -5,13 +5,20 @@ import type { Metadata } from "next";
 import { getCachedAuth } from "@/lib/auth";
 import { AssistantClient } from "./assistant-client";
 import { sanitizePromptParam } from "../_components/chat/prompt-param";
+import {
+  getAssistantReport,
+  getAssistantReports,
+} from "@/app/data/assistant-reports";
 import { db } from "@/lib/db";
 import { reviews, posts, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql, or, isNull } from "drizzle-orm";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ prompt?: string | string[] }>;
+  searchParams: Promise<{
+    prompt?: string | string[];
+    report?: string | string[];
+  }>;
 }
 
 /**
@@ -137,7 +144,7 @@ export default async function AssistantPage({
   searchParams,
 }: PageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
-  const [location, { prompt }] = await Promise.all([
+  const [location, { prompt, report }] = await Promise.all([
     getLocation(locationId),
     searchParams,
   ]);
@@ -147,24 +154,35 @@ export default async function AssistantPage({
   }
 
   const now = new Date();
+  const openReportId = typeof report === "string" ? report : null;
 
   // Load computed stats, subscription entitlements, account connection status, and post dates concurrently
-  const [computedStats, entitlements, accountRows, postRows] =
-    await Promise.all([
-      computeAgentStats(locationId),
-      getEntitlements(),
-      db
-        .select({ status: googleAccounts.status })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.id, location.accountId))
-        .limit(1),
-      db
-        .select({
-          latestDate: sql<Date | null>`COALESCE(MAX(${posts.publishedAt}), MAX(${posts.createdAt}))`,
-        })
-        .from(posts)
-        .where(eq(posts.locationId, locationId)),
-    ]);
+  const [
+    computedStats,
+    entitlements,
+    accountRows,
+    postRows,
+    reports,
+    openReport,
+  ] = await Promise.all([
+    computeAgentStats(locationId),
+    getEntitlements(),
+    db
+      .select({ status: googleAccounts.status })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, location.accountId))
+      .limit(1),
+    db
+      .select({
+        latestDate: sql<Date | null>`COALESCE(MAX(${posts.publishedAt}), MAX(${posts.createdAt}))`,
+      })
+      .from(posts)
+      .where(eq(posts.locationId, locationId)),
+    getAssistantReports(locationId),
+    openReportId === null
+      ? Promise.resolve(null)
+      : getAssistantReport(locationId, openReportId),
+  ]);
 
   const postDate = postRows[0]?.latestDate
     ? new Date(postRows[0].latestDate)
@@ -206,6 +224,9 @@ export default async function AssistantPage({
       replyQuota={limitedQuota(entitlements, "aiRepliesPerMonth")}
       postQuota={limitedQuota(entitlements, "postsPerMonth")}
       initialPrompt={sanitizePromptParam(prompt)}
+      reports={reports}
+      openReportId={openReportId}
+      openReport={openReport}
     />
   );
 }

@@ -2314,3 +2314,33 @@ export const locationClaimConflicts = pgTable(
 export type LocationClaimConflict = typeof locationClaimConflicts.$inferSelect;
 export type NewLocationClaimConflict =
   typeof locationClaimConflicts.$inferInsert;
+
+// Assistant Reports - saved deliverables from the AI Assistant tab (website schema code, ...).
+// content is validated on read by lib/assistant/reports/types.ts.
+export const assistantReports = pgTable(
+  "assistant_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    locale: text("locale").notNull(),
+    status: text("status").default("ready").notNull(),
+    content: jsonb("content"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationCreatedIdx: index("assistant_reports_location_created_idx").on(
+      table.locationId,
+      table.createdAt.desc(),
+    ),
+  }),
+);
+
+export type AssistantReport = typeof assistantReports.$inferSelect;
+export type NewAssistantReport = typeof assistantReports.$inferInsert;

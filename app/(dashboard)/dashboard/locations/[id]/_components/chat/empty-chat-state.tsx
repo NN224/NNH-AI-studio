@@ -2,22 +2,20 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  BarChart3,
-  MessageSquare,
-  MessageSquareWarning,
-  PenLine,
-  ShieldCheck,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
-import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
-import { CapabilitiesList } from "./capabilities-list";
+import { Card } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
+import {
+  CreateReportCards,
+  type CreateReportProps,
+} from "./create-report-cards";
 import { starterCostKey, type AssistantQuotas } from "./starter-cost";
-import { buildQuickActions, type QuickActionsState } from "./quick-actions";
+import {
+  buildStarterSuggestions,
+  type Suggestion,
+} from "./starter-suggestions";
 
 export interface LocationStats {
   rating: number;
@@ -41,27 +39,120 @@ interface EmptyChatStateProps {
   quotas?: AssistantQuotas;
   /** Kept for callers; the composer always lives in ChatInterface. */
   showInput?: boolean;
+  /** Report tasks for the Create group; the group is hidden without them. */
+  createReport?: CreateReportProps;
 }
 
-interface Suggestion {
-  id: string;
+interface StarterProps {
+  suggestion: Suggestion;
+  disabled: boolean;
+  quotas: AssistantQuotas;
+  onPick: (prompt: string) => void;
+}
+
+function StarterGroup({
+  title,
+  children,
+}: {
   title: string;
-  description: string;
-  prompt: string;
-  Icon: LucideIcon;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <section className="mt-8">
+      <h3 dir="auto" className="mb-2 text-xs font-medium text-ui-7">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
 }
 
-const MAX_SUGGESTIONS = 4;
+function StarterText({
+  suggestion,
+  quotas,
+}: Pick<StarterProps, "suggestion" | "quotas">): React.JSX.Element {
+  const tAgent = useTranslations("agent");
+  const costKey = starterCostKey(suggestion.id, quotas);
+  return (
+    <span className="min-w-0 flex-1">
+      <span dir="auto" className="block text-sm font-medium text-ui-9">
+        {suggestion.title}
+      </span>
+      <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
+        {suggestion.description}
+      </span>
+      {costKey !== null && (
+        <span dir="auto" className="mt-1 block text-xs text-ui-6">
+          {tAgent(costKey)}
+        </span>
+      )}
+    </span>
+  );
+}
 
-// Same subject, same colour as the rest of the dashboard: reviews amber, posts blue, profile green.
-const ICON_TONES = new Map<LucideIcon, IconChipTone>([
-  [AlertTriangle, "danger"],
-  [MessageSquareWarning, "danger"],
-  [MessageSquare, "warning"],
-  [PenLine, "info"],
-  [SlidersHorizontal, "success"],
-  [BarChart3, "brand"],
-]);
+/** The one wide row holding the view's single filled orange button. */
+function UrgentRow({
+  suggestion,
+  disabled,
+  quotas,
+  onPick,
+}: StarterProps): React.JSX.Element {
+  const t = useTranslations("assistant_reports");
+  return (
+    <Card size="compact" className="flex-row flex-wrap items-center gap-3">
+      <IconChip icon={suggestion.Icon} tone={suggestion.tone} />
+      <StarterText suggestion={suggestion} quotas={quotas} />
+      <Button
+        type="button"
+        disabled={disabled}
+        onClick={() => onPick(suggestion.prompt)}
+        className="w-full sm:w-auto"
+      >
+        {t("start")}
+      </Button>
+    </Card>
+  );
+}
+
+function StarterButton({
+  suggestion,
+  disabled,
+  quotas,
+  onPick,
+}: StarterProps): React.JSX.Element {
+  return (
+    <Button
+      type="button"
+      disabled={disabled}
+      onClick={() => onPick(suggestion.prompt)}
+      variant="outline"
+      size="auto"
+      className="flex items-start gap-3 whitespace-normal px-4 py-3 text-start"
+    >
+      <IconChip icon={suggestion.Icon} tone={suggestion.tone} size="sm" />
+      <StarterText suggestion={suggestion} quotas={quotas} />
+    </Button>
+  );
+}
+
+function UpgradeLine(): React.JSX.Element {
+  const tAgent = useTranslations("agent");
+  return (
+    <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
+      {tAgent("quota_reached_short")}{" "}
+      <Button
+        asChild
+        variant="ghost"
+        size="auto"
+        className="text-muted-foreground hover:text-foreground"
+      >
+        <Link href="/pricing" className="underline-offset-4 hover:underline">
+          {tAgent("upgrade_for_unlimited")}
+        </Link>
+      </Button>
+    </p>
+  );
+}
 
 export function EmptyChatState({
   stats = null,
@@ -69,8 +160,10 @@ export function EmptyChatState({
   onSuggestedPrompt,
   upgradeRequired = false,
   quotas = { chatLimited: false, replies: null, posts: null },
+  createReport,
 }: EmptyChatStateProps): React.JSX.Element {
   const tAgent = useTranslations("agent");
+  const tReports = useTranslations("assistant_reports");
 
   const name = locationName.trim();
   const rating = Number(stats?.rating ?? 0).toFixed(1);
@@ -85,65 +178,21 @@ export function EmptyChatState({
         ? tAgent("greeting_no_name_with_pending", { rating, total, pending })
         : tAgent("greeting_no_name_all_replied", { rating, total });
 
-  const quickActionsState: QuickActionsState = {
-    negativeUnreplied: stats?.negativeUnreplied,
-    pendingReplies: stats?.pendingReplies,
-    daysSinceLastPost: stats?.daysSinceLastPost,
-    rating: stats?.rating,
-    totalReviews: stats?.totalReviews,
+  const { urgent, starters } = buildStarterSuggestions(
+    {
+      negativeUnreplied: stats?.negativeUnreplied,
+      pendingReplies: stats?.pendingReplies,
+      daysSinceLastPost: stats?.daysSinceLastPost,
+      rating: stats?.rating,
+      totalReviews: stats?.totalReviews,
+    },
+    (key, params) => tAgent(key, params),
+  );
+  const starterProps = {
+    disabled: upgradeRequired,
+    quotas,
+    onPick: (prompt: string): void => onSuggestedPrompt?.(prompt),
   };
-  const contextActions = buildQuickActions(quickActionsState, (key, params) =>
-    tAgent(key, params),
-  );
-
-  const capability = (
-    key: "reviews" | "post" | "profile" | "numbers" | "complaints",
-    Icon: LucideIcon,
-  ): Suggestion => ({
-    id: key,
-    title: tAgent(`capability_${key}_title`),
-    description: tAgent(`capability_${key}_desc`),
-    prompt: tAgent(`capability_${key}_prompt`),
-    Icon,
-  });
-
-  // What needs doing at this venue right now comes first, then what the assistant can do in general.
-  const suggestions: Suggestion[] = [];
-  const replyAction = contextActions.find(
-    (a) => a.id === "reply_unhappy" || a.id === "draft_replies",
-  );
-  if (replyAction !== undefined) {
-    suggestions.push({
-      id: replyAction.id,
-      title: replyAction.label,
-      description: tAgent("capability_reviews_desc"),
-      prompt: replyAction.prompt,
-      Icon: replyAction.id === "reply_unhappy" ? AlertTriangle : MessageSquare,
-    });
-  }
-  const postAction = contextActions.find((a) => a.id === "weekend_post");
-  if (postAction !== undefined) {
-    suggestions.push({
-      id: postAction.id,
-      title: postAction.label,
-      description: tAgent("capability_post_desc"),
-      prompt: postAction.prompt,
-      Icon: PenLine,
-    });
-  }
-  const general: Suggestion[] = [
-    ...(replyAction === undefined
-      ? [capability("reviews", MessageSquare)]
-      : []),
-    ...(postAction === undefined ? [capability("post", PenLine)] : []),
-    capability("profile", SlidersHorizontal),
-    capability("numbers", BarChart3),
-    capability("complaints", MessageSquareWarning),
-  ];
-  for (const item of general) {
-    if (suggestions.length >= MAX_SUGGESTIONS) break;
-    suggestions.push(item);
-  }
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
@@ -162,46 +211,29 @@ export function EmptyChatState({
           </p>
         )}
 
-        <div className="mt-8 grid gap-2 sm:grid-cols-2">
-          {suggestions.map(({ id, title, description, prompt, Icon }) => {
-            const costKey = starterCostKey(id, quotas);
-            return (
-              <Button
-                key={id}
-                type="button"
-                disabled={upgradeRequired}
-                onClick={() => onSuggestedPrompt?.(prompt)}
-                variant="outline"
-                size="auto"
-                className="flex items-start gap-3 whitespace-normal px-4 py-3 text-start"
-              >
-                <IconChip
-                  icon={Icon}
-                  tone={ICON_TONES.get(Icon) ?? "brand"}
-                  size="sm"
-                />
-                <span className="min-w-0">
-                  <span
-                    dir="auto"
-                    className="block text-sm font-medium text-ui-9"
-                  >
-                    {title}
-                  </span>
-                  <span dir="auto" className="mt-0.5 block text-xs text-ui-6">
-                    {description}
-                  </span>
-                  {costKey !== null && (
-                    <span dir="auto" className="mt-1 block text-xs text-ui-6">
-                      {tAgent(costKey)}
-                    </span>
-                  )}
-                </span>
-              </Button>
-            );
-          })}
-        </div>
+        {urgent !== null && (
+          <StarterGroup title={tReports("group_needs_you")}>
+            <UrgentRow suggestion={urgent} {...starterProps} />
+          </StarterGroup>
+        )}
 
-        <CapabilitiesList />
+        <StarterGroup title={tReports("group_ask")}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {starters.map((suggestion) => (
+              <StarterButton
+                key={suggestion.id}
+                suggestion={suggestion}
+                {...starterProps}
+              />
+            ))}
+          </div>
+        </StarterGroup>
+
+        {createReport !== undefined && (
+          <StarterGroup title={tReports("group_create")}>
+            <CreateReportCards {...createReport} />
+          </StarterGroup>
+        )}
 
         <p dir="auto" className="mt-6 flex items-start gap-2 text-xs text-ui-6">
           <ShieldCheck
@@ -211,24 +243,7 @@ export function EmptyChatState({
           {tAgent("trust_line")}
         </p>
 
-        {upgradeRequired && (
-          <p dir="auto" className="mt-4 text-center text-sm text-ui-7">
-            {tAgent("quota_reached_short")}{" "}
-            <Button
-              asChild
-              variant="ghost"
-              size="auto"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <Link
-                href="/pricing"
-                className="underline-offset-4 hover:underline"
-              >
-                {tAgent("upgrade_for_unlimited")}
-              </Link>
-            </Button>
-          </p>
-        )}
+        {upgradeRequired && <UpgradeLine />}
       </div>
     </div>
   );

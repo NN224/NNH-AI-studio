@@ -1,0 +1,153 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowLeft, Copy, FileText, Printer, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
+import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
+import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
+import { jsonLdScriptTag } from "@/lib/assistant/reports/local-business-schema";
+import type { ReportBody } from "@/lib/assistant/reports/types";
+import type { AssistantReportDetail } from "@/app/data/assistant-reports";
+import { DeleteReportDialog } from "./delete-report-dialog";
+import { SchemaReportBody } from "./schema-report-body";
+
+interface ReportViewerProps {
+  locationId: string;
+  /** null when the report in the URL could not be read. */
+  report: AssistantReportDetail | null;
+  onBack: () => void;
+  onDelete: (reportId: string) => Promise<void>;
+}
+
+// One body component and one copy text per kind.
+function ReportBodyView({
+  locationId,
+  body,
+}: {
+  locationId: string;
+  body: ReportBody;
+}): React.JSX.Element {
+  switch (body.kind) {
+    case "schema":
+      return (
+        <SchemaReportBody locationId={locationId} content={body.content} />
+      );
+  }
+}
+
+function copyText(body: ReportBody): string {
+  switch (body.kind) {
+    case "schema":
+      return jsonLdScriptTag(body.content.jsonLd);
+  }
+}
+
+/** A saved report in place of the chat log. */
+export function ReportViewer(props: ReportViewerProps): React.JSX.Element {
+  const t = useTranslations("assistant_reports");
+  if (props.report === null) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground">
+        <span dir="auto">{t("unreadable")}</span>
+        <Button variant="outline" size="sm" onClick={props.onBack}>
+          {t("back_to_chat")}
+        </Button>
+      </div>
+    );
+  }
+  return <OpenReport {...props} report={props.report} />;
+}
+
+function OpenReport({
+  locationId,
+  report,
+  onBack,
+  onDelete,
+}: ReportViewerProps & {
+  report: AssistantReportDetail;
+}): React.JSX.Element {
+  const t = useTranslations("assistant_reports");
+  const locale = useLocale();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const entry = catalogueEntry(report.kind);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+    new Date(report.createdAt),
+  );
+
+  return (
+    <article className="mx-auto w-full max-w-3xl px-4 py-6">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onBack}
+        className="-ms-2 text-muted-foreground print:hidden"
+      >
+        <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
+        {t("back_to_chat")}
+      </Button>
+
+      <header className="mt-3 flex flex-wrap items-start gap-3">
+        <IconChip
+          icon={entry?.icon ?? FileText}
+          tone={entry?.tone ?? "brand"}
+        />
+        <div className="min-w-0 flex-1">
+          <h2 dir="auto" className="text-lg font-semibold text-ui-12">
+            {report.title}
+          </h2>
+          <p className="text-xs text-ui-6">{date}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          {/* The schema body has its own "Copy code" button beside the code. */}
+          {report.body.kind !== "schema" && (
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              onClick={() =>
+                void copyTextWithToast(copyText(report.body), {
+                  success: t("copied"),
+                  error: t("copy_failed"),
+                })
+              }
+            >
+              <Copy aria-hidden="true" />
+              {t("copy")}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => window.print()}
+          >
+            <Printer aria-hidden="true" />
+            {t("print")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon-sm"
+            aria-label={t("delete_report")}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+
+      <div className="mt-6">
+        <ReportBodyView locationId={locationId} body={report.body} />
+      </div>
+
+      <DeleteReportDialog
+        reportId={confirmingDelete ? report.id : null}
+        onClose={() => setConfirmingDelete(false)}
+        onDelete={onDelete}
+      />
+    </article>
+  );
+}

@@ -33,8 +33,12 @@ export function ChatHeader({
   const currentChat = listProps.chatList.find(
     (chat) => chat.id === listProps.currentChatId,
   );
+  const openReport = listProps.savedReports?.reports.find(
+    (report) => report.id === listProps.savedReports?.activeReportId,
+  );
   const title =
-    currentChat !== undefined ? getChatTitle(currentChat) : t("new_chat");
+    openReport?.title ??
+    (currentChat !== undefined ? getChatTitle(currentChat) : t("new_chat"));
 
   return (
     <div

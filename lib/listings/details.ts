@@ -40,7 +40,7 @@ function addressLine(address: LocationAddress | null): string {
 }
 
 /** The profile's website without the utm_* tags that belong to its Google link only. */
-function websiteWithoutTracking(value: string): string {
+export function websiteWithoutTracking(value: string): string {
   if (!URL.canParse(value)) return value;
   const url = new URL(value);
   [...url.searchParams.keys()]

@@ -16,6 +16,11 @@ import {
   type ApprovedAgentToolActionInput,
   type ApprovedAgentToolActionName,
 } from "@/app/actions/agent-tool-actions";
+import type {
+  AssistantReportDetail,
+  AssistantReportSummary,
+} from "@/app/data/assistant-reports";
+import { useAssistantReports } from "./use-assistant-reports";
 
 interface AssistantClientProps {
   locationId: string;
@@ -39,6 +44,10 @@ interface AssistantClientProps {
   postQuota?: { remaining: number; limit: number } | null;
   /** Already sanitised `?prompt=` text to put in the composer. */
   initialPrompt?: string;
+  /** Saved reports of this location and the one opened by ?report=. */
+  reports?: AssistantReportSummary[];
+  openReportId?: string | null;
+  openReport?: AssistantReportDetail | null;
 }
 
 export function AssistantClient({
@@ -61,6 +70,9 @@ export function AssistantClient({
   replyQuota = null,
   postQuota = null,
   initialPrompt = "",
+  reports = [],
+  openReportId = null,
+  openReport = null,
 }: AssistantClientProps): React.JSX.Element {
   const tOverview = useTranslations("overview_page");
   const tAgent = useTranslations("agent");
@@ -103,6 +115,13 @@ export function AssistantClient({
   } = useChatManagement({
     locationId,
     tabName: "assistant",
+  });
+
+  const reportsView = useAssistantReports({
+    locationId,
+    reports,
+    openReportId,
+    openReport,
   });
 
   // Fill the composer from ?prompt= without sending, then drop it from the URL.
@@ -272,6 +291,7 @@ export function AssistantClient({
         onApproveReply={handleApproveReply}
         onApproveToolAction={handleApproveToolAction}
         onActionClick={handleActionClick}
+        reports={reportsView}
         className="flex-1"
       />
 
