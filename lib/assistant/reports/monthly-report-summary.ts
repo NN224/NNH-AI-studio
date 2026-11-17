@@ -3,6 +3,7 @@
 // shape, and the check that every number it writes is one of the numbers it was given.
 import { z } from "zod";
 import type { MonthlyReportContent, MonthlyRow } from "./types";
+import { cleanModelText as clean, numbersIn } from "./text-checks";
 
 const MONTHLY_SUMMARY_LIMITS = {
   sentences: 4,
@@ -88,26 +89,6 @@ export function summaryFacts(content: MonthlyReportContent): string {
     section("Reviews dated in the month", reviewLines),
     section("Posts", posts === null ? null : [rowLine(posts)]),
   ].join("\n\n");
-}
-
-const INDIC_DIGIT = /[٠-٩۰-۹]/g;
-
-/** Every number written in a text, with Arabic-Indic digits and separators normalised. */
-export function numbersIn(text: string): number[] {
-  const normal = text
-    // Both digit blocks end in 0-9 in their low four bits.
-    .replace(INDIC_DIGIT, (d) => String(d.charCodeAt(0) & 0xf))
-    .replace(/٫/g, ".")
-    .replace(/(\d)[,٬](?=\d{3}(?!\d))/g, "$1");
-  return (normal.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-}
-
-function clean(text: string): string {
-  return text
-    .replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, "")
-    .replace(/[!¡]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 const asSentence = (text: string): string =>

@@ -11,6 +11,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+  createActionPlanReportAction,
   createAuditReportAction,
   createCategoryCheckReportAction,
   createMonthlyReportAction,
@@ -38,6 +39,7 @@ const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   search_terms: createSearchTermsReportAction,
   categories: createCategoryCheckReportAction,
   monthly_report: createMonthlyReportAction,
+  action_plan: createActionPlanReportAction,
 };
 
 interface UseAssistantReportsInput {

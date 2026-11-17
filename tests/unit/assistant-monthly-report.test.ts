@@ -7,10 +7,10 @@ import {
   type PerformanceMonth,
 } from "@/lib/assistant/reports/monthly-report";
 import {
-  numbersIn,
   summaryFacts,
   verifyMonthlySummary,
 } from "@/lib/assistant/reports/monthly-report-summary";
+import { numbersIn } from "@/lib/assistant/reports/text-checks";
 import { monthlyReportPlainText } from "@/lib/assistant/reports/monthly-report-text";
 import { parseReportBody } from "@/lib/assistant/reports/types";
 

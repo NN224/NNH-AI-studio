@@ -11,6 +11,7 @@ export const REPORT_KINDS = [
   "search_terms",
   "categories",
   "monthly_report",
+  "action_plan",
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -52,6 +53,8 @@ const AUDIT_TABS = [
   "posts",
   "listings",
   "performance",
+  // The Assistant tab itself, where the reports are made (the action plan's monthly report).
+  "assistant",
 ] as const;
 /** Chat prompts an audit row may open; each maps to an existing prompt message. */
 export const AUDIT_PROMPTS = ["write_post"] as const;
@@ -278,6 +281,57 @@ const monthlyReportContent = z.object({
 });
 export type MonthlyReportContent = z.infer<typeof monthlyReportContent>;
 
+/** Habits every plan may carry, each with its own sentence and tab (action_plan_routine.*). */
+export const ACTION_PLAN_ROUTINES = [
+  "weekly_post",
+  "reply_reviews",
+  "monthly_report",
+  "search_terms",
+  "photos",
+] as const;
+export type ActionPlanRoutine = (typeof ACTION_PLAN_ROUTINES)[number];
+
+// What an action answers. Audit findings keep ids and params so "Why" renders in the reader's
+// language; theme titles are kept as the review analysis wrote them.
+const actionPlanWhy = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("audit"), finding: auditFinding }),
+  z.object({ kind: z.literal("complaint"), title: z.string().min(1), count }),
+  z.object({ kind: z.literal("praise"), title: z.string().min(1), count }),
+  z.object({
+    kind: z.literal("routine"),
+    routine: z.enum(ACTION_PLAN_ROUTINES),
+  }),
+]);
+export type ActionPlanWhy = z.infer<typeof actionPlanWhy>;
+
+// Title and detail are written in the creation locale; source, why and action come from code.
+const actionPlanItem = z.object({
+  month: z.number().int().min(1).max(3),
+  title: z.string().min(1),
+  detail: z.string(),
+  /** The source ref the action cites (A1, C1, P1, R1). */
+  source: z.string().min(1),
+  why: actionPlanWhy,
+  action: auditAction,
+  /** Added by code: a "fix first" finding the model left out. */
+  added: z.boolean(),
+});
+export type ActionPlanItem = z.infer<typeof actionPlanItem>;
+
+const actionPlanContent = z.object({
+  /** The first day of month 1 (the day after the plan was made, in Dubai time). */
+  start: isoDay,
+  items: z.array(actionPlanItem),
+  /** What the plan could draw on besides routines. */
+  inputs: z.object({
+    findings: count,
+    themes: count,
+    /** False when no saved review analysis of this venue existed. */
+    reviewAnalysis: z.boolean(),
+  }),
+});
+export type ActionPlanContent = z.infer<typeof actionPlanContent>;
+
 // One member per kind that is built.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
@@ -293,6 +347,7 @@ const reportBody = z.discriminatedUnion("kind", [
     kind: z.literal("monthly_report"),
     content: monthlyReportContent,
   }),
+  z.object({ kind: z.literal("action_plan"), content: actionPlanContent }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 

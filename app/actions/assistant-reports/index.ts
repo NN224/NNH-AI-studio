@@ -19,6 +19,7 @@ import {
   loadReviewAnalysisContent,
 } from "./ai-loaders";
 import { loadMonthlyReportContent } from "./monthly-loader";
+import { loadActionPlanContent } from "./action-plan-loader";
 
 export const createSchemaReportAction = createReportAction(
   "schema",
@@ -53,6 +54,11 @@ export const createCategoryCheckReportAction = createReportAction(
 export const createMonthlyReportAction = createReportAction(
   "monthly_report",
   loadMonthlyReportContent,
+);
+
+export const createActionPlanReportAction = createReportAction(
+  "action_plan",
+  loadActionPlanContent,
 );
 
 export const deleteReportAction = createSafeAction(

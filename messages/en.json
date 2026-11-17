@@ -3434,7 +3434,8 @@
     "posting_plan_failed": "The posting plan could not be written. Nothing was saved or counted. Please try again.",
     "search_terms_failed": "Google's search terms could not be loaded. Nothing was saved. Please try again in a few minutes.",
     "search_terms_none": "Google has no search terms for your profile in the last three months. Nothing was saved.",
-    "monthly_report_failed": "Your Google performance numbers and reviews could not be loaded. Nothing was saved. Please try again in a few minutes."
+    "monthly_report_failed": "Your Google performance numbers and reviews could not be loaded. Nothing was saved. Please try again in a few minutes.",
+    "action_plan_failed": "The 90-day plan could not be written. Nothing was saved or counted. Please try again."
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -3982,6 +3983,7 @@
     "audit_action_listings": "Open Listings",
     "audit_action_performance": "Open Performance",
     "audit_action_write_post": "Write a post with the assistant",
+    "audit_action_assistant": "Open the Assistant",
     "audit_findings": {
       "primary_category": "Your profile has no main category.",
       "additional_categories": "Your profile has no additional categories.",
@@ -4145,6 +4147,28 @@
     "monthly_report_row_reviews_low": "New reviews with 1 to 3 stars",
     "monthly_report_row_posts": "Posts published",
     "monthly_report_standing": "Overall on your profile: {rating} from {count, plural, one {# review} other {# reviews}}.",
-    "monthly_report_standing_count": "{count, plural, one {# review} other {# reviews}} on your profile in total."
+    "monthly_report_standing_count": "{count, plural, one {# review} other {# reviews}} on your profile in total.",
+    "action_plan_title": "90-day action plan",
+    "action_plan_card_desc": "A short list of actions for each of the next three months, built from a fresh audit and your latest review analysis, each with the place in the app to do it.",
+    "action_plan_pending": "Building your plan…",
+    "action_plan_intro": "Actions for the next three months, built from your profile audit and guest feedback on the day this plan was created. AI chose and worded the actions, and the app checked each one against its source. Nothing is done automatically: each action opens the place in the app where you do it.",
+    "action_plan_note_no_analysis": "Create a review analysis first to add guest feedback to the plan.",
+    "action_plan_note_routines": "Nothing on your profile needs fixing today, so this plan keeps up your regular routines.",
+    "action_plan_tile_actions": "Actions planned",
+    "action_plan_tile_months": "Months",
+    "action_plan_tile_sourced": "From the audit and reviews",
+    "action_plan_tile_routines": "Routines",
+    "action_plan_month": "Month {month} · {range}",
+    "action_plan_why": "Why: {why}",
+    "action_plan_added_detail": "This is marked Fix first in your audit, so the app added it to month 1.",
+    "action_plan_theme_complaint": "Guests complain about: {title} ({count, plural, one {# review} other {# reviews}}).",
+    "action_plan_theme_praise": "Guests praise: {title} ({count, plural, one {# review} other {# reviews}}).",
+    "action_plan_routine": {
+      "weekly_post": "Publish a post every week. The app counts your posts as up to date when the last one is 7 days old or newer.",
+      "reply_reviews": "Reply to new reviews as they come in.",
+      "monthly_report": "Check how your profile did last month in the monthly report.",
+      "search_terms": "Review the search terms people use to find you each month.",
+      "photos": "Add new photos of your venue."
+    }
   }
 }

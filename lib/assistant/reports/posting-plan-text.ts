@@ -20,6 +20,10 @@ const dayNumber = (day: string): number =>
 const dayOf = (n: number): string =>
   new Date(n * DAY_MS).toISOString().slice(0, 10);
 
+/** The calendar day a number of days after day (YYYY-MM-DD). */
+export const addDays = (day: string, days: number): string =>
+  dayOf(dayNumber(day) + days);
+
 /** Items grouped in 7-day weeks from the plan's start; weeks without items are left out. */
 export function planWeeks(content: PostingPlanContent): PlanWeek[] {
   const start = dayNumber(content.start);
@@ -46,20 +50,26 @@ export function formatPlanDay(
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
-/** "Week 1 · Nov 18 – 24" (one range, as the reader's language writes it). */
+/** "Nov 18 – 24" (one range, as the reader's language writes it). */
+export function formatDayRange(
+  from: string,
+  to: string,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(getBcp47Locale(locale), {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+}
+
+/** "Week 1 · Nov 18 – 24". */
 export function planWeekHeading(
   week: PlanWeek,
   t: AuditTranslate,
   locale: string,
 ): string {
-  const range = new Intl.DateTimeFormat(getBcp47Locale(locale), {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).formatRange(
-    new Date(`${week.from}T00:00:00Z`),
-    new Date(`${week.to}T00:00:00Z`),
-  );
+  const range = formatDayRange(week.from, week.to, locale);
   return t("posting_plan_week", { week: week.week, range });
 }
 

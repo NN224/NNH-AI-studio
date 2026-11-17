@@ -148,3 +148,5 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    `.scratch/component-cleanup/plan.md`. Split each one when doing real work in that page.
 
 2026-11-17: AI Assistant reports, first batch deployed to nnh.ae from main bc48b2b1: saved reports with four kinds (website schema code, profile audit, review analysis, 4-week posting plan). Decision `docs/decisions/2026-11-17-assistant-reports.md`, steps in `docs/log/2026-11-17.md`. Migration 0071 (`assistant_reports`) is already applied to production. Plan limit `aiReportsPerMonth` is provisional until the owner confirms it.
+
+2026-11-17 (later): second batch of assistant reports on DEV, not deployed: search terms, category check, monthly report, 90-day action plan (eight kinds in all). Steps in `docs/log/2026-11-17.md`.

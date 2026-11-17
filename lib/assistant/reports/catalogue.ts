@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileBarChart,
   FileCode2,
+  ListChecks,
   MessageSquareText,
   Search,
   Tags,
@@ -25,7 +26,8 @@ interface ReportCatalogueEntry {
     | "posting_plan_title"
     | "search_terms_title"
     | "categories_title"
-    | "monthly_report_title";
+    | "monthly_report_title"
+    | "action_plan_title";
   /** Says what the owner receives. */
   descriptionKey:
     | "schema_card_desc"
@@ -34,14 +36,16 @@ interface ReportCatalogueEntry {
     | "posting_plan_card_desc"
     | "search_terms_card_desc"
     | "categories_card_desc"
-    | "monthly_report_card_desc";
+    | "monthly_report_card_desc"
+    | "action_plan_card_desc";
   /** Calls a model, so it counts against aiReportsPerMonth. */
   usesAi?: true;
   /** What the card says while the report is being made; "creating" when absent. */
   pendingKey?:
     | "review_analysis_pending"
     | "posting_plan_pending"
-    | "monthly_report_pending";
+    | "monthly_report_pending"
+    | "action_plan_pending";
   /** The AI cost line under the card; "review_analysis_quota" when absent. */
   quotaKey?: "monthly_report_quota";
 }
@@ -113,6 +117,17 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     tone: "success",
     titleKey: "schema_title",
     descriptionKey: "schema_card_desc",
+  },
+  // Actions to take, so brand orange (the colour of action). Last in the list, it sits beside
+  // the green schema and under the blue search terms, touching neither orange card.
+  {
+    kind: "action_plan",
+    icon: ListChecks,
+    tone: "brand",
+    titleKey: "action_plan_title",
+    descriptionKey: "action_plan_card_desc",
+    usesAi: true,
+    pendingKey: "action_plan_pending",
   },
 ];
 

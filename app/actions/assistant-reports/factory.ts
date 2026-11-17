@@ -16,6 +16,7 @@ import { logger } from "@/lib/logger";
 import { trackAIUsage } from "@/lib/ai/track-usage";
 import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
 import type {
+  ActionPlanContent,
   AuditReportContent,
   CategoryCheckContent,
   MonthlyReportContent,
@@ -36,7 +37,8 @@ type ReportContent =
   | PostingPlanContent
   | SearchTermsReportContent
   | CategoryCheckContent
-  | MonthlyReportContent;
+  | MonthlyReportContent
+  | ActionPlanContent;
 
 /** Tokens of the model call behind a report; logged once the report is saved. */
 export interface ReportUsage {

@@ -26,7 +26,7 @@ import type {
 } from "@/lib/assistant/reports/types";
 
 // What a finding's severity looks like: the status tokens, as on every tab.
-const SEVERITY_LOOK: Record<
+export const SEVERITY_LOOK: Record<
   AuditSeverity,
   { icon: LucideIcon; tone: IconChipTone }
 > = {
@@ -46,6 +46,7 @@ const TAB_PATH: Record<Extract<AuditAction, { kind: "tab" }>["tab"], string> = {
   posts: "posts",
   listings: "listings",
   performance: "insights?tab=performance",
+  assistant: "assistant",
 };
 
 // Each chat prompt reuses the quick action's wording (agent namespace).
@@ -78,7 +79,10 @@ export function Tile({
   );
 }
 
-function useActionHref(locationId: string): (action: AuditAction) => string {
+/** The link of an audit or plan action. */
+export function useActionHref(
+  locationId: string,
+): (action: AuditAction) => string {
   const tAgent = useTranslations("agent");
   const base = `/dashboard/locations/${locationId}`;
   return (action) =>

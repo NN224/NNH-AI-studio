@@ -9,6 +9,7 @@ import {
   parseReportBody,
   type ReportBody,
   type ReportKind,
+  type ReviewAnalysisContent,
 } from "@/lib/assistant/reports/types";
 
 export interface AssistantReportSummary {
@@ -107,3 +108,26 @@ export const getAssistantReport = cache(
     };
   },
 );
+
+/** The newest readable review analysis of this location by this user (server actions pass ctx.user.id). */
+export async function getLatestReviewAnalysis(
+  userId: string,
+  locationId: string,
+): Promise<ReviewAnalysisContent | null> {
+  const [row] = await db
+    .select({ content: assistantReports.content })
+    .from(assistantReports)
+    .innerJoin(locations, eq(assistantReports.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(
+        ownedBy(userId, locationId),
+        eq(assistantReports.kind, "review_analysis"),
+      ),
+    )
+    .orderBy(desc(assistantReports.createdAt))
+    .limit(1);
+  if (row === undefined) return null;
+  const body = parseReportBody("review_analysis", row.content);
+  return body?.kind === "review_analysis" ? body.content : null;
+}

@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { cleanGeneratedPostContent } from "@/lib/ai/prompts/post-generator";
 import { GOOGLE_POST_MAX_CHARS } from "@/lib/posts/post-ai-helpers";
+import { addDays } from "./posting-plan-text";
 import type { PostingPlanItem } from "./types";
 
 export const POSTING_PLAN_LIMITS = {
@@ -26,7 +27,6 @@ export const POSTING_PLAN_LIMITS = {
 /** Days after tomorrow of each slot: two fixed weekdays, 3 then 4 days apart. */
 const SLOT_OFFSETS = [0, 3, 7, 10, 14, 17, 21, 24] as const;
 const PLAN_TIME_ZONE = "Asia/Dubai";
-const DAY_MS = 86_400_000;
 
 /** Everything the model is told about the venue. */
 export interface PlanPromptInput {
@@ -68,11 +68,6 @@ export const postingPlanModelSchema = z.object({
   ),
 });
 export type PostingPlanModelOutput = z.infer<typeof postingPlanModelSchema>;
-
-const addDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
 
 /** Tomorrow in Dubai time and the eight slot dates from it (YYYY-MM-DD). */
 export function planSlotDates(now: Date): { start: string; dates: string[] } {
