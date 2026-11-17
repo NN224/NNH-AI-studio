@@ -8,8 +8,13 @@ import { IconChip } from "@/components/ui/icon-chip";
 import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
 import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
 import { jsonLdScriptTag } from "@/lib/assistant/reports/local-business-schema";
+import {
+  auditPlainText,
+  type AuditTranslate,
+} from "@/lib/assistant/reports/audit-text";
 import type { ReportBody } from "@/lib/assistant/reports/types";
 import type { AssistantReportDetail } from "@/app/data/assistant-reports";
+import { AuditReportBody } from "./audit-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
 import { SchemaReportBody } from "./schema-report-body";
 
@@ -34,13 +39,18 @@ function ReportBodyView({
       return (
         <SchemaReportBody locationId={locationId} content={body.content} />
       );
+    case "audit":
+      return <AuditReportBody locationId={locationId} content={body.content} />;
   }
 }
 
-function copyText(body: ReportBody): string {
+function copyText(report: AssistantReportDetail, t: AuditTranslate): string {
+  const { body } = report;
   switch (body.kind) {
     case "schema":
       return jsonLdScriptTag(body.content.jsonLd);
+    case "audit":
+      return auditPlainText(report.title, body.content, t);
   }
 }
 
@@ -108,7 +118,7 @@ function OpenReport({
               variant="soft"
               size="sm"
               onClick={() =>
-                void copyTextWithToast(copyText(report.body), {
+                void copyTextWithToast(copyText(report, t), {
                   success: t("copied"),
                   error: t("copy_failed"),
                 })

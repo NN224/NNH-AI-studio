@@ -11,6 +11,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+  createAuditReportAction,
   createSchemaReportAction,
   deleteReportAction,
 } from "@/app/actions/assistant-reports";
@@ -20,6 +21,14 @@ import type {
 } from "@/app/data/assistant-reports";
 import type { ReportKind } from "@/lib/assistant/reports/types";
 import type { ChatReportsProps } from "../_components/chat/chat-interface";
+
+type CreateReport = typeof createSchemaReportAction;
+
+// One server action per kind in the catalogue; a kind without one cannot be created yet.
+const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
+  schema: createSchemaReportAction,
+  audit: createAuditReportAction,
+};
 
 interface UseAssistantReportsInput {
   locationId: string;
@@ -64,10 +73,10 @@ export function useAssistantReports({
 
   const onCreate = useCallback(
     (kind: ReportKind): void => {
-      // Only "schema" is in the catalogue; later kinds get their own action here.
-      if (kind !== "schema") return;
+      const create = CREATE_ACTIONS[kind];
+      if (create === undefined) return;
       setCreatingKind(kind);
-      void createSchemaReportAction({ locationId })
+      void create({ locationId })
         .then((result) => {
           if (!result.success || result.data === undefined) {
             setCreatingKind(null);

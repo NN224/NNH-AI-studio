@@ -29,9 +29,58 @@ const schemaContent = z.object({
 });
 export type SchemaReportContent = z.infer<typeof schemaContent>;
 
-// One member per kind that is built; audit, review_analysis and posting_plan join later.
+export const AUDIT_SEVERITIES = ["high", "medium", "info", "good"] as const;
+export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
+
+/** Report sections, in display order. */
+export const AUDIT_AREA_IDS = [
+  "profile",
+  "reviews",
+  "posts",
+  "photos",
+  "listings",
+  "performance",
+] as const;
+export type AuditAreaId = (typeof AUDIT_AREA_IDS)[number];
+
+const AUDIT_TABS = [
+  "profile",
+  "reviews",
+  "posts",
+  "listings",
+  "performance",
+] as const;
+/** Chat prompts an audit row may open; each maps to an existing prompt message. */
+export const AUDIT_PROMPTS = ["write_post"] as const;
+export type AuditPrompt = (typeof AUDIT_PROMPTS)[number];
+
+const auditAction = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("tab"), tab: z.enum(AUDIT_TABS) }),
+  z.object({ kind: z.literal("chat"), prompt: z.enum(AUDIT_PROMPTS) }),
+]);
+export type AuditAction = z.infer<typeof auditAction>;
+
+// Ids and params only: the text is rendered from messages in the reader's language.
+const auditFinding = z.object({
+  id: z.string().min(1),
+  severity: z.enum(AUDIT_SEVERITIES),
+  params: z.record(z.string(), z.union([z.string(), z.number()])),
+  action: auditAction.optional(),
+});
+export type AuditFinding = z.infer<typeof auditFinding>;
+
+const auditContent = z.object({
+  completeness: z.number().nullable(),
+  areas: z.array(
+    z.object({ id: z.enum(AUDIT_AREA_IDS), findings: z.array(auditFinding) }),
+  ),
+});
+export type AuditReportContent = z.infer<typeof auditContent>;
+
+// One member per kind that is built; review_analysis and posting_plan join later.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
+  z.object({ kind: z.literal("audit"), content: auditContent }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 
