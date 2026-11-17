@@ -68,12 +68,14 @@ export function ResetPasswordForm(): React.JSX.Element {
       const type = hashParams.get("type");
 
       if (type === "recovery" && accessToken !== null && accessToken !== "") {
-        // Supabase should automatically handle the session from the hash
-        // We just need to verify we have a valid session
-        const {
-          data: { session },
-          error,
-        } = await supabase.auth.getSession();
+        // The browser client uses the PKCE flow and does not read tokens from
+        // the hash by itself, so the session is set from them here.
+        const refreshToken = hashParams.get("refresh_token") ?? "";
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        const session = data.session;
 
         if (error || !session) {
           logError("Failed to establish session from recovery token:", error);
