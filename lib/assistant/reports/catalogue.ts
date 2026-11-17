@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   ClipboardCheck,
+  FileBarChart,
   FileCode2,
   MessageSquareText,
   Search,
@@ -23,7 +24,8 @@ interface ReportCatalogueEntry {
     | "review_analysis_title"
     | "posting_plan_title"
     | "search_terms_title"
-    | "categories_title";
+    | "categories_title"
+    | "monthly_report_title";
   /** Says what the owner receives. */
   descriptionKey:
     | "schema_card_desc"
@@ -31,11 +33,17 @@ interface ReportCatalogueEntry {
     | "review_analysis_card_desc"
     | "posting_plan_card_desc"
     | "search_terms_card_desc"
-    | "categories_card_desc";
+    | "categories_card_desc"
+    | "monthly_report_card_desc";
   /** Calls a model, so it counts against aiReportsPerMonth. */
   usesAi?: true;
   /** What the card says while the report is being made; "creating" when absent. */
-  pendingKey?: "review_analysis_pending" | "posting_plan_pending";
+  pendingKey?:
+    | "review_analysis_pending"
+    | "posting_plan_pending"
+    | "monthly_report_pending";
+  /** The AI cost line under the card; "review_analysis_quota" when absent. */
+  quotaKey?: "monthly_report_quota";
 }
 
 // The audit comes first: it covers the whole profile, the schema code is one deliverable.
@@ -47,6 +55,19 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     tone: "info",
     titleKey: "audit_title",
     descriptionKey: "audit_card_desc",
+  },
+  // The client-ready monthly deliverable. Brand orange: beside the blue audit and above the
+  // green categories in the two-column grid, away from the orange posting plan.
+  {
+    kind: "monthly_report",
+    icon: FileBarChart,
+    tone: "brand",
+    titleKey: "monthly_report_title",
+    descriptionKey: "monthly_report_card_desc",
+    // Only the written summary calls a model; the numbers never need a credit.
+    usesAi: true,
+    pendingKey: "monthly_report_pending",
+    quotaKey: "monthly_report_quota",
   },
   // Reads the reviews, so reviews amber.
   {

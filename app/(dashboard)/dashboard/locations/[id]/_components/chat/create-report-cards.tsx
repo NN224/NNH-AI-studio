@@ -69,7 +69,7 @@ export function CreateReportCards({
                 </span>
                 {entry.usesAi === true && aiQuota !== null && (
                   <span dir="auto" className="mt-1 block text-xs text-ui-6">
-                    {t("review_analysis_quota", aiQuota)}
+                    {t(entry.quotaKey ?? "review_analysis_quota", aiQuota)}
                   </span>
                 )}
               </span>

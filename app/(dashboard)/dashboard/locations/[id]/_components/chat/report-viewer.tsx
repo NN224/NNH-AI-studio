@@ -16,11 +16,13 @@ import { reviewAnalysisPlainText } from "@/lib/assistant/reports/review-analysis
 import { postingPlanPlainText } from "@/lib/assistant/reports/posting-plan-text";
 import { searchTermsPlainText } from "@/lib/assistant/reports/search-terms-text";
 import { categoryCheckPlainText } from "@/lib/assistant/reports/categories";
+import { monthlyReportPlainText } from "@/lib/assistant/reports/monthly-report-text";
 import type { ReportBody } from "@/lib/assistant/reports/types";
 import type { AssistantReportDetail } from "@/app/data/assistant-reports";
 import { AuditReportBody } from "./audit-report-body";
 import { CategoryCheckReportBody } from "./category-check-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
+import { MonthlyReportBody } from "./monthly-report-body";
 import { PostingPlanReportBody } from "./posting-plan-report-body";
 import { ReviewAnalysisReportBody } from "./review-analysis-report-body";
 import { SchemaReportBody } from "./schema-report-body";
@@ -77,6 +79,8 @@ function ReportBodyView({
           content={body.content}
         />
       );
+    case "monthly_report":
+      return <MonthlyReportBody content={body.content} />;
   }
 }
 
@@ -99,6 +103,8 @@ function copyText(
       return searchTermsPlainText(report.title, body.content, t, locale);
     case "categories":
       return categoryCheckPlainText(report.title, body.content, t);
+    case "monthly_report":
+      return monthlyReportPlainText(report.title, body.content, t, locale);
   }
 }
 

@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import {
   createAuditReportAction,
   createCategoryCheckReportAction,
+  createMonthlyReportAction,
   createPostingPlanReportAction,
   createReviewAnalysisReportAction,
   createSchemaReportAction,
@@ -36,6 +37,7 @@ const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   posting_plan: createPostingPlanReportAction,
   search_terms: createSearchTermsReportAction,
   categories: createCategoryCheckReportAction,
+  monthly_report: createMonthlyReportAction,
 };
 
 interface UseAssistantReportsInput {

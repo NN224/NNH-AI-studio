@@ -61,7 +61,7 @@ function toDateOnlyUtc(date: Date): Date {
  * Get performance metrics for a location with caching
  * This is the main entry point for fetching performance data
  */
-async function getLocationPerformance(
+export async function getLocationPerformance(
   locationId: string,
   startDate: Date,
   endDate: Date,

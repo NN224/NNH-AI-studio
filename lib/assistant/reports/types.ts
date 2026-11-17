@@ -10,6 +10,7 @@ export const REPORT_KINDS = [
   "posting_plan",
   "search_terms",
   "categories",
+  "monthly_report",
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -210,6 +211,73 @@ const categoriesContent = z.object({
 });
 export type CategoryCheckContent = z.infer<typeof categoriesContent>;
 
+/** Rows of the monthly report, in display order within their section. */
+export const MONTHLY_ROW_IDS = [
+  "views",
+  "views_search",
+  "views_maps",
+  "calls",
+  "directions",
+  "website",
+  "bookings",
+  "reviews_new",
+  "reviews_rating",
+  "reviews_replied",
+  "reviews_low",
+  "posts",
+] as const;
+export type MonthlyRowId = (typeof MONTHLY_ROW_IDS)[number];
+
+// Every number is counted by code. changePct is null when there is nothing fair to compare.
+const monthlyRow = z.object({
+  id: z.enum(MONTHLY_ROW_IDS),
+  current: z.number().min(0),
+  previous: z.number().min(0).nullable(),
+  changePct: z.number().nullable(),
+});
+export type MonthlyRow = z.infer<typeof monthlyRow>;
+
+/** Why a monthly report has no written part. */
+const MONTHLY_WRITTEN_MISSING = ["no_credit", "unavailable"] as const;
+
+const monthlyReportContent = z.object({
+  venue: z.string(),
+  month: isoMonth,
+  previousMonth: isoMonth,
+  /** null when the section could not be loaded. */
+  performance: z
+    .object({
+      rows: z.array(monthlyRow),
+      /** false when Google had not published every day of both months. */
+      complete: z.boolean(),
+    })
+    .nullable(),
+  reviews: z
+    .object({
+      rows: z.array(monthlyRow),
+      /** Standing totals as stored on the location. */
+      rating: z.number().nullable(),
+      total: count,
+    })
+    .nullable(),
+  posts: monthlyRow.nullable(),
+  searchTerms: z
+    .array(
+      z.object({ term: z.string().min(1), value: count, below: z.boolean() }),
+    )
+    .nullable(),
+  /** Written by a model in the creation locale, numbers checked by code. */
+  written: z
+    .object({
+      summary: z.string().min(1),
+      highlights: z.array(z.string().min(1)),
+      nextSteps: z.array(z.string().min(1)),
+    })
+    .nullable(),
+  writtenMissing: z.enum(MONTHLY_WRITTEN_MISSING).nullable(),
+});
+export type MonthlyReportContent = z.infer<typeof monthlyReportContent>;
+
 // One member per kind that is built.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
@@ -221,6 +289,10 @@ const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("posting_plan"), content: postingPlanContent }),
   z.object({ kind: z.literal("search_terms"), content: searchTermsContent }),
   z.object({ kind: z.literal("categories"), content: categoriesContent }),
+  z.object({
+    kind: z.literal("monthly_report"),
+    content: monthlyReportContent,
+  }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 
