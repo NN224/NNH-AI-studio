@@ -32,12 +32,16 @@ import {
 import { runPostingPlanModel } from "@/lib/assistant/reports/posting-plan-model";
 import type {
   AuditReportContent,
+  CategoryCheckContent,
   PostingPlanContent,
   ReportKind,
   ReviewAnalysisContent,
   SchemaReportContent,
+  SearchTermsReportContent,
 } from "@/lib/assistant/reports/types";
 import { getAuditReportFacts } from "@/app/data/audit-report-facts";
+import { getSearchTermsReportSource } from "@/app/data/search-terms-report-source";
+import { getCategoryCheckContent } from "@/app/data/category-check-source";
 import { getReviewAnalysisSource } from "@/app/data/review-analysis-source";
 import { getPostingPlanSource } from "@/app/data/posting-plan-source";
 
@@ -50,6 +54,10 @@ const ANALYSIS_FAILED =
   "The review analysis could not be completed. Nothing was saved or counted. Please try again.";
 const PLAN_FAILED =
   "The posting plan could not be written. Nothing was saved or counted. Please try again.";
+const TERMS_FAILED =
+  "Google's search terms could not be loaded. Nothing was saved. Please try again in a few minutes.";
+const TERMS_NONE =
+  "Google has no search terms for your profile in the last three months. Nothing was saved.";
 
 const firstText = (...values: unknown[]): string | null =>
   values.find(
@@ -61,7 +69,9 @@ type ReportContent =
   | SchemaReportContent
   | AuditReportContent
   | ReviewAnalysisContent
-  | PostingPlanContent;
+  | PostingPlanContent
+  | SearchTermsReportContent
+  | CategoryCheckContent;
 
 /** Tokens of the model call behind a report; logged once the report is saved. */
 interface ReportUsage {
@@ -230,6 +240,28 @@ async function loadPostingPlanContent(
   };
 }
 
+// No AI: Google's own terms, never counted against aiReportsPerMonth.
+async function loadSearchTermsContent(
+  _ctx: ActionContext,
+  locationId: string,
+): Promise<LoadedReport<SearchTermsReportContent>> {
+  const source = await getSearchTermsReportSource(locationId);
+  if (source === null) throw new UserFacingError(LOCATION_DENIED);
+  if (source.status === "ok") return { content: source.content };
+  throw new UserFacingError(
+    source.status === "failed" ? TERMS_FAILED : TERMS_NONE,
+  );
+}
+
+async function loadCategoryCheckContent(
+  _ctx: ActionContext,
+  locationId: string,
+): Promise<LoadedReport<CategoryCheckContent>> {
+  const content = await getCategoryCheckContent(locationId);
+  if (content === null) throw new UserFacingError(LOCATION_DENIED);
+  return { content };
+}
+
 // A saved report stays saved even if its usage row cannot be written.
 async function logReportUsage(
   ctx: ActionContext,
@@ -319,6 +351,16 @@ export const createReviewAnalysisReportAction = createReportAction(
 export const createPostingPlanReportAction = createReportAction(
   "posting_plan",
   loadPostingPlanContent,
+);
+
+export const createSearchTermsReportAction = createReportAction(
+  "search_terms",
+  loadSearchTermsContent,
+);
+
+export const createCategoryCheckReportAction = createReportAction(
+  "categories",
+  loadCategoryCheckContent,
 );
 
 export const deleteReportAction = createSafeAction(

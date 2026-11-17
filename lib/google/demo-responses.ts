@@ -87,6 +87,7 @@ function demoGet(url: URL, path: string): unknown {
   if (path.endsWith("/searchkeywords/impressions/monthly")) {
     return demoSearchKeywords(
       demoSlugOf(path.replace(/\/searchkeywords.*$/, "")),
+      `${url.searchParams.get("monthlyRange.startMonth.year") ?? ""}-${url.searchParams.get("monthlyRange.startMonth.month") ?? ""}`,
     );
   }
   if (path === "attributes") {

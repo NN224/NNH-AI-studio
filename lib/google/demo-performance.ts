@@ -124,8 +124,15 @@ const KEYWORDS: Record<string, readonly string[]> = {
   ],
 };
 
-/** The monthly search keywords response for a demo location. */
-export function demoSearchKeywords(slug: string): {
+/**
+ * The monthly search keywords response for a demo location. `month` (for
+ * example "2026-10") moves each count a little, the same way every time, so
+ * two months differ and the reports have something to compare.
+ */
+export function demoSearchKeywords(
+  slug: string,
+  month = "",
+): {
   searchKeywordsCounts: Array<{
     searchKeyword: string;
     insightsValue: { value: string };
@@ -136,7 +143,12 @@ export function demoSearchKeywords(slug: string): {
     searchKeywordsCounts: (KEYWORDS[slug] ?? []).map((keyword, i) => ({
       searchKeyword: keyword,
       insightsValue: {
-        value: String(Math.round(base / (i + 1) + unitHash(keyword) * 40)),
+        value: String(
+          Math.round(
+            (base / (i + 1) + unitHash(keyword) * 40) *
+              (month === "" ? 1 : 0.85 + unitHash(keyword + month) * 0.3),
+          ),
+        ),
       },
     })),
   };

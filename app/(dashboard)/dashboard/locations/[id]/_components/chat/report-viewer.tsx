@@ -14,13 +14,17 @@ import {
 } from "@/lib/assistant/reports/audit-text";
 import { reviewAnalysisPlainText } from "@/lib/assistant/reports/review-analysis-text";
 import { postingPlanPlainText } from "@/lib/assistant/reports/posting-plan-text";
+import { searchTermsPlainText } from "@/lib/assistant/reports/search-terms-text";
+import { categoryCheckPlainText } from "@/lib/assistant/reports/categories";
 import type { ReportBody } from "@/lib/assistant/reports/types";
 import type { AssistantReportDetail } from "@/app/data/assistant-reports";
 import { AuditReportBody } from "./audit-report-body";
+import { CategoryCheckReportBody } from "./category-check-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
 import { PostingPlanReportBody } from "./posting-plan-report-body";
 import { ReviewAnalysisReportBody } from "./review-analysis-report-body";
 import { SchemaReportBody } from "./schema-report-body";
+import { SearchTermsReportBody } from "./search-terms-report-body";
 
 interface ReportViewerProps {
   locationId: string;
@@ -62,6 +66,17 @@ function ReportBodyView({
           content={body.content}
         />
       );
+    case "search_terms":
+      return (
+        <SearchTermsReportBody locationId={locationId} content={body.content} />
+      );
+    case "categories":
+      return (
+        <CategoryCheckReportBody
+          locationId={locationId}
+          content={body.content}
+        />
+      );
   }
 }
 
@@ -80,6 +95,10 @@ function copyText(
       return reviewAnalysisPlainText(report.title, body.content, t, locale);
     case "posting_plan":
       return postingPlanPlainText(report.title, body.content, t, locale);
+    case "search_terms":
+      return searchTermsPlainText(report.title, body.content, t, locale);
+    case "categories":
+      return categoryCheckPlainText(report.title, body.content, t);
   }
 }
 

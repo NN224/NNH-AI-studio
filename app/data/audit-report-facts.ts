@@ -41,7 +41,7 @@ function settle<T>(
 }
 
 // Same category words as the Performance tab (insights/page.tsx) matches search terms against.
-function categoryTexts(location: LocationDetail): string[] {
+export function categoryTexts(location: LocationDetail): string[] {
   const words = (cat: unknown): string[] => {
     if (typeof cat === "string") return [cat.trim()];
     if (cat === null || typeof cat !== "object") return [];

@@ -12,9 +12,11 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   createAuditReportAction,
+  createCategoryCheckReportAction,
   createPostingPlanReportAction,
   createReviewAnalysisReportAction,
   createSchemaReportAction,
+  createSearchTermsReportAction,
   deleteReportAction,
 } from "@/app/actions/assistant-reports";
 import type {
@@ -32,6 +34,8 @@ const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   audit: createAuditReportAction,
   review_analysis: createReviewAnalysisReportAction,
   posting_plan: createPostingPlanReportAction,
+  search_terms: createSearchTermsReportAction,
+  categories: createCategoryCheckReportAction,
 };
 
 interface UseAssistantReportsInput {

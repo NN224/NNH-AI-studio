@@ -5,6 +5,8 @@ import {
   ClipboardCheck,
   FileCode2,
   MessageSquareText,
+  Search,
+  Tags,
   type LucideIcon,
 } from "lucide-react";
 import type { IconChipTone } from "@/components/ui/icon-chip";
@@ -19,13 +21,17 @@ interface ReportCatalogueEntry {
     | "schema_title"
     | "audit_title"
     | "review_analysis_title"
-    | "posting_plan_title";
+    | "posting_plan_title"
+    | "search_terms_title"
+    | "categories_title";
   /** Says what the owner receives. */
   descriptionKey:
     | "schema_card_desc"
     | "audit_card_desc"
     | "review_analysis_card_desc"
-    | "posting_plan_card_desc";
+    | "posting_plan_card_desc"
+    | "search_terms_card_desc"
+    | "categories_card_desc";
   /** Calls a model, so it counts against aiReportsPerMonth. */
   usesAi?: true;
   /** What the card says while the report is being made; "creating" when absent. */
@@ -52,6 +58,15 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     usesAi: true,
     pendingKey: "review_analysis_pending",
   },
+  // Categories are profile data, so profile green. Placed so no two cards of one colour touch
+  // in the two-column grid or the one-column list.
+  {
+    kind: "categories",
+    icon: Tags,
+    tone: "success",
+    titleKey: "categories_title",
+    descriptionKey: "categories_card_desc",
+  },
   // Writes posts; brand orange keeps it apart from the blue, amber and green cards.
   {
     kind: "posting_plan",
@@ -61,6 +76,14 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     descriptionKey: "posting_plan_card_desc",
     usesAi: true,
     pendingKey: "posting_plan_pending",
+  },
+  // Google's Performance data, so performance blue (the Performance tab's keywords icon).
+  {
+    kind: "search_terms",
+    icon: Search,
+    tone: "info",
+    titleKey: "search_terms_title",
+    descriptionKey: "search_terms_card_desc",
   },
   // Built from the profile, so profile green.
   {

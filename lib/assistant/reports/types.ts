@@ -8,6 +8,8 @@ export const REPORT_KINDS = [
   "audit",
   "review_analysis",
   "posting_plan",
+  "search_terms",
+  "categories",
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -148,6 +150,66 @@ const postingPlanContent = z.object({
 });
 export type PostingPlanContent = z.infer<typeof postingPlanContent>;
 
+const isoMonth = z.string().regex(/^\d{4}-\d{2}$/);
+
+/** The Performance tab's tags for a search term (keywords/types.ts RelevanceTag). */
+export const SEARCH_TERM_GROUPS = [
+  "relevant",
+  "location",
+  "irrelevant",
+  "competitor",
+] as const;
+export type SearchTermGroup = (typeof SEARCH_TERM_GROUPS)[number];
+export const SEARCH_TERM_MOVES = ["new", "up", "down", "same"] as const;
+export type SearchTermMove = (typeof SEARCH_TERM_MOVES)[number];
+
+// Terms are stored as Google returns them; numbers are Google's own.
+const searchTermRow = z.object({
+  term: z.string().min(1),
+  /** The count, or Google's threshold when below is true ("fewer than value"). */
+  value: count,
+  below: z.boolean(),
+  inProfile: z.boolean(),
+  group: z.enum(SEARCH_TERM_GROUPS).nullable(),
+  /** Against the month before; null when either month has no real count. */
+  move: z.enum(SEARCH_TERM_MOVES).nullable(),
+});
+export type SearchTermRow = z.infer<typeof searchTermRow>;
+
+const searchTermsContent = z.object({
+  month: isoMonth,
+  /** The month the movements compare with; null when Google had no data for it. */
+  compared: isoMonth.nullable(),
+  terms: z.array(searchTermRow),
+  newTerms: z.array(z.string().min(1)),
+  /** Listed terms not written in the profile that the tab would suggest adding. */
+  toUse: z.array(z.string().min(1)),
+});
+export type SearchTermsReportContent = z.infer<typeof searchTermsContent>;
+
+const CATEGORY_REASON_KINDS = ["search", "attribute", "related"] as const;
+
+// Category names as Google returns them; the reason is the Profile tab's own.
+const categoriesContent = z.object({
+  primary: z.string().nullable(),
+  additional: z.array(z.string().min(1)),
+  /** Google's limit of additional categories. */
+  limit: count,
+  /** null when the suggestions could not be loaded. */
+  suggestions: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        reason: z.object({
+          kind: z.enum(CATEGORY_REASON_KINDS),
+          detail: z.string(),
+        }),
+      }),
+    )
+    .nullable(),
+});
+export type CategoryCheckContent = z.infer<typeof categoriesContent>;
+
 // One member per kind that is built.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
@@ -157,6 +219,8 @@ const reportBody = z.discriminatedUnion("kind", [
     content: reviewAnalysisContent,
   }),
   z.object({ kind: z.literal("posting_plan"), content: postingPlanContent }),
+  z.object({ kind: z.literal("search_terms"), content: searchTermsContent }),
+  z.object({ kind: z.literal("categories"), content: categoriesContent }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 
