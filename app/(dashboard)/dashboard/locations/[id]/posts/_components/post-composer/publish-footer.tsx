@@ -20,61 +20,44 @@ import {
 interface PublishFooterProps {
   canPublish: boolean;
   isPublishing: boolean;
-  hasPostLimit: boolean;
   postsLimitReached: boolean;
-  postsRemaining: number;
   postsLimit: number;
-  aiWritesRemaining: number;
-  aiWritesLimit: number;
+  /** A form problem the writer can fix (missing title, end before start). */
+  validationError: string | null;
   onPublish: () => Promise<void>;
 }
 
+/** Sticky bar at the bottom of the composer: the blocking message and the one Publish button. */
 export function PublishFooter({
   canPublish,
   isPublishing,
-  hasPostLimit,
   postsLimitReached,
-  postsRemaining,
   postsLimit,
-  aiWritesRemaining,
-  aiWritesLimit,
+  validationError,
   onPublish,
 }: PublishFooterProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  // One muted line; a part the plan does not limit is left out.
-  const parts: string[] = [];
-  if (hasPostLimit) {
-    parts.push(
-      t("quota_posts_left", { remaining: postsRemaining, limit: postsLimit }),
-    );
-  }
-  if (Number.isFinite(aiWritesLimit)) {
-    parts.push(t("quota_ai_left", { remaining: aiWritesRemaining }));
-  }
-  const quotaLine = postsLimitReached
+  const message = postsLimitReached
     ? t("posts_limit_reached", { limit: postsLimit })
-    : parts.length > 0
-      ? t("quota_line", { parts: parts.join(" · ") })
-      : null;
+    : validationError;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-      {quotaLine !== null ? (
-        <p
-          className={cn(
-            "me-auto text-xs tabular-nums",
-            postsLimitReached ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {quotaLine}
-        </p>
-      ) : null}
+    <div className="sticky bottom-0 z-10 flex flex-col gap-3 rounded-b-xl border-t border-border/60 bg-card px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <p
+        role={message ? "alert" : undefined}
+        className={cn(
+          "min-w-0 text-xs",
+          message ? "font-medium text-destructive" : "sr-only",
+        )}
+      >
+        {message}
+      </p>
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <Button
           disabled={!canPublish}
-          className="min-w-[140px]"
+          className="min-w-[140px] sm:ms-auto"
           onClick={() => setShowConfirmDialog(true)}
         >
           {isPublishing ? (

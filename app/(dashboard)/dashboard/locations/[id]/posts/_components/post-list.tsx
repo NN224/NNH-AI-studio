@@ -28,9 +28,7 @@ export function PostList({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold tracking-tight">
-          {t("posts_list_title")}
-        </h2>
+        <h2 className="text-base font-semibold">{t("section_published")}</h2>
         <span className="text-xs text-muted-foreground">
           {t("posts_count", { count: posts.length })}
         </span>

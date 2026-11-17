@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { PostComposer } from "./_components/post-composer/post-composer";
 import { PostList } from "./_components/post-list";
-import { PostsVerdictCard } from "./_components/posts-verdict-card";
-import { ReadyToPublishCard } from "./_components/ready-to-publish-card";
+import { PostsHeader } from "./_components/posts-header";
 import { focusPostText } from "./_components/focus-post-text";
 import { PostsSideColumn } from "./_components/posts-side-column";
 import {
@@ -88,6 +87,7 @@ export function PostsClient({
     redeemOnlineUrl: "",
     termsConditions: "",
   });
+  const [aiLeft, setAiLeft] = useState(aiWritesRemaining);
   const [isPublishing, setIsPublishing] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
 
@@ -248,62 +248,62 @@ export function PostsClient({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0 space-y-8">
-        <PostsVerdictCard verdict={verdict} />
-        {openSuggestions[0] && (
-          <ReadyToPublishCard
-            suggestion={openSuggestions[0]}
-            imageUrl={selectedImageUrl ?? defaultPhoto}
-            onUse={handleApplySuggestion}
-          />
-        )}
-
-        {/* Composer Card */}
-        <PostComposer
-          locationId={locationId}
-          businessName={businessName}
-          websiteUrl={websiteUrl}
-          aiWritesRemaining={aiWritesRemaining}
-          aiWritesLimit={aiWritesLimit}
-          postsRemaining={postsRemaining}
-          postsLimit={postsLimit}
-          imageChoices={imageChoices}
-          pendingSuggestions={openSuggestions}
-          summary={summary}
-          setSummary={setSummary}
-          selectedImageUrl={selectedImageUrl}
-          setSelectedImageUrl={setSelectedImageUrl}
-          ctaType={ctaType}
-          setCtaType={setCtaType}
-          ctaUrl={ctaUrl}
-          setCtaUrl={setCtaUrl}
-          onApplySuggestion={handleApplySuggestion}
-          topicType={topicType}
-          setTopicType={setTopicType}
-          eventData={eventData}
-          setEventData={setEventData}
-          offerData={offerData}
-          setOfferData={setOfferData}
-          isPublishing={isPublishing}
-          onPublish={handlePublish}
-        />
-
-        {/* Posts List */}
-        <PostList
-          posts={postsList}
-          onDelete={handleDelete}
-          deletingPostId={deletingPostId}
-        />
-      </div>
-      <PostsSideColumn
-        posts={postsList}
-        summary={summary}
-        imageUrl={selectedImageUrl}
-        topicType={topicType}
-        eventTitle={eventData.title}
-        ctaType={ctaType}
+    <div className="space-y-8">
+      <PostsHeader
+        verdict={verdict}
+        postsRemaining={postsRemaining}
+        postsLimit={postsLimit}
+        aiWritesRemaining={aiLeft}
+        aiWritesLimit={aiWritesLimit}
       />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 lg:col-start-1">
+          <PostComposer
+            locationId={locationId}
+            businessName={businessName}
+            websiteUrl={websiteUrl}
+            aiWritesRemaining={aiWritesRemaining}
+            aiWritesLimit={aiWritesLimit}
+            onAiRemainingChange={setAiLeft}
+            postsRemaining={postsRemaining}
+            postsLimit={postsLimit}
+            imageChoices={imageChoices}
+            pendingSuggestions={openSuggestions}
+            summary={summary}
+            setSummary={setSummary}
+            selectedImageUrl={selectedImageUrl}
+            setSelectedImageUrl={setSelectedImageUrl}
+            ctaType={ctaType}
+            setCtaType={setCtaType}
+            ctaUrl={ctaUrl}
+            setCtaUrl={setCtaUrl}
+            onApplySuggestion={handleApplySuggestion}
+            topicType={topicType}
+            setTopicType={setTopicType}
+            eventData={eventData}
+            setEventData={setEventData}
+            offerData={offerData}
+            setOfferData={setOfferData}
+            isPublishing={isPublishing}
+            onPublish={handlePublish}
+          />
+        </div>
+        <PostsSideColumn
+          posts={postsList}
+          summary={summary}
+          imageUrl={selectedImageUrl}
+          topicType={topicType}
+          eventTitle={eventData.title}
+          ctaType={ctaType}
+        />
+        <div className="min-w-0 lg:col-start-1">
+          <PostList
+            posts={postsList}
+            onDelete={handleDelete}
+            deletingPostId={deletingPostId}
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -7,7 +7,6 @@ import { Sparkles, Loader2, Wand2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
@@ -158,61 +157,55 @@ export function AiWriter({
   };
 
   return (
-    <Card size="compact" className="space-y-3.5">
-      {/* Header with Title and Language / Quota */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <IconChip icon={Sparkles} tone="brand" size="sm" />
-          <span>{t("write_with_ai_title")}</span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Language Toggle */}
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => updateLanguage("en")}
-              disabled={isBusy}
-              aria-pressed={language === "en"}
-            >
-              {t("lang_en")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => updateLanguage("ar")}
-              disabled={isBusy}
-              aria-pressed={language === "ar"}
-            >
-              {t("lang_ar")}
-            </Button>
-          </div>
-        </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-xs font-semibold">
+        <IconChip icon={Sparkles} tone="brand" size="sm" />
+        <span>{t("write_with_ai_title")}</span>
       </div>
-
-      {/* Quota Depleted State */}
-      {isDepleted ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border/30 bg-warning-bg/10 px-3 py-2.5 text-xs text-warning">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-warning" />
-            <span>{t("ai_writes_depleted", { limit: aiWritesLimit })}</span>
-          </div>
-          <Link
-            href="/pricing"
-            className="font-semibold text-brand underline underline-offset-4 hover:opacity-80"
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Language Toggle */}
+        <div className="flex gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => updateLanguage("en")}
+            disabled={isBusy}
+            aria-pressed={language === "en"}
           >
-            {t("upgrade_to_pro")}
-          </Link>
+            {t("lang_en")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => updateLanguage("ar")}
+            disabled={isBusy}
+            aria-pressed={language === "ar"}
+          >
+            {t("lang_ar")}
+          </Button>
         </div>
-      ) : (
-        <>
-          {/* Topic Chips (an offer post needs none) */}
-          {!isOffer && (
-            <div className="flex flex-wrap gap-1.5">
-              {TOPICS.map((item) => (
+
+        {/* Quota Depleted State */}
+        {isDepleted ? (
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border/30 bg-warning-bg/10 px-3 py-2 text-xs text-warning">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-warning" />
+              <span>{t("ai_writes_depleted", { limit: aiWritesLimit })}</span>
+            </div>
+            <Link
+              href="/pricing"
+              className="font-semibold text-brand underline underline-offset-4 hover:opacity-80"
+            >
+              {t("upgrade_to_pro")}
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Topic Chips (an offer post needs none) */}
+            {!isOffer &&
+              TOPICS.map((item) => (
                 <Button
                   key={item.id}
                   type="button"
@@ -225,23 +218,20 @@ export function AiWriter({
                   {t(item.labelKey)}
                 </Button>
               ))}
-            </div>
-          )}
 
-          {/* Optional One-Line Note Input */}
-          <Input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={t("note_placeholder")}
-            aria-label={t("note_placeholder")}
-            maxLength={300}
-            disabled={isBusy}
-            className="h-8 text-xs"
-          />
+            {/* The prompt and its buttons start their own line under the chips. */}
+            <span aria-hidden="true" className="basis-full" />
+            <Input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={t("note_placeholder")}
+              aria-label={t("note_placeholder")}
+              maxLength={300}
+              disabled={isBusy}
+              className="h-8 min-w-48 flex-1 text-xs"
+            />
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button
               type="button"
               variant="soft"
@@ -283,9 +273,9 @@ export function AiWriter({
                 </>
               )}
             </Button>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
 
       {/* Confirmation Dialog When Overwriting Composer Text */}
       <AlertDialog open={showReplaceDialog} onOpenChange={setShowReplaceDialog}>
@@ -309,6 +299,6 @@ export function AiWriter({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </div>
   );
 }

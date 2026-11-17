@@ -31,7 +31,7 @@ export function PostsSideColumn({
   const staleDays = daysSinceStale(recent);
 
   return (
-    <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+    <aside className="space-y-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
       <PostPreviewCard {...preview} />
       <Card size="compact" className="gap-3">
         <h2 className="text-sm font-semibold">{t("side_recent_title")}</h2>

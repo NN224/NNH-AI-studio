@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,7 +56,6 @@ interface PostTypeFieldsProps {
   onOfferDataChange: (
     updater: (prev: PostOfferState) => PostOfferState,
   ) => void;
-  validationError?: string | null;
 }
 
 export function PostTypeFields({
@@ -67,7 +65,6 @@ export function PostTypeFields({
   onEventDataChange,
   offerData,
   onOfferDataChange,
-  validationError,
 }: PostTypeFieldsProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
 
@@ -90,8 +87,11 @@ export function PostTypeFields({
     <div className="space-y-4">
       {/* Post Type Segmented Control */}
       <div className="space-y-1.5">
-        <Label className="text-sm font-medium">{t("post_type_label")}</Label>
-        <div className="flex flex-wrap gap-1">
+        <div
+          role="group"
+          aria-label={t("post_type_label")}
+          className="flex flex-wrap gap-1"
+        >
           <Button
             type="button"
             variant="outline"
@@ -134,7 +134,7 @@ export function PostTypeFields({
 
       {/* Event and Offer Shared Fields */}
       {isEventOrOffer && (
-        <Card size="compact" className="space-y-3.5">
+        <div className="space-y-3.5">
           {/* Title with Counter (Max 58 chars) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -327,14 +327,7 @@ export function PostTypeFields({
               </div>
             </div>
           )}
-
-          {/* Inline Validation Feedback inside fields card if invalid */}
-          {validationError && (
-            <p className="text-xs font-medium text-destructive">
-              {validationError}
-            </p>
-          )}
-        </Card>
+        </div>
       )}
     </div>
   );

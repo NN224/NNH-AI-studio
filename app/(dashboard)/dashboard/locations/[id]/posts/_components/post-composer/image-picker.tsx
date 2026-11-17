@@ -6,9 +6,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Image as ImageIcon, Link as LinkIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { PostImageChoice } from "@/app/data/posts";
 import { isProxiedImageHost } from "@/lib/images/proxied-image-host";
 
@@ -42,37 +40,31 @@ export function ImagePicker({
   };
 
   return (
-    <Card size="compact" className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium flex items-center gap-1.5">
-          <ImageIcon className="h-4 w-4 text-muted-foreground" />
-          {t("image_section_title")}
-        </Label>
-        {selectedImageUrl && (
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-pressed={isChanging}
-              onClick={() => setIsChanging((v) => !v)}
-              className="h-7 px-2 text-xs"
-            >
-              {t("change_image")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleSelect(null)}
-              className="h-7 px-2 text-xs"
-            >
-              <X className="me-1 h-3.5 w-3.5" />
-              {t("remove_image")}
-            </Button>
-          </div>
-        )}
-      </div>
+    <div className="space-y-3">
+      {selectedImageUrl && (
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={isChanging}
+            onClick={() => setIsChanging((v) => !v)}
+            className="h-7 px-2 text-xs"
+          >
+            {t("change_image")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleSelect(null)}
+            className="h-7 px-2 text-xs"
+          >
+            <X className="me-1 h-3.5 w-3.5" />
+            {t("remove_image")}
+          </Button>
+        </div>
+      )}
 
       {selectedImageUrl && (
         <div className="relative aspect-video max-w-xs overflow-hidden rounded-lg border border-border/60 bg-background/50">
@@ -164,6 +156,6 @@ export function ImagePicker({
           )}
         </div>
       )}
-    </Card>
+    </div>
   );
 }

@@ -2868,6 +2868,12 @@
     "page_description": "إنشاء التحديثات ونشرها مباشرةً في ملفك التجاري على Google",
     "composer_title": "إنشاء مشاركة",
     "composer_description": "شارِك الأخبار والعروض والفعاليات مع عملائك على \"بحث Google\" و\"خرائط Google\"",
+    "section_write": "اكتب مشاركتك",
+    "section_ideas": "تحتاج إلى فكرة للبدء؟",
+    "suggested_for_you": "مُقترَح لك",
+    "section_photo": "الصورة",
+    "section_button": "زر الإجراء (اختياري)",
+    "section_published": "المشاركات المنشورة",
     "summary_label": "نص المشاركة",
     "summary_placeholder": "ما الجديد في مؤسستك؟ شارِك آخر الأخبار أو الفعاليات أو العروض...",
     "characters_count": "{current} / {max} حرف",
@@ -2985,7 +2991,9 @@
     "change_image": "تغيير",
     "quota_line": "هذا الشهر: {parts}",
     "quota_posts_left": "متبقٍ {remaining} من أصل {limit, plural, one {مشاركة واحدة} two {مشاركتين} few {# مشاركات} many {# مشاركة} other {# مشاركة}}",
-    "quota_ai_left": "متبقٍ {remaining, plural, =0 {لا شيء} one {صياغة واحدة} two {صياغتان} few {# صياغات} many {# صياغةً} other {# صياغة}} بالذكاء الاصطناعي"
+    "quota_ai_left": "متبقٍ {remaining, plural, =0 {لا شيء} one {صياغة واحدة} two {صياغتان} few {# صياغات} many {# صياغةً} other {# صياغة}} بالذكاء الاصطناعي",
+    "ideas_more": "أفكار أخرى",
+    "ideas_less": "أفكار أقل"
   },
   "media_tab": {
     "photo_gallery": "معرض الصور",

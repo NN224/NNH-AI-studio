@@ -3,13 +3,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import type { PostImageChoice, PendingSuggestionItem } from "@/app/data/posts";
 import type { PostAiTopic } from "@/lib/posts/post-ai-helpers";
 import { AiWriter } from "../ai-writer";
@@ -22,11 +16,11 @@ import {
   type PostOfferState,
   isEndBeforeStart,
 } from "../post-type-fields";
-import { SuggestionChips } from "./suggestion-chips";
+import { ComposerSection } from "./composer-section";
 import { PostSummaryField } from "./post-summary-field";
 import { CtaFields } from "./cta-fields";
 import { ImagePicker } from "./image-picker";
-import { ReadyIdeas } from "./ready-ideas";
+import { IdeaTiles } from "./idea-tiles";
 import { ctaNeedsUrl, isHttpsUrl } from "@/lib/posts/post-cta";
 import { PublishFooter } from "./publish-footer";
 
@@ -37,6 +31,7 @@ interface PostComposerProps {
   websiteUrl: string | null;
   aiWritesRemaining: number;
   aiWritesLimit: number;
+  onAiRemainingChange: (remaining: number) => void;
   /** Infinity when the plan has no monthly post limit */
   postsRemaining: number;
   postsLimit: number;
@@ -67,6 +62,7 @@ export function PostComposer({
   websiteUrl,
   aiWritesRemaining,
   aiWritesLimit,
+  onAiRemainingChange,
   postsRemaining,
   postsLimit,
   imageChoices,
@@ -94,7 +90,6 @@ export function PostComposer({
   const [ideaLanguage, setIdeaLanguage] = useState<IdeaLanguage>(
     locale === "ar" ? "ar" : "en",
   );
-  const [aiLeft, setAiLeft] = useState(aiWritesRemaining);
 
   // A button that opens a link starts with the profile website; the owner may change it.
   const chooseCta = (type: string): void => {
@@ -159,87 +154,72 @@ export function PostComposer({
     !validationError;
 
   return (
-    <Card>
-      <CardHeader className="pb-4">
-        <CardTitle className="text-xl font-semibold tracking-tight">
-          {t("composer_title")}
-        </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
-          {t("composer_description")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {/* AI Suggestions Chips */}
-        <SuggestionChips
-          suggestions={pendingSuggestions}
-          onApply={onApplySuggestion}
-        />
-
-        <ReadyIdeas
-          language={ideaLanguage}
-          businessName={businessName}
-          onUse={handleUseIdea}
-        />
-
-        {/* Write with AI Control */}
-        <AiWriter
-          locationId={locationId}
-          summary={summary}
-          topicType={topicType}
-          onApplyText={setSummary}
-          aiWritesRemaining={aiWritesRemaining}
-          aiWritesLimit={aiWritesLimit}
-          onTopicApplied={handleAiTopicApplied}
-          onLanguageChange={setIdeaLanguage}
-          onRemainingChange={setAiLeft}
-        />
-
-        {/* Post Type Selector & Event / Offer Fields */}
-        <PostTypeFields
-          topicType={topicType}
-          onTopicTypeChange={setTopicType}
-          eventData={eventData}
-          onEventDataChange={setEventData}
-          offerData={offerData}
-          onOfferDataChange={setOfferData}
-          validationError={validationError}
-        />
-
-        {/* Post Textarea */}
-        <PostSummaryField summary={summary} onSummaryChange={setSummary} />
-
-        {/* Image Selection Section */}
-        <ImagePicker
-          imageChoices={imageChoices}
-          selectedImageUrl={selectedImageUrl}
-          onSelectImage={setSelectedImageUrl}
-        />
-
-        {/* Call To Action Settings - Hidden for OFFER posts */}
-        {topicType !== "OFFER" && (
-          <CtaFields
-            ctaType={ctaType}
-            onCtaTypeChange={chooseCta}
-            ctaUrl={ctaUrl}
-            onCtaUrlChange={setCtaUrl}
-            needsUrl={needsUrl}
-            showUrlError={isCtaInvalid && ctaUrl.trim() !== ""}
+    <Card className="gap-0 pb-0">
+      <CardContent className="space-y-5 pb-6">
+        <ComposerSection title={t("section_write")} first>
+          <PostTypeFields
+            topicType={topicType}
+            onTopicTypeChange={setTopicType}
+            eventData={eventData}
+            onEventDataChange={setEventData}
+            offerData={offerData}
+            onOfferDataChange={setOfferData}
           />
-        )}
+          <PostSummaryField summary={summary} onSummaryChange={setSummary} />
+        </ComposerSection>
 
-        {/* Publish Action with Confirm Dialog */}
-        <PublishFooter
-          canPublish={canPublish}
-          isPublishing={isPublishing}
-          hasPostLimit={hasPostLimit}
-          postsLimitReached={postsLimitReached}
-          postsRemaining={postsRemaining}
-          postsLimit={postsLimit}
-          aiWritesRemaining={aiLeft}
-          aiWritesLimit={aiWritesLimit}
-          onPublish={onPublish}
-        />
+        <ComposerSection title={t("section_ideas")}>
+          <IdeaTiles
+            suggestions={pendingSuggestions}
+            language={ideaLanguage}
+            businessName={businessName}
+            onUseSuggestion={onApplySuggestion}
+            onUseIdea={handleUseIdea}
+          />
+          <AiWriter
+            locationId={locationId}
+            summary={summary}
+            topicType={topicType}
+            onApplyText={setSummary}
+            aiWritesRemaining={aiWritesRemaining}
+            aiWritesLimit={aiWritesLimit}
+            onTopicApplied={handleAiTopicApplied}
+            onLanguageChange={setIdeaLanguage}
+            onRemainingChange={onAiRemainingChange}
+          />
+        </ComposerSection>
+
+        <ComposerSection title={t("section_photo")}>
+          <ImagePicker
+            imageChoices={imageChoices}
+            selectedImageUrl={selectedImageUrl}
+            onSelectImage={setSelectedImageUrl}
+          />
+        </ComposerSection>
+
+        {/* Call to action: not available for offers */}
+        {topicType !== "OFFER" && (
+          <ComposerSection title={t("section_button")}>
+            <CtaFields
+              ctaType={ctaType}
+              onCtaTypeChange={chooseCta}
+              ctaUrl={ctaUrl}
+              onCtaUrlChange={setCtaUrl}
+              needsUrl={needsUrl}
+              showUrlError={isCtaInvalid && ctaUrl.trim() !== ""}
+            />
+          </ComposerSection>
+        )}
       </CardContent>
+
+      <PublishFooter
+        canPublish={canPublish}
+        isPublishing={isPublishing}
+        postsLimitReached={postsLimitReached}
+        postsLimit={postsLimit}
+        validationError={validationError}
+        onPublish={onPublish}
+      />
     </Card>
   );
 }

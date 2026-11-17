@@ -2868,6 +2868,12 @@
     "page_description": "Create and publish updates directly to your Google Business Profile",
     "composer_title": "Create Post",
     "composer_description": "Share announcements, offers, or news with your customers on Google Search and Maps",
+    "section_write": "Write your post",
+    "section_ideas": "Need a start?",
+    "suggested_for_you": "Suggested for you",
+    "section_photo": "Photo",
+    "section_button": "Button (optional)",
+    "section_published": "Published posts",
     "summary_label": "Post Text",
     "summary_placeholder": "What's new with your business? Share updates, events, or announcements...",
     "characters_count": "{current} / {max} characters",
@@ -2985,7 +2991,9 @@
     "change_image": "Change",
     "quota_line": "This month: {parts}",
     "quota_posts_left": "{remaining} of {limit} posts left",
-    "quota_ai_left": "{remaining, plural, one {# AI write} other {# AI writes}} left"
+    "quota_ai_left": "{remaining, plural, one {# AI write} other {# AI writes}} left",
+    "ideas_more": "More ideas",
+    "ideas_less": "Fewer ideas"
   },
   "media_tab": {
     "photo_gallery": "Photo Gallery",

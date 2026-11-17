@@ -36,7 +36,7 @@ export function CtaFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label htmlFor="cta-type" className="text-sm font-medium">
+        <Label htmlFor="cta-type" className="sr-only">
           {t("button_type_label")}
         </Label>
         <Select value={ctaType} onValueChange={onCtaTypeChange}>
