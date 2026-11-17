@@ -3,6 +3,12 @@
 import type React from "react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  Image as ImageIcon,
+  Lightbulb,
+  MousePointerClick,
+  PenLine,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { PostImageChoice, PendingSuggestionItem } from "@/app/data/posts";
 import type { PostAiTopic } from "@/lib/posts/post-ai-helpers";
@@ -155,8 +161,13 @@ export function PostComposer({
 
   return (
     <Card className="gap-0 pb-0">
-      <CardContent className="space-y-5 pb-6">
-        <ComposerSection title={t("section_write")} first>
+      <CardContent className="space-y-7 px-7 pb-7 pt-1">
+        <ComposerSection
+          title={t("section_write")}
+          icon={PenLine}
+          tone="brand"
+          first
+        >
           <PostTypeFields
             topicType={topicType}
             onTopicTypeChange={setTopicType}
@@ -168,7 +179,11 @@ export function PostComposer({
           <PostSummaryField summary={summary} onSummaryChange={setSummary} />
         </ComposerSection>
 
-        <ComposerSection title={t("section_ideas")}>
+        <ComposerSection
+          title={t("section_ideas")}
+          icon={Lightbulb}
+          tone="warning"
+        >
           <IdeaTiles
             suggestions={pendingSuggestions}
             language={ideaLanguage}
@@ -189,7 +204,11 @@ export function PostComposer({
           />
         </ComposerSection>
 
-        <ComposerSection title={t("section_photo")}>
+        <ComposerSection
+          title={t("section_photo")}
+          icon={ImageIcon}
+          tone="info"
+        >
           <ImagePicker
             imageChoices={imageChoices}
             selectedImageUrl={selectedImageUrl}
@@ -199,7 +218,11 @@ export function PostComposer({
 
         {/* Call to action: not available for offers */}
         {topicType !== "OFFER" && (
-          <ComposerSection title={t("section_button")}>
+          <ComposerSection
+            title={t("section_button")}
+            icon={MousePointerClick}
+            tone="success"
+          >
             <CtaFields
               ctaType={ctaType}
               onCtaTypeChange={chooseCta}

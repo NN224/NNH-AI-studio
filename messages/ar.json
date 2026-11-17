@@ -2993,7 +2993,10 @@
     "quota_posts_left": "متبقٍ {remaining} من أصل {limit, plural, one {مشاركة واحدة} two {مشاركتين} few {# مشاركات} many {# مشاركة} other {# مشاركة}}",
     "quota_ai_left": "متبقٍ {remaining, plural, =0 {لا شيء} one {صياغة واحدة} two {صياغتان} few {# صياغات} many {# صياغةً} other {# صياغة}} بالذكاء الاصطناعي",
     "ideas_more": "أفكار أخرى",
-    "ideas_less": "أفكار أقل"
+    "ideas_less": "أفكار أقل",
+    "stat_days_since": "أيام منذ آخر مشاركة",
+    "stat_this_month": "مشاركات هذا الشهر",
+    "preview_posted_now": "الآن"
   },
   "media_tab": {
     "photo_gallery": "معرض الصور",

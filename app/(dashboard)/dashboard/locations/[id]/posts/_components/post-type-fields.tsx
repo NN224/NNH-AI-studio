@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CalendarDays, Megaphone, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +60,27 @@ interface PostTypeFieldsProps {
   ) => void;
 }
 
+const POST_TYPES = [
+  {
+    type: "STANDARD",
+    icon: Megaphone,
+    labelKey: "type_update",
+    hintKey: "type_update_hint",
+  },
+  {
+    type: "EVENT",
+    icon: CalendarDays,
+    labelKey: "type_event",
+    hintKey: "type_event_hint",
+  },
+  {
+    type: "OFFER",
+    icon: Tag,
+    labelKey: "type_offer",
+    hintKey: "type_offer_hint",
+  },
+] as const;
+
 export function PostTypeFields({
   topicType,
   onTopicTypeChange,
@@ -85,51 +108,34 @@ export function PostTypeFields({
 
   return (
     <div className="space-y-4">
-      {/* Post Type Segmented Control */}
-      <div className="space-y-1.5">
-        <div
-          role="group"
-          aria-label={t("post_type_label")}
-          className="flex flex-wrap gap-1"
-        >
+      {/* Post type: three option cards, each with what it is for */}
+      <div
+        role="group"
+        aria-label={t("post_type_label")}
+        className="grid gap-3 sm:grid-cols-3"
+      >
+        {POST_TYPES.map(({ type, icon, labelKey, hintKey }) => (
           <Button
+            key={type}
             type="button"
             variant="outline"
-            size="xs"
-            onClick={() => onTopicTypeChange("STANDARD")}
-            className="flex-1"
-            aria-pressed={topicType === "STANDARD"}
+            size="auto"
+            onClick={() => onTopicTypeChange(type)}
+            aria-pressed={topicType === type}
+            className="flex-col items-start gap-2 whitespace-normal p-4 text-start"
           >
-            {t("type_update")}
+            <IconChip
+              icon={icon}
+              tone={topicType === type ? "brand" : "info"}
+              size="sm"
+            />
+            <span className="text-base font-semibold">{t(labelKey)}</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              {/* The hint starts with the type's own name ("Update: ..."); the card title already says it. */}
+              {t(hintKey).replace(/^[^:：]+[:：]\s*/, "")}
+            </span>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => onTopicTypeChange("EVENT")}
-            className="flex-1"
-            aria-pressed={topicType === "EVENT"}
-          >
-            {t("type_event")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => onTopicTypeChange("OFFER")}
-            className="flex-1"
-            aria-pressed={topicType === "OFFER"}
-          >
-            {t("type_offer")}
-          </Button>
-        </div>
-
-        {/* One-line hint for current post type */}
-        <p className="text-xs text-muted-foreground">
-          {topicType === "STANDARD" && t("type_update_hint")}
-          {topicType === "EVENT" && t("type_event_hint")}
-          {topicType === "OFFER" && t("type_offer_hint")}
-        </p>
+        ))}
       </div>
 
       {/* Event and Offer Shared Fields */}

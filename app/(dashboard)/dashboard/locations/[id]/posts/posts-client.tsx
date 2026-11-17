@@ -295,6 +295,7 @@ export function PostsClient({
           topicType={topicType}
           eventTitle={eventData.title}
           ctaType={ctaType}
+          businessName={businessName}
         />
         <div className="min-w-0 lg:col-start-1">
           <PostList

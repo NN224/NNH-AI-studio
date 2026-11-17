@@ -12,6 +12,7 @@ interface PostsSideColumnProps {
   topicType: TopicType;
   eventTitle: string;
   ctaType: string;
+  businessName: string;
 }
 
 const TYPE_KEYS: Record<TopicType, string> = {

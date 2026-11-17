@@ -1,11 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import {
+  CalendarHeart,
+  Camera,
+  Clock,
+  Heart,
+  type LucideIcon,
+  PartyPopper,
+  Sparkles,
+  Tag,
+  Ticket,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { IconChip } from "@/components/ui/icon-chip";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import type { PendingSuggestionItem } from "@/app/data/posts";
 import {
   READY_POST_IDEAS,
@@ -13,6 +23,18 @@ import {
   type IdeaLanguage,
   type ReadyPostIdea,
 } from "@/lib/posts/ready-post-ideas";
+
+// One look per built-in idea, in the order of READY_POST_IDEAS.
+const IDEA_LOOKS: ReadonlyArray<{ icon: LucideIcon; tone: IconChipTone }> = [
+  { icon: CalendarHeart, tone: "info" },
+  { icon: Heart, tone: "danger" },
+  { icon: Sparkles, tone: "brand" },
+  { icon: Ticket, tone: "success" },
+  { icon: Clock, tone: "info" },
+  { icon: Tag, tone: "warning" },
+  { icon: PartyPopper, tone: "brand" },
+  { icon: Camera, tone: "success" },
+];
 
 interface IdeaTilesProps {
   suggestions: PendingSuggestionItem[];
@@ -41,13 +63,13 @@ export function IdeaTiles({
       {first && (
         <Card
           size="compact"
-          className="gap-2 border-primary/20 bg-primary/5 sm:col-span-2"
+          className="gap-3 border-primary/25 bg-primary/5 p-5 sm:col-span-2"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-brand">
             <IconChip icon={Sparkles} tone="brand" size="sm" />
             <span>{t("suggested_for_you")}</span>
           </div>
-          <p dir="auto" className="line-clamp-3 text-sm">
+          <p dir="auto" className="line-clamp-3 text-base leading-relaxed">
             {first.content}
           </p>
           <Button
@@ -81,8 +103,9 @@ export function IdeaTiles({
           </span>
         </Button>
       ))}
-      {ideas.map((idea) => {
+      {ideas.map((idea, index) => {
         const text = fillReadyPostIdea(idea.content[language], businessName);
+        const look = IDEA_LOOKS[index % IDEA_LOOKS.length];
         return (
           <Button
             key={idea.id}
@@ -91,13 +114,16 @@ export function IdeaTiles({
             size="auto"
             dir={language === "ar" ? "rtl" : "ltr"}
             onClick={() => onUseIdea(idea, text)}
-            className="flex-col items-start gap-1 whitespace-normal p-3 text-start"
+            className="items-start justify-start gap-3 whitespace-normal p-4 text-start"
           >
-            <span className="text-xs font-semibold">
-              {idea.title[language]}
-            </span>
-            <span className="line-clamp-2 text-xs font-normal text-muted-foreground">
-              {text}
+            <IconChip icon={look.icon} tone={look.tone} size="sm" />
+            <span className="min-w-0 space-y-1">
+              <span className="block text-sm font-semibold">
+                {idea.title[language]}
+              </span>
+              <span className="line-clamp-2 block text-sm font-normal text-muted-foreground">
+                {text}
+              </span>
             </span>
           </Button>
         );

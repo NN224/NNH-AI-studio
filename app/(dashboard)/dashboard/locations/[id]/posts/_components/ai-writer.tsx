@@ -157,8 +157,8 @@ export function AiWriter({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 text-xs font-semibold">
+    <div className="space-y-3 rounded-xl bg-primary/5 p-4">
+      <div className="flex items-center gap-2.5 text-sm font-semibold">
         <IconChip icon={Sparkles} tone="brand" size="sm" />
         <span>{t("write_with_ai_title")}</span>
       </div>

@@ -31,7 +31,7 @@ export function PostSummaryField({
         rows={6}
         dir="auto"
         maxLength={1500}
-        className="min-h-40 resize-none focus-visible:ring-1"
+        className="min-h-44 text-base leading-relaxed resize-none focus-visible:ring-1"
       />
       <div className="flex justify-end">
         <span

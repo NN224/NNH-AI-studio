@@ -2993,7 +2993,10 @@
     "quota_posts_left": "{remaining} of {limit} posts left",
     "quota_ai_left": "{remaining, plural, one {# AI write} other {# AI writes}} left",
     "ideas_more": "More ideas",
-    "ideas_less": "Fewer ideas"
+    "ideas_less": "Fewer ideas",
+    "stat_days_since": "Days since your last post",
+    "stat_this_month": "Posts this month",
+    "preview_posted_now": "Just now"
   },
   "media_tab": {
     "photo_gallery": "Photo Gallery",
