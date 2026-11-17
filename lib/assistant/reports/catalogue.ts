@@ -1,6 +1,7 @@
 // lib/assistant/reports/catalogue.ts
 // The report tasks the AI Assistant tab offers. Only kinds that work are listed: no "coming soon".
 import {
+  CalendarDays,
   ClipboardCheck,
   FileCode2,
   MessageSquareText,
@@ -14,16 +15,21 @@ interface ReportCatalogueEntry {
   icon: LucideIcon;
   tone: IconChipTone;
   /** Keys in the assistant_reports namespace. */
-  titleKey: "schema_title" | "audit_title" | "review_analysis_title";
+  titleKey:
+    | "schema_title"
+    | "audit_title"
+    | "review_analysis_title"
+    | "posting_plan_title";
   /** Says what the owner receives. */
   descriptionKey:
     | "schema_card_desc"
     | "audit_card_desc"
-    | "review_analysis_card_desc";
+    | "review_analysis_card_desc"
+    | "posting_plan_card_desc";
   /** Calls a model, so it counts against aiReportsPerMonth. */
   usesAi?: true;
   /** What the card says while the report is being made; "creating" when absent. */
-  pendingKey?: "review_analysis_pending";
+  pendingKey?: "review_analysis_pending" | "posting_plan_pending";
 }
 
 // The audit comes first: it covers the whole profile, the schema code is one deliverable.
@@ -45,6 +51,16 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     descriptionKey: "review_analysis_card_desc",
     usesAi: true,
     pendingKey: "review_analysis_pending",
+  },
+  // Writes posts; brand orange keeps it apart from the blue, amber and green cards.
+  {
+    kind: "posting_plan",
+    icon: CalendarDays,
+    tone: "brand",
+    titleKey: "posting_plan_title",
+    descriptionKey: "posting_plan_card_desc",
+    usesAi: true,
+    pendingKey: "posting_plan_pending",
   },
   // Built from the profile, so profile green.
   {

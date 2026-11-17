@@ -86,10 +86,16 @@ export function mapTopicToContext(
   }
 }
 
+/** Google's limit on a post's text; the composer enforces the same number. */
+export const GOOGLE_POST_MAX_CHARS = 1500;
+
 /**
  * Enforces the strict 1500-char limit for Google Business Profile posts
  */
-export function enforcePostCharLimit(text: string, maxLen = 1500): string {
+export function enforcePostCharLimit(
+  text: string,
+  maxLen = GOOGLE_POST_MAX_CHARS,
+): string {
   if (!text || text.length <= maxLen) {
     return text ?? "";
   }

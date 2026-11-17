@@ -62,7 +62,8 @@ function categoryTexts(location: LocationDetail): string[] {
   ].filter((text) => text !== "");
 }
 
-async function loadSearchTerms(
+/** The Performance tab's top search terms, hidden ones left out; null when Google has none. */
+export async function loadSearchTerms(
   location: LocationDetail,
 ): Promise<AuditInput["searchTerms"]> {
   const [result, prefs, texts] = await Promise.all([

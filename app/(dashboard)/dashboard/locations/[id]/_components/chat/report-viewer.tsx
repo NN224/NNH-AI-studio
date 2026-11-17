@@ -13,10 +13,12 @@ import {
   type AuditTranslate,
 } from "@/lib/assistant/reports/audit-text";
 import { reviewAnalysisPlainText } from "@/lib/assistant/reports/review-analysis-text";
+import { postingPlanPlainText } from "@/lib/assistant/reports/posting-plan-text";
 import type { ReportBody } from "@/lib/assistant/reports/types";
 import type { AssistantReportDetail } from "@/app/data/assistant-reports";
 import { AuditReportBody } from "./audit-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
+import { PostingPlanReportBody } from "./posting-plan-report-body";
 import { ReviewAnalysisReportBody } from "./review-analysis-report-body";
 import { SchemaReportBody } from "./schema-report-body";
 
@@ -31,9 +33,11 @@ interface ReportViewerProps {
 // One body component and one copy text per kind.
 function ReportBodyView({
   locationId,
+  reportId,
   body,
 }: {
   locationId: string;
+  reportId: string;
   body: ReportBody;
 }): React.JSX.Element {
   switch (body.kind) {
@@ -47,6 +51,14 @@ function ReportBodyView({
       return (
         <ReviewAnalysisReportBody
           locationId={locationId}
+          content={body.content}
+        />
+      );
+    case "posting_plan":
+      return (
+        <PostingPlanReportBody
+          locationId={locationId}
+          reportId={reportId}
           content={body.content}
         />
       );
@@ -66,6 +78,8 @@ function copyText(
       return auditPlainText(report.title, body.content, t);
     case "review_analysis":
       return reviewAnalysisPlainText(report.title, body.content, t, locale);
+    case "posting_plan":
+      return postingPlanPlainText(report.title, body.content, t, locale);
   }
 }
 
@@ -165,7 +179,11 @@ function OpenReport({
       </header>
 
       <div className="mt-6">
-        <ReportBodyView locationId={locationId} body={report.body} />
+        <ReportBodyView
+          locationId={locationId}
+          reportId={report.id}
+          body={report.body}
+        />
       </div>
 
       <DeleteReportDialog

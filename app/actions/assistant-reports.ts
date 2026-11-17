@@ -23,14 +23,23 @@ import {
   verifyReviewAnalysis,
 } from "@/lib/assistant/reports/review-analysis";
 import { runReviewAnalysisModel } from "@/lib/assistant/reports/review-analysis-model";
+import {
+  planMaterial,
+  planSlotDates,
+  POSTING_PLAN_LIMITS,
+  verifyPostingPlan,
+} from "@/lib/assistant/reports/posting-plan";
+import { runPostingPlanModel } from "@/lib/assistant/reports/posting-plan-model";
 import type {
   AuditReportContent,
+  PostingPlanContent,
   ReportKind,
   ReviewAnalysisContent,
   SchemaReportContent,
 } from "@/lib/assistant/reports/types";
 import { getAuditReportFacts } from "@/app/data/audit-report-facts";
 import { getReviewAnalysisSource } from "@/app/data/review-analysis-source";
+import { getPostingPlanSource } from "@/app/data/posting-plan-source";
 
 const LOCATION_DENIED =
   "Location not found or you don't have permission to modify it.";
@@ -39,6 +48,8 @@ const TOO_FEW_REVIEWS =
   "There are fewer than 5 reviews with text to analyse. Create this report again when more guests have written reviews.";
 const ANALYSIS_FAILED =
   "The review analysis could not be completed. Nothing was saved or counted. Please try again.";
+const PLAN_FAILED =
+  "The posting plan could not be written. Nothing was saved or counted. Please try again.";
 
 const firstText = (...values: unknown[]): string | null =>
   values.find(
@@ -49,7 +60,8 @@ const firstText = (...values: unknown[]): string | null =>
 type ReportContent =
   | SchemaReportContent
   | AuditReportContent
-  | ReviewAnalysisContent;
+  | ReviewAnalysisContent
+  | PostingPlanContent;
 
 /** Tokens of the model call behind a report; logged once the report is saved. */
 interface ReportUsage {
@@ -169,6 +181,55 @@ async function loadReviewAnalysisContent(
   };
 }
 
+async function loadPostingPlanContent(
+  ctx: ActionContext,
+  locationId: string,
+): Promise<LoadedReport<PostingPlanContent>> {
+  await assertQuota(ctx.user.id, "aiReportsPerMonth");
+  const source = await getPostingPlanSource(locationId);
+  if (source === null) throw new UserFacingError(LOCATION_DENIED);
+  const locale = (await getLocale()) === "ar" ? "ar" : "en";
+  const { start, dates } = planSlotDates(new Date());
+  const fail = (reason: string): never => {
+    logger.warn({ action: "postingPlanReport", locationId, error: reason });
+    throw new UserFacingError(PLAN_FAILED);
+  };
+  const generation = await runPostingPlanModel(source, dates, locale).catch(
+    (error: unknown) =>
+      fail(error instanceof Error ? error.message : String(error)),
+  );
+  const items = verifyPostingPlan(
+    generation.output,
+    {
+      material: planMaterial(source),
+      recentPosts: source.recentPosts,
+      allowEmojis: source.allowEmojis,
+      neverMention: source.neverMention,
+    },
+    dates,
+  );
+  // Nothing saved, nothing counted: usage is logged only after a report is saved.
+  if (items.length < POSTING_PLAN_LIMITS.minPosts) {
+    fail(
+      `only ${items.length} of ${generation.output.posts.length} posts passed`,
+    );
+  }
+  const { output, ...usage } = generation;
+  return {
+    content: { start, items },
+    usage: {
+      ...usage,
+      metadata: {
+        report: "posting_plan",
+        locale,
+        postsFromModel: output.posts.length,
+        postsKept: items.length,
+        searchTerms: source.searchTerms.length,
+      },
+    },
+  };
+}
+
 // A saved report stays saved even if its usage row cannot be written.
 async function logReportUsage(
   ctx: ActionContext,
@@ -253,6 +314,11 @@ export const createAuditReportAction = createReportAction(
 export const createReviewAnalysisReportAction = createReportAction(
   "review_analysis",
   loadReviewAnalysisContent,
+);
+
+export const createPostingPlanReportAction = createReportAction(
+  "posting_plan",
+  loadPostingPlanContent,
 );
 
 export const deleteReportAction = createSafeAction(

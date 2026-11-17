@@ -4,6 +4,7 @@ import type React from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "next-intl";
+import { GOOGLE_POST_MAX_CHARS } from "@/lib/posts/post-ai-helpers";
 
 interface PostSummaryFieldProps {
   summary: string;
@@ -16,7 +17,7 @@ export function PostSummaryField({
 }: PostSummaryFieldProps): React.JSX.Element {
   const t = useTranslations("posts_tab");
   const charCount = summary.length;
-  const isOverLimit = charCount > 1500;
+  const isOverLimit = charCount > GOOGLE_POST_MAX_CHARS;
 
   return (
     <div className="space-y-1.5">
@@ -30,7 +31,7 @@ export function PostSummaryField({
         placeholder={t("summary_placeholder")}
         rows={6}
         dir="auto"
-        maxLength={1500}
+        maxLength={GOOGLE_POST_MAX_CHARS}
         className="min-h-44 text-base leading-relaxed resize-none focus-visible:ring-1"
       />
       <div className="flex justify-end">
@@ -41,7 +42,10 @@ export function PostSummaryField({
               : "text-muted-foreground"
           }`}
         >
-          {t("characters_count", { current: charCount, max: 1500 })}
+          {t("characters_count", {
+            current: charCount,
+            max: GOOGLE_POST_MAX_CHARS,
+          })}
         </span>
       </div>
     </div>

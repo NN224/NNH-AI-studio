@@ -33,6 +33,8 @@ interface PostsClientProps {
   imageChoices: PostImageChoice[];
   pendingSuggestions: PendingSuggestionItem[];
   initialSuggestionId?: string | null;
+  /** Text to start the composer with (a post from a saved posting plan). */
+  initialText?: string | null;
   aiWritesRemaining: number;
   aiWritesLimit: number;
   postsRemaining: number;
@@ -47,6 +49,7 @@ export function PostsClient({
   imageChoices,
   pendingSuggestions,
   initialSuggestionId,
+  initialText,
   aiWritesRemaining,
   aiWritesLimit,
   postsRemaining,
@@ -58,7 +61,7 @@ export function PostsClient({
 
   const [postsList, setPostsList] =
     useState<LocationPostDisplayItem[]>(initialPosts);
-  const [summary, setSummary] = useState("");
+  const [summary, setSummary] = useState(initialText ?? "");
   // Photo first: start with one of the location's own photos (never uploads anything).
   const defaultPhoto = useMemo(
     () =>

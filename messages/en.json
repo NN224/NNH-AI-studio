@@ -3430,7 +3430,8 @@
     "listing_url_invalid": "Enter a full link that starts with https://.",
     "report_not_found": "Report not found",
     "review_analysis_too_few": "There are fewer than 5 reviews with text to analyse. Create this report again when more guests have written reviews.",
-    "review_analysis_failed": "The review analysis could not be completed. Nothing was saved or counted. Please try again."
+    "review_analysis_failed": "The review analysis could not be completed. Nothing was saved or counted. Please try again.",
+    "posting_plan_failed": "The posting plan could not be written. Nothing was saved or counted. Please try again."
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -4043,6 +4044,17 @@
     "review_analysis_no_complaints": "No complaint came up in two or more reviews.",
     "review_analysis_no_praise": "No praise came up in two or more reviews.",
     "review_analysis_actions": "What to act on",
-    "review_analysis_answers": "For: {theme}"
+    "review_analysis_answers": "For: {theme}",
+    "posting_plan_title": "4-week posting plan",
+    "posting_plan_card_desc": "Ready posts for the next four weeks, up to two a week, written from your profile. You review each one and publish it from the Posts tab.",
+    "posting_plan_pending": "Writing your plan…",
+    "posting_plan_intro": "Update posts for the next four weeks, written by AI from your profile, Business DNA and knowledge base. The dates are suggested days. Nothing is published until you post it yourself from the Posts tab, so read each post first and add one of your own photos.",
+    "posting_plan_tile_posts": "Posts planned",
+    "posting_plan_tile_weeks": "Weeks",
+    "posting_plan_tile_first": "First post",
+    "posting_plan_week": "Week {week} · {range}",
+    "posting_plan_photo": "Photo: {photo}",
+    "posting_plan_review": "Review and post",
+    "posting_plan_copy_text": "Copy text"
   }
 }

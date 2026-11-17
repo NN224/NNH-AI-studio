@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   createAuditReportAction,
+  createPostingPlanReportAction,
   createReviewAnalysisReportAction,
   createSchemaReportAction,
   deleteReportAction,
@@ -30,6 +31,7 @@ const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   schema: createSchemaReportAction,
   audit: createAuditReportAction,
   review_analysis: createReviewAnalysisReportAction,
+  posting_plan: createPostingPlanReportAction,
 };
 
 interface UseAssistantReportsInput {

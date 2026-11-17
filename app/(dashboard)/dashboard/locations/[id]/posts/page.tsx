@@ -8,6 +8,7 @@ import {
   getPendingSuggestions,
 } from "@/app/data/posts";
 import { getEntitlements } from "@/app/data/subscription";
+import { getAssistantReport } from "@/app/data/assistant-reports";
 import { PostsClient } from "./posts-client";
 import PostsLoading from "./loading";
 
@@ -22,15 +23,34 @@ interface PostsPageProps {
   }>;
   searchParams: Promise<{
     suggestion?: string;
+    /** A saved posting plan and the index of one of its posts (from "Review and post"). */
+    plan?: string;
+    item?: string;
   }>;
+}
+
+/** The text of one post of the user's own saved posting plan, or null. */
+async function planItemText(
+  locationId: string,
+  planId: string | undefined,
+  item: string | undefined,
+): Promise<string | null> {
+  if (planId === undefined || item === undefined) return null;
+  const report = await getAssistantReport(locationId, planId);
+  if (report?.body.kind !== "posting_plan") return null;
+  return report.body.content.items[Number(item)]?.text ?? null;
 }
 
 async function PostsDataFetcher({
   locationId,
   suggestionId,
+  planId,
+  planItem,
 }: {
   locationId: string;
   suggestionId?: string;
+  planId?: string;
+  planItem?: string;
 }): Promise<React.JSX.Element> {
   // Fetch location and all posts data in parallel on the server
   const [
@@ -39,12 +59,14 @@ async function PostsDataFetcher({
     imageChoices,
     pendingSuggestions,
     entitlements,
+    planText,
   ] = await Promise.all([
     getLocation(locationId),
     getLocationPosts(locationId),
     getPostImageChoices(locationId),
     getPendingSuggestions(locationId, suggestionId),
     getEntitlements(),
+    planItemText(locationId, planId, planItem),
   ]);
 
   if (!location) {
@@ -61,6 +83,7 @@ async function PostsDataFetcher({
         imageChoices={imageChoices}
         pendingSuggestions={pendingSuggestions}
         initialSuggestionId={suggestionId ?? null}
+        initialText={planText}
         aiWritesRemaining={entitlements.remaining.aiPostWritesPerMonth}
         aiWritesLimit={entitlements.quotas.aiPostWritesPerMonth}
         postsRemaining={entitlements.remaining.postsPerMonth}
@@ -82,6 +105,8 @@ export default async function PostsPage({
       <PostsDataFetcher
         locationId={locationId}
         suggestionId={resolvedSearchParams.suggestion}
+        planId={resolvedSearchParams.plan}
+        planItem={resolvedSearchParams.item}
       />
     </Suspense>
   );

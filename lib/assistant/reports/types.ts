@@ -129,7 +129,26 @@ const reviewAnalysisContent = z.object({
 });
 export type ReviewAnalysisContent = z.infer<typeof reviewAnalysisContent>;
 
-// One member per kind that is built; posting_plan joins later.
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+// Dates come from code; the model writes topic, text and photo idea, all checked by code.
+const postingPlanItem = z.object({
+  date: isoDay,
+  topic: z.string().min(1),
+  text: z.string().min(1),
+  /** What kind of the venue's own photo fits; may be empty. */
+  photo: z.string(),
+});
+export type PostingPlanItem = z.infer<typeof postingPlanItem>;
+
+const postingPlanContent = z.object({
+  /** The first day of week 1 (the day after the plan was made, in Dubai time). */
+  start: isoDay,
+  items: z.array(postingPlanItem),
+});
+export type PostingPlanContent = z.infer<typeof postingPlanContent>;
+
+// One member per kind that is built.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
   z.object({ kind: z.literal("audit"), content: auditContent }),
@@ -137,6 +156,7 @@ const reportBody = z.discriminatedUnion("kind", [
     kind: z.literal("review_analysis"),
     content: reviewAnalysisContent,
   }),
+  z.object({ kind: z.literal("posting_plan"), content: postingPlanContent }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 
