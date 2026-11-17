@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   createAuditReportAction,
+  createReviewAnalysisReportAction,
   createSchemaReportAction,
   deleteReportAction,
 } from "@/app/actions/assistant-reports";
@@ -28,6 +29,7 @@ type CreateReport = typeof createSchemaReportAction;
 const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   schema: createSchemaReportAction,
   audit: createAuditReportAction,
+  review_analysis: createReviewAnalysisReportAction,
 };
 
 interface UseAssistantReportsInput {
@@ -35,6 +37,7 @@ interface UseAssistantReportsInput {
   reports: AssistantReportSummary[];
   openReportId: string | null;
   openReport: AssistantReportDetail | null;
+  aiQuota: ChatReportsProps["aiQuota"];
 }
 
 /** Reports live in the URL (?report=<id>), so the server loads the open one and the list. */
@@ -43,6 +46,7 @@ export function useAssistantReports({
   reports,
   openReportId,
   openReport,
+  aiQuota,
 }: UseAssistantReportsInput): ChatReportsProps {
   const t = useTranslations("assistant_reports");
   const router = useRouter();
@@ -122,6 +126,7 @@ export function useAssistantReports({
       onDelete,
       onCreate,
       creatingKind,
+      aiQuota,
     }),
     [
       reports,
@@ -132,6 +137,7 @@ export function useAssistantReports({
       onDelete,
       onCreate,
       creatingKind,
+      aiQuota,
     ],
   );
 }

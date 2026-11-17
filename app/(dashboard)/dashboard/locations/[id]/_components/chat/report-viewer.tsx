@@ -12,10 +12,12 @@ import {
   auditPlainText,
   type AuditTranslate,
 } from "@/lib/assistant/reports/audit-text";
+import { reviewAnalysisPlainText } from "@/lib/assistant/reports/review-analysis-text";
 import type { ReportBody } from "@/lib/assistant/reports/types";
 import type { AssistantReportDetail } from "@/app/data/assistant-reports";
 import { AuditReportBody } from "./audit-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
+import { ReviewAnalysisReportBody } from "./review-analysis-report-body";
 import { SchemaReportBody } from "./schema-report-body";
 
 interface ReportViewerProps {
@@ -41,16 +43,29 @@ function ReportBodyView({
       );
     case "audit":
       return <AuditReportBody locationId={locationId} content={body.content} />;
+    case "review_analysis":
+      return (
+        <ReviewAnalysisReportBody
+          locationId={locationId}
+          content={body.content}
+        />
+      );
   }
 }
 
-function copyText(report: AssistantReportDetail, t: AuditTranslate): string {
+function copyText(
+  report: AssistantReportDetail,
+  t: AuditTranslate,
+  locale: string,
+): string {
   const { body } = report;
   switch (body.kind) {
     case "schema":
       return jsonLdScriptTag(body.content.jsonLd);
     case "audit":
       return auditPlainText(report.title, body.content, t);
+    case "review_analysis":
+      return reviewAnalysisPlainText(report.title, body.content, t, locale);
   }
 }
 
@@ -118,7 +133,7 @@ function OpenReport({
               variant="soft"
               size="sm"
               onClick={() =>
-                void copyTextWithToast(copyText(report, t), {
+                void copyTextWithToast(copyText(report, t, locale), {
                   success: t("copied"),
                   error: t("copy_failed"),
                 })

@@ -101,9 +101,13 @@ export const AI_CONFIG = {
     analysis: 800,
     chat: 1500,
     brief: 1500,
+    // Assistant reports: up to ten themes with quotes plus suggestions, Arabic included.
+    report: 4000,
   } as const,
 
   // Settings
   maxRetries: 3,
   timeout: 45000, // 45 seconds
+  // One model attempt of an assistant report: it reads up to 300 reviews.
+  reportTimeoutMs: 90000,
 };

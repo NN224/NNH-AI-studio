@@ -13,12 +13,15 @@ export interface CreateReportProps {
   onCreateReport: (kind: ReportKind) => void;
   /** The kind being created right now, or null. */
   creatingKind: ReportKind | null;
+  /** AI reports left this month; null when the plan has no limit. */
+  aiQuota: { remaining: number; limit: number } | null;
 }
 
 /** One card per report task in the catalogue. */
 export function CreateReportCards({
   onCreateReport,
   creatingKind,
+  aiQuota,
 }: CreateReportProps): React.JSX.Element {
   const t = useTranslations("assistant_reports");
   const busy = creatingKind !== null;
@@ -58,12 +61,17 @@ export function CreateReportCards({
                         className="size-3.5 animate-spin motion-reduce:animate-none"
                         aria-hidden="true"
                       />
-                      {t("creating")}
+                      {t(entry.pendingKey ?? "creating")}
                     </span>
                   ) : (
                     t(entry.descriptionKey)
                   )}
                 </span>
+                {entry.usesAi === true && aiQuota !== null && (
+                  <span dir="auto" className="mt-1 block text-xs text-ui-6">
+                    {t("review_analysis_quota", aiQuota)}
+                  </span>
+                )}
               </span>
             </Button>
           </Card>

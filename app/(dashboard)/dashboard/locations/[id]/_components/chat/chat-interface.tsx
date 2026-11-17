@@ -39,6 +39,8 @@ export interface ChatReportsProps {
   onDelete: (reportId: string) => Promise<void>;
   onCreate: (kind: ReportKind) => void;
   creatingKind: ReportKind | null;
+  /** AI reports left this month; null when the plan has no limit. */
+  aiQuota: { remaining: number; limit: number } | null;
 }
 
 interface ChatInterfaceProps {
@@ -282,6 +284,7 @@ export function ChatInterface({
               : {
                   onCreateReport: reports.onCreate,
                   creatingKind: reports.creatingKind,
+                  aiQuota: reports.aiQuota,
                 }
           }
         />

@@ -77,10 +77,66 @@ const auditContent = z.object({
 });
 export type AuditReportContent = z.infer<typeof auditContent>;
 
-// One member per kind that is built; review_analysis and posting_plan join later.
+const count = z.number().int().min(0);
+
+// A quote is verbatim review text; it carries no reviewer name, only the stars and the month.
+const reviewQuote = z.object({
+  text: z.string().min(1),
+  rating: z.number().int().min(1).max(5),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+});
+export type ReviewQuote = z.infer<typeof reviewQuote>;
+
+const reviewTheme = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  summary: z.string(),
+  /** Reviews verified by code to support the theme. */
+  count,
+  quotes: z.array(reviewQuote),
+});
+export type ReviewTheme = z.infer<typeof reviewTheme>;
+
+// Every number here is counted by code; the model only writes titles, summaries and suggestions.
+const reviewAnalysisStats = z.object({
+  read: count,
+  total: count,
+  withText: count,
+  replied: count,
+  /** ISO dates of the oldest and newest review read. */
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  /** The rating as stored on the location. */
+  rating: z.number().nullable(),
+  ratingCounts: z.object({
+    "1": count,
+    "2": count,
+    "3": count,
+    "4": count,
+    "5": count,
+  }),
+});
+export type ReviewAnalysisStats = z.infer<typeof reviewAnalysisStats>;
+
+const reviewAnalysisContent = z.object({
+  stats: reviewAnalysisStats,
+  complaints: z.array(reviewTheme),
+  praise: z.array(reviewTheme),
+  /** Each suggestion names the id of a theme in this report. */
+  suggestions: z.array(
+    z.object({ text: z.string().min(1), theme: z.string().min(1) }),
+  ),
+});
+export type ReviewAnalysisContent = z.infer<typeof reviewAnalysisContent>;
+
+// One member per kind that is built; posting_plan joins later.
 const reportBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("schema"), content: schemaContent }),
   z.object({ kind: z.literal("audit"), content: auditContent }),
+  z.object({
+    kind: z.literal("review_analysis"),
+    content: reviewAnalysisContent,
+  }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 

@@ -11,18 +11,34 @@ import {
   type ActionState,
 } from "@/lib/safe-action";
 import { UserFacingError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import { assertQuota } from "@/lib/billing-gate";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 import { buildLocalBusinessSchema } from "@/lib/assistant/reports/local-business-schema";
 import { buildAudit } from "@/lib/assistant/reports/audit";
 import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
+import {
+  buildReviewAnalysisStats,
+  REVIEW_ANALYSIS_LIMITS,
+  verifyReviewAnalysis,
+} from "@/lib/assistant/reports/review-analysis";
+import { runReviewAnalysisModel } from "@/lib/assistant/reports/review-analysis-model";
 import type {
   AuditReportContent,
   ReportKind,
+  ReviewAnalysisContent,
   SchemaReportContent,
 } from "@/lib/assistant/reports/types";
 import { getAuditReportFacts } from "@/app/data/audit-report-facts";
+import { getReviewAnalysisSource } from "@/app/data/review-analysis-source";
 
 const LOCATION_DENIED =
   "Location not found or you don't have permission to modify it.";
+// English values of action_errors keys, translated by the safe-action wrapper.
+const TOO_FEW_REVIEWS =
+  "There are fewer than 5 reviews with text to analyse. Create this report again when more guests have written reviews.";
+const ANALYSIS_FAILED =
+  "The review analysis could not be completed. Nothing was saved or counted. Please try again.";
 
 const firstText = (...values: unknown[]): string | null =>
   values.find(
@@ -30,14 +46,32 @@ const firstText = (...values: unknown[]): string | null =>
       typeof value === "string" && value.trim() !== "",
   ) ?? null;
 
-type ReportContent = SchemaReportContent | AuditReportContent;
+type ReportContent =
+  | SchemaReportContent
+  | AuditReportContent
+  | ReviewAnalysisContent;
+
+/** Tokens of the model call behind a report; logged once the report is saved. */
+interface ReportUsage {
+  modelName: string;
+  tokensInput: number;
+  tokensOutput: number;
+  cachedInputTokens: number | undefined;
+  metadata: Record<string, unknown>;
+}
+
+interface LoadedReport<TContent> {
+  content: TContent;
+  /** Only for kinds that call a model; also counts against aiReportsPerMonth. */
+  usage?: ReportUsage;
+}
 
 const locationInput = z.object({ locationId: z.string().uuid() });
 
 async function loadSchemaContent(
   ctx: ActionContext,
   locationId: string,
-): Promise<SchemaReportContent> {
+): Promise<LoadedReport<SchemaReportContent>> {
   const [location] = await ctx.db
     .select({
       locationName: locations.locationName,
@@ -65,7 +99,7 @@ async function loadSchemaContent(
     coverUrl?: unknown;
     logoUrl?: unknown;
   };
-  return buildLocalBusinessSchema({
+  const content = buildLocalBusinessSchema({
     ...location,
     coverUrl: firstText(
       location.supabaseCoverUrl,
@@ -78,21 +112,97 @@ async function loadSchemaContent(
       meta.logoUrl,
     ),
   });
+  return { content };
 }
 
 async function loadAuditContent(
   _ctx: ActionContext,
   locationId: string,
-): Promise<AuditReportContent> {
+): Promise<LoadedReport<AuditReportContent>> {
   const facts = await getAuditReportFacts(locationId);
   if (facts === null) throw new UserFacingError(LOCATION_DENIED);
-  return buildAudit(facts);
+  return { content: buildAudit(facts) };
+}
+
+async function loadReviewAnalysisContent(
+  ctx: ActionContext,
+  locationId: string,
+): Promise<LoadedReport<ReviewAnalysisContent>> {
+  await assertQuota(ctx.user.id, "aiReportsPerMonth");
+  const source = await getReviewAnalysisSource(ctx.user.id, locationId);
+  if (source === null) throw new UserFacingError(LOCATION_DENIED);
+  if (source.rows.length < REVIEW_ANALYSIS_LIMITS.minReviews) {
+    throw new UserFacingError(TOO_FEW_REVIEWS);
+  }
+  const locale = (await getLocale()) === "ar" ? "ar" : "en";
+  const generation = await runReviewAnalysisModel(source.rows, locale).catch(
+    (error: unknown) => {
+      logger.warn({
+        action: "reviewAnalysisReport",
+        locationId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw new UserFacingError(ANALYSIS_FAILED);
+    },
+  );
+  const verified = verifyReviewAnalysis(generation.output, source.rows);
+  const { output, ...usage } = generation;
+  return {
+    content: {
+      stats: buildReviewAnalysisStats(
+        source.rows,
+        source.totals,
+        source.rating,
+      ),
+      ...verified,
+    },
+    usage: {
+      ...usage,
+      metadata: {
+        report: "review_analysis",
+        locale,
+        reviewsRead: source.rows.length,
+        themesFromModel: output.complaints.length + output.praise.length,
+        themesKept: verified.complaints.length + verified.praise.length,
+      },
+    },
+  };
+}
+
+// A saved report stays saved even if its usage row cannot be written.
+async function logReportUsage(
+  ctx: ActionContext,
+  locationId: string,
+  reportId: string,
+  usage: ReportUsage,
+): Promise<void> {
+  try {
+    await trackAIUsage({
+      userId: ctx.user.id,
+      locationId,
+      actionType: "report",
+      modelName: usage.modelName,
+      tokensInput: usage.tokensInput,
+      tokensOutput: usage.tokensOutput,
+      cachedInputTokens: usage.cachedInputTokens,
+      metadata: { ...usage.metadata, reportId },
+    });
+  } catch (error) {
+    logger.warn({
+      action: "reportUsage",
+      reportId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 /** One server action per report kind: same ownership rule, same saving; only the content differs. */
 function createReportAction<TContent extends ReportContent>(
   kind: ReportKind,
-  load: (ctx: ActionContext, locationId: string) => Promise<TContent>,
+  load: (
+    ctx: ActionContext,
+    locationId: string,
+  ) => Promise<LoadedReport<TContent>>,
 ): (input: { locationId: string }) => Promise<ActionState<{ id: string }>> {
   return createSafeAction(
     locationInput,
@@ -101,7 +211,7 @@ function createReportAction<TContent extends ReportContent>(
       if ((await ctx.helpers.verifyLocationOwnership(locationId)) !== true) {
         throw new UserFacingError(LOCATION_DENIED);
       }
-      const content = await load(ctx, locationId);
+      const { content, usage } = await load(ctx, locationId);
       const entry = catalogueEntry(kind);
       const locale = await getLocale();
       const t = await getTranslations({
@@ -120,6 +230,9 @@ function createReportAction<TContent extends ReportContent>(
           content,
         })
         .returning({ id: assistantReports.id });
+      if (usage !== undefined) {
+        await logReportUsage(ctx, locationId, report.id, usage);
+      }
 
       revalidatePath(`/dashboard/locations/${locationId}/assistant`);
       return { id: report.id };
@@ -135,6 +248,11 @@ export const createSchemaReportAction = createReportAction(
 export const createAuditReportAction = createReportAction(
   "audit",
   loadAuditContent,
+);
+
+export const createReviewAnalysisReportAction = createReportAction(
+  "review_analysis",
+  loadReviewAnalysisContent,
 );
 
 export const deleteReportAction = createSafeAction(

@@ -3428,7 +3428,9 @@
     "import_not_available": "One of the chosen profiles can no longer be imported. Reopen the list and try again.",
     "import_over_limit": "Your plan does not have room for all the chosen profiles. Choose fewer, or add locations to your plan.",
     "listing_url_invalid": "Enter a full link that starts with https://.",
-    "report_not_found": "Report not found"
+    "report_not_found": "Report not found",
+    "review_analysis_too_few": "There are fewer than 5 reviews with text to analyse. Create this report again when more guests have written reviews.",
+    "review_analysis_failed": "The review analysis could not be completed. Nothing was saved or counted. Please try again."
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -4022,6 +4024,25 @@
       "views_steady": "{views, plural, one {# profile view in the last 7 days} other {# profile views in the last 7 days}} ({change} compared with the 7 days before).",
       "terms_ok": "{count, plural, one {Your top search term appears in your description, categories or posts.} other {All of your top # search terms appear in your description, categories or posts.}}",
       "terms_missing": "{missing} of your top {count} search terms are not written word for word in your description, categories or posts: {terms}."
-    }
+    },
+    "review_analysis_title": "Review analysis",
+    "review_analysis_card_desc": "What guests praise and complain about, in their own words, and what to act on. Reads your most recent reviews.",
+    "review_analysis_pending": "Reading your reviews…",
+    "review_analysis_quota": "Uses 1 AI report. {remaining} of {limit} left this month.",
+    "review_analysis_intro": "Built from your reviews on the day this report was created. The app counts the numbers itself. AI writes the themes and suggestions, and each quote is checked against the review it comes from.",
+    "review_analysis_scope": "Based on the {read, plural, one {most recent review} other {# most recent reviews}} with text, from {from} to {to}. Your profile has {total, plural, one {# review} other {# reviews}} in all.",
+    "review_analysis_tile_read": "Reviews read",
+    "review_analysis_tile_rating": "Average rating",
+    "review_analysis_tile_replied": "Reviews replied to",
+    "review_analysis_distribution": "Rating distribution",
+    "review_analysis_star_row": "{stars, plural, one {# star} other {# stars}}: {count}",
+    "review_analysis_complaints": "What guests complain about",
+    "review_analysis_praise": "What guests praise",
+    "review_analysis_mentions": "{count, plural, one {Mentioned in # review} other {Mentioned in # reviews}}",
+    "review_analysis_quote_meta": "{rating, plural, one {# star} other {# stars}} · {month}",
+    "review_analysis_no_complaints": "No complaint came up in two or more reviews.",
+    "review_analysis_no_praise": "No praise came up in two or more reviews.",
+    "review_analysis_actions": "What to act on",
+    "review_analysis_answers": "For: {theme}"
   }
 }

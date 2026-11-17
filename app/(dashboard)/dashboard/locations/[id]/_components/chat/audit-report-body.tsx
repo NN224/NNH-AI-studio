@@ -58,7 +58,8 @@ interface AuditReportBodyProps {
   content: AuditReportContent;
 }
 
-function Tile({
+/** One figure of a report; the review analysis uses it too. */
+export function Tile({
   value,
   label,
   tone,

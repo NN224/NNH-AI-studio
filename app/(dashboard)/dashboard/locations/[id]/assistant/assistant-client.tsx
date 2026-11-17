@@ -42,6 +42,8 @@ interface AssistantClientProps {
   /** AI replies and posts left this month; null when the plan has no limit. */
   replyQuota?: { remaining: number; limit: number } | null;
   postQuota?: { remaining: number; limit: number } | null;
+  /** AI reports left this month; null when the plan has no limit. */
+  reportQuota?: { remaining: number; limit: number } | null;
   /** Already sanitised `?prompt=` text to put in the composer. */
   initialPrompt?: string;
   /** Saved reports of this location and the one opened by ?report=. */
@@ -69,6 +71,7 @@ export function AssistantClient({
   chatRemaining: chatRemainingProp,
   replyQuota = null,
   postQuota = null,
+  reportQuota = null,
   initialPrompt = "",
   reports = [],
   openReportId = null,
@@ -122,6 +125,7 @@ export function AssistantClient({
     reports,
     openReportId,
     openReport,
+    aiQuota: reportQuota,
   });
 
   // Fill the composer from ?prompt= without sending, then drop it from the URL.

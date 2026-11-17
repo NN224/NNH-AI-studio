@@ -45,6 +45,8 @@ export interface PlanQuotas {
   maxLocations: number;
   aiRepliesPerMonth: number;
   chatMessagesPerMonth: number;
+  /** Assistant reports that call a model (review analysis); schema and audit do not count. */
+  aiReportsPerMonth: number;
   postsPerMonth: number;
   aiPostWritesPerMonth: number;
   syncIntervalHours: number;
@@ -146,6 +148,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       maxLocations: 1,
       aiRepliesPerMonth: 15,
       chatMessagesPerMonth: 20,
+      aiReportsPerMonth: 2, // provisional, owner to confirm
       postsPerMonth: 5,
       aiPostWritesPerMonth: 5,
       syncIntervalHours: 24,
@@ -182,6 +185,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       maxLocations: 1,
       aiRepliesPerMonth: Infinity,
       chatMessagesPerMonth: Infinity,
+      aiReportsPerMonth: 30, // provisional, owner to confirm
       postsPerMonth: Infinity,
       aiPostWritesPerMonth: Infinity,
       syncIntervalHours: 1,
@@ -204,6 +208,7 @@ export const SUBSCRIPTION_PLANS: Record<EffectivePlan, PlanConfig> = {
       maxLocations: Infinity,
       aiRepliesPerMonth: Infinity,
       chatMessagesPerMonth: Infinity,
+      aiReportsPerMonth: Infinity, // provisional, owner to confirm
       postsPerMonth: Infinity,
       aiPostWritesPerMonth: Infinity,
       syncIntervalHours: 1,

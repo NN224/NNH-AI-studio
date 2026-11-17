@@ -113,7 +113,7 @@ async function computeAgentStats(locationId: string): Promise<{
 
 function limitedQuota(
   entitlements: Awaited<ReturnType<typeof getEntitlements>>,
-  key: "aiRepliesPerMonth" | "postsPerMonth",
+  key: "aiRepliesPerMonth" | "postsPerMonth" | "aiReportsPerMonth",
 ): { remaining: number; limit: number } | null {
   const limit = entitlements.quotas[key];
   return Number.isFinite(limit)
@@ -223,6 +223,7 @@ export default async function AssistantPage({
       chatRemaining={entitlements.remaining.chatMessagesPerMonth}
       replyQuota={limitedQuota(entitlements, "aiRepliesPerMonth")}
       postQuota={limitedQuota(entitlements, "postsPerMonth")}
+      reportQuota={limitedQuota(entitlements, "aiReportsPerMonth")}
       initialPrompt={sanitizePromptParam(prompt)}
       reports={reports}
       openReportId={openReportId}

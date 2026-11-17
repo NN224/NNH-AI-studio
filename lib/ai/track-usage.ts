@@ -53,6 +53,8 @@ export async function trackAIUsage({
     | "embedding"
     | "daily_brief"
     | "analyze"
+    // One saved assistant report that called a model; counted by aiReportsPerMonth.
+    | "report"
     // Not an AI call: marks a post published through the app so the monthly
     // post quota ignores posts synced from Google.
     | "post_publish";

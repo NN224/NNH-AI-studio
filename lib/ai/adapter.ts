@@ -1,5 +1,6 @@
 // lib/ai/adapter.ts
-import { embed, generateText, type LanguageModel } from "ai";
+import { embed, generateText, Output, type LanguageModel } from "ai";
+import type { z } from "zod";
 import {
   AI_CONFIG,
   CLAUDE_MODEL_ID,
@@ -109,32 +110,80 @@ async function runTextGeneration(
 }
 
 /**
- * Generate with Claude Haiku 5.5, falling back once to Gemini 2.0 Flash
- * when the Claude call fails and a Google key is configured.
+ * Run with Claude Haiku 5.5, falling back once to Gemini when the Claude call
+ * fails and a Google key is configured. `isClaude` says whether the Anthropic
+ * provider options may be sent.
  */
-async function generateWithFallback(
-  systemPrompt: string,
-  userPrompt: string,
-): Promise<{ result: TextGeneration; modelName: string }> {
+async function withModelFallback<T>(
+  run: (model: LanguageModel, isClaude: boolean) => Promise<T>,
+): Promise<{ result: T; modelName: string }> {
   try {
-    const result = await runTextGeneration(
-      AI_CONFIG.chatModel,
-      systemPrompt,
-      userPrompt,
-      true,
-    );
-    return { result, modelName: CLAUDE_MODEL_ID };
+    return {
+      result: await run(AI_CONFIG.chatModel, true),
+      modelName: CLAUDE_MODEL_ID,
+    };
   } catch (error) {
     if (!hasGoogleKey()) throw error;
     logError("[AI Generation Error] Claude failed, trying Gemini:", error);
-    const result = await runTextGeneration(
-      AI_CONFIG.fallbackModel,
-      systemPrompt,
-      userPrompt,
-      false,
-    );
-    return { result, modelName: GEMINI_MODEL_ID };
+    return {
+      result: await run(AI_CONFIG.fallbackModel, false),
+      modelName: GEMINI_MODEL_ID,
+    };
   }
+}
+
+function generateWithFallback(
+  systemPrompt: string,
+  userPrompt: string,
+): Promise<{ result: TextGeneration; modelName: string }> {
+  return withModelFallback((model, isClaude) =>
+    runTextGeneration(model, systemPrompt, userPrompt, isClaude),
+  );
+}
+
+export interface StructuredGeneration<T> {
+  output: T;
+  modelName: string;
+  tokensInput: number;
+  tokensOutput: number;
+  cachedInputTokens: number | undefined;
+}
+
+/**
+ * Structured output (a zod schema) on the same Claude -> Gemini path. Throws
+ * when both fail or the answer does not match the schema; usage is returned,
+ * not logged, so the caller logs it only once its result is kept.
+ */
+export async function generateStructuredAI<T>(input: {
+  system: string;
+  prompt: string;
+  schema: z.ZodType<T>;
+  maxOutputTokens: number;
+  timeoutMs: number;
+}): Promise<StructuredGeneration<T>> {
+  const { result, modelName } = await withModelFallback(
+    async (model, isClaude) => {
+      const generation = await generateText({
+        model,
+        system: input.system,
+        prompt: input.prompt,
+        output: Output.object({ schema: input.schema }),
+        maxRetries: AI_CONFIG.maxRetries,
+        maxOutputTokens: input.maxOutputTokens,
+        timeout: input.timeoutMs,
+        ...(isClaude ? { providerOptions: AI_CONFIG.providerOptions } : {}),
+      });
+      // Read inside the attempt: a parse failure then falls back to Gemini.
+      return { output: generation.output, usage: generation.usage };
+    },
+  );
+  return {
+    output: result.output,
+    modelName,
+    tokensInput: result.usage.inputTokens ?? 0,
+    tokensOutput: result.usage.outputTokens ?? 0,
+    cachedInputTokens: result.usage.cachedInputTokens,
+  };
 }
 
 /**
