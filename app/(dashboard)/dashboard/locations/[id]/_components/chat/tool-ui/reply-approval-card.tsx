@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -146,9 +147,7 @@ export function ReplyApprovalCard({
       <Card size="compact">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
-            <MessageSquare className="size-4 text-ui-8" />
-          </div>
+          <IconChip icon={MessageSquare} tone="warning" size="sm" />
           <div className="flex-1 min-w-0">
             <h4 className="text-sm font-semibold text-ui-12 flex items-center gap-2">
               <span>{t("generated_reply")}</span>

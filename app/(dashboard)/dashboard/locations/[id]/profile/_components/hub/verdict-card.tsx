@@ -39,6 +39,9 @@ export function VerdictCard({
         value={completeness.percentage}
         aria-label={t("progress_aria")}
         className="h-1.5"
+        indicatorClassName={
+          completeness.percentage >= 100 ? "bg-success-bg" : undefined
+        }
       />
     </Card>
   );

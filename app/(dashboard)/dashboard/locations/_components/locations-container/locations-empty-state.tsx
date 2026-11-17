@@ -52,7 +52,7 @@ export function LocationsEmptyState({
           title={t("empty_choose_title")}
           description={t("empty_choose_description")}
           actions={
-            <Button variant="outline" asChild>
+            <Button variant="soft" asChild>
               <Link href={PROFILE_PICKER_HREF} scroll={false}>
                 {t("empty_choose_action")}
               </Link>

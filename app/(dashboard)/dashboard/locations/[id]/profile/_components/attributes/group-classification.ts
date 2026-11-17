@@ -7,6 +7,7 @@ import {
   Car,
   Accessibility,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import type { AttributeGroup, GroupCategory } from "./types";
 
@@ -168,10 +169,8 @@ export function classifyGroup(group: AttributeGroup): GroupCategory {
   return bestCategory;
 }
 
-/** The group's icon. Categories are not statuses, so the tile colour is one neutral at the caller. */
-export function getGroupCategoryIcon(
-  category: GroupCategory,
-): React.ComponentType<{ className?: string }> {
+/** The group's icon. Categories are not statuses, so the caller gives them one brand tone. */
+export function getGroupCategoryIcon(category: GroupCategory): LucideIcon {
   switch (category) {
     case "highlights":
       return Flame;

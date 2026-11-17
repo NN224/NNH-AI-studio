@@ -20,7 +20,7 @@ const BASE: Record<GoogleMetricType, number> = {
 
 /** Sunday..Saturday multipliers (getUTCDay order). */
 const RHYTHM: Record<string, readonly number[]> = {
-  velora: [0.7, 0.6, 0.62, 0.72, 1.3, 1.5, 1.42],
+  velora: [0.88, 0.6, 0.7, 0.86, 1.18, 1.5, 1.36],
   "olive-ember": [0.95, 0.82, 0.85, 0.9, 1.15, 1.3, 1.25],
   "morning-ritual": [1.1, 0.95, 0.95, 0.98, 1.0, 1.12, 1.25],
   lumiere: [0.9, 0.85, 0.9, 0.95, 1.15, 1.2, 1.25],
@@ -60,8 +60,8 @@ export function demoMetricValue(
   const day = new Date(`${date}T00:00:00.000Z`);
   const rhythm = (RHYTHM[slug] ?? FLAT_RHYTHM)[day.getUTCDay()];
   const dayNumber = Math.floor(day.getTime() / 86_400_000);
-  const trend = 1 + 0.08 * Math.sin(dayNumber / 40 + unitHash(slug) * 6);
-  const noise = (unitHash(`${slug}|${metric}|${date}`) - 0.5) * 0.16;
+  const trend = 1 + 0.14 * Math.sin(dayNumber / 23 + unitHash(slug) * 6);
+  const noise = (unitHash(`${slug}|${metric}|${date}`) - 0.5) * 0.36;
   const value =
     BASE[metric] * (SCALE[slug] ?? 1) * rhythm * trend * (1 + noise);
   return Math.max(0, Math.round(value));

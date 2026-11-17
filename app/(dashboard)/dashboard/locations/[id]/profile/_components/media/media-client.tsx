@@ -155,7 +155,7 @@ export function MediaClient({
               )}
               <Button
                 type="button"
-                variant="outline"
+                variant="soft"
                 size="sm"
                 onClick={() => setIsUploadOpen(true)}
                 disabled={isGoogleExpired}

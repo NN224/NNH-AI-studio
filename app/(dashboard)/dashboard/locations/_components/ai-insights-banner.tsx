@@ -7,6 +7,7 @@ import { Sparkles, MessageSquare, Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import Link from "next/link";
 
 interface InsightAction {
@@ -77,10 +78,12 @@ export function AIInsightsBanner({
       >
         <Card size="compact" className={className}>
           <div className="flex items-start gap-4">
-            {/* Icon: neutral, the page's one accent is the Add button */}
-            <div className="w-12 h-12 bg-ui-3 text-ui-9 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-6 h-6" />
-            </div>
+            {/* Icon: AI is brand-coloured */}
+            <IconChip
+              icon={Sparkles}
+              tone="brand"
+              className="size-12 rounded-xl"
+            />
 
             {/* Content */}
             <div className="flex-1 min-w-0">
@@ -99,7 +102,7 @@ export function AIInsightsBanner({
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-2">
                 {actions.map((action) => (
-                  <Button key={action.id} asChild variant="outline" size="xs">
+                  <Button key={action.id} asChild variant="soft" size="xs">
                     <Link href={action.href}>
                       {getIcon(action.icon)}
                       {action.label}

@@ -110,7 +110,7 @@ export function StarOnlyGroup({
             <ChevronDown className={cn("size-3.5", open && "rotate-180")} />
           </Button>
           <Button
-            variant="outline"
+            variant="soft"
             size="sm"
             aria-pressed={preview}
             onClick={() => setPreview((v) => !v)}

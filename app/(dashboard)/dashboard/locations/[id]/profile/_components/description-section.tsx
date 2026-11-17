@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,9 +62,7 @@ interface AiHintProps {
 function AiHint({ title, text, action }: AiHintProps): React.JSX.Element {
   return (
     <Card size="compact" className="flex-row items-start gap-3 p-3">
-      <div className="w-7 h-7 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
-        <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
-      </div>
+      <IconChip icon={Sparkles} tone="brand" size="sm" />
       <div className="flex-1">
         <p className="text-foreground text-xs font-medium mb-0.5">{title}</p>
         <p className="text-muted-foreground text-2xs">{text}</p>
@@ -176,7 +175,7 @@ export function DescriptionSection({
             {canOptimizeDescription ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="xs" variant="outline" disabled={isGenerating}>
+                  <Button size="xs" variant="soft" disabled={isGenerating}>
                     {isGenerating ? (
                       <>
                         <Loader2 className="w-3 h-3 animate-spin" />

@@ -60,7 +60,7 @@ export function PerformanceVerdictCard({
           <p className="max-w-xl text-xs text-muted-foreground">
             {getReasonText(tReasons, views.reason)}
           </p>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="soft" size="sm" asChild>
             <Link href={views.action.href}>
               {getActionLabel(tReasons, views.action.labelKey)}
             </Link>

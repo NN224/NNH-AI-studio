@@ -6,6 +6,7 @@
 import { useTranslations, useLocale } from "next-intl";
 import { Search, Eye } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { KeywordProfileTexts } from "@/app/data/keyword-profile-texts";
@@ -111,9 +112,7 @@ export function SearchKeywordsCard({
       <CardHeader className="border-b">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-muted text-muted-foreground">
-              <Search className="w-5 h-5" />
-            </div>
+            <IconChip icon={Search} tone="info" />
             <div>
               <CardTitle className="text-base">
                 {t("search_keywords")}

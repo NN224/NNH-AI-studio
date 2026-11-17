@@ -157,7 +157,7 @@ export function BillingSection({
       <Card size="compact" className="p-6">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 bg-muted text-muted-foreground">
+            <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-brand">
               {PLAN_ICONS[effectivePlan]}
             </div>
 
@@ -236,7 +236,7 @@ export function BillingSection({
                 </p>
               </Card>
             ) : (
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="soft" className="w-full">
                 <Link href="/pricing">
                   <Sparkles className="w-4 h-4" />
                   {tPlan("upgrade_cta")}
@@ -246,7 +246,7 @@ export function BillingSection({
 
             {isPerLocationBilling && (
               <Button
-                variant="outline"
+                variant="soft"
                 className="w-full"
                 onClick={() => setIsAddLocationOpen(true)}
               >

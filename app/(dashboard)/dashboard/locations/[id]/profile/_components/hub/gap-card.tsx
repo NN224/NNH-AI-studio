@@ -19,7 +19,7 @@ export function GapCard({ gap, onFix }: GapCardProps): React.JSX.Element {
         {t(`gaps.${gap.id}.title`)}
       </p>
       <p className="text-sm text-muted-foreground">{t(gap.why)}</p>
-      <Button variant="outline" size="sm" onClick={() => onFix(gap)}>
+      <Button variant="soft" size="sm" onClick={() => onFix(gap)}>
         {t(`gaps.${gap.id}.action`)}
       </Button>
     </div>

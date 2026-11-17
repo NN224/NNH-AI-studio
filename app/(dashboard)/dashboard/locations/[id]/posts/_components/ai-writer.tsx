@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Sparkles, Loader2, Wand2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -160,8 +161,8 @@ export function AiWriter({
     <Card size="compact" className="space-y-3.5">
       {/* Header with Title and Language / Quota */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <Sparkles className="h-4 w-4" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <IconChip icon={Sparkles} tone="brand" size="sm" />
           <span>{t("write_with_ai_title")}</span>
         </div>
 
@@ -243,7 +244,7 @@ export function AiWriter({
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button
               type="button"
-              variant="outline"
+              variant="soft"
               size="sm"
               onClick={handleWriteClick}
               disabled={isBusy}

@@ -14,6 +14,7 @@ import type { BusinessDNA } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -71,9 +72,11 @@ export function BrandDNAEditor({
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-muted border border-border text-foreground shadow-xs">
-            <Sparkles className="size-6 text-brand" />
-          </div>
+          <IconChip
+            icon={Sparkles}
+            tone="brand"
+            className="size-12 rounded-xl"
+          />
           <div>
             <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
             <p className="text-muted-foreground">{t("description")}</p>

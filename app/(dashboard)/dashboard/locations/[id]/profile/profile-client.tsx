@@ -209,7 +209,7 @@ export function ProfileClient({
             </span>
           </div>
           <Button
-            variant="outline"
+            variant="soft"
             size="sm"
             asChild
             className="h-8 shrink-0 text-xs"

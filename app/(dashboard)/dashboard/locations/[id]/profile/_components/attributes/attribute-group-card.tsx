@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Card } from "@/components/ui/card";
 import type {
   AttributeGroup,
@@ -71,9 +72,7 @@ export function AttributeGroupCard({
         className="flex w-full items-center justify-between whitespace-normal p-4 text-start font-normal"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="shrink-0 rounded-lg bg-muted p-2.5 text-muted-foreground">
-            <Icon className="size-5" />
-          </div>
+          <IconChip icon={Icon} tone="brand" />
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-foreground">
               {group.groupName}
@@ -98,7 +97,10 @@ export function AttributeGroupCard({
           <div className="hidden items-center gap-2 sm:flex">
             <div className="h-1.5 w-24 overflow-hidden rounded-full bg-ui-3">
               <div
-                className="h-full rounded-full bg-success-bg transition-all duration-300"
+                className={cn(
+                  "h-full rounded-full transition-all duration-300",
+                  progressPercent >= 100 ? "bg-success-bg" : "bg-primary",
+                )}
                 style={{ width: `${progressPercent}%` }}
               />
             </div>

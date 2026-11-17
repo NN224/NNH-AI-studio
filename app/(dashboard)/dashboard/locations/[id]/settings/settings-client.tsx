@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { BrandDNAEditor } from "./_components/brand-dna/brand-dna-editor";
 import type { BusinessDNA } from "@/lib/db/schema";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { deleteLocationAction } from "@/app/actions/location-settings";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import {
@@ -41,7 +43,8 @@ import {
 // ============================================================================
 
 interface SettingsSectionProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
+  tone?: IconChipTone;
   title: string;
   description: string;
   badge?: string;
@@ -52,7 +55,8 @@ interface SettingsSectionProps {
 }
 
 function SettingsSection({
-  icon: Icon,
+  icon,
+  tone = "brand",
   title,
   description,
   badge,
@@ -73,9 +77,7 @@ function SettingsSection({
         onClick={() => collapsible && setIsOpen(!isOpen)}
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-ui-12/5">
-            <Icon className="h-5 w-5 text-primary" />
-          </div>
+          <IconChip icon={icon} tone={tone} />
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-medium text-ui-12">{title}</h3>
@@ -275,6 +277,7 @@ export function SettingsClient({
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={RefreshCw}
+        tone="info"
         title={t("refresh_from_google")}
         description={t("refresh_from_google_desc")}
         collapsible
@@ -299,8 +302,8 @@ export function SettingsClient({
             disabled={isGoogleExpired || isSyncing}
             isLoading={isSyncing}
             loadingText={t("refreshing")}
-            variant="outline"
-            className="w-full border-primary/30 text-primary hover:bg-primary/10"
+            variant="soft"
+            className="w-full"
           >
             <RefreshCw
               className={cn("h-4 w-4 me-2", isSyncing && "animate-spin")}

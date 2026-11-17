@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,7 @@ export function ActionListCard({
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
-              <MessageSquare className="size-4 text-ui-8" />
-            </div>
+            <IconChip icon={MessageSquare} tone="brand" size="sm" />
             <div>
               <h4 className="text-sm font-semibold text-ui-12">
                 {t("pending_actions")}

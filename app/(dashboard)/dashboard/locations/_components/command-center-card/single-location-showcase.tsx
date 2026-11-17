@@ -300,7 +300,7 @@ export function SingleLocationShowcase({
                   {pendingReviews} {t("pending")}
                 </span>
               </div>
-              <Button size="xs" variant="outline" asChild className="shrink-0">
+              <Button size="xs" variant="soft" asChild className="shrink-0">
                 <Link href={`/dashboard/locations/${location.id}/reviews`}>
                   <MessageSquare className="size-3.5 me-1.5" />
                   <span>{t("reply_to_reviews")}</span>
@@ -424,7 +424,7 @@ export function SingleLocationShowcase({
               </Button>
 
               <Button
-                variant="outline"
+                variant="soft"
                 size="lg"
                 className="h-10 px-4 text-xs sm:text-sm"
                 disabled={isPaused}

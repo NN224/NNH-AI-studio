@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -131,9 +132,7 @@ export function LocationHealthCard({
       <CardHeader className="border-b border-ui-12/5 pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
-              <HeartPulse className="size-4 text-ui-8" />
-            </div>
+            <IconChip icon={HeartPulse} tone="success" size="sm" />
             <h4 className="text-sm font-semibold text-ui-12">
               {t("location_health_audit")}
             </h4>

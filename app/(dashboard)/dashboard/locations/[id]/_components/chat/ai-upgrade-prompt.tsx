@@ -4,6 +4,7 @@ import { goToPublicPage } from "@/lib/i18n/navigate";
 import React from "react";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import {
   Dialog,
   DialogContent,
@@ -61,9 +62,11 @@ export function AIUpgradePrompt({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
-            <Sparkles className="size-6 text-muted-foreground" />
-          </div>
+          <IconChip
+            icon={Sparkles}
+            tone="brand"
+            className="mx-auto mb-4 size-12 rounded-full"
+          />
           <DialogTitle className="text-center">{title}</DialogTitle>
           <DialogDescription className="text-center">
             {description}

@@ -31,7 +31,7 @@ export function FaqEmptyState({
         actions={
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
             onClick={onAutoGenerate}
             isLoading={isGenerating}
             loadingText={t("generating")}
@@ -63,7 +63,7 @@ export function FaqEmptyState({
         <>
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
             onClick={onAutoGenerate}
             isLoading={isGenerating}
             loadingText={t("generating")}

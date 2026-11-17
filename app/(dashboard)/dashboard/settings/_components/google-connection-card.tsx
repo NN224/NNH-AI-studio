@@ -179,7 +179,7 @@ export function GoogleConnectionCard(): React.JSX.Element {
           <Button
             onClick={() => void initiateOAuth("connect")}
             disabled={busy}
-            variant="outline"
+            variant="soft"
           >
             {isConnecting ? (
               <RefreshCw className="h-4 w-4 animate-spin" />

@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import {
   BarChart3,
   MessageSquare,
@@ -8,11 +9,11 @@ import {
 } from "lucide-react";
 
 // One line per group of real tools in lib/ai/tools (reviews, posts, profile + attributes, analytics).
-const CAPABILITIES: { key: string; Icon: LucideIcon }[] = [
-  { key: "reviews", Icon: MessageSquare },
-  { key: "posts", Icon: PenLine },
-  { key: "profile", Icon: SlidersHorizontal },
-  { key: "numbers", Icon: BarChart3 },
+const CAPABILITIES: { key: string; Icon: LucideIcon; tone: IconChipTone }[] = [
+  { key: "reviews", Icon: MessageSquare, tone: "warning" },
+  { key: "posts", Icon: PenLine, tone: "info" },
+  { key: "profile", Icon: SlidersHorizontal, tone: "success" },
+  { key: "numbers", Icon: BarChart3, tone: "brand" },
 ];
 
 export function CapabilitiesList(): React.JSX.Element {
@@ -24,13 +25,13 @@ export function CapabilitiesList(): React.JSX.Element {
         {t("can_do_title")}
       </h3>
       <ul className="mt-2 space-y-1.5">
-        {CAPABILITIES.map(({ key, Icon }) => (
+        {CAPABILITIES.map(({ key, Icon, tone }) => (
           <li
             key={key}
             dir="auto"
-            className="flex items-start gap-2 text-xs text-ui-6"
+            className="flex items-center gap-2 text-xs text-ui-6"
           >
-            <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <IconChip icon={Icon} tone={tone} size="sm" />
             {t(`can_do_${key}`)}
           </li>
         ))}

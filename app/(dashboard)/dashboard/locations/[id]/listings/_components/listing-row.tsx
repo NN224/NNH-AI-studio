@@ -177,7 +177,7 @@ export function ListingRow({
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="soft"
               size="sm"
               disabled={isPending}
               onClick={() => setDone(true)}

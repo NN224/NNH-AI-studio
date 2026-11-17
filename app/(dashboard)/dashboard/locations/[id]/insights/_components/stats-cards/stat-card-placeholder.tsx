@@ -2,14 +2,18 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
+import type { LucideIcon } from "lucide-react";
 
 export function StatCardPlaceholder({
-  icon: Icon,
+  icon,
+  tone,
   label,
   explanation,
   hint,
 }: {
-  icon: React.ElementType;
+  icon: LucideIcon;
+  tone: IconChipTone;
   label: string;
   explanation: string;
   hint: string;
@@ -18,9 +22,7 @@ export function StatCardPlaceholder({
     <Card>
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between mb-3">
-          <div className="p-2 rounded-lg bg-muted">
-            <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-          </div>
+          <IconChip icon={icon} tone={tone} />
           <Badge variant="outline" className="text-caption px-1.5 py-0.5">
             {hint}
           </Badge>

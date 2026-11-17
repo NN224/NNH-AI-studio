@@ -69,7 +69,7 @@ export function AccountSyncNotices({
               addr,
             })}
           </p>
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="soft" size="xs" asChild>
             <Link href="/dashboard/settings?tab=connected">
               {t("not_connected_action")}
             </Link>
@@ -110,7 +110,7 @@ export function AccountSyncNotices({
               addr,
             })}
           </p>
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="soft" size="xs" asChild>
             <Link href={PROFILE_PICKER_HREF} scroll={false}>
               {t("unimported_action")}
             </Link>

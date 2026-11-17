@@ -192,24 +192,28 @@ export function StatsCards({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             <StatCardPlaceholder
               icon={Eye}
+              tone="info"
               label={t("profile_views")}
               explanation={t("explanation_views")}
               hint={t("stats_syncing")}
             />
             <StatCardPlaceholder
               icon={Phone}
+              tone="success"
               label={t("phone_calls")}
               explanation={t("explanation_calls")}
               hint={t("stats_syncing")}
             />
             <StatCardPlaceholder
               icon={MapPin}
+              tone="brand"
               label={t("direction_requests")}
               explanation={t("explanation_directions")}
               hint={t("stats_syncing")}
             />
             <StatCardPlaceholder
               icon={Globe}
+              tone="warning"
               label={t("website_clicks")}
               explanation={t("explanation_website_clicks")}
               hint={t("stats_syncing")}

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { LocalizedLink as Link } from "@/components/i18n/localized-link";
 import { Button } from "@/components/ui/button";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { CapabilitiesList } from "./capabilities-list";
 import { starterCostKey, type AssistantQuotas } from "./starter-cost";
 import { buildQuickActions, type QuickActionsState } from "./quick-actions";
@@ -51,6 +52,16 @@ interface Suggestion {
 }
 
 const MAX_SUGGESTIONS = 4;
+
+// Same subject, same colour as the rest of the dashboard: reviews amber, posts blue, profile green.
+const ICON_TONES = new Map<LucideIcon, IconChipTone>([
+  [AlertTriangle, "danger"],
+  [MessageSquareWarning, "danger"],
+  [MessageSquare, "warning"],
+  [PenLine, "info"],
+  [SlidersHorizontal, "success"],
+  [BarChart3, "brand"],
+]);
 
 export function EmptyChatState({
   stats = null,
@@ -164,7 +175,11 @@ export function EmptyChatState({
                 size="auto"
                 className="flex items-start gap-3 whitespace-normal px-4 py-3 text-start"
               >
-                <Icon className="mt-0.5 size-4 shrink-0 text-ui-7" />
+                <IconChip
+                  icon={Icon}
+                  tone={ICON_TONES.get(Icon) ?? "brand"}
+                  size="sm"
+                />
                 <span className="min-w-0">
                   <span
                     dir="auto"

@@ -1,10 +1,33 @@
 import type React from "react";
-import { ChevronDown } from "lucide-react";
+import {
+  ChevronDown,
+  Clock,
+  FileText,
+  Image as ImageIcon,
+  Images,
+  type LucideIcon,
+  MapPin,
+  Share2,
+  Store,
+  Tags,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import { cn } from "@/lib/utils";
 import { SECTION_ORDER, type SectionKey } from "./sections";
+
+const SECTION_ICON: Readonly<Record<SectionKey, LucideIcon>> = {
+  "basic-info": Store,
+  hours: Clock,
+  description: FileText,
+  location: MapPin,
+  branding: ImageIcon,
+  photos: Images,
+  social: Share2,
+  attributes: Tags,
+};
 
 interface DetailsAccordionProps {
   open: SectionKey | null;
@@ -53,17 +76,25 @@ export function DetailsAccordion({
                 onClick={() => onToggle(key)}
                 className="w-full justify-between rounded-none px-4 py-3 text-start"
               >
-                <span className="flex flex-col items-start gap-0.5">
-                  <span className="text-sm font-medium text-foreground">
-                    {t(`sections.${key}`)}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-xs",
-                      warn ? "text-warning" : "text-muted-foreground",
-                    )}
-                  >
-                    {statusOf(key)}
+                <span className="flex items-center gap-3">
+                  {/* Green when the section is complete, amber when something is missing. */}
+                  <IconChip
+                    icon={SECTION_ICON[key]}
+                    tone={warn ? "warning" : "success"}
+                    size="sm"
+                  />
+                  <span className="flex flex-col items-start gap-0.5">
+                    <span className="text-sm font-medium text-foreground">
+                      {t(`sections.${key}`)}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-xs",
+                        warn ? "text-warning" : "text-muted-foreground",
+                      )}
+                    >
+                      {statusOf(key)}
+                    </span>
                   </span>
                 </span>
                 <ChevronDown

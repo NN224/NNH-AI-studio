@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -216,9 +217,7 @@ export function ActionApprovalCard({
       <Card>
         <CardHeader className="border-b border-ui-12/5 pb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
-              <ShieldCheck className="size-4 text-ui-8" />
-            </div>
+            <IconChip icon={ShieldCheck} tone="brand" size="sm" />
             <div className="min-w-0 flex-1">
               <h4 className="truncate text-sm font-semibold text-ui-12">
                 {title}

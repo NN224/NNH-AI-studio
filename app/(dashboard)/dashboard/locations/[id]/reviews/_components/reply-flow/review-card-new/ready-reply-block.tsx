@@ -57,7 +57,7 @@ export function ReadyReplyBlock({
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="soft"
           onClick={() => onUse(review, text)}
         >
           {t("use")}

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { BarChart3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import type { InsightsPerformanceResult } from "@/app/actions/insights";
 import { formatFullDate } from "@/lib/insights/format";
 import type { Period } from "../insights-header";
@@ -28,7 +29,7 @@ export function TrendsCard({
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              <IconChip icon={BarChart3} tone="info" size="sm" />
               {t("performance_trends")}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">

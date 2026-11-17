@@ -6,6 +6,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Smartphone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IconChip } from "@/components/ui/icon-chip";
 import { formatCount } from "@/lib/insights/format";
 import {
   splitWhereFound,
@@ -99,7 +100,7 @@ export function WhereFoundCard({
     <Card className="print:break-inside-avoid">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Smartphone className="h-4 w-4 text-muted-foreground" />
+          <IconChip icon={Smartphone} tone="info" size="sm" />
           {t("where_found_title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">{t("where_found_desc")}</p>

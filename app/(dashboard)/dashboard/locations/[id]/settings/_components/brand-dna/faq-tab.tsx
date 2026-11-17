@@ -221,7 +221,7 @@ export function FaqTab({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="soft"
                 onClick={() => void handleAutoGenerate()}
                 isLoading={isGeneratingFaq}
                 loadingText={t("generating")}

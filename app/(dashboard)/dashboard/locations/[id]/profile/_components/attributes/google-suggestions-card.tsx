@@ -5,6 +5,7 @@ import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Card } from "@/components/ui/card";
 import type { LocationAttribute } from "@/app/actions/attributes";
 import {
@@ -123,9 +124,7 @@ export function GoogleSuggestionsCard({
     <Card size="compact" className="space-y-4 sm:p-5">
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          <Sparkles className="h-5 w-5" />
-        </div>
+        <IconChip icon={Sparkles} tone="brand" />
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-foreground">
             {t("google_suggestions_title", { count: suggestions.length })}

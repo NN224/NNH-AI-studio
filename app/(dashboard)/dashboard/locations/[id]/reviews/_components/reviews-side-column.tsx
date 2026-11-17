@@ -83,14 +83,14 @@ function StarDistributionCard({
                 className="flex w-8 shrink-0 items-center gap-1 text-xs font-medium tabular-nums text-foreground"
               >
                 <span>{stars}</span>
-                <Star className="size-3 shrink-0 fill-foreground text-foreground" />
+                <Star className="size-3 shrink-0 fill-warning-bg text-warning-bg" />
               </span>
               <span
                 aria-hidden="true"
                 className="block h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
               >
                 <span
-                  className="block h-full rounded-full bg-foreground"
+                  className="block h-full rounded-full bg-warning-bg"
                   style={{ width: `${width}%` }}
                 />
               </span>
@@ -122,13 +122,13 @@ function ReplyRateCard({
         {t("sidebar_reply_rate")}
       </p>
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tabular-nums text-foreground">
+        <span className="text-3xl font-semibold tabular-nums text-success">
           {replyRate}%
         </span>
       </div>
       <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
         <span
-          className="block h-full rounded-full bg-foreground"
+          className="block h-full rounded-full bg-success-bg"
           style={{ width: `${replyRate > 0 ? Math.max(3, replyRate) : 0}%` }}
         />
       </span>

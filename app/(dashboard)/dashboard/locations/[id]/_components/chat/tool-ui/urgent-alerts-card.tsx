@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { AlertCircle, AlertTriangle, Clock, Star } from "lucide-react";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -55,9 +56,7 @@ export function UrgentAlertsCard({
       <Card>
         <CardHeader className="border-b border-ui-12/5 pb-3">
           <div className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-ui-3 flex items-center justify-center">
-              <AlertCircle className="size-4 text-danger" />
-            </div>
+            <IconChip icon={AlertCircle} tone="danger" size="sm" />
             <div>
               <h4 className="text-sm font-semibold text-ui-12">
                 {t("urgent_findings")}

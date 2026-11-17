@@ -98,12 +98,7 @@ export function GoogleAccountRow({
           {t("disconnect")}
         </Button>
       ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={onReconnect}
-        >
+        <Button size="sm" variant="soft" disabled={busy} onClick={onReconnect}>
           <RefreshCw className="h-4 w-4" />
           {t("reconnect")}
         </Button>

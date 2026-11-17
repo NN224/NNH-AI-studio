@@ -64,7 +64,7 @@ export function ReviewsVerdictCard({
           </p>
           {verdict.kind !== "clear" && (
             <Button
-              variant="outline"
+              variant="soft"
               size="sm"
               onClick={
                 verdict.kind === "low_star" ? onShowLowStar : onShowPending
@@ -84,7 +84,7 @@ export function ReviewsVerdictCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onOpenTemplates}>
+        <Button variant="soft" size="sm" onClick={onOpenTemplates}>
           <FileText className="h-3.5 w-3.5" />
           <span>{t("templates_button")}</span>
         </Button>
@@ -98,7 +98,7 @@ export function ReviewsVerdictCard({
             })}
           </span>
         </Button>
-        <Button variant="outline" size="sm" onClick={onOpenGetReviews}>
+        <Button variant="soft" size="sm" onClick={onOpenGetReviews}>
           <QrCode className="h-3.5 w-3.5" />
           <span>{t("get_reviews_button")}</span>
         </Button>

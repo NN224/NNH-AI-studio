@@ -4,6 +4,7 @@ import { Tags, Search, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useContext } from "react";
 import { AttributeFocusContext } from "../hub/gap-marks";
@@ -179,9 +180,7 @@ export function AttributesClient({
         {/* Info Card */}
         <Card size="compact">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Tags className="h-5 w-5" />
-            </div>
+            <IconChip icon={Tags} tone="info" />
             <div>
               <h4 className="font-medium text-foreground">
                 {t("why_attributes_matter")}
