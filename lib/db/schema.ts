@@ -2240,7 +2240,10 @@ export const keywordPreferences = pgTable("keyword_preferences", {
     .notNull(),
   tagOverrides: jsonb("tag_overrides")
     .$type<
-      Record<string, "relevant" | "location" | "irrelevant" | "competitor">
+      Record<
+        string,
+        "relevant" | "location" | "irrelevant" | "competitor" | "brand"
+      >
     >()
     .default(sql`'{}'::jsonb`)
     .notNull(),

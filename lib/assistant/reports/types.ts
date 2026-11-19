@@ -156,12 +156,13 @@ export type PostingPlanContent = z.infer<typeof postingPlanContent>;
 
 const isoMonth = z.string().regex(/^\d{4}-\d{2}$/);
 
-/** The Performance tab's tags for a search term (keywords/types.ts RelevanceTag). */
+/** The Performance tab's tags for a search term (lib/insights/keyword-relevance.ts RelevanceTag). */
 export const SEARCH_TERM_GROUPS = [
   "relevant",
   "location",
   "irrelevant",
   "competitor",
+  "brand",
 ] as const;
 export type SearchTermGroup = (typeof SEARCH_TERM_GROUPS)[number];
 export const SEARCH_TERM_MOVES = ["new", "up", "down", "same"] as const;

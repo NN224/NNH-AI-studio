@@ -32,6 +32,8 @@ interface PerformanceSectionProps {
   period: Period;
   locationName?: string;
   categories?: string[];
+  /** The address's locality and area, for telling the venue's own name apart. */
+  places?: string[];
   profileTexts: KeywordProfileTexts;
   initialData?: PerformanceResultWithStatus | null;
   initialPeriod?: Period;
@@ -77,6 +79,7 @@ export function PerformanceSection({
   period,
   locationName,
   categories,
+  places,
   profileTexts,
   initialData,
   initialPeriod,
@@ -216,6 +219,7 @@ export function PerformanceSection({
           locationId={locationId}
           locationName={locationName}
           categories={categories}
+          places={places}
           profileTexts={profileTexts}
           className="h-full flex flex-col print:break-inside-avoid"
         />

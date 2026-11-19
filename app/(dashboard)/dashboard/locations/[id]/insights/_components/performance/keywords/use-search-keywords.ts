@@ -10,14 +10,16 @@ import {
   type SearchKeywordsActionResult,
 } from "@/app/actions/insights";
 import { logError } from "@/lib/logger";
+import {
+  resolveEffectiveRelevance,
+  type RelevanceTag,
+} from "@/lib/insights/keyword-relevance";
 import type {
-  RelevanceTag,
   TagFilter,
   KeywordPreferences,
   RelevanceCounts,
   KeywordItem,
 } from "./types";
-import { resolveEffectiveRelevance } from "./keyword-relevance";
 import {
   getKeywordPreferencesAction,
   saveKeywordPreferencesAction,
@@ -37,6 +39,8 @@ interface UseSearchKeywordsParams {
   locationId: string;
   locationName?: string;
   categories?: string[];
+  /** The address's locality and area; never part of the venue's own name. */
+  places?: string[];
   failedLoadMsg: string;
   t: (key: string) => string;
 }
@@ -45,6 +49,7 @@ export function useSearchKeywords({
   locationId,
   locationName,
   categories,
+  places,
   failedLoadMsg,
   t,
 }: UseSearchKeywordsParams) {
@@ -112,7 +117,10 @@ export function useSearchKeywords({
         ...toStoredPreferences(next),
       }).then((result) => {
         if (!result.success) {
-          logError("[SearchKeywords] Failed to save preferences:", result.error);
+          logError(
+            "[SearchKeywords] Failed to save preferences:",
+            result.error,
+          );
           toast.error(t("keyword_preferences_save_failed"));
         }
       });
@@ -205,7 +213,11 @@ export function useSearchKeywords({
 
         if (!mounted || fetchId !== currentFetchId) return;
 
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           setData(result.data);
           setCurrentPage(0);
         } else {
@@ -239,8 +251,9 @@ export function useSearchKeywords({
         preferences.tagOverrides,
         locationName,
         categories,
+        places,
       ),
-    [preferences.tagOverrides, locationName, categories],
+    [preferences.tagOverrides, locationName, categories, places],
   );
 
   const filteredKeywords = useMemo(() => {
@@ -254,7 +267,14 @@ export function useSearchKeywords({
       }
       return true;
     });
-  }, [hasData, allKeywords, preferences.hiddenKeywords, showHidden, tagFilter, getEffectiveTag]);
+  }, [
+    hasData,
+    allKeywords,
+    preferences.hiddenKeywords,
+    showHidden,
+    tagFilter,
+    getEffectiveTag,
+  ]);
 
   const totalPages =
     filteredKeywords.length > 0
@@ -282,6 +302,7 @@ export function useSearchKeywords({
 
   const relevanceCounts = useMemo((): RelevanceCounts => {
     const counts: RelevanceCounts = {
+      brand: 0,
       relevant: 0,
       location: 0,
       irrelevant: 0,
@@ -297,7 +318,8 @@ export function useSearchKeywords({
         continue;
       }
       const tag = getEffectiveTag(kw);
-      if (tag === "relevant") counts.relevant++;
+      if (tag === "brand") counts.brand++;
+      else if (tag === "relevant") counts.relevant++;
       else if (tag === "location") counts.location++;
       else if (tag === "irrelevant") counts.irrelevant++;
       else if (tag === "competitor") counts.competitor++;

@@ -622,6 +622,7 @@
     "total_impressions": "Total Impressions",
     "unique_keywords": "Unique Keywords",
     "filter_all": "All",
+    "keyword_brand": "Your name",
     "keyword_relevant": "Relevant",
     "keyword_location": "Location",
     "keyword_irrelevant": "Irrelevant",
@@ -4028,8 +4029,8 @@
       "views": "{views, plural, one {# profile view in the last 7 days.} other {# profile views in the last 7 days.}}",
       "views_down": "{views, plural, one {# profile view in the last 7 days} other {# profile views in the last 7 days}}, {percent}% fewer than in the 7 days before.",
       "views_steady": "{views, plural, one {# profile view in the last 7 days} other {# profile views in the last 7 days}} ({change} compared with the 7 days before).",
-      "terms_ok": "{count, plural, one {Your top search term appears in your description, categories or posts.} other {All of your top # search terms appear in your description, categories or posts.}}",
-      "terms_missing": "{missing} of your top {count} search terms are not written word for word in your description, categories or posts: {terms}."
+      "terms_ok": "{count, plural, one {Your top search term, not counting your own name, appears in your description, categories or posts.} other {All of your top # search terms, not counting your own name, appear in your description, categories or posts.}}",
+      "terms_missing": "{missing} of your top {count} search terms, not counting your own name, are not written word for word in your description, categories or posts: {terms}."
     },
     "review_analysis_title": "Review analysis",
     "review_analysis_card_desc": "What guests praise and complain about, in their own words, and what to act on. Reads your most recent reviews.",
@@ -4081,6 +4082,7 @@
     "search_terms_move_up": "Up",
     "search_terms_move_down": "Down",
     "search_terms_move_same": "Same",
+    "search_terms_group_brand": "Your name",
     "search_terms_group_relevant": "Relevant",
     "search_terms_group_location": "Location",
     "search_terms_group_irrelevant": "Irrelevant",

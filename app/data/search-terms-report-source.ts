@@ -8,8 +8,11 @@ import { keywordPreferences } from "@/lib/db/schema";
 import { getLocation, type LocationDetail } from "@/app/data/locations";
 import { getKeywordProfileTexts } from "@/app/data/keyword-profile-texts";
 import { categoryTexts } from "@/app/data/audit-report-facts";
-// The tab's own tag rule (user override, then category and name match), reused as is.
-import { resolveEffectiveRelevance } from "@/app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/keywords/keyword-relevance";
+// The tab's own tag rule (user override, then the venue's name, then category and name match).
+import {
+  addressPlaces,
+  resolveEffectiveRelevance,
+} from "@/lib/insights/keyword-relevance";
 import { getSearchKeywords } from "@/lib/google/performance-service";
 import type { SearchKeywordsResult } from "@/lib/google/types/performance";
 import {
@@ -33,6 +36,7 @@ function toMonths(
   overrides: Overrides,
 ): SearchTermsInput["months"] {
   const categories = categoryTexts(location);
+  const places = addressPlaces(location.address);
   return data.map((d) => ({
     month: d.month,
     keywords: d.keywords.map((k) => ({
@@ -46,6 +50,7 @@ function toMonths(
         overrides,
         location.locationName,
         categories,
+        places,
       ),
     })),
   }));

@@ -34,7 +34,7 @@ const ALL_GOOD: AuditInput = {
   posts: { daysSinceLastPost: 3 },
   listings: { done: 7, total: 7 },
   performance: { views: 900, changePct: 4 },
-  searchTerms: [{ keyword: "night club", inProfile: true }],
+  searchTerms: [{ keyword: "night club", inProfile: true, brand: false }],
 };
 
 const area = (content: AuditReportContent, id: string) =>
@@ -211,11 +211,13 @@ describe("buildAudit", () => {
     const audit = buildAudit({
       ...EMPTY,
       searchTerms: [
-        { keyword: "club dubai", inProfile: true },
-        { keyword: "ladies night", inProfile: false },
-        { keyword: "rooftop", inProfile: false },
+        { keyword: "club dubai", inProfile: true, brand: false },
+        { keyword: "velora dubai", inProfile: false, brand: true },
+        { keyword: "ladies night", inProfile: false, brand: false },
+        { keyword: "rooftop", inProfile: false, brand: false },
       ],
     });
+    // The venue's own name is neither listed nor counted.
     expect(area(audit, "performance")?.findings).toEqual([
       {
         id: "terms_missing",
@@ -224,6 +226,15 @@ describe("buildAudit", () => {
         action: { kind: "tab", tab: "profile" },
       },
     ]);
+  });
+
+  it("has no search terms finding when every term is the venue's own name", () => {
+    const audit = buildAudit({
+      ...EMPTY,
+      performance: { views: null, changePct: null },
+      searchTerms: [{ keyword: "velora dubai", inProfile: false, brand: true }],
+    });
+    expect(area(audit, "performance")).toBeUndefined();
   });
 
   it("drops a performance source with no data but keeps the other", () => {

@@ -3,7 +3,8 @@
 
 import { logError } from "@/lib/logger";
 import type { StoredKeywordPreferences } from "@/app/actions/keyword-preferences";
-import type { KeywordPreferences, RelevanceTag } from "./types";
+import type { RelevanceTag } from "@/lib/insights/keyword-relevance";
+import type { KeywordPreferences } from "./types";
 
 const KEYWORD_PREFS_KEY = "search-keyword-preferences";
 
@@ -33,9 +34,12 @@ export function loadKeywordPreferences(locationId: string): KeywordPreferences {
       hiddenKeywords?: string[];
       tagOverrides?: [string, RelevanceTag][];
     };
-    const isKeywordText = (key: string): boolean => !LEGACY_POSITION_ID.test(key);
+    const isKeywordText = (key: string): boolean =>
+      !LEGACY_POSITION_ID.test(key);
     return {
-      hiddenKeywords: new Set((parsed.hiddenKeywords ?? []).filter(isKeywordText)),
+      hiddenKeywords: new Set(
+        (parsed.hiddenKeywords ?? []).filter(isKeywordText),
+      ),
       tagOverrides: new Map(
         (parsed.tagOverrides ?? []).filter(([key]) => isKeywordText(key)),
       ),

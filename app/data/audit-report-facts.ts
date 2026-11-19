@@ -18,6 +18,10 @@ import { decideBusinessType } from "@/lib/business-dna/business-type";
 import { storedLocationToGoogle } from "@/lib/business-dna/stored-location";
 import { getSearchKeywords } from "@/lib/google/performance-service";
 import { matchSearchTerms } from "@/lib/insights/match-search-terms";
+import {
+  addressPlaces,
+  resolveEffectiveRelevance,
+} from "@/lib/insights/keyword-relevance";
 import { listingProgress, platformsFor } from "@/lib/listings/platforms";
 import { explainMetrics } from "@/lib/overview/explain-metrics";
 
@@ -62,14 +66,18 @@ export function categoryTexts(location: LocationDetail): string[] {
   ].filter((text) => text !== "");
 }
 
-/** The Performance tab's top search terms, hidden ones left out; null when Google has none. */
+/** The Performance tab's top search terms, hidden ones left out, each marked when it is the
+ * venue's own name (the tab's tag, user override first); null when Google has none. */
 export async function loadSearchTerms(
   location: LocationDetail,
 ): Promise<AuditInput["searchTerms"]> {
   const [result, prefs, texts] = await Promise.all([
     getSearchKeywords(location.id),
     db
-      .select({ hidden: keywordPreferences.hiddenKeywords })
+      .select({
+        hidden: keywordPreferences.hiddenKeywords,
+        overrides: keywordPreferences.tagOverrides,
+      })
       .from(keywordPreferences)
       .where(eq(keywordPreferences.locationId, location.id))
       .limit(1),
@@ -81,12 +89,22 @@ export async function loadSearchTerms(
   const top = result.data.keywords
     .filter((k) => !hidden.has(k.keyword.trim().toLowerCase()))
     .slice(0, TOP_SEARCH_TERMS);
-  return matchSearchTerms(top, {
-    ...texts,
-    categories: categoryTexts(location),
-  }).map((m) => ({
+  const categories = categoryTexts(location);
+  const overrides = new Map(Object.entries(prefs[0]?.overrides ?? {}));
+  const places = addressPlaces(location.address);
+  return matchSearchTerms(top, { ...texts, categories }).map((m, i) => ({
     keyword: m.keyword,
     inProfile: m.foundIn.length > 0,
+    brand:
+      resolveEffectiveRelevance(
+        m.keyword.trim().toLowerCase(),
+        m.keyword,
+        top[i].relevance,
+        overrides,
+        location.locationName,
+        categories,
+        places,
+      ) === "brand",
   }));
 }
 

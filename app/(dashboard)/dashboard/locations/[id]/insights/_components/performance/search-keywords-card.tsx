@@ -24,6 +24,7 @@ interface SearchKeywordsCardProps {
   locationId: string;
   locationName?: string;
   categories?: string[];
+  places?: string[];
   profileTexts: KeywordProfileTexts;
   className?: string;
 }
@@ -32,6 +33,7 @@ export function SearchKeywordsCard({
   locationId,
   locationName,
   categories,
+  places,
   profileTexts,
   className,
 }: SearchKeywordsCardProps): React.JSX.Element {
@@ -75,6 +77,7 @@ export function SearchKeywordsCard({
     locationId,
     locationName,
     categories,
+    places,
     failedLoadMsg: t("failed_load_keywords"),
     t,
   });

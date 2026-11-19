@@ -37,7 +37,12 @@ export interface AuditInput {
   /** The Overview's 7-day views and change (percent, rounded). */
   performance: { views: number | null; changePct: number | null } | null;
   /** The top search terms of the Performance tab and whether each appears in the profile. */
-  searchTerms: ReadonlyArray<{ keyword: string; inProfile: boolean }> | null;
+  /** brand: the venue's own name, never advised to add and not counted. */
+  searchTerms: ReadonlyArray<{
+    keyword: string;
+    inProfile: boolean;
+    brand: boolean;
+  }> | null;
 }
 
 /** Completeness checks shown under Photos; everything else is under Profile details. */
@@ -167,8 +172,11 @@ function viewsFindings(p: AuditInput["performance"]): AuditFinding[] {
   return [finding("views_steady", "good", { views, change })];
 }
 
-function searchTermFindings(terms: AuditInput["searchTerms"]): AuditFinding[] {
-  if (terms === null || terms.length === 0) return [];
+function searchTermFindings(
+  allTerms: AuditInput["searchTerms"],
+): AuditFinding[] {
+  const terms = (allTerms ?? []).filter((t) => !t.brand);
+  if (terms.length === 0) return [];
   const missing = terms.filter((t) => !t.inProfile);
   if (missing.length === 0) {
     return [finding("terms_ok", "good", { count: terms.length })];
