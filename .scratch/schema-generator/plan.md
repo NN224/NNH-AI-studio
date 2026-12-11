@@ -1,6 +1,6 @@
 # Schema Generator plan
 
-Status: ready-for-agent (phase 1 built 2026-12-12, waiting on review and commit)
+Status: ready-for-agent (phases 1-2 built 2026-12-12, waiting on review and commit; phase 3 next)
 
 Rules: `docs/decisions/2026-12-12-schema-generator.md`.
 
@@ -24,7 +24,7 @@ NightClub; hidden address leaks no street or coordinates; empty profile invents 
 unmapped category -> LocalBusiness with a note; two profiles never mix values; an old saved
 report still parses. Still to check by hand: the report in the app on localhost:5050.
 
-## Phase 2: open status
+## Phase 2: open status (built)
 
 - Add `openInfo` to `SYNC_READ_MASK` (`lib/google/business-locations.ts`), store it in
   `metadata`; CLOSED_PERMANENTLY becomes an error, CLOSED_TEMPORARILY a warning.
@@ -36,6 +36,12 @@ report still parses. Still to check by hand: the report in the app on localhost:
   stated; a URL or price not in the prompt is dropped. Update -> BlogPosting with a page URL.
 - Tests: event from a post, prompt without a date, hidden address, recurring night, coupon text
   never becomes an Event, a post from another location is refused, quota only on prompt runs.
+- Design (2026-12-12): build event-from-post first (no model), then the prompt path, BlogPosting
+  last. Factory variant with input that keeps ownership checks; post selected by id and
+  locationId. Venue from the LocalBusiness builder output, so a hidden or missing address is an
+  error for events (Google requires `location.address`). End time suggested from closing hours,
+  confirmed by the user. `+04:00` and the UAE note only when regionCode is AE. Event content
+  schema and key order in their own files. Ship only fully wired, or knip blocks the push.
 
 ## Phase 4: compare with my website
 

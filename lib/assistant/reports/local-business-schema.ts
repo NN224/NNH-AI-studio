@@ -106,6 +106,11 @@ function regionCode(address: unknown, serviceArea: unknown): string | null {
   return fromAddress || fromArea || null;
 }
 
+const openStatus = (metadata: unknown): string | null =>
+  isObject(metadata) && typeof metadata.openStatus === "string"
+    ? metadata.openStatus
+    : null;
+
 function entityFields(source: LocalBusinessSource, today: Date, hidden: boolean): Json {
   const metadata = isObject(source.metadata) ? source.metadata : {};
   const url = website(source.websiteUrl);
@@ -163,6 +168,7 @@ export function buildLocalBusinessSchema(
       addressHidden,
       phoneInternational: phone.international,
       isLiveOnGoogle: source.isLiveOnGoogle,
+      openStatus: openStatus(source.metadata),
     }),
     used: usedSourceFields(jsonLd),
     addressHidden,

@@ -520,6 +520,8 @@ export const syncLocations = inngest.createFunction(
               (coverUrl ?? "") !== ""
                 ? coverUrl
                 : (existingMeta?.coverUrl ?? null),
+            // Google's OPEN / CLOSED_TEMPORARILY / CLOSED_PERMANENTLY, read by the schema report.
+            openStatus: loc.openInfo?.status ?? null,
           };
 
           const locationData = {

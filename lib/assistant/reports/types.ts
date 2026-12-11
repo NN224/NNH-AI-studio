@@ -17,7 +17,7 @@ export const REPORT_KINDS = [
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /** Legacy: what old saved schema reports listed as missing, in display order. */
-export const SCHEMA_MISSING_KEYS = [
+const SCHEMA_MISSING_KEYS = [
   "address",
   "phone",
   "website",
@@ -26,7 +26,6 @@ export const SCHEMA_MISSING_KEYS = [
   "description",
   "image",
 ] as const;
-export type SchemaMissingKey = (typeof SCHEMA_MISSING_KEYS)[number];
 
 // Reports saved before 2026-12-12 carry only jsonLd and missing; the defaults keep them readable.
 const schemaContent = z.object({

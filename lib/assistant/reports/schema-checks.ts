@@ -5,6 +5,7 @@ type Json = Record<string, unknown>;
 
 /** Display order; errors, warnings and notes are each listed in this order. */
 export const SCHEMA_ISSUE_KEYS = [
+  "closed_permanently",
   "name_missing",
   "address_missing",
   "phone_missing",
@@ -17,6 +18,7 @@ export const SCHEMA_ISSUE_KEYS = [
   "image_missing",
   "address_no_locality",
   "not_live",
+  "closed_temporarily",
   "special_hours_on_page",
   "address_hidden",
   "generic_type",
@@ -52,6 +54,8 @@ interface SchemaCheckInput {
   addressHidden: boolean;
   phoneInternational: boolean;
   isLiveOnGoogle: boolean;
+  /** Google's openInfo.status as the sync stored it; null when not synced since. */
+  openStatus: string | null;
 }
 
 const isObject = (value: unknown): value is Json =>
@@ -86,6 +90,7 @@ function levelledChecks(input: SchemaCheckInput): Array<[SchemaIssueLevel, Schem
   const { jsonLd, addressHidden } = input;
   const has = (key: string): boolean => present(jsonLd[key]);
   return [
+    ["error", "closed_permanently", input.openStatus === "CLOSED_PERMANENTLY"],
     ["error", "name_missing", !has("name")],
     ["error", "address_missing", !has("address") && !addressHidden],
     ["warning", "phone_missing", !has("telephone")],
@@ -102,6 +107,7 @@ function levelledChecks(input: SchemaCheckInput): Array<[SchemaIssueLevel, Schem
       isObject(jsonLd.address) && !present(jsonLd.address.addressLocality),
     ],
     ["warning", "not_live", !input.isLiveOnGoogle],
+    ["warning", "closed_temporarily", input.openStatus === "CLOSED_TEMPORARILY"],
     ["warning", "special_hours_on_page", hasSpecialHours(jsonLd)],
     ["info", "address_hidden", addressHidden],
     ["info", "generic_type", jsonLd["@type"] === "LocalBusiness"],

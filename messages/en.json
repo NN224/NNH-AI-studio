@@ -3958,6 +3958,8 @@
     "schema_issue_image_missing": "Your profile has no cover photo or logo. Add one to your profile, then create the code again.",
     "schema_issue_address_no_locality": "Your profile address has no city, so the code leaves the city out. Check the address in your profile.",
     "schema_issue_not_live": "This profile is not live on Google right now.",
+    "schema_issue_closed_permanently": "Google lists this business as permanently closed. Do not publish this code until the profile is open again.",
+    "schema_issue_closed_temporarily": "Google lists this business as temporarily closed. Reopen it on Google before relying on this code.",
     "schema_issue_special_hours_on_page": "The code includes your special opening days. Show the same dates on the page where you paste it.",
     "schema_issue_address_hidden": "Your address is hidden on Google, so the code leaves out the address and map location. Google needs an address to show business details from this code.",
     "schema_issue_generic_type": "Your main category has no exact schema.org type, so the code uses the general LocalBusiness type.",

@@ -25,7 +25,12 @@ const COMPLETE = {
   image: ["https://img.example/cover.jpg"],
 };
 
-const OK = { addressHidden: false, phoneInternational: true, isLiveOnGoogle: true };
+const OK = {
+  addressHidden: false,
+  phoneInternational: true,
+  isLiveOnGoogle: true,
+  openStatus: null as string | null,
+};
 const keys = (jsonLd: Record<string, unknown>, flags = OK): string[] =>
   schemaIssues({ jsonLd, ...flags }).map((issue) => `${issue.level}:${issue.key}`);
 
@@ -60,6 +65,16 @@ describe("schemaIssues", () => {
     expect(result.slice(0, 2)).toEqual(["error:name_missing", "error:address_missing"]);
     expect(result).toContain("warning:phone_missing");
     expect(result).not.toContain("info:name_check");
+  });
+
+  it("flags a permanently closed profile first and a temporary closure as a warning", () => {
+    expect(keys(COMPLETE, { ...OK, openStatus: "CLOSED_PERMANENTLY" })[0]).toBe(
+      "error:closed_permanently",
+    );
+    expect(keys(COMPLETE, { ...OK, openStatus: "CLOSED_TEMPORARILY" })).toContain(
+      "warning:closed_temporarily",
+    );
+    expect(keys(COMPLETE, { ...OK, openStatus: "OPEN" })).toEqual(["info:name_check"]);
   });
 
   it("treats a hidden address as a note, not an error", () => {
