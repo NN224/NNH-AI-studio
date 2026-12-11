@@ -6,6 +6,7 @@ import {
   FileBarChart,
   FileCode2,
   ListChecks,
+  PartyPopper,
   MessageSquareText,
   Search,
   Tags,
@@ -27,7 +28,8 @@ interface ReportCatalogueEntry {
     | "search_terms_title"
     | "categories_title"
     | "monthly_report_title"
-    | "action_plan_title";
+    | "action_plan_title"
+    | "event_schema_title";
   /** Says what the owner receives. */
   descriptionKey:
     | "schema_card_desc"
@@ -37,7 +39,8 @@ interface ReportCatalogueEntry {
     | "search_terms_card_desc"
     | "categories_card_desc"
     | "monthly_report_card_desc"
-    | "action_plan_card_desc";
+    | "action_plan_card_desc"
+    | "event_schema_card_desc";
   /** Calls a model, so it counts against aiReportsPerMonth. */
   usesAi?: true;
   /** What the card says while the report is being made; "creating" when absent. */
@@ -118,8 +121,8 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     titleKey: "schema_title",
     descriptionKey: "schema_card_desc",
   },
-  // Actions to take, so brand orange (the colour of action). Last in the list, it sits beside
-  // the green schema and under the blue search terms, touching neither orange card.
+  // Actions to take, so brand orange (the colour of action). It sits beside the green schema
+  // and under the blue search terms, touching neither orange card.
   {
     kind: "action_plan",
     icon: ListChecks,
@@ -128,6 +131,15 @@ export const REPORT_CATALOGUE: readonly ReportCatalogueEntry[] = [
     descriptionKey: "action_plan_card_desc",
     usesAi: true,
     pendingKey: "action_plan_pending",
+  },
+  // Website code like the schema card, for one event post; amber keeps it off the green card
+  // above it.
+  {
+    kind: "event_schema",
+    icon: PartyPopper,
+    tone: "warning",
+    titleKey: "event_schema_title",
+    descriptionKey: "event_schema_card_desc",
   },
 ];
 

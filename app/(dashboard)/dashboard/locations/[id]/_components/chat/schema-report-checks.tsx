@@ -9,6 +9,7 @@ import type {
   SchemaIssue,
   SchemaIssueLevel,
 } from "@/lib/assistant/reports/schema-checks";
+import type { EventIssue } from "@/lib/assistant/reports/event-types";
 
 // Same status tokens as the audit report: errors red, warnings amber, notes blue.
 const LEVELS: ReadonlyArray<{
@@ -24,17 +25,20 @@ const LEVELS: ReadonlyArray<{
 
 interface SchemaReportChecksProps {
   locationId: string;
-  issues: SchemaIssue[];
+  issues: ReadonlyArray<SchemaIssue | EventIssue>;
+  /** Offer the Profile tab link; events link to it only when the profile is what needs fixing. */
+  profileLink?: boolean;
 }
 
 /** Errors, then warnings, then notes; each group only when it has items. */
 export function SchemaReportChecks({
   locationId,
   issues,
+  profileLink = true,
 }: SchemaReportChecksProps): React.JSX.Element | null {
   const t = useTranslations("assistant_reports");
   if (issues.length === 0) return null;
-  const needsProfile = issues.some((issue) => issue.level !== "info");
+  const needsProfile = profileLink && issues.some((issue) => issue.level !== "info");
 
   return (
     <div className="space-y-4">

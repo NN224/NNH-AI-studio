@@ -44,7 +44,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## In progress
 
-- 2026-12-12 (not committed): Schema Generator phases 1-2 (open status checks added), the upgraded website schema code report
+- 2026-12-12 (not committed): Schema Generator phases 1-2 merged (#159); home-page @graph and Event code from event posts built (not committed), the upgraded website schema code report
   (`docs/decisions/2026-12-12-schema-generator.md`, `.scratch/schema-generator/plan.md`).
 
 - 2026-11-17 (not committed): demo account for filming (`google_accounts.is_demo`, migration

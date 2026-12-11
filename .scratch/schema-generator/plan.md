@@ -1,6 +1,6 @@
 # Schema Generator plan
 
-Status: ready-for-agent (phases 1-2 built 2026-12-12, waiting on review and commit; phase 3 next)
+Status: ready-for-agent (phases 1-2 and the home-page @graph and event-from-post slice built 2026-12-12; next: event from a prompt, then BlogPosting)
 
 Rules: `docs/decisions/2026-12-12-schema-generator.md`.
 
@@ -29,7 +29,11 @@ report still parses. Still to check by hand: the report in the app on localhost:
 - Add `openInfo` to `SYNC_READ_MASK` (`lib/google/business-locations.ts`), store it in
   `metadata`; CLOSED_PERMANENTLY becomes an error, CLOSED_TEMPORARILY a warning.
 
-## Phase 3: custom schema
+## Phase 3: custom schema (event from a post built)
+
+- Built without (asked the owner 2026-12-12): BreadcrumbList (events listing URL and names
+  unknown), `offers` and `performer` (posts carry neither; the prompt path can), WebPage node,
+  logo width/height and `inLanguage` on the home graph.
 
 - New report kind for Event/MusicEvent (from a `posts` row of topic EVENT, or a prompt through
   `generateStructuredAI`), linked to the venue `@id`; `+04:00` times; offers only when a price is

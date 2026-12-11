@@ -14,6 +14,7 @@ import {
   createActionPlanReportAction,
   createAuditReportAction,
   createCategoryCheckReportAction,
+  createEventSchemaReportAction,
   createMonthlyReportAction,
   createPostingPlanReportAction,
   createReviewAnalysisReportAction,
@@ -40,6 +41,7 @@ const CREATE_ACTIONS: Partial<Record<ReportKind, CreateReport>> = {
   categories: createCategoryCheckReportAction,
   monthly_report: createMonthlyReportAction,
   action_plan: createActionPlanReportAction,
+  event_schema: createEventSchemaReportAction,
 };
 
 interface UseAssistantReportsInput {

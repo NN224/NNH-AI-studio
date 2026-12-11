@@ -3436,7 +3436,8 @@
     "search_terms_failed": "Google's search terms could not be loaded. Nothing was saved. Please try again in a few minutes.",
     "search_terms_none": "Google has no search terms for your profile in the last three months. Nothing was saved.",
     "monthly_report_failed": "Your Google performance numbers and reviews could not be loaded. Nothing was saved. Please try again in a few minutes.",
-    "action_plan_failed": "The 90-day plan could not be written. Nothing was saved or counted. Please try again."
+    "action_plan_failed": "The 90-day plan could not be written. Nothing was saved or counted. Please try again.",
+    "event_schema_no_posts": "This profile has no event posts yet. Publish an event post on Google, then try again. Nothing was saved."
   },
   "overview_hub": {
     "pill_good": "All good",
@@ -4213,6 +4214,26 @@
       "monthly_report": "Check how your profile did last month in the monthly report.",
       "search_terms": "Review the search terms people use to find you each month.",
       "photos": "Add new photos of your venue."
-    }
+    },
+    "event_schema_title": "Event code for your website",
+    "event_schema_card_desc": "Code for an event's page on your site, made from your Google event posts.",
+    "event_schema_intro": "Paste this code in the {tag} of the event's own page on your website: one page and one code per event.",
+    "event_schema_post_label": "Event post",
+    "event_schema_post_hint": "Your latest event posts on Google.",
+    "event_schema_untitled": "Untitled event",
+    "event_schema_page_label": "Event page address",
+    "event_schema_page_hint": "The page on your website for this event only. The code uses it to name the event.",
+    "event_schema_end_label": "End time",
+    "event_schema_end_hint": "The post has no end time. We used your closing time that day; change it if the event ends earlier.",
+    "event_schema_page_match_note": "The page must show the same name, date, time and description as the code.",
+    "schema_issue_event_name_missing": "The event post has no title. Add a title to the post on Google.",
+    "schema_issue_event_address_missing": "Google needs the venue's address for an event, and your profile shows none. Show the address on your profile first.",
+    "schema_issue_event_in_past": "This event has ended. Google ignores code for past events; choose an upcoming one.",
+    "schema_issue_event_page_missing": "Add the event page's address above so the code can name its page.",
+    "schema_issue_event_several_days": "This post runs over several days. For a weekly night, make a page and a code for each date.",
+    "schema_issue_event_time_missing": "The post has no start time, so the code gives the date only.",
+    "schema_issue_event_image_missing": "The post has no photo. An event photo helps search engines show the event.",
+    "schema_issue_event_end_suggested": "The end time comes from your closing time that day. Change it above if the event ends earlier.",
+    "schema_issue_event_not_offered_in_uae": "Google does not offer event results in the United Arab Emirates. The code still describes the event to search engines."
   }
 }

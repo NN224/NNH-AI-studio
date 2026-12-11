@@ -77,7 +77,7 @@ describe("buildLocalBusinessSchema", () => {
     expect(content.jsonLd).toEqual({
       "@context": "https://schema.org",
       "@type": "NightClub",
-      "@id": "https://clubone.example/#business",
+      "@id": "https://clubone.example/#nightclub",
       name: "Club One",
       description: "A night club in Dubai.",
       url: "https://clubone.example/",

@@ -22,7 +22,10 @@ The Schema Generator is the existing `schema` assistant report (Assistant tab,
 - The report is a saved snapshot showing the profile sync date.
 - Phone in international form; a night past midnight is one specification; special hours use
   `validFrom`/`validThrough` on the opening day, with a warning to show them on the page.
-- `@id` is `<origin>/#business`.
+- `@id` is `<origin>/#nightclub` for a NightClub, `<origin>/#business` otherwise (owner's club
+  templates, 2026-12-12). The code is the templates' home-page `@graph`: ImageObject `#logo`,
+  Organization `#org`, the venue (`parentOrganization` -> `#org`) and WebSite `#website`, built
+  at display time. Values the profile lacks (email, price range, page title, WebPage) are left out.
 - No `aggregateRating` by default. Google's review-snippet guide calls self-serving ratings
   ineligible, while the owner has seen stars appear; a later opt-in (off by default, value from
   GBP and visible on the page) is planned.
@@ -30,6 +33,9 @@ The Schema Generator is the existing `schema` assistant report (Assistant tab,
 ## Later phases, approved
 
 - Add `openInfo` to the sync read mask; a permanently closed profile becomes an error.
+- Event code (built 2026-12-12, from posts only): the owner's event template; `location` links
+  `#nightclub`, `organizer` links `#org`; page address and end time are typed on the report page
+  and never saved.
 - Custom schema: Event/MusicEvent from an existing GBP event post (no model) or a prompt (the
   model extracts fields, code builds the JSON-LD). One dated event per own page; `endDate`
   suggested from closing time and confirmed by the user; a note that Google's event experience

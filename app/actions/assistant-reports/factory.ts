@@ -15,6 +15,7 @@ import { UserFacingError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { trackAIUsage } from "@/lib/ai/track-usage";
 import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
+import type { EventSchemaContent } from "@/lib/assistant/reports/event-types";
 import type {
   ActionPlanContent,
   AuditReportContent,
@@ -38,7 +39,8 @@ type ReportContent =
   | SearchTermsReportContent
   | CategoryCheckContent
   | MonthlyReportContent
-  | ActionPlanContent;
+  | ActionPlanContent
+  | EventSchemaContent;
 
 /** Tokens of the model call behind a report; logged once the report is saved. */
 export interface ReportUsage {
