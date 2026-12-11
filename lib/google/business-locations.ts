@@ -9,7 +9,7 @@ import { isDemoAccessToken } from "@/lib/google/demo-responses";
 
 /** Everything sync-locations stores for a location. */
 export const SYNC_READ_MASK =
-  "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,specialHours,profile";
+  "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,specialHours,profile,openInfo";
 /** What the profile picker shows. */
 export const PICKER_READ_MASK =
   "name,title,storefrontAddress,categories,metadata";

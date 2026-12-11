@@ -4,6 +4,7 @@
 // Filter toggles for filtering keywords by relevance tag and hidden status
 
 import {
+  BadgeCheck,
   Filter,
   TrendingUp,
   MapPin,
@@ -25,7 +26,7 @@ interface KeywordFiltersProps {
   t: (key: string) => string;
 }
 
-// Icon colour is the relevance status; competitor and hidden carry no status.
+// Icon colour is the relevance status; the venue's own name is brand orange; competitor and hidden carry no status.
 const FILTERS: Array<{
   key: TagFilter | "hidden";
   icon: LucideIcon;
@@ -33,6 +34,12 @@ const FILTERS: Array<{
   iconClass?: string;
 }> = [
   { key: "all", icon: Filter, labelKey: "filter_all" },
+  {
+    key: "brand",
+    icon: BadgeCheck,
+    labelKey: "keyword_brand",
+    iconClass: "text-brand",
+  },
   {
     key: "relevant",
     icon: TrendingUp,

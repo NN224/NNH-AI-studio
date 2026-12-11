@@ -58,7 +58,8 @@ function TermRow({ row }: { row: SearchTermRow }): React.JSX.Element {
           {t(`search_terms_move_${row.move}`)}
         </span>
       )}
-      {row.inProfile ? (
+      {/* The venue's own name is never something to add, so it carries no profile mark. */}
+      {row.group === "brand" ? null : row.inProfile ? (
         <span className="inline-flex items-center gap-1 text-xs text-success">
           <Check aria-hidden="true" className="size-3.5" />
           {t("search_terms_in_profile")}
@@ -127,7 +128,10 @@ function Tiles({
 }): React.JSX.Element {
   const t = useTranslations("assistant_reports");
   const locale = useLocale();
-  const missing = content.terms.filter((row) => !row.inProfile).length;
+  // The venue's own name is not a missing term.
+  const missing = content.terms.filter(
+    (row) => !row.inProfile && row.group !== "brand",
+  ).length;
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Tile

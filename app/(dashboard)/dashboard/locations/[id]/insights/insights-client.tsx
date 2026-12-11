@@ -33,6 +33,7 @@ interface InsightsClientProps {
   initialData: LocationInsightsResult;
   locationName?: string;
   categories?: string[];
+  places?: string[];
   initialPeriod?: InsightsPeriod;
   isGoogleExpired?: boolean;
   facts: OverviewFacts | null;
@@ -55,6 +56,7 @@ export function InsightsClient({
   initialData,
   locationName,
   categories,
+  places,
   initialPeriod,
   isGoogleExpired = false,
   facts,
@@ -172,6 +174,7 @@ export function InsightsClient({
               period={period}
               locationName={resolvedLocationName}
               categories={categories}
+              places={places}
               profileTexts={profileTexts}
               initialData={initialData.performance ?? null}
               initialPeriod={initialPeriod}

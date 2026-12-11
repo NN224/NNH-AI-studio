@@ -12,6 +12,8 @@ import { getCachedAuth } from "@/lib/auth";
 import { Suspense } from "react";
 import InsightsLoading from "./loading";
 import type { InsightsPeriod } from "@/lib/types/insights";
+import type { LocationAddress } from "@/lib/types/location";
+import { addressPlaces } from "@/lib/insights/keyword-relevance";
 
 // ============================================================================
 // Constants
@@ -121,6 +123,7 @@ async function InsightsDataFetcher({
         locationName: locations.locationName,
         primaryCategory: locations.primaryCategory,
         additionalCategories: locations.additionalCategories,
+        address: locations.address,
       })
       .from(locations)
       .where(eq(locations.id, locationId))
@@ -206,6 +209,9 @@ async function InsightsDataFetcher({
       locationId={locationId}
       locationName={locationName}
       categories={categories}
+      places={addressPlaces(
+        (locationDetails?.address ?? null) as LocationAddress | null,
+      )}
       initialPeriod={period}
       isGoogleExpired={isGoogleExpired}
       facts={facts}

@@ -5,6 +5,7 @@
 
 import { motion } from "framer-motion";
 import {
+  BadgeCheck,
   TrendingUp,
   MapPin,
   AlertTriangle,
@@ -30,10 +31,16 @@ import { cn } from "@/lib/utils";
 import { formatCount } from "@/lib/insights/format";
 import { useLocale } from "next-intl";
 import { KeywordProfileStatus } from "./keyword-profile-status";
-import type { RelevanceTag } from "./types";
+import type { RelevanceTag } from "@/lib/insights/keyword-relevance";
 
 // The relevance status colours the icon and the share bar; competitor and untagged rows are neutral.
 const RELEVANCE_CONFIG = {
+  brand: {
+    bar: "bg-brand",
+    icon: BadgeCheck,
+    iconColor: "text-brand",
+    label: "keyword_brand",
+  },
   relevant: {
     bar: "bg-success-bg",
     icon: TrendingUp,
@@ -193,6 +200,16 @@ export function KeywordRow({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                   <DropdownMenuItem
+                    onClick={() => onTagChange(keywordId, "brand")}
+                    className="gap-2"
+                  >
+                    <BadgeCheck className="w-3.5 h-3.5 text-brand" />
+                    <span>{t("keyword_brand")}</span>
+                    {relevance === "brand" && (
+                      <Check className="w-3.5 h-3.5 ms-auto text-brand" />
+                    )}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
                     onClick={() => {
                       onTagChange(keywordId, "relevant");
                     }}
@@ -264,7 +281,10 @@ export function KeywordRow({
           </div>
         </div>
 
-        <KeywordProfileStatus found={inProfile} addHref={addHref} />
+        {/* The venue's own name is never something to add, so it carries no profile mark. */}
+        {relevance !== "brand" && (
+          <KeywordProfileStatus found={inProfile} addHref={addHref} />
+        )}
 
         {/* Progress Bar (0 width for below threshold) */}
         <div className="h-1 bg-muted rounded-full overflow-hidden">

@@ -74,8 +74,12 @@ function moveOf(
   return current.impressions > before.impressions ? "up" : "down";
 }
 
+// The venue's own name is never advice: people who type it already know the venue.
 const suggestable = (row: SearchTermRow): boolean =>
-  !row.inProfile && row.group !== "competitor" && row.group !== "irrelevant";
+  !row.inProfile &&
+  row.group !== "brand" &&
+  row.group !== "competitor" &&
+  row.group !== "irrelevant";
 
 /** The report, or null when no month has a term left after the hidden ones. */
 export function buildSearchTerms(

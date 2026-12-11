@@ -2,13 +2,12 @@
 // Shared types for Search Keywords components
 
 import type { ProcessedSearchKeyword } from "@/lib/google/types/performance";
-
-/** Relevance tag types */
-export type RelevanceTag = "relevant" | "location" | "irrelevant" | "competitor";
+import type { RelevanceTag } from "@/lib/insights/keyword-relevance";
 
 /** Filter options for keywords */
 export type TagFilter =
   | "all"
+  | "brand"
   | "relevant"
   | "location"
   | "irrelevant"
@@ -30,6 +29,7 @@ export interface KeywordPreferences {
 
 /** Relevance counts breakdown */
 export interface RelevanceCounts {
+  brand: number;
   relevant: number;
   location: number;
   irrelevant: number;

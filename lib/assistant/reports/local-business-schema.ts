@@ -1,7 +1,11 @@
 // lib/assistant/reports/local-business-schema.ts
 // LocalBusiness JSON-LD for the owner's website, built from the synced location row. No AI call.
 import { websiteWithoutTracking } from "@/lib/listings/details";
-import type { SchemaMissingKey } from "./types";
+import { openingHoursSpecs, specialHoursSpecs } from "./schema-hours";
+import { schemaTypes } from "./schema-type";
+import { internationalPhone } from "./schema-phone";
+import { schemaIssues, usedSourceFields } from "./schema-checks";
+import type { SchemaReportContent } from "./types";
 
 /** Location row fields; jsonb columns arrive as unknown and are narrowed here. */
 export interface LocalBusinessSource {
@@ -11,59 +15,25 @@ export interface LocalBusinessSource {
   phone: string | null;
   /** "gcid:night_club" as stored by the sync ("categories/" already stripped). */
   primaryCategoryId: string | null;
+  additionalCategoryIds: string[];
   address: unknown;
+  serviceArea: unknown;
   latitude: string | null;
   longitude: string | null;
   regularHours: unknown;
+  specialHours: unknown;
   coverUrl: string | null;
   logoUrl: string | null;
   socialProfiles: unknown;
   metadata: unknown;
-}
-
-interface LocalBusinessSchema {
-  jsonLd: Record<string, unknown>;
-  missing: SchemaMissingKey[];
+  isLiveOnGoogle: boolean;
+  lastSyncAt: Date | null;
 }
 
 type Json = Record<string, unknown>;
 
-const EXACT_TYPES: Record<string, string> = {
-  night_club: "NightClub",
-  dance_club: "NightClub",
-  disco_club: "NightClub",
-  bar: "BarOrPub",
-  pub: "BarOrPub",
-  cocktail_bar: "BarOrPub",
-  lounge: "BarOrPub",
-  wine_bar: "BarOrPub",
-  sports_bar: "BarOrPub",
-  hookah_bar: "BarOrPub",
-  restaurant: "Restaurant",
-  cafe: "CafeOrCoffeeShop",
-  coffee_shop: "CafeOrCoffeeShop",
-  bakery: "Bakery",
-  beauty_salon: "BeautySalon",
-  hair_salon: "HairSalon",
-  barber_shop: "HairSalon",
-  nail_salon: "NailSalon",
-  spa: "DaySpa",
-  day_spa: "DaySpa",
-  gym: "ExerciseGym",
-  fitness_center: "ExerciseGym",
-  hotel: "Hotel",
-  dentist: "Dentist",
-};
-
-const DAYS: Record<string, string> = {
-  MONDAY: "Monday",
-  TUESDAY: "Tuesday",
-  WEDNESDAY: "Wednesday",
-  THURSDAY: "Thursday",
-  FRIDAY: "Friday",
-  SATURDAY: "Saturday",
-  SUNDAY: "Sunday",
-};
+// The sync writes this when Google returns no title; it is not a name.
+const NAME_PLACEHOLDER = "Unnamed Location";
 
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,15 +43,6 @@ const text = (value: unknown): string =>
 
 const isWebUrl = (value: string): boolean =>
   URL.canParse(value) && /^https?:$/.test(new URL(value).protocol);
-
-/** The most specific schema.org type for a Google category id; LocalBusiness otherwise. */
-export function schemaTypeForCategory(categoryId: string | null): string {
-  const id = text(categoryId)
-    .replace(/^categories\//, "")
-    .replace(/^gcid:/, "");
-  if (EXACT_TYPES[id] !== undefined) return EXACT_TYPES[id];
-  return id.endsWith("_restaurant") ? "Restaurant" : "LocalBusiness";
-}
 
 function postalAddress(address: unknown): Json | null {
   if (!isObject(address)) return null;
@@ -112,45 +73,16 @@ function coordinates(
     : null;
 }
 
-/** Google's TimeOfDay as HH:MM; a missing field is 0, as Google omits zeros. */
-function clock(time: unknown): { hours: number; minutes: number } {
-  const value = isObject(time) ? time : {};
-  const hours = typeof value.hours === "number" ? value.hours : 0;
-  const minutes = typeof value.minutes === "number" ? value.minutes : 0;
-  return { hours, minutes };
-}
+/** Google's service-area business with the address hidden from customers. */
+const isAddressHidden = (serviceArea: unknown): boolean =>
+  isObject(serviceArea) && serviceArea.businessType === "CUSTOMER_LOCATION_ONLY";
 
-const pad = (n: number): string => String(n).padStart(2, "0");
-
-function openingSpec(period: unknown): Json | null {
-  if (!isObject(period)) return null;
-  const day = DAYS[text(period.openDay)];
-  if (day === undefined) return null;
-  const open = clock(period.openTime);
-  const close = clock(period.closeTime);
-  const closesAtMidnight = close.hours === 0 && close.minutes === 0;
-  const allDay =
-    open.hours === 0 &&
-    open.minutes === 0 &&
-    (close.hours >= 24 ||
-      (closesAtMidnight && period.closeDay !== period.openDay));
-  // Past midnight stays one specification on the opening day: closes < opens means next day.
-  const closes =
-    allDay || close.hours >= 24
-      ? "23:59"
-      : `${pad(close.hours)}:${pad(close.minutes)}`;
-  return {
-    "@type": "OpeningHoursSpecification",
-    dayOfWeek: day,
-    opens: `${pad(open.hours)}:${pad(open.minutes)}`,
-    closes,
-  };
-}
-
-function openingHours(regularHours: unknown): Json[] {
-  const periods = isObject(regularHours) ? regularHours.periods : null;
-  if (!Array.isArray(periods)) return [];
-  return periods.map(openingSpec).filter((spec): spec is Json => spec !== null);
+function areaServed(serviceArea: unknown): string[] {
+  const places = isObject(serviceArea) ? serviceArea.places : null;
+  const infos = isObject(places) ? places.placeInfos : null;
+  return Array.isArray(infos)
+    ? infos.map((info) => text(isObject(info) ? info.placeName : null)).filter(Boolean)
+    : [];
 }
 
 function socialLinks(socialProfiles: unknown): string[] {
@@ -162,71 +94,100 @@ function socialLinks(socialProfiles: unknown): string[] {
     .filter((url) => !/^https?:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(url));
 }
 
+/** The site address as a full URL; a bare domain keeps its trailing slash, like the site's canonical. */
 function website(value: string | null): string {
   const cleaned = websiteWithoutTracking(text(value));
-  return isWebUrl(cleaned) ? cleaned : "";
+  return isWebUrl(cleaned) ? new URL(cleaned).href : "";
 }
 
-/** JSON-LD for the website's home page, plus the recommended fields the profile lacks. */
-export function buildLocalBusinessSchema(
-  source: LocalBusinessSource,
-): LocalBusinessSchema {
+function regionCode(address: unknown, serviceArea: unknown): string | null {
+  const fromAddress = isObject(address) ? text(address.regionCode) : "";
+  const fromArea = isObject(serviceArea) ? text(serviceArea.regionCode) : "";
+  return fromAddress || fromArea || null;
+}
+
+const openStatus = (metadata: unknown): string | null =>
+  isObject(metadata) && typeof metadata.openStatus === "string"
+    ? metadata.openStatus
+    : null;
+
+function entityFields(source: LocalBusinessSource, today: Date, hidden: boolean): Json {
   const metadata = isObject(source.metadata) ? source.metadata : {};
-  const address = postalAddress(source.address);
-  const geo = coordinates(source.latitude, source.longitude);
-  const hours = openingHours(source.regularHours);
-  const images = [
-    ...new Set([text(source.coverUrl), text(source.logoUrl)]),
-  ].filter(isWebUrl);
+  const url = website(source.websiteUrl);
+  const logo = text(source.logoUrl);
+  const images = [...new Set([text(source.coverUrl), logo])].filter(isWebUrl);
+  const hours = [
+    ...openingHoursSpecs(source.regularHours),
+    ...specialHoursSpecs(source.specialHours, today),
+  ];
+  const served = areaServed(source.serviceArea);
   const sameAs = socialLinks(source.socialProfiles);
   const mapUrl = text(metadata.mapsUri);
-  const fields: Record<string, unknown> = {
-    name: text(source.locationName),
+  const name = text(source.locationName);
+  return {
+    "@id": url === "" ? "" : `${new URL(url).origin}/#business`,
+    name: name === NAME_PLACEHOLDER ? "" : name,
     description: text(source.description),
-    url: website(source.websiteUrl),
-    telephone: text(source.phone),
-    address,
-    geo,
+    url,
+    logo: isWebUrl(logo) ? logo : "",
+    // A hidden address stays hidden: the sync may still hold an old address and Places coordinates.
+    address: hidden ? null : postalAddress(source.address),
+    geo: hidden ? null : coordinates(source.latitude, source.longitude),
+    areaServed: served.length > 0 ? served : null,
     openingHoursSpecification: hours.length > 0 ? hours : null,
     image: images.length > 0 ? images : null,
     sameAs: sameAs.length > 0 ? sameAs : null,
     hasMap: isWebUrl(mapUrl) ? mapUrl : "",
     // No aggregateRating or review: Google treats self-serving review markup on LocalBusiness as ineligible.
   };
-  const filled = Object.entries(fields).filter(
-    ([, value]) => value !== "" && value !== null,
+}
+
+/** JSON-LD for the website's home page, with what it lacks and which profile details it used. */
+export function buildLocalBusinessSchema(
+  source: LocalBusinessSource,
+  today: Date = new Date(),
+): SchemaReportContent {
+  const addressHidden = isAddressHidden(source.serviceArea);
+  const phone = internationalPhone(
+    source.phone,
+    regionCode(source.address, source.serviceArea),
   );
-  const has = (key: string): boolean => filled.some(([name]) => name === key);
-  const checks: Array<[SchemaMissingKey, string]> = [
-    ["address", "address"],
-    ["phone", "telephone"],
-    ["website", "url"],
-    ["hours", "openingHoursSpecification"],
-    ["geo", "geo"],
-    ["description", "description"],
-    ["image", "image"],
-  ];
+  const fields = { ...entityFields(source, today, addressHidden), telephone: phone.value };
+  const jsonLd: Json = {
+    "@context": "https://schema.org",
+    "@type": schemaTypes(source.primaryCategoryId, source.additionalCategoryIds),
+    ...Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== "" && value !== null),
+    ),
+  };
   return {
-    jsonLd: {
-      "@context": "https://schema.org",
-      "@type": schemaTypeForCategory(source.primaryCategoryId),
-      ...Object.fromEntries(filled),
-    },
-    missing: checks
-      .filter(([, key]) => !has(key))
-      .map(([missingKey]) => missingKey),
+    jsonLd,
+    missing: [],
+    issues: schemaIssues({
+      jsonLd,
+      addressHidden,
+      phoneInternational: phone.international,
+      isLiveOnGoogle: source.isLiveOnGoogle,
+      openStatus: openStatus(source.metadata),
+    }),
+    used: usedSourceFields(jsonLd),
+    addressHidden,
+    sourceSyncedAt: source.lastSyncAt?.toISOString() ?? null,
   };
 }
 
 const KEY_ORDER = [
   "@context",
   "@type",
+  "@id",
   "name",
   "description",
   "url",
+  "logo",
   "telephone",
   "address",
   "geo",
+  "areaServed",
   "openingHoursSpecification",
   "image",
   "sameAs",

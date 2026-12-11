@@ -129,6 +129,31 @@ describe("buildSearchTerms", () => {
     expect(report?.newTerms).toEqual(["rival club"]);
   });
 
+  it("never suggests the venue's own name and stores it as brand", () => {
+    const withName = {
+      ...OCT,
+      keywords: [
+        {
+          keyword: "velora guest list",
+          impressions: 500,
+          group: "brand" as const,
+        },
+        ...OCT.keywords,
+      ],
+    };
+    const report = buildSearchTerms(base([SEP, withName]));
+    expect(report?.terms[0]).toMatchObject({
+      term: "velora guest list",
+      inProfile: false,
+      group: "brand",
+    });
+    expect(report?.toUse).not.toContain("velora guest list");
+    expect(parseReportBody("search_terms", report)).toEqual({
+      kind: "search_terms",
+      content: report,
+    });
+  });
+
   it("caps the list", () => {
     const many = {
       month: "2026-10",

@@ -14,7 +14,8 @@ import {
   type ProfileTexts,
 } from "@/lib/insights/match-search-terms";
 import { KeywordRow } from "./keyword-row";
-import type { KeywordItem, RelevanceTag } from "./types";
+import type { RelevanceTag } from "@/lib/insights/keyword-relevance";
+import type { KeywordItem } from "./types";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -101,9 +102,12 @@ export function KeywordList({
         <div className="space-y-1">
           {paginatedKeywords.map((kw, index) => {
             const tag = getEffectiveTag(kw);
-            // Competitor and irrelevant terms (and hidden ones) are shown without the "add" suggestion.
+            // The venue's own name, competitor and irrelevant terms (and hidden ones) get no "add" suggestion.
             const suggest =
-              !showHidden && tag !== "competitor" && tag !== "irrelevant";
+              !showHidden &&
+              tag !== "brand" &&
+              tag !== "competitor" &&
+              tag !== "irrelevant";
             return (
               <KeywordRow
                 key={kw.id}

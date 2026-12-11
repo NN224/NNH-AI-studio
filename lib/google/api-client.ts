@@ -317,6 +317,9 @@ export interface GoogleLocation {
     mapsUri?: string | null;
     hasGoogleUpdated?: boolean | null;
   } | null;
+  openInfo?: {
+    status?: string | null;
+  } | null;
   regularHours?: mybusinessbusinessinformation_v1.Schema$BusinessHours | null;
   websiteUri?: string | null;
   phoneNumbers?: {
