@@ -28,3 +28,7 @@ overrides:
   '@typescript-eslint/parser': 8.56.1
   '@typescript-eslint/eslint-plugin': 8.56.1
   typescript-eslint: 8.56.1
+
+# pnpm 12 checks node_modules against the lockfile before every `pnpm run` and refuses
+# because the pnpm 9 lockfile (Railway) still carries package.json "pnpm.overrides".
+verifyDepsBeforeRun: false
