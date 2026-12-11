@@ -104,7 +104,6 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Waiting on the owner
 
-0. Schema: XO Club's canonical address (GBP "Marasi Dr" vs site "Marasi Dr - Business Bay").
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
    Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.
 2. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
