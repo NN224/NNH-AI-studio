@@ -1,6 +1,6 @@
 # Status: where we are
 
-Last updated: 2026-11-13. Keep this file current and under 150 lines.
+Last updated: 2026-12-12. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Working setup
@@ -43,6 +43,9 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   public chat widget end to end.
 
 ## In progress
+
+- 2026-12-12 (not committed): Schema Generator phase 1, the upgraded website schema code report
+  (`docs/decisions/2026-12-12-schema-generator.md`, `.scratch/schema-generator/plan.md`).
 
 - 2026-11-17 (not committed): demo account for filming (`google_accounts.is_demo`, migration
   0070, seed `scripts/seed-demo-account.ts`); waits on review, migration and seed run
@@ -101,6 +104,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Waiting on the owner
 
+0. Schema: XO Club's canonical address (GBP "Marasi Dr" vs site "Marasi Dr - Business Bay").
 1. Testimonials: fake ones are ruled out (`docs/decisions/2026-10-22-no-fabricated-claims.md`).
    Owner to choose: case study from his own venues, or beta venues on free Pro for real quotes.
 2. Translate plan names (Free / Pro / Agency) on the Arabic pricing, or keep them in English.
@@ -146,7 +150,3 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
    dependencies.
 7. Oversized code files: 45 server files (actions, jobs, Google clients, schema) still over 400 lines, listed in
    `.scratch/component-cleanup/plan.md`. Split each one when doing real work in that page.
-
-2026-11-17: AI Assistant reports, first batch deployed to nnh.ae from main bc48b2b1: saved reports with four kinds (website schema code, profile audit, review analysis, 4-week posting plan). Decision `docs/decisions/2026-11-17-assistant-reports.md`, steps in `docs/log/2026-11-17.md`. Migration 0071 (`assistant_reports`) is already applied to production. Plan limit `aiReportsPerMonth` is provisional until the owner confirms it.
-
-2026-11-17 (later): second batch of assistant reports deployed to nnh.ae from main 850900c9: search terms, category check, monthly report, 90-day action plan (eight kinds in all). Steps in `docs/log/2026-11-17.md`.

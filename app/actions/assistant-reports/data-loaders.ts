@@ -31,6 +31,15 @@ const firstText = (...values: unknown[]): string | null =>
       typeof value === "string" && value.trim() !== "",
   ) ?? null;
 
+/** Ids of the stored additional categories ([{ categoryId, displayName }] jsonb). */
+const categoryIds = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.flatMap((item: unknown) => {
+        const id = (item as { categoryId?: unknown } | null)?.categoryId;
+        return typeof id === "string" && id.trim() !== "" ? [id.trim()] : [];
+      })
+    : [];
+
 export async function loadSchemaContent(
   ctx: ActionContext,
   locationId: string,
@@ -42,10 +51,15 @@ export async function loadSchemaContent(
       websiteUrl: locations.websiteUrl,
       phone: locations.phone,
       primaryCategoryId: locations.primaryCategoryId,
+      additionalCategories: locations.additionalCategories,
       address: locations.address,
+      serviceArea: locations.serviceArea,
       latitude: locations.latitude,
       longitude: locations.longitude,
       regularHours: locations.regularHours,
+      specialHours: locations.specialHours,
+      isLiveOnGoogle: locations.isLiveOnGoogle,
+      lastSyncAt: locations.lastSyncAt,
       coverUrl: locations.coverUrl,
       logoUrl: locations.logoUrl,
       supabaseCoverUrl: locations.supabaseCoverUrl,
@@ -62,8 +76,10 @@ export async function loadSchemaContent(
     coverUrl?: unknown;
     logoUrl?: unknown;
   };
+  const { additionalCategories, ...row } = location;
   const content = buildLocalBusinessSchema({
-    ...location,
+    ...row,
+    additionalCategoryIds: categoryIds(additionalCategories),
     coverUrl: firstText(
       location.supabaseCoverUrl,
       location.coverUrl,

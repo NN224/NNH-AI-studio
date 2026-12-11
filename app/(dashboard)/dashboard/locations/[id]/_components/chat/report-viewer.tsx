@@ -51,7 +51,12 @@ function ReportBodyView({
   switch (body.kind) {
     case "schema":
       return (
-        <SchemaReportBody locationId={locationId} content={body.content} />
+        // Keyed by report so a name typed for one report never shows in another.
+        <SchemaReportBody
+          key={reportId}
+          locationId={locationId}
+          content={body.content}
+        />
       );
     case "audit":
       return <AuditReportBody locationId={locationId} content={body.content} />;

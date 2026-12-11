@@ -2,6 +2,7 @@
 // Saved reports of the AI Assistant tab. Each kind has its own content shape; content read back
 // from assistant_reports.content is validated here before the UI sees it.
 import { z } from "zod";
+import { SCHEMA_ISSUE_KEYS, SCHEMA_SOURCE_FIELDS } from "./schema-checks";
 
 export const REPORT_KINDS = [
   "schema",
@@ -15,7 +16,7 @@ export const REPORT_KINDS = [
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
-/** Recommended LocalBusiness properties the profile could not fill, in display order. */
+/** Legacy: what old saved schema reports listed as missing, in display order. */
 export const SCHEMA_MISSING_KEYS = [
   "address",
   "phone",
@@ -27,9 +28,21 @@ export const SCHEMA_MISSING_KEYS = [
 ] as const;
 export type SchemaMissingKey = (typeof SCHEMA_MISSING_KEYS)[number];
 
+// Reports saved before 2026-12-12 carry only jsonLd and missing; the defaults keep them readable.
 const schemaContent = z.object({
   jsonLd: z.record(z.string(), z.unknown()),
-  missing: z.array(z.enum(SCHEMA_MISSING_KEYS)),
+  missing: z.array(z.enum(SCHEMA_MISSING_KEYS)).default([]),
+  issues: z
+    .array(
+      z.object({
+        level: z.enum(["error", "warning", "info"]),
+        key: z.enum(SCHEMA_ISSUE_KEYS),
+      }),
+    )
+    .default([]),
+  used: z.array(z.enum(SCHEMA_SOURCE_FIELDS)).default([]),
+  addressHidden: z.boolean().default(false),
+  sourceSyncedAt: z.string().nullable().default(null),
 });
 export type SchemaReportContent = z.infer<typeof schemaContent>;
 
