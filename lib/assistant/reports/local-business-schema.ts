@@ -111,7 +111,16 @@ const openStatus = (metadata: unknown): string | null =>
     ? metadata.openStatus
     : null;
 
-function entityFields(source: LocalBusinessSource, today: Date, hidden: boolean): Json {
+/** The venue's #fragment: the owner's club template uses #nightclub, other businesses #business. */
+const venueFragment = (types: string | string[]): string =>
+  [types].flat().includes("NightClub") ? "nightclub" : "business";
+
+function entityFields(
+  source: LocalBusinessSource,
+  today: Date,
+  hidden: boolean,
+  fragment: string,
+): Json {
   const metadata = isObject(source.metadata) ? source.metadata : {};
   const url = website(source.websiteUrl);
   const logo = text(source.logoUrl);
@@ -125,7 +134,7 @@ function entityFields(source: LocalBusinessSource, today: Date, hidden: boolean)
   const mapUrl = text(metadata.mapsUri);
   const name = text(source.locationName);
   return {
-    "@id": url === "" ? "" : `${new URL(url).origin}/#business`,
+    "@id": url === "" ? "" : `${new URL(url).origin}/#${fragment}`,
     name: name === NAME_PLACEHOLDER ? "" : name,
     description: text(source.description),
     url,
@@ -152,10 +161,14 @@ export function buildLocalBusinessSchema(
     source.phone,
     regionCode(source.address, source.serviceArea),
   );
-  const fields = { ...entityFields(source, today, addressHidden), telephone: phone.value };
+  const types = schemaTypes(source.primaryCategoryId, source.additionalCategoryIds);
+  const fields = {
+    ...entityFields(source, today, addressHidden, venueFragment(types)),
+    telephone: phone.value,
+  };
   const jsonLd: Json = {
     "@context": "https://schema.org",
-    "@type": schemaTypes(source.primaryCategoryId, source.additionalCategoryIds),
+    "@type": types,
     ...Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== "" && value !== null),
     ),
@@ -185,6 +198,7 @@ const KEY_ORDER = [
   "url",
   "logo",
   "telephone",
+  "contactPoint",
   "address",
   "geo",
   "areaServed",
@@ -192,15 +206,25 @@ const KEY_ORDER = [
   "image",
   "sameAs",
   "hasMap",
+  "parentOrganization",
+  "publisher",
 ];
+
+const orderKeys = (node: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    [...new Set([...KEY_ORDER, ...Object.keys(node)])]
+      .filter((key) => key in node)
+      .map((key) => [key, node[key]]),
+  );
 
 /** The tag to paste in <head>; "<" is escaped so no value can close the script early. */
 export function jsonLdScriptTag(jsonLd: Record<string, unknown>): string {
   // Postgres jsonb does not keep key order, so the reading order is restored here.
-  const ordered = Object.fromEntries(
-    [...new Set([...KEY_ORDER, ...Object.keys(jsonLd)])]
-      .filter((key) => key in jsonLd)
-      .map((key) => [key, jsonLd[key]]),
+  const graph = jsonLd["@graph"];
+  const ordered = orderKeys(
+    Array.isArray(graph)
+      ? { ...jsonLd, "@graph": graph.map((node) => (isObject(node) ? orderKeys(node) : node)) }
+      : jsonLd,
   );
   const json = JSON.stringify(ordered, null, 2).replace(/</g, "\\u003c");
   return `<script type="application/ld+json">\n${json}\n</script>`;

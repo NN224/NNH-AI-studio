@@ -20,10 +20,16 @@ import {
 } from "./ai-loaders";
 import { loadMonthlyReportContent } from "./monthly-loader";
 import { loadActionPlanContent } from "./action-plan-loader";
+import { loadEventSchemaContent } from "./event-loader";
 
 export const createSchemaReportAction = createReportAction(
   "schema",
   loadSchemaContent,
+);
+
+export const createEventSchemaReportAction = createReportAction(
+  "event_schema",
+  loadEventSchemaContent,
 );
 
 export const createAuditReportAction = createReportAction(

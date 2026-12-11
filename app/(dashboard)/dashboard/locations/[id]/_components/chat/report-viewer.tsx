@@ -8,6 +8,7 @@ import { IconChip } from "@/components/ui/icon-chip";
 import { copyTextWithToast } from "@/lib/client/clipboard-feedback";
 import { catalogueEntry } from "@/lib/assistant/reports/catalogue";
 import { jsonLdScriptTag } from "@/lib/assistant/reports/local-business-schema";
+import { homepageGraph } from "@/lib/assistant/reports/schema-graph";
 import {
   auditPlainText,
   type AuditTranslate,
@@ -24,6 +25,7 @@ import { ActionPlanReportBody } from "./action-plan-report-body";
 import { AuditReportBody } from "./audit-report-body";
 import { CategoryCheckReportBody } from "./category-check-report-body";
 import { DeleteReportDialog } from "./delete-report-dialog";
+import { EventSchemaReportBody } from "./event-schema-report-body";
 import { MonthlyReportBody } from "./monthly-report-body";
 import { PostingPlanReportBody } from "./posting-plan-report-body";
 import { ReviewAnalysisReportBody } from "./review-analysis-report-body";
@@ -92,6 +94,14 @@ function ReportBodyView({
       return (
         <ActionPlanReportBody locationId={locationId} content={body.content} />
       );
+    case "event_schema":
+      return (
+        <EventSchemaReportBody
+          key={reportId}
+          locationId={locationId}
+          content={body.content}
+        />
+      );
   }
 }
 
@@ -103,7 +113,7 @@ function copyText(
   const { body } = report;
   switch (body.kind) {
     case "schema":
-      return jsonLdScriptTag(body.content.jsonLd);
+      return jsonLdScriptTag(homepageGraph(body.content.jsonLd));
     case "audit":
       return auditPlainText(report.title, body.content, t);
     case "review_analysis":
@@ -118,6 +128,9 @@ function copyText(
       return monthlyReportPlainText(report.title, body.content, t, locale);
     case "action_plan":
       return actionPlanPlainText(report.title, body.content, t, locale);
+    case "event_schema":
+      // No header copy: the code depends on the page inputs, so only the body's button copies it.
+      return "";
   }
 }
 
@@ -178,8 +191,8 @@ function OpenReport({
           <p className="text-xs text-ui-6">{date}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          {/* The schema body has its own "Copy code" button beside the code. */}
-          {report.body.kind !== "schema" && (
+          {/* The schema bodies have their own "Copy code" button beside the code. */}
+          {report.body.kind !== "schema" && report.body.kind !== "event_schema" && (
             <Button
               type="button"
               variant="soft"

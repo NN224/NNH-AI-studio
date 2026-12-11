@@ -9,20 +9,21 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { copyTextToClipboard } from "@/lib/client/clipboard";
 import { jsonLdScriptTag } from "@/lib/assistant/reports/local-business-schema";
+import { homepageGraph } from "@/lib/assistant/reports/schema-graph";
 import type { SchemaReportContent } from "@/lib/assistant/reports/types";
 import { toast } from "sonner";
 import { SchemaReportChecks } from "./schema-report-checks";
 import { SchemaDetailsUsed } from "./schema-details-used";
 
-const RICH_RESULTS_TEST = "https://search.google.com/test/rich-results";
-const SCHEMA_VALIDATOR = "https://validator.schema.org/";
+export const RICH_RESULTS_TEST = "https://search.google.com/test/rich-results";
+export const SCHEMA_VALIDATOR = "https://validator.schema.org/";
 
 interface SchemaReportBodyProps {
   locationId: string;
   content: SchemaReportContent;
 }
 
-function CopyCodeButton({
+export function CopyCodeButton({
   code,
   disabled,
 }: {
@@ -57,7 +58,7 @@ function CopyCodeButton({
   );
 }
 
-function CheckLink({
+export function CheckLink({
   href,
   label,
   description,
@@ -130,7 +131,7 @@ export function SchemaReportBody({
   // The name field only changes the code shown here; nothing is saved or sent to Google.
   const jsonLd =
     name.trim() === "" ? content.jsonLd : { ...content.jsonLd, name: name.trim() };
-  const code = jsonLdScriptTag(jsonLd);
+  const code = jsonLdScriptTag(homepageGraph(jsonLd));
   const blocked = content.issues.some((issue) => issue.level === "error");
   const legacy = content.issues.length === 0 && content.missing.length > 0;
 

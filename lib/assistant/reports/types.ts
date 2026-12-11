@@ -3,6 +3,7 @@
 // from assistant_reports.content is validated here before the UI sees it.
 import { z } from "zod";
 import { SCHEMA_ISSUE_KEYS, SCHEMA_SOURCE_FIELDS } from "./schema-checks";
+import { eventSchemaContent } from "./event-types";
 
 export const REPORT_KINDS = [
   "schema",
@@ -13,6 +14,7 @@ export const REPORT_KINDS = [
   "categories",
   "monthly_report",
   "action_plan",
+  "event_schema",
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -361,6 +363,7 @@ const reportBody = z.discriminatedUnion("kind", [
     content: monthlyReportContent,
   }),
   z.object({ kind: z.literal("action_plan"), content: actionPlanContent }),
+  z.object({ kind: z.literal("event_schema"), content: eventSchemaContent }),
 ]);
 export type ReportBody = z.infer<typeof reportBody>;
 
