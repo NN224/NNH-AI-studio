@@ -1,12 +1,15 @@
 # Status: where we are
 
-Last updated: 2026-12-12. Keep this file current and under 150 lines.
+Last updated: 2026-12-17. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
+
+## Full production audit
+
+[Resume here](../.scratch/full-production-audit/progress.md) for every continuation. Record every step and phase there. Update [Nabel’s Arabic roadmap](../.scratch/full-production-audit/roadmap.html) at every checkpoint.
 
 ## Working setup
 
-- Branches: work happens on `DEV`. The reviewing session commits and pushes to `DEV` after all
-  gates and a live check; the owner tests on `localhost:5050` and says when `DEV` merges into
+- Branches: work happens on `DEV`. The reviewing session commits and pushes to `DEV` after all gates and a live check; the owner tests on `localhost:5050` and says when `DEV` merges into
   `main` (`docs/decisions/2026-10-24-reviewer-commits-to-dev.md`).
 - Any change on `main` deploys to nnh.ae on Railway. After a deploy that touches
   `lib/inngest/`, run `curl -X PUT https://nnh.ae/api/inngest` so new job settings register.
@@ -24,8 +27,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   `verify*Ownership` block the push.
 - Dependencies: Railway uses pnpm 9. After dependency changes run
   `CI=true npx pnpm@9 install --frozen-lockfile` (local pnpm 12 drops `pnpm.overrides`).
-- Test accounts: none. Production was reset again on 2026-11-13; only admin@nnh.ae and
-  nnh.ai.studio@gmail.com exist, with no Google link or location. Create one before live checks.
+- 2026-12-17: Nabel reports only owner accounts and no external users. Recheck live state before tests. See [decision](decisions/2026-12-17-audit-handoff.md).
   Session minting script and older verify notes: `.context/2026-10-20-handoff.md` (local only).
 
 ## Live now (as of 2026-10-23)
@@ -35,8 +37,7 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 - `/tools/gbp-audit` uses the same venue check (neighbour comparison within 2 km).
 - 2026-11-01 (live on nnh.ae, main ff334a4): LinkedIn and Instagram linked in footer, /contact, /about,
   Organization `sameAs`, email footer and chat FAQ (`LINKEDIN_URL`, `INSTAGRAM_URL`, `docs/log/2026-11-01.md`).
-- 2026-11-01: CI repaired (pnpm 9, coverage, test types) and Next 16.4.3 + critical security
-  updates; SonarQube waits on a new `SONAR_TOKEN` from the owner. Detail in `docs/log/2026-11-01.md`.
+- 2026-11-01: CI repaired (pnpm 9, coverage, test types) and Next 16.4.3 + critical security updates; SonarQube waits on a new `SONAR_TOKEN` from the owner. Detail in `docs/log/2026-11-01.md`.
 - 22 Oct audit fixes (security, billing, Inngest) are on `main`; Inngest re-registered
   2026-10-23 03:42 (`modified: true`). Detail: `.context/2026-10-22-handoff.md`.
 - Not verified at runtime: Stripe webhook paths with real events, Inngest throttle queuing,
@@ -59,11 +60,8 @@ History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
   `docs/log/2026-11-13.md`.
 - 2026-11-13 (live, 2b014608): owner Customers page, manual plan grants with an end day
   (`profiles.manual_plan_until`, migration 0064 applied). Not checked: expiry job at runtime,
-  billing settings of a manually granted account. Open with the owner: the FAQ promises
-  white-label reports and API for Agency; neither is built.
-- 2026-11-13 (live, ae6fb6bf): a newly connected Google account is synced by the server at
-  connect; `google_accounts.last_locations_sync_at` (0065) drives the cooldown exemption and the
-  locations page notices. Not seen live: the dispatch at connect (needs a new Google connect).
+  billing settings of a manually granted account. Open with the owner: the FAQ promises white-label reports and API for Agency; neither is built.
+- 2026-11-13 (live, ae6fb6bf): a newly connected Google account is synced by the server at connect; `google_accounts.last_locations_sync_at` (0065) drives the cooldown exemption and the locations page notices. Not seen live: the dispatch at connect (needs a new Google connect).
 - 2026-11-13 (live, 0c4e2bbf): a profile Google does not report live shows as an inactive card
   (`locations.is_live_on_google`, 0066; `docs/decisions/2026-11-13-unverified-profiles-inactive.md`).
 - 2026-11-13 (live, e02c51d9 and 74c55376): a location shared by several Google accounts keeps

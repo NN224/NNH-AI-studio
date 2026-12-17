@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خريطة مراجعة NNH AI Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ef;color:#182e32;font:16px/1.6 Tahoma,Arial,sans-serif}
+main{max-width:1460px;margin:auto;padding:28px 3%}
+header,footer,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,36px)}small,footer{color:#486267;font-size:14px}
+.stats{gap:24px}.stats b{display:block;font-size:22px}
+#focus{background:#163a39;color:white;border-radius:18px;margin:24px auto 0;padding:14px 24px;text-align:center;max-width:540px}
+#focus small{color:#a9ebce}#focus h2{font-size:21px}
+#map{display:grid;grid-template-columns:repeat(5,1fr);padding-top:24px;position:relative}
+#map:before,section:before,section:after,details:before,details:after{content:"";position:absolute;background:#a9bbb6}
+#map:before{top:0;right:50%;width:2px;height:25px}
+section{position:relative;padding:24px 6px 0;min-width:0}
+section:before{top:0;right:0;left:0;height:2px}
+section:first-child:before{right:50%}section:last-child:before{left:50%}
+section:after{top:0;right:50%;width:2px;height:24px}
+section h2{font-size:17px;text-align:center;background:#dfeae4;padding:10px 2px;border-radius:12px}
+details{margin:10px 17px 0 0;background:white;border-radius:12px;position:relative;box-shadow:0 1px 3px #163a3914}
+details:before{right:-12px;top:33px;width:12px;height:2px}
+details:after{right:-12px;top:-10px;width:2px;bottom:-1px}
+details:last-child:after{height:45px}
+summary{padding:10px;cursor:pointer;font-weight:bold;list-style:none;min-height:70px;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary small{display:block;font-weight:normal}
+summary small:after{content:"+";float:left;font-weight:bold}details[open] small:after{content:"−"}
+details p{padding:0 12px 14px;font-size:14px}
+.next{outline:2px dashed #246a96;background:#edf6fc}.active{background:#ffe7ac}.blocked{background:#ffdbd6}.done{background:#c4efda}
+footer{margin:24px 0 14px;border-top:1px solid #cddad4;padding-top:14px}
+@media(max-width:1050px){#map{display:block;border-right:2px solid #a9bbb6;padding:0 14px 0 0;margin-right:10px}
+section:before,section:first-child:before,section:last-child:before{right:-16px;left:auto;width:22px;top:46px}
+section:after,#map:before{display:none}section h2{text-align:right;padding-right:16px}#focus{max-width:none}}
+@media print{details p{display:block}body{background:white}section,details{break-inside:avoid}}
+</style>
+<main>
+<header><div><small dir="ltr">NNH AI Studio</small><h1>وين وصلنا بالمراجعة؟</h1></div>
+<div class="stats"><div>مراحل خلصت<b id="phases"></b></div><div>خطوات خلصت<b id="steps"></b></div></div></header>
+<div id="focus" aria-live="polite"></div>
+<div id="map"></div>
+<footer><span>اضغط على أي مرحلة لتشوف هدفها وآخر خبر عنها.</span><span>اكتمال المراجعة ما بيعني إن كل المشاكل انحلّت.</span></footer>
+<h2>شو تغيّر؟</h2><ol id="history"></ol>
+</main>
+<script>
+const groups=['أساس المشروع','الحسابات والبيانات','التشغيل والذكاء الاصطناعي','تجربة العميل','الجاهزية والنمو']
+const topics=[
+['تحديد النسخة',3,'منحدّد أي نسخة عم نراجع، ومنسجّل كل الملفات وحدود الاختبار.'],
+['خريطة النظام',2,'منتتبّع الطلب من شاشة المستخدم لقاعدة البيانات والخدمات المرتبطة.'],
+['تدقيق الوثائق',2,'منقارن كل ادعاء مكتوب بالكود وبالنتائج الفعلية.'],
+['البناء والتشغيل',3,'منتأكد إن النسخة بتنبني وبتشتغل بنفس إعدادات النشر.'],
+['تسجيل الدخول',2,'منراجع إنشاء الحساب، استرجاعه، انتهاء الجلسة وفصل Google.'],
+['عزل العملاء',2,'منتأكد إن كل عميل بيشوف وبيعدّل بس البيانات المسموحة إله.'],
+['سلامة البيانات',3,'منراجع الجداول والعلاقات ومنختبر التحديث بدون ضياع بيانات.'],
+['صلاحيات قاعدة البيانات',2,'منثبت مين بيقدر يقرأ ويكتب بكل طريقة اتصال.'],
+['طلبات التطبيق',2,'منتتبّع كل طلب للسيرفر وكيف بيتحقق من المدخلات والصلاحيات.'],
+['ربط Google',2,'منفحص مزامنة المواقع والمراجعات والردود والتعافي من الأخطاء.'],
+['المهام التلقائية',2,'منقيس التأخير والتكرار وكلفة المزامنة والرد التلقائي.'],
+['تزامن العمليات',2,'منتأكد إن طلبين بنفس اللحظة ما بيكرّروا الرد أو الخصم.'],
+['الذاكرة والاتصالات',2,'منقيس إذا الموارد بتتحرّر بعد تكرار الاستخدام.'],
+['الذكاء الاصطناعي',2,'منراجع دقة الأجوبة والخصوصية والموافقات والكلفة.'],
+['دقة الأرقام',2,'منعيد حساب التقييمات والنسب ومنقارنها باللي بيشوفه العميل.'],
+['الفوترة والاشتراكات',2,'منطابق الأسعار والميزات مع عمليات الدفع وحدود كل باقة.'],
+['لوحة التحكم',3,'منجرّب الصفحات والحالات المختلفة عالموبايل والكمبيوتر.'],
+['العربي والإنجليزي',2,'منراجع النصوص والاتجاه والأرقام والتواريخ باللغتين.'],
+['السرعة',2,'منقيس بطء الصفحات والاستعلامات مع زيادة البيانات.'],
+['الموقع العام',2,'منراجع الروابط والفهرسة ودقة الوعود بالموقع.'],
+['الخصوصية',2,'منحدّد وين بتنحفظ بيانات العميل وشو بيصير فيها بعد الحذف.'],
+['الأعطال والاستعادة',3,'منختبر التنبيهات واسترجاع البيانات ومنقيس وقت رجوع الخدمة.'],
+['جودة الاختبارات',2,'منحدّد شو بتثبت الاختبارات فعلياً وشو بعده بلا تغطية.'],
+['Supabase والنمو',7,'منقيس حدود التحمّل والكلفة لكل عميل ومنقارن خيارات التوسّع.'],
+['قرار الجاهزية',3,'منجرّب رحلة العميل كاملة ومنعطي قرارين منفصلين للإطلاق وللنمو.']
+]
+// Append [Dubai date, phase index, state, completed step count, Arabic owner update].
+const events=[
+['2026-12-17',0,'next',0,'جهّزنا الخطة وسجل المتابعة. المراجعة بعدها ما بلّشت. أول خطوة نحدّد نسخة المشروع.']
+]
+const labels={next:'الجاي',active:'عم نراجع',blocked:'متوقّفة',done:'خلصت',pending:'بعدها بالدور'}
+const add=(parent,tag,value,cls='')=>{
+ const el=document.createElement(tag)
+ el.className=cls
+ el.textContent=value
+ parent.append(el)
+ return el
+}
+const byId=id=>document.getElementById(id)
+const num=i=>String(i).padStart(2,'0')
+const latest=topics.map((_,i)=>events.filter(e=>e[1]===i).at(-1))
+const total=topics.reduce((n,t)=>n+t[1],0)
+byId('phases').textContent=latest.filter(e=>e?.[2]==='done').length+' من '+topics.length
+byId('steps').textContent=latest.reduce((n,e)=>n+(e?.[3]||0),0)+' من '+total
+const [date,index,state,,note]=events.at(-1)
+add(byId('focus'),'small','آخر تحديث · '+date)
+add(byId('focus'),'h2',labels[state]+' · '+num(index)+' — '+topics[index][0])
+add(byId('focus'),'p',note)
+let branch
+topics.forEach(([name,count,goal],i)=>{
+ if(i%5===0){
+  branch=add(byId('map'),'section','')
+  add(branch,'h2',groups[i/5])
+ }
+ const [,,status='pending',finished=0,update]=latest[i]||[]
+ const node=add(branch,'details','',status)
+ const title=add(node,'summary',num(i)+' · '+name)
+ add(title,'small',labels[status]+' · '+finished+' من '+count)
+ add(node,'p',goal)
+ if(update)add(node,'p',update)
+})
+for(const [day,i,s,,text] of events.slice().reverse())
+ add(byId('history'),'li',day+' · '+topics[i][0]+' — '+labels[s]+' · '+text)
+</script>
+</html>
