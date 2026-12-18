@@ -1,11 +1,13 @@
 # Status: where we are
 
-Last updated: 2026-12-17. Keep this file current and under 150 lines.
+Last updated: 2026-12-18. Keep this file current and under 150 lines.
 History of what was done goes in `docs/log/`, decisions in `docs/decisions/`.
 
 ## Full production audit
 
 [Resume here](../.scratch/full-production-audit/progress.md) for every continuation. Record every step and phase there. Update [Nabel’s Arabic roadmap](../.scratch/full-production-audit/roadmap.html) at every checkpoint.
+
+2026-12-18: 00.1 done; read-only static review of app/, components/UI, lib/ and data/config finished in `findings/` (0 critical, 30+ high). Next: owner triage of highs, then 00.2 inventory.
 
 ## Working setup
 
